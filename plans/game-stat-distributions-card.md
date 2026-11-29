@@ -41,7 +41,7 @@ the spike at zero, and how the shape moves across seasons and conferences.
 
 - `game_stat_counts(game_player_stats)`: long player-game → one row per
   `(playerId, season, team, gameId, stat)` count, composites split, derived
-  dropped, regular season only. Works on a lazy input (`collect_cols()`;
+  dropped, `seasonType` kept. Works on a lazy input (`collect_cols()`;
   test with `as_lazy()`).
 - `game_stat_draws(counts, roster, covered)`: crosses each rostered
   player-season with the team's covered games and each stat recorded that
