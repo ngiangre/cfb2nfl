@@ -1,5 +1,10 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Site navigation: every navbar tab now has an icon, and the Explore tab is
+  replaced by its links (About, Analysis, Data, Explorer, Pipeline) as tabs
+  of their own; the old Explore page is removed and its URL redirects to
+  About. The Reference page lists every function on one page, with
+  no pagination.
 - Investigations (feature F25): **new card, "Which stats does the data
   record for each position, season after season?"**, the first animated
   card. A three-by-three grid of heatmaps, one per position group, each with
