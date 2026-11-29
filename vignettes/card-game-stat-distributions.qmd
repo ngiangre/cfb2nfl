@@ -1,8 +1,8 @@
 ---
 title: "How many passes, carries, catches and tackles does a player log in a game?"
 image: card-thumbs/game-stat-distributions.png
-image-alt: "Histograms in a two-by-four grid, one per position group, of the per-game value of that group's main stat in regular-season games where it was recorded: quarterback pass attempts, running back carries, receiver and tight end catches, defensive line, linebacker and defensive back total tackles, and special teams field-goal attempts. Each panel marks its median with a dark grey line. Quarterback attempts spread widely, carries and catches pile up at a few per game and thin out to the right, tackles cluster at one to five, and field-goal attempts sit almost all at one or two."
-categories: ["Topic: Games", "Position: By position group", "Population: Stat-line seasons", "Figure: Distribution"]
+image-alt: "Histograms in a two-by-four grid, one per position group, of the per-game value of that group's main stat in regular-season games where it was recorded: quarterback pass attempts, running back carries, receiver and tight end catches, defensive line, linebacker and defensive back total tackles, and special teams field-goal attempts. Each panel marks its median with a dark grey line. Quarterback attempts spread widely, carries and catches pile up at a few per game and thin out to the right, tackles cluster at one to five, and field-goal attempts sit mostly at one or two. Interactive views below show every box-score stat by position group and by conference, season by season."
+categories: ["Topic: Games", "Position: By position group", "Population: Games", "Figure: Distribution"]
 status: sketch
 graduated_to: null
 terms: [per-game-value, recorded-stat, position-group, conference, fcs-and-below]
@@ -75,6 +75,22 @@ bins <- game_stat_bins(placed)
 stat_label <- with(game_stat_catalog(), setNames(label, stat))
 first_season <- min(placed$season)
 defense_from <- min(placed$season[startsWith(placed$stat, "defensive")])
+# Games with no FBS team enter the data in bulk in one season: before then
+# the lower divisions appear only in their games against FBS teams.
+lower_games <- DBI::dbGetQuery(
+  con,
+  "WITH sides AS (
+     SELECT DISTINCT g.season, g.gameId, coalesce(t.tier, 1) >= 2 AS fbs
+     FROM game_player_stats g
+     LEFT JOIN conference_tiers t USING (season, conference)
+     WHERE g.seasonType = 'regular'
+   )
+   SELECT season, avg(CASE WHEN any_fbs THEN 0 ELSE 1 END) AS share_no_fbs
+   FROM (SELECT season, gameId, bool_or(fbs) AS any_fbs FROM sides GROUP BY ALL)
+   GROUP BY season"
+)
+# The first season in which more than a tenth of the games have no FBS team.
+lower_from <- min(lower_games$season[lower_games$share_no_fbs > 0.1])
 ```
 
 ```{r}
@@ -109,7 +125,19 @@ thumb_bars <- main_values |>
 thumb_bars <- bind_cols(
   thumb_bars,
   game_stat_bar(thumb_bars$bin, thumb_bars$width)
-)
+) |>
+  mutate(
+    tip = paste0(
+      panel_label,
+      ": ",
+      game_stat_bin_label(bin, width, top),
+      "<br>",
+      fmt(games),
+      " games (",
+      pct(share),
+      " of the panel's games)"
+    )
+  )
 stopifnot(sum(thumb_bars$games) == nrow(main_values))
 medians <- main_values |>
   summarise(med = median(value), .by = c("group", "panel_label")) |>
@@ -119,13 +147,15 @@ medians <- main_values |>
   )
 
 p <- ggplot(thumb_bars) +
-  geom_rect(
+  ggiraph::geom_rect_interactive(
     aes(
       xmin = xmin,
       xmax = xmax,
       ymin = 0,
       ymax = 100 * share,
-      fill = group
+      fill = group,
+      tooltip = tip,
+      data_id = paste(panel_label, bin)
     ),
     colour = "white",
     linewidth = 0.2
@@ -169,7 +199,7 @@ p <- ggplot(thumb_bars) +
       through
     ),
     subtitle = paste0(
-      "Regular-season games in which the player recorded the stat (tackles from ",
+      "Regular-season games in which a player at the position, starter or backup, recorded the stat (tackles from ",
       defense_from,
       "); bars are shares of the panel's games, the last bar holds every game at or above it"
     ),
@@ -217,7 +247,11 @@ game_stat_plotly(
     first_season,
     " to ",
     through,
-    ".<br>Bars are shares of each panel's games; zeros and games with no line are not shown; ",
+    ".<br>Bars are shares of each panel's games; zeros and games with no line are not shown; defensive stats from ",
+    defense_from,
+    ".<br>Games between two non-FBS teams are in the data from ",
+    lower_from,
+    "; ",
     fmt(n_unplaced),
     " values with no recorded position are left out."
   )
@@ -280,7 +314,10 @@ game_stat_plotly(
   subtitle = paste0(
     "Each FBS conference of the season, every other school pooled as FCS and below; ",
     "the stat's group is in brackets.<br>",
-    "Bars are shares of each panel's games; a conference that was not in FBS that season is empty."
+    "Bars are shares of each panel's games; a conference that was not in FBS that season is empty.<br>",
+    "Before ",
+    lower_from,
+    ", FCS and below holds only those schools' games against FBS teams; from then on, all their games."
   )
 )
 ```

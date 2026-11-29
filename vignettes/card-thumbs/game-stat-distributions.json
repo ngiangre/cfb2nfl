@@ -1,7 +1,7 @@
 {
   "id": "game-stat-distributions",
   "release": "2026-11-29",
-  "code_hash": "3dd798e15553d40bf30959d1797aaaf7",
+  "code_hash": "b78bc8ab912a85caf30c47cf538cd56e",
   "functions": {
     "bin_game_stats": "148bc7e48258d8ad3898a761784b8e58",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
@@ -16,6 +16,7 @@
     "game_stat_values": "52dc7185bb51ec9868594377e34a0d67",
     "is_lazy_arrow": "3a719137171fd7e1ff64eb60e4e0feea",
     "last_complete_cfb_season": "f279fba0ac2a12d60dd7965db5dd1f30",
+    "pct": "3413c026fc8c907293b2fb1d96080440",
     "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
     "position_group_levels": "20e3516fb9bf8abbe12f3fd702d9d55f",
     "position_palette": "11141b2b531ab5b7f31d6c196fcc46be",
