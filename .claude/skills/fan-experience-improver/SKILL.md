@@ -35,8 +35,8 @@ through the plumbing.
 **Edit freely (fan-facing):**
 
 - `README.md` (the site home)
-- `vignettes/about.qmd`, `vignettes/analysis.qmd`, `vignettes/explore.qmd` (the
-  hub of tiles), `vignettes/visualizations.qmd` (the interactive charts)
+- `vignettes/about.qmd`, `vignettes/analysis.qmd`, `vignettes/explorer.qmd`
+  (the interactive explorer)
 - Fan-facing copy in `altdoc/quarto_website.yml` (nav labels, ordering)
 - The `querychat` companion app copy/prompts (VISION §7), when it exists
 
@@ -50,8 +50,7 @@ For protected pages, the most you do is add a one-line signpost (e.g. "This page
 is for readers who want to verify how the numbers are built") and make sure fans
 aren't *funneled* into them.
 
-**Explore hub / visualizations:** you own the fan-facing framing and copy on
-`explore.qmd` and `visualizations.qmd` — what question each chart answers and how it invites interaction.
+**Explorer:** you own the fan-facing framing and copy on `explorer.qmd` — what question each chart answers and how it invites interaction.
 Chart *correctness* and count/subset preservation belong to
 `architecture-improver`. Coordinate; don't rewrite the chart logic.
 

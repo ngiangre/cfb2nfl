@@ -63,10 +63,7 @@ reactable(
     link = colDef(show = FALSE)
   ),
   searchable = TRUE,
-  paginationType = "jump",
-  showPageSizeOptions = TRUE,
-  pageSizeOptions = c(10, 25, 50),
-  defaultPageSize = 25,
+  pagination = FALSE,
   theme = reactable::reactableTheme(cellPadding = "10px 10px")
 )
 ```

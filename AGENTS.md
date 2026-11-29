@@ -307,15 +307,17 @@ all of it. Years 2010–2026.
 - **Site** (decision 0006): **`altdoc` owns the site** (`quarto_website`),
   configured in `altdoc/quarto_website.yml`, built to `docs/` via
   `altdoc::render_docs()`. Navigation lives entirely in the top **navbar**
-  (no sidebar): Home, Explore, Investigations, Reference on the left; News/License/
+  (no sidebar), each tab with a Bootstrap icon: Home, About, Analysis, Data,
+  Explorer, Pipeline, Investigations, Reference on the left; News/License/
   Citation + GitHub on the right (`$ALTDOC_*` placeholders substitute fine in
   navbar, but `$ALTDOC_VIGNETTE_BLOCK`/`$ALTDOC_MAN_BLOCK` only expand in the
   sidebar in altdoc 0.7.3, so the pages are hand-wired instead). Content pages
-  are vignettes: `explore.qmd` is a hub of bslib value-card tiles linking to
-  `about`, `analysis`, `data`, `explorer` (the Quarto OJS explorer,
-  decision 0046, which replaced the old `visualizations` page; that URL
-  redirects via `aliases:`), and `pipeline`; `investigations.qmd` is the
-  figure-card wall (see "Investigations page" below); `reference.qmd` builds a searchable reactable of every
+  are vignettes: `about`, `analysis`, `data`, `explorer` (the Quarto OJS
+  explorer, decision 0046, which replaced the old `visualizations` page; that
+  URL redirects via `aliases:`) and `pipeline` each have their own tab
+  (the old `explore.qmd` tile hub is gone; its URL redirects to `about` via
+  `aliases:`); `investigations.qmd` is the
+  figure-card wall (see "Investigations page" below); `reference.qmd` builds a searchable, unpaginated reactable of every
   non-internal function linking to `../man/<fn>.html` (75 rendered man pages).
   **The repo is never installed as a package** (decision 0042):
   `DESCRIPTION`/`NAMESPACE` exist so `pkgload`, roxygen and

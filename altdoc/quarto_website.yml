@@ -12,20 +12,40 @@ website:
   navbar:
     search: true
     left:
+      # Icons are Bootstrap Icons names (https://icons.getbootstrap.com).
       - text: Home
+        icon: house
         href: index.html
-      - text: Explore
-        href: vignettes/explore.html
+      - text: About
+        icon: info-circle
+        href: vignettes/about.html
+      - text: Analysis
+        icon: graph-up
+        href: vignettes/analysis.html
+      - text: Data
+        icon: database
+        href: vignettes/data.html
+      - text: Explorer
+        icon: compass
+        href: vignettes/explorer.html
+      - text: Pipeline
+        icon: diagram-3
+        href: vignettes/pipeline.html
       - text: Investigations
+        icon: grid-3x3-gap
         href: vignettes/investigations.html
       - text: Reference
+        icon: book
         href: vignettes/reference.html
     right:
       - text: News
+        icon: newspaper
         href: $ALTDOC_NEWS
       - text: License
+        icon: file-earmark-text
         href: $ALTDOC_LICENSE
       - text: Citation
+        icon: quote
         href: $ALTDOC_CITATION
       - icon: github
         href: $ALTDOC_PACKAGE_URL_GITHUB

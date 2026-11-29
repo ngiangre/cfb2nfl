@@ -1,5 +1,8 @@
 ---
 title: "About"
+# The Explore hub was retired for navbar tabs; keep its URL alive.
+aliases:
+  - explore.html
 vignette: >
   %\VignetteIndexEntry{About}
   %\VignetteEngine{quarto::html}
