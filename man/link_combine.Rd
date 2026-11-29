@@ -52,7 +52,7 @@ pick to two namesakes) is ambiguous and skips this tier.
 \item \code{"name_school"}: otherwise, the CFBD player whose name agrees after
 \code{\link[=normalize_name]{normalize_name()}}, whose last college season before the draft is
 \code{draft_year - 1} or \code{- 2}, and who was on a team matching \code{school}
-(\code{\link[=school_key]{school_key()}}) that season. Two or more candidates is ambiguous and
+(\code{\link[=link_school_key]{link_school_key()}}) that season. Two or more candidates is ambiguous and
 links nothing (the \code{\link[=link_recruiting]{link_recruiting()}} precedent, decision 0013).
 \item \code{"unmatched"}: kept with \code{athlete_id = NA}, never dropped.
 }
@@ -66,3 +66,20 @@ Names come from \code{player_stats} (CFBD \verb{/roster} carries none), so an
 undrafted invitee with no college stat line, typically an offensive
 lineman, can only be \code{unmatched}.
 }
+\seealso{
+Other link stage:
+\code{\link[=build_player_season]{build_player_season()}},
+\code{\link[=build_player_trajectory]{build_player_trajectory()}},
+\code{\link[=link_coaches]{link_coaches()}},
+\code{\link[=link_coaches_picks]{link_coaches_picks()}},
+\code{\link[=link_drafted]{link_drafted()}},
+\code{\link[=link_nfl_draft]{link_nfl_draft()}},
+\code{\link[=link_recruiting]{link_recruiting()}},
+\code{\link[=link_school_key]{link_school_key()}},
+\code{\link[=link_tiers]{link_tiers()}},
+\code{\link[=name_variant]{name_variant()}},
+\code{\link[=normalize_name]{normalize_name()}},
+\code{\link[=recruit_link_method]{recruit_link_method()}},
+\code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}
+}
+\concept{link stage}

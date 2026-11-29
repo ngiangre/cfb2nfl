@@ -169,7 +169,7 @@ test_that("career derived tables attach a career & eligibility section", {
     f$recruiting,
     f$nfl_rosters,
     f$nfl_player_stats,
-    career = career_summary(f$roster),
+    career = build_career_summary(f$roster),
     roster_flags = flag_redshirt(f$roster, f$player_stats)
   )
   expect_equal(d$career$seasons, 3L)

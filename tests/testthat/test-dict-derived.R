@@ -32,14 +32,14 @@ check_dict <- function(ds, actual) {
   )
 }
 
-test_that("career_summary dict matches career_summary() output schema", {
+test_that("build_career_summary dict matches build_career_summary() output schema", {
   skip_if_not_installed("yaml")
   roster <- tibble::tibble(
     playerId = c("1", "1", "2"),
     season = c(2015L, 2016L, 2015L),
     team = c("Alpha", "Beta", "Alpha")
   )
-  check_dict("career_summary", career_summary(roster))
+  check_dict("career_summary", build_career_summary(roster))
 })
 
 test_that("ps_change dict matches add_change_features() output schema", {
@@ -170,7 +170,7 @@ test_that("team_draft dict matches build_team_draft() output schema", {
     f$player_season,
     f$coaches
   )
-  cohort <- exit_cohort(
+  cohort <- build_exit_cohort(
     f$roster,
     tibble::tibble(playerId = "1", year = 2020L, round = 1L),
     udfa_ids = character(),

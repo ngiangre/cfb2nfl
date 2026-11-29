@@ -8,6 +8,7 @@
 #'
 #' @param elo,opp_elo Ratings of the team and its opponent.
 #' @return The team's expected win probability, `1 / (1 + 10^(-(elo - opp_elo) / 400))`.
+#' @family explorer assets
 #' @export
 explorer_elo_expectation <- function(elo, opp_elo) {
   1 / (1 + 10^(-(elo - opp_elo) / 400))
@@ -26,6 +27,7 @@ explorer_elo_expectation <- function(elo, opp_elo) {
 #' @param team_season Output of [build_explorer_team_season()].
 #' @param play_game_ids Game ids that have rows in `plays`.
 #' @return A tibble keyed by `(team_id, game_id)`.
+#' @family explorer assets
 #' @export
 build_explorer_team_games <- function(games, team_season, play_game_ids) {
   done <- dplyr::filter(
@@ -102,6 +104,7 @@ build_explorer_team_games <- function(games, team_season, play_game_ids) {
 #' blocked kicks or turnovers on downs.
 #'
 #' @return Character vector of CFBD `playType` values.
+#' @family explorer assets
 #' @export
 explorer_turnover_types <- function() {
   c(
@@ -124,6 +127,7 @@ explorer_turnover_types <- function() {
 #' @param clock_minutes,clock_seconds Clock remaining in the period.
 #' @param overtime_position Play's position within its period, in `[0, 1)`.
 #' @return Integer seconds since kickoff (`NA` for a missing regulation clock).
+#' @family explorer assets
 #' @export
 explorer_elapsed <- function(
   period,
@@ -169,10 +173,11 @@ explorer_elapsed <- function(
 #'   tab at the right position and shows the player's position code. A player
 #'   without one gets no `pos` or `position`.
 #' @param text_players Optional players named only in the play text, from
-#'   [play_text_players()]. They follow the log's players in the play's
+#'   [build_play_text_players()]. They follow the log's players in the play's
 #'   array, with their text roles as `stat` and `text = TRUE` (the log's
 #'   players carry `text = FALSE`), so the page can mark them.
 #' @return A tibble keyed by `play_id`, one row per input play.
+#' @family explorer assets
 #' @export
 build_explorer_plays <- function(
   plays,
@@ -401,6 +406,7 @@ json_rows <- function(df) {
 #' @param team_games Output of [build_explorer_team_games()].
 #' @param dir Output directory.
 #' @return The written paths, `team_games_<season>.json`.
+#' @family explorer assets
 #' @export
 write_explorer_team_games <- function(
   team_games,
@@ -419,6 +425,7 @@ write_explorer_team_games <- function(
 #'
 #' @param game_id Integer-valued game id(s).
 #' @return Integer shard number(s), 0 to 99.
+#' @family explorer assets
 #' @export
 explorer_plays_shard <- function(game_id) {
   as.integer(game_id %% 100L)
@@ -444,6 +451,7 @@ explorer_plays_shard <- function(game_id) {
 #' @param explorer_plays Output of [build_explorer_plays()].
 #' @param dir Output directory.
 #' @return The plays directory, `file.path(dir, "plays")`.
+#' @family explorer assets
 #' @export
 write_explorer_plays <- function(
   explorer_plays,

@@ -86,7 +86,7 @@ cor_tier <- function(d, x, y) {
 }
 # A transfer-in had an earlier roster season at a school other than the one
 # they finished at.
-exits <- exit_cohort(roster, picks, udfa_ids, reused_ids(roster))
+exits <- build_exit_cohort(roster, picks, udfa_ids, reused_ids(roster))
 transfer_ids <- exits |>
   select(playerId, final_team = team, last_season) |>
   inner_join(distinct(roster, playerId, season, team), by = "playerId") |>

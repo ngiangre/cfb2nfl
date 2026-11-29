@@ -16,6 +16,7 @@
 #' @param group Optional grouping vector (e.g. conference); shrinkage is
 #'   toward each group's own pooled rate. `NULL` pools everything.
 #' @return Numeric vector of shrunk rates, `NA` where `n == 0`.
+#' @family model stage
 #' @export
 shrink_rate <- function(x, n, group = NULL) {
   stopifnot(length(x) == length(n), all(x <= n, na.rm = TRUE))

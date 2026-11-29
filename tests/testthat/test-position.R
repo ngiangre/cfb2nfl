@@ -301,9 +301,9 @@ test_that("contract_position_mapping flags an unmapped raw position", {
   )
 })
 
-test_that("position_universe_counts excludes reused and shared-id picks", {
+test_that("build_position_universe_counts excludes reused and shared-id picks", {
   f <- position_fixture()
-  counts <- position_universe_counts(
+  counts <- build_position_universe_counts(
     f$roster,
     f$picks_nfl,
     reused = "p3",

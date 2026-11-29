@@ -29,6 +29,7 @@ opponent_band_levels <- c(
 #'
 #' @param roster The roster table (`playerId`, `season`, `position`).
 #' @return A tibble with `playerId`, `pos` and `group`.
+#' @family card helpers
 #' @export
 signature_positions <- function(roster) {
   roster |>
@@ -50,6 +51,7 @@ signature_positions <- function(roster) {
 #' @param sa Season arcs from [build_season_arcs()].
 #' @param positions Output of [signature_positions()].
 #' @return One row per player-season with the group and its yardage total.
+#' @family card helpers
 #' @export
 signature_season_values <- function(sa, positions) {
   sa |>
@@ -81,6 +83,7 @@ signature_season_values <- function(sa, positions) {
 #' @param positions Output of [signature_positions()].
 #' @return One row per player-game with the group, opponent band (a factor in
 #'   `opponent_band_levels`), yards and opponent-adjusted residual.
+#' @family card helpers
 #' @export
 signature_game_values <- function(gp, positions) {
   gp |>
@@ -115,6 +118,7 @@ signature_game_values <- function(gp, positions) {
 #' @param values Output of [signature_season_values()].
 #' @param min_players The fewest players a group needs in a career season.
 #' @return One row per group and kept career season.
+#' @family card helpers
 #' @export
 median_arcs <- function(values, min_players = 50L) {
   counts <- values |>
@@ -141,6 +145,7 @@ median_arcs <- function(values, min_players = 50L) {
 #' @param games Output of [signature_game_values()].
 #' @return One row per group and band, with the mean, its standard deviation
 #'   and the mean plus or minus one standard deviation (floored at zero).
+#' @family card helpers
 #' @export
 band_gradient <- function(games) {
   games |>
@@ -163,6 +168,7 @@ band_gradient <- function(games) {
 #'
 #' @param grad Output of [band_gradient()].
 #' @return One row per group: the drop in mean yards per game.
+#' @family card helpers
 #' @export
 band_drop <- function(grad) {
   grad |>
@@ -183,6 +189,7 @@ band_drop <- function(grad) {
 #'
 #' @param games Output of [signature_game_values()].
 #' @return One row per group.
+#' @family card helpers
 #' @export
 residual_spread <- function(games) {
   games |>
@@ -206,6 +213,7 @@ residual_spread <- function(games) {
 #' @param usage The playing-time table ([build_player_usage()]).
 #' @param seasons The seasons to keep.
 #' @return The filtered rows, with a position group.
+#' @family card helpers
 #' @export
 rostered_one_team <- function(usage, seasons) {
   usage |>
@@ -227,6 +235,7 @@ rostered_one_team <- function(usage, seasons) {
 #' @return One row per position group: player-seasons, the share with a stat
 #'   line in at least one game, and the median share of games with a line
 #'   among those who logged one.
+#' @family card helpers
 #' @export
 stat_line_share <- function(usage, seasons) {
   rostered_one_team(usage, seasons) |>
@@ -250,6 +259,7 @@ stat_line_share <- function(usage, seasons) {
 #' @param outcomes The outcomes table.
 #' @param seasons The seasons to keep.
 #' @return One row per labelled player-season, with `drafted`.
+#' @family card helpers
 #' @export
 drafted_stat_line <- function(usage, outcomes, seasons) {
   labels <- outcomes |>
@@ -272,6 +282,7 @@ drafted_stat_line <- function(usage, outcomes, seasons) {
 #'   `career_end`.
 #' @return Two rows per group: the early stop, and the most common other
 #'   ending (`bar` says which).
+#' @family card helpers
 #' @export
 early_stop_comparison <- function(statline) {
   shares <- statline |>
@@ -300,6 +311,7 @@ early_stop_comparison <- function(statline) {
 #'
 #' @param absence Output of [absence_runs()] joined to a position group.
 #' @return One row per position group.
+#' @family card helpers
 #' @export
 absence_summary <- function(absence) {
   absence |>
@@ -322,6 +334,7 @@ absence_summary <- function(absence) {
 #' @param decline Output of [usage_decline()] with a position group.
 #' @param absence_by_pos Output of [absence_summary()], for the seasons base.
 #' @return One row per position group and usage count.
+#' @family card helpers
 #' @export
 decline_summary <- function(decline, absence_by_pos) {
   decline |>
@@ -349,6 +362,7 @@ decline_summary <- function(decline, absence_by_pos) {
 #' @return One row per ending: careers, the share whose final season can be
 #'   read, and the share of readable final seasons ending in a season-ending
 #'   absence.
+#' @family card helpers
 #' @export
 final_endings <- function(statline, absence, window, final_endings) {
   statline |>
@@ -393,6 +407,7 @@ final_endings <- function(statline, absence, window, final_endings) {
 #'   (`season`, `team`, `games_covered`).
 #' @return The roster seasons with attempts, the game counts and `likely_rs`
 #'   (`TRUE`, `FALSE`, or `NA` when unresolvable) and a reader label.
+#' @family card helpers
 #' @export
 redshirt_spine <- function(flags, attempts, player_games, covered) {
   flags |>
@@ -425,6 +440,7 @@ redshirt_spine <- function(flags, attempts, player_games, covered) {
 #' @param last_season The last complete season.
 #' @return One row per position and full-time flag: the median rate and the
 #'   number of seasons.
+#' @family card helpers
 #' @export
 observability_by_position <- function(stat_rate, last_season) {
   stat_rate |>
@@ -447,6 +463,7 @@ observability_by_position <- function(stat_rate, last_season) {
 #'
 #' @param hex Fill colours.
 #' @return A character vector of text colours.
+#' @family card helpers
 #' @export
 label_text_colour <- function(hex) {
   m <- grDevices::col2rgb(hex) / 255

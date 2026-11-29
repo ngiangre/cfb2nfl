@@ -35,3 +35,11 @@ from \verb{inst/dict/*.yml} at build time — and a \verb{_meta} table with the 
 timestamp and the last COMPLETE college season / NFL draft (later seasons
 may be partial; see \code{\link[=last_complete_cfb_season]{last_complete_cfb_season()}}).
 }
+\seealso{
+Other data assets:
+\code{\link[=build_meta]{build_meta()}},
+\code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
+\code{\link{lazy_arrow}},
+\code{\link[=schema_manifest]{schema_manifest()}}
+}
+\concept{data assets}

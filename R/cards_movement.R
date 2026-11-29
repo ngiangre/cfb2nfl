@@ -20,6 +20,7 @@ transfer_tier_levels <- function() {
 #' @param ps_change The `ps_change` table.
 #' @return The transferred rows, with `direction`, `from_tier`, `to_tier` and
 #'   `group` added.
+#' @family card helpers
 #' @export
 transfer_events <- function(ps_change) {
   tier_names <- c(`1` = "FCS and below", `2` = "Group of Five", `3` = "Power")
@@ -57,6 +58,7 @@ transfer_events <- function(ps_change) {
 #' @param through The last season to include (the last complete college
 #'   season).
 #' @return One row per season: `season`, `seasons`, `transfers` and `share`.
+#' @family card helpers
 #' @export
 transfer_share_by_season <- function(ps_change, through) {
   ps_change |>
@@ -68,40 +70,4 @@ transfer_share_by_season <- function(ps_change, through) {
       .groups = "drop"
     ) |>
     dplyr::mutate(share = .data$transfers / .data$seasons)
-}
-
-#' How often each position group keeps the same group in the next stage
-#'
-#' Compares two harmonized position groups (see [harmonized_position_levels()])
-#' for each player: `from` is the earlier stage's group, `to` the later one.
-#' A row with no group, or "Position not recorded" at either stage, is left
-#' out of the comparison.
-#'
-#' @param d A table with one row per player.
-#' @param from,to Column names of the earlier and later group.
-#' @return One row per `from` group, ordered by the share that kept the same
-#'   group (lowest first): `group`, `recruits`, `stayed` and `share`.
-#' @export
-position_stay_by_group <- function(d, from, to) {
-  unrecorded <- "Position not recorded"
-  kept <- d |>
-    dplyr::filter(
-      !is.na(.data[[from]]),
-      !is.na(.data[[to]]),
-      .data[[from]] != unrecorded,
-      .data[[to]] != unrecorded
-    ) |>
-    dplyr::transmute(
-      group = .data[[from]],
-      same = .data[[from]] == .data[[to]]
-    )
-  kept |>
-    dplyr::group_by(.data$group) |>
-    dplyr::summarise(
-      recruits = dplyr::n(),
-      stayed = sum(.data$same),
-      .groups = "drop"
-    ) |>
-    dplyr::mutate(share = .data$stayed / .data$recruits) |>
-    dplyr::arrange(.data$share)
 }

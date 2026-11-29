@@ -23,3 +23,42 @@ roster ("Still playing"); everyone else is "No NFL". The draft detail is
 the player's first pick after their first roster season, the same rule as
 \code{\link[=career_end_status]{career_end_status()}}.
 }
+\seealso{
+Other explorer assets:
+\code{\link[=build_explorer_careers]{build_explorer_careers()}},
+\code{\link[=build_explorer_combine]{build_explorer_combine()}},
+\code{\link[=build_explorer_draft]{build_explorer_draft()}},
+\code{\link[=build_explorer_meta]{build_explorer_meta()}},
+\code{\link[=build_explorer_player_seasons]{build_explorer_player_seasons()}},
+\code{\link[=build_explorer_plays]{build_explorer_plays()}},
+\code{\link[=build_explorer_team_games]{build_explorer_team_games()}},
+\code{\link[=build_explorer_team_season]{build_explorer_team_season()}},
+\code{\link[=build_explorer_teams]{build_explorer_teams()}},
+\code{\link[=build_explorer_transfers]{build_explorer_transfers()}},
+\code{\link[=draft_position_code]{draft_position_code()}},
+\code{\link[=draft_position_group]{draft_position_group()}},
+\code{\link[=explorer_combine_groups]{explorer_combine_groups()}},
+\code{\link[=explorer_combine_measures]{explorer_combine_measures()}},
+\code{\link[=explorer_combine_outcome_levels]{explorer_combine_outcome_levels()}},
+\code{\link[=explorer_default_season]{explorer_default_season()}},
+\code{\link[=explorer_elapsed]{explorer_elapsed()}},
+\code{\link[=explorer_elo_expectation]{explorer_elo_expectation()}},
+\code{\link[=explorer_game_sides]{explorer_game_sides()}},
+\code{\link[=explorer_json]{explorer_json()}},
+\code{\link[=explorer_json_gzip_bytes]{explorer_json_gzip_bytes()}},
+\code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}},
+\code{\link[=explorer_player_groups]{explorer_player_groups()}},
+\code{\link[=explorer_player_url]{explorer_player_url()}},
+\code{\link[=explorer_plays_shard]{explorer_plays_shard()}},
+\code{\link[=explorer_positions]{explorer_positions()}},
+\code{\link[=explorer_sources]{explorer_sources()}},
+\code{\link[=explorer_tier_at]{explorer_tier_at()}},
+\code{\link[=explorer_turnover_types]{explorer_turnover_types()}},
+\code{\link[=write_explorer_assets]{write_explorer_assets()}},
+\code{\link[=write_explorer_careers]{write_explorer_careers()}},
+\code{\link[=write_explorer_combine]{write_explorer_combine()}},
+\code{\link[=write_explorer_players]{write_explorer_players()}},
+\code{\link[=write_explorer_plays]{write_explorer_plays()}},
+\code{\link[=write_explorer_team_games]{write_explorer_team_games()}}
+}
+\concept{explorer assets}

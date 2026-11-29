@@ -12,4 +12,13 @@ The short HEAD SHA, or \code{NA} if unavailable.
 \description{
 Best-effort current git SHA
 }
+\seealso{
+Other audit:
+\code{\link{audit_metrics}},
+\code{\link[=audit_step]{audit_step()}},
+\code{\link[=schema_hash]{schema_hash()}},
+\code{\link[=slim_audit_log]{slim_audit_log()}},
+\code{\link[=update_schema_history]{update_schema_history()}}
+}
+\concept{audit}
 \keyword{internal}

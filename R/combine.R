@@ -4,7 +4,7 @@
 # final season for the rest. Measurables are PRE-DRAFT information: fair inputs
 # for a draft-time model, never for the in-career forecasts.
 
-# nflverse (PFR-style) school spellings that school_key()'s generic
+# nflverse (PFR-style) school spellings that link_school_key()'s generic
 # normalization can't reconcile with CFBD team names. Keys are normalized
 # nflverse names; values are CFBD `team` strings.
 combine_school_map <- c(
@@ -60,12 +60,13 @@ combine_school_map <- c(
 #' ("San José"), expands `St.`/`East.`/`West.` abbreviations, drops a leading
 #' "The" and punctuation, then applies a small hand-kept crosswalk for names
 #' that differ outright ("Mississippi" / "Ole Miss"). Applied to both sides, so
-#' compare `school_key(a) == school_key(b)`.
+#' compare `link_school_key(a) == link_school_key(b)`.
 #'
 #' @param x Character vector of school names.
 #' @return A character vector of comparison keys (`NA` stays `NA`).
+#' @family link stage
 #' @keywords internal
-school_key <- function(x) {
+link_school_key <- function(x) {
   base <- function(x) {
     x <- tolower(iconv(x, to = "ASCII//TRANSLIT"))
     x <- gsub("\u2013|\u2014", "-", x)
@@ -101,7 +102,7 @@ school_key <- function(x) {
 #' 2. `"name_school"`: otherwise, the CFBD player whose name agrees after
 #'    [normalize_name()], whose last college season before the draft is
 #'    `draft_year - 1` or `- 2`, and who was on a team matching `school`
-#'    ([school_key()]) that season. Two or more candidates is ambiguous and
+#'    ([link_school_key()]) that season. Two or more candidates is ambiguous and
 #'    links nothing (the [link_recruiting()] precedent, decision 0013).
 #' 3. `"unmatched"`: kept with `athlete_id = NA`, never dropped.
 #'
@@ -129,6 +130,7 @@ school_key <- function(x) {
 #'   (`draft_slot`/`name_school`/`unmatched`), and `pfr_agrees` (the
 #'   invitee's `pfr_id` equals nflverse's at the draft slot; `NA` when either
 #'   is missing). Same rows as `combine`.
+#' @family link stage
 #' @export
 link_combine <- function(
   combine,
@@ -150,7 +152,7 @@ link_combine <- function(
     dplyr::mutate(
       .row = dplyr::row_number(),
       .dy = dplyr::coalesce(.data$draft_year, .data$season),
-      .school = school_key(.data$school),
+      .school = link_school_key(.data$school),
       .name = normalize_name(.data$player_name)
     )
 
@@ -214,7 +216,7 @@ link_combine <- function(
     dplyr::filter(
       # as.logical(): name_variant() returns list() on zero rows.
       as.logical(name_variant(.data$player_name, .data$name)) |
-        school_key(.data$collegeTeam) == .data$.school
+        link_school_key(.data$collegeTeam) == .data$.school
     ) |>
     dplyr::filter(plausible(.data$playerId, .data$.dy)) |>
     dplyr::transmute(.data$.row, slot_id = .data$playerId)
@@ -236,7 +238,7 @@ link_combine <- function(
       relationship = "many-to-many"
     ) |>
     dplyr::filter(.data$season < .data$.dy) |>
-    dplyr::mutate(.team_ok = school_key(.data$team) == .data$.school) |>
+    dplyr::mutate(.team_ok = link_school_key(.data$team) == .data$.school) |>
     dplyr::group_by(.data$.row, .data$playerId, .data$.dy) |>
     dplyr::summarise(
       last_pre = max(.data$season),

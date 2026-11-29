@@ -125,7 +125,7 @@ all of it. Years 2010–2026.
 - **CFBD athlete ids are recycled across individuals over long spans**
   (decision 0022): ~131 roster ids (0.1%) have a first-to-last-season span
   > 7 — one id, one name, two-plus real people. `reused_ids()` flags them;
-  `career_summary(max_span = 7L)` and the `ps_pop` target exclude them from
+  `build_career_summary(max_span = 7L)` and the `ps_pop` target exclude them from
   the career/model populations. The id remains a stable key within a
   plausible career window.
 - **CFBD lists some players on a roster before they enrolled** (issue #114):
@@ -153,7 +153,7 @@ all of it. Years 2010–2026.
   stats yet). nflverse needs **no API key** (decision 0014).
 - **Combine rows have no CFBD id; join on `combine.athlete_id`.** It comes
   from `link_combine()` (decision 0043): draft slot behind a name/school guard,
-  then name + school (`school_key()` crosswalk) + final season, ambiguous
+  then name + school (`link_school_key()` crosswalk) + final season, ambiguous
   matches nulled. `cfb_id` is a Sports-Reference id, not CFBD. Measurables
   are taken after the final season, so they are draft-time inputs only, never
   in-career features; "no combine record" is a category, not missing data.
@@ -273,8 +273,27 @@ all of it. Years 2010–2026.
 
 - **`_targets.R`** is the pipeline and single source of truth for the DAG
   (decision 0004). Stages: **ingest → clean → link → features → model →
-  report**. Functions live in `R/` by stage: `ingest.R`, `clean.R`, `link.R`,
-  `features.R`, `model.R` (placeholder), `contracts.R`, `audit.R`, `viz.R`.
+  report**. **Each file in `R/` belongs to one layer** (decision 0056),
+  which is also its roxygen `@family` (the Reference page groups by it):
+  refresh mode (`refresh.R`), ingest stage (`ingest.R`), clean stage
+  (`clean.R`, `conference_tiers.R`, `stat_taxonomy.R`), link stage
+  (`link.R`, `combine.R`), features stage (`features.R`, `teams.R`,
+  `position_path.R`, `usage.R`, `player_game.R`, `play_involvement.R`,
+  `absence.R`, `season_arc.R`, `game_production.R`, `combine_funnel.R`),
+  outcomes stage (`outcomes.R`, `career_end.R`, `competing_outcomes.R`),
+  model stage (`model.R`, `rates.R`), contracts (`contracts.R`), audit
+  (`audit.R`), data assets (`duckdb.R`, `lazy.R`), explorer assets
+  (`explorer*.R`), card helpers (`card.R`, `card_style.R`, `cards_*.R`,
+  `draft_cards.R`, `endings_cards.R`), app modules (`app_*.R`, `mod_*.R`,
+  `run_app.R`, `disable_autoreload.R`, `erd.R`), shared helpers
+  (`seasons.R`, `release.R`, `position.R`, `format.R`, `viz.R`), developer
+  tools (`feature_tasks.R`, `verify_wikipedia_ratings.R`, `dossier.R`). A
+  function's layer is what it does, not who calls it: an on-the-fly builder
+  a card calls lives in its stage's file. Names keep their **stage verb**
+  (`ingest_`, `clean_`, `link_`, `build_`/`add_`, `contract_`, `audit_`,
+  `splice_`/`refresh_`, `fit_`, `build_explorer_`/`write_explorer_`), never
+  a who-calls-it prefix; a new file goes in the decision 0056 table and
+  this list.
   Ingest is env-gated (decisions 0017-0018): `raw_*` targets ingest **in memory**
   in refresh mode only (`if (refresh_enabled()) ingest_*()`, NULL in track mode).
   Each `<table>_file` (`format="file"`, `cue="always"`) is the published
@@ -318,7 +337,8 @@ all of it. Years 2010–2026.
   (the old `explore.qmd` tile hub is gone; its URL redirects to `about` via
   `aliases:`); `investigations.qmd` is the
   figure-card wall (see "Investigations page" below); `reference.qmd` builds a searchable, unpaginated reactable of every
-  non-internal function linking to `../man/<fn>.html` (75 rendered man pages).
+  non-internal man page (altdoc renders no page for `@keywords internal`), grouped by
+  `@family` layer in data-flow order and linking to `../man/<fn>.html`.
   **The repo is never installed as a package** (decision 0042):
   `DESCRIPTION`/`NAMESPACE` exist so `pkgload`, roxygen and
   `devtools::test()`/`check()` work, but no CI job or vignette installs
@@ -328,9 +348,14 @@ all of it. Years 2010–2026.
   `pkgload::load_all(root, quiet = TRUE)`. `tar_make()` sources `R/` via
   `tar_source()`, and `app_sys()` reads `inst/` from the checkout first, so a
   stale installed copy can never shadow the dictionaries. altdoc injects
-  `library("cfb2nfl")` into man-page `@examples`, so examples must be
-  `\dontrun{}`-wrapped to render unexecuted (`\donttest` is NOT detected by
-  altdoc's converter). altdoc may not re-copy edited vignettes into
+  `library("cfb2nfl")` into man-page `@examples`, so **examples stay
+  `\dontrun{}`-wrapped** and render unexecuted (decision 0055). Don't use
+  `@examplesIf`: altdoc evaluates it when the guard is true at site build
+  (e.g. the DuckDB exists there). Offline-impossible examples put an
+  `if (<guard>)` with a one-line reason inside the `\dontrun{}`. Examples
+  are still run: `devtools::run_examples(run_dontrun = TRUE)` after
+  `load_all()`; keep each to a toy input, one call, one print (shared toy
+  inputs live in internal `example_*()` helpers). altdoc may not re-copy edited vignettes into
   `_quarto/` — clear stale copies if a render keeps old code. **Quarto finds
   no input files in a project under a hidden directory** (e.g.
   `.claude/worktrees/`): render the site from a copy at a plain path.
@@ -383,7 +408,7 @@ all of it. Years 2010–2026.
   `picks_nfl`, `position_path`, `player_usage`.
 - **Roster is a first-class target** (`roster_file` → `raw_roster` → `roster`,
   decision 0009): `data/roster.parquet` is ingested by `refresh.R`, published on
-  the `data-latest` release, and read like the other tables. `add_roster_weight`
+  the `data-latest` release, and read like the other tables. `build_model_table()`
   attaches the static `weight` (~81% coverage). No `weight_delta` (see above).
 
 ## Conventions & stack

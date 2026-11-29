@@ -1,5 +1,5 @@
 dataset: team_draft
-source: derived in-pipeline (build_team_draft(exit_cohort(...), team_season))
+source: derived in-pipeline (build_team_draft(build_exit_cohort(...), team_season))
 grain: one team x final college season x position group
 key: team, season, position_group
 description: >

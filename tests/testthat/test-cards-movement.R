@@ -42,39 +42,3 @@ test_that("transfer_share_by_season reports the share of each season's players",
   expect_equal(share$transfers, c(2L, 1L))
   expect_equal(share$share, c(1, 1 / 3))
 })
-
-test_that("position_stay_by_group counts kept groups and drops unrecorded rows", {
-  d <- tibble::tibble(
-    hs = c(
-      "Quarterback",
-      "Quarterback",
-      "Receiver",
-      "Receiver",
-      NA,
-      "Position not recorded"
-    ),
-    college = c(
-      "Quarterback",
-      "Running back",
-      "Receiver",
-      "Receiver",
-      "Receiver",
-      "Receiver"
-    )
-  )
-  stay <- position_stay_by_group(d, "hs", "college")
-  expect_equal(stay$group, c("Quarterback", "Receiver"))
-  expect_equal(stay$recruits, c(2L, 2L))
-  expect_equal(stay$stayed, c(1L, 2L))
-  expect_equal(stay$share, c(0.5, 1))
-})
-
-test_that("position_stay_by_group sorts groups from the lowest share up", {
-  d <- tibble::tibble(
-    hs = c("Receiver", "Receiver", "Quarterback"),
-    college = c("Receiver", "Running back", "Quarterback")
-  )
-  stay <- position_stay_by_group(d, "hs", "college")
-  expect_equal(stay$group, c("Receiver", "Quarterback"))
-  expect_equal(stay$share, c(0.5, 1))
-})

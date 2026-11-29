@@ -22,6 +22,7 @@ funnel_population <- function(outcomes) {
 #' @param outcomes The outcomes table (`playerId`, `draft_year`,
 #'   `draft_eligible`, `outcome_observed_d`, `outcome_drafted_d`).
 #' @return `combine` with a `funnel_status` column, one row per input row.
+#' @family features stage
 #' @export
 combine_funnel_status <- function(combine, outcomes) {
   keys <- funnel_population(outcomes) |>
@@ -52,6 +53,7 @@ combine_funnel_status <- function(combine, outcomes) {
 #' @inheritParams combine_funnel_status
 #' @return A tibble: `playerId`, `season`, `draft_year`, `invited`, `drafted`;
 #'   one row per eligible outcomes row.
+#' @family features stage
 #' @export
 build_combine_funnel <- function(combine, outcomes) {
   invitees <- combine |>

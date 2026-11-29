@@ -19,3 +19,11 @@ ones known to be COMPLETE. Later seasons may be partial (an in-progress
 season, an unsigned draft class) — out-of-time model frames and
 "career completed" logic must stop at these values.
 }
+\seealso{
+Other data assets:
+\code{\link[=build_duckdb]{build_duckdb()}},
+\code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
+\code{\link{lazy_arrow}},
+\code{\link[=schema_manifest]{schema_manifest()}}
+}
+\concept{data assets}

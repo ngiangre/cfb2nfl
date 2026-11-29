@@ -1,5 +1,24 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Code layout (feature F15, issue #165, batch 0): each file in `R/` now
+  belongs to one layer, which is also its roxygen `@family`, and the
+  Reference page groups its table by layer in data-flow order (refresh,
+  ingest, clean, link, features, outcomes, model, contracts, audit, assets,
+  explorer, then card, app, shared and developer helpers). The page's Title
+  column shows each function's title again (it had been showing the name),
+  and it no longer lists the 58 internal functions altdoc renders no page
+  for (their links went nowhere).
+  Misfiled functions moved: the refresh selector and splices to `refresh.R`,
+  the season calendar to `seasons.R`, the release stamp to `release.R`, the
+  position-group logic to `position.R`. Twelve pipeline names that hid their
+  stage were renamed (`career_summary()` to `build_career_summary()`,
+  `school_key()` to `link_school_key()`, `assemble_play_stats()` to
+  `splice_play_stats()`, ...) and 14 unused functions were removed. No
+  output changes. See
+  [decision 0056](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0056-r-code-layout-and-naming.md)
+  for the layout and the full lists, and
+  [decision 0055](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0055-runnable-examples-under-dontrun.md)
+  for how the coming man-page examples will be written and run.
 - Investigations (feature F25): **new card, "How many passes, carries,
   catches and tackles does a player log in a game?"**: the per-game values
   of every count stat in regular-season box scores, from 2010 to the last

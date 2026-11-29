@@ -45,7 +45,7 @@ test_that("link_drafted does not attribute a pre-window collision pick", {
   expect_true(is.na(out$draft_year))
 })
 
-test_that("player_trajectory assembles both stages and marks undrafted", {
+test_that("build_player_trajectory assembles both stages and marks undrafted", {
   subjects <- tibble::tibble(
     who = c("Drafted Player", "Undrafted Player"),
     cfb_athlete_id = c("100", "200"),
@@ -68,7 +68,7 @@ test_that("player_trajectory assembles both stages and marks undrafted", {
     pick = 90L
   )
 
-  out <- player_trajectory(subjects, roster, nfl_rosters, nfl_draft_picks)
+  out <- build_player_trajectory(subjects, roster, nfl_rosters, nfl_draft_picks)
 
   # Only subject ids; college + distinct NFL seasons (2 subjects: 1+2 and 1+1).
   expect_equal(nrow(out), 5L)
@@ -86,10 +86,15 @@ test_that("player_trajectory assembles both stages and marks undrafted", {
   expect_true(all(is.na(undrafted$draft_year)))
 })
 
-test_that("player_trajectory errors when the registry lacks required keys", {
+test_that("build_player_trajectory errors when the registry lacks required keys", {
   bad <- tibble::tibble(who = "X", cfb_athlete_id = "1")
   expect_error(
-    player_trajectory(bad, tibble::tibble(), tibble::tibble(), tibble::tibble())
+    build_player_trajectory(
+      bad,
+      tibble::tibble(),
+      tibble::tibble(),
+      tibble::tibble()
+    )
   )
 })
 

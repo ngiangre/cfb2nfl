@@ -12,6 +12,7 @@
 #' and period markers. Scrimmage plays are everything else.
 #'
 #' @return A character vector of `playType` values.
+#' @family card helpers
 #' @export
 game_kick_types <- function() {
   c(
@@ -58,6 +59,7 @@ game_td_value <- 6.94
 #' @param con A DuckDB connection to `cfb2nfl.duckdb`.
 #' @param game_id The CFBD game id.
 #' @return The game's rows of the `plays` table.
+#' @family card helpers
 #' @export
 game_plays <- function(con, game_id) {
   DBI::dbGetQuery(
@@ -74,6 +76,7 @@ game_plays <- function(con, game_id) {
 #'
 #' @param plays A game's plays ([game_plays()]).
 #' @return The scrimmage plays with a `seq` game-order index.
+#' @family card helpers
 #' @export
 game_scrimmage <- function(plays) {
   plays |>
@@ -94,6 +97,7 @@ game_scrimmage <- function(plays) {
 #'   `period`, `offense`, `home`, `offenseScore`, `defenseScore`,
 #'   `yardsToGoal`, `down`, `distance`, `playType`).
 #' @return An `lm` object.
+#' @family card helpers
 #' @export
 game_ep_fit <- function(season_plays) {
   ns <- splines::ns
@@ -152,6 +156,7 @@ game_ep_fit <- function(season_plays) {
 #' @param fit A model from [game_ep_fit()].
 #' @param yards_to_goal,down,distance Vectors of the situation.
 #' @return A numeric vector of expected points.
+#' @family card helpers
 #' @export
 game_ep_at <- function(fit, yards_to_goal, down, distance) {
   as.numeric(stats::predict(
@@ -174,6 +179,7 @@ game_ep_at <- function(fit, yards_to_goal, down, distance) {
 #' @param fit A model from [game_ep_fit()].
 #' @return `scr` with `td_off`, `turnover`, `incomplete`, `ep_before`,
 #'   `ep_after` and `epa_mine`.
+#' @family card helpers
 #' @export
 game_epa_model <- function(scr, fit) {
   at <- function(ytg, dn, dist) game_ep_at(fit, ytg, dn, dist)
@@ -209,6 +215,7 @@ game_epa_model <- function(scr, fit) {
 #'
 #' @param period,clock_minutes,clock_seconds The play's quarter and clock.
 #' @return Minutes from kickoff, 0 to 60.
+#' @family card helpers
 #' @export
 game_minutes <- function(period, clock_minutes, clock_seconds) {
   (period - 1) * 15 + 15 - (clock_minutes + clock_seconds / 60)
@@ -219,6 +226,7 @@ game_minutes <- function(period, clock_minutes, clock_seconds) {
 #' @param epa Scrimmage plays with `ppa` and `seq` ([game_epa_model()]).
 #' @return The rated plays (non-missing `ppa`) with `play_n` (the offense's
 #'   n-th rated play), `cum_ppa` (its running total) and `game_min`.
+#' @family card helpers
 #' @export
 game_running <- function(epa) {
   epa |>
@@ -246,6 +254,7 @@ game_running <- function(epa) {
 #' @param threshold The EPA that makes a play explosive.
 #' @return The rated plays with `quarter` ("Q1" to "Q4"), `band` and `minute`
 #'   (minutes into the quarter).
+#' @family card helpers
 #' @export
 game_bands <- function(epa, threshold = 1.5) {
   band_exp <- paste0("Explosive play (EPA ", threshold, "+)")
@@ -284,6 +293,7 @@ last_known <- function(x) {
 #'   spells them.
 #' @return One row per drive: `offense`, `start_ytg`, `points`, `outcome`
 #'   (factor), `drive_epa`, `home_start`, `away_start` and `drive_n`.
+#' @family card helpers
 #' @export
 game_drives <- function(epa, plays, home_team, away_team) {
   drive_scores <- plays |>
@@ -397,6 +407,7 @@ game_spot_at_snap <- function() {
 #' @return `drives` with `t0`, `t1` (game minutes at the first and last snap),
 #'   `x0`, `x1` (the field position), `x_next` and `t_next` (the next drive's
 #'   start, which the change of possession links to).
+#' @family card helpers
 #' @export
 game_drive_arrows <- function(drives, plays, home_team) {
   geo <- plays |>
@@ -444,25 +455,6 @@ game_drive_arrows <- function(drives, plays, home_team) {
     )
 }
 
-#' Each drive's average EPA per play, placed at its midpoint in game time
-#'
-#' @param running Rated plays from [game_running()].
-#' @return One row per drive: `driveId`, `offense`, `plays`, `avg` (the mean
-#'   PPA), `game_min` (the midpoint of its first and last snap), `period`.
-#' @export
-game_drive_averages <- function(running) {
-  running |>
-    dplyr::summarise(
-      plays = dplyr::n(),
-      avg = mean(.data$ppa),
-      mid_min = (min(.data$game_min) + max(.data$game_min)) / 2,
-      period = dplyr::first(.data$period),
-      .by = c("driveId", "offense")
-    ) |>
-    dplyr::rename(game_min = "mid_min") |>
-    dplyr::arrange(.data$game_min)
-}
-
 #' Each play's players: the log plus the play text's extra names
 #'
 #' Resolves the play text's `#<jersey> <I.Surname>` mentions against the
@@ -481,6 +473,7 @@ game_drive_averages <- function(running) {
 #'   `jersey`, `position`, `group` (position group), `label` (`"#14 Name, QB"`)
 #'   and `share`), `unresolved` (the number of text mentions that matched no
 #'   roster player) and `log` (the play-stats log rows).
+#' @family card helpers
 #' @export
 game_involvement <- function(con, game_id, season, rated, teams) {
   game_log <- DBI::dbGetQuery(
@@ -552,6 +545,7 @@ game_involvement <- function(con, game_id, season, rated, teams) {
 #'   `involvements`, `epa` (the sum of their shares), `per_inv` (the average
 #'   EPA of their plays from their own side), `q_played` and `q_pos` (quarters
 #'   played, and quarters their share was positive).
+#' @family card helpers
 #' @export
 game_players <- function(inv) {
   inv |>
@@ -587,6 +581,7 @@ game_players <- function(inv) {
 #'   (`"Name (Team)"`), `conference`, `tier_label` (`"Power"`,
 #'   `"Group of 5"` or `"FCS and below"`) and `share`) and `unresolved` (the
 #'   number of text mentions that matched no roster player).
+#' @family card helpers
 #' @export
 season_involvement <- function(con, season) {
   yr <- as.integer(season)
@@ -701,6 +696,7 @@ season_involvement <- function(con, season) {
 #'   `typical` (the group's average EPA over all its involvements, as in
 #'   [game_group_typical()]), `min_inv` (the group's involvement cut-off,
 #'   rounded up), `rank` (1 is the highest `per_inv`) and the `by` columns.
+#' @family card helpers
 #' @export
 top_group_players <- function(
   inv,
@@ -766,6 +762,7 @@ top_group_players <- function(
 #' @param inv The involvement table ([game_involvement()]).
 #' @return The involvements of the groups in [harmonized_position_levels()]
 #'   order, with `group` a factor and `typical` the group's average `epa_side`.
+#' @family card helpers
 #' @export
 game_group_typical <- function(inv) {
   group_order <- intersect(

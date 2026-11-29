@@ -343,6 +343,7 @@ erd_node_title <- function(id, d) {
 #' \dontrun{
 #' data_model_network()
 #' }
+#' @family app modules
 #' @export
 data_model_network <- function(
   model_path = erd_asset("data-model.md"),

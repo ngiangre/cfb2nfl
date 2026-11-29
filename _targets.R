@@ -302,7 +302,7 @@ list(
         "hs_class",
         refresh_seasons(source = "recruiting"),
         full = refresh_is_full(source = "recruiting"),
-        dedupe = dedupe_recruiting
+        dedupe = clean_recruiting_duplicates
       )
     }),
     format = "file"
@@ -392,7 +392,7 @@ list(
   tar_target(
     play_stats_file,
     parquet_asset("data/play_stats.parquet", function() {
-      assemble_play_stats(
+      splice_play_stats(
         raw_play_stats,
         play_stat_types,
         "data/play_stats.parquet"
@@ -999,7 +999,7 @@ list(
   ),
   tar_target(
     position_counts,
-    position_universe_counts(roster, picks_nfl, reused, recruiting)
+    build_position_universe_counts(roster, picks_nfl, reused, recruiting)
   ),
 
   # ---- features -------------------------------------------------------------
@@ -1013,7 +1013,7 @@ list(
   # Career grain (Explore questions 4/5/12). A DERIVED table: bundled into the
   # DuckDB asset and documented in inst/dict like stat_taxonomy, but not
   # published as parquet; it rebuilds from roster in any mode (decision 0021).
-  tar_target(career, career_summary(roster_enrolled)),
+  tar_target(career, build_career_summary(roster_enrolled)),
   # Player x game grain (decision 0035): one row per (playerId, gameId) with a
   # stat line; the shared base for per-game usage and opponent-adjusted
   # performance. Derived like career, not published parquet.
@@ -1031,7 +1031,7 @@ list(
   ),
   tar_target(
     exits,
-    exit_cohort(
+    build_exit_cohort(
       roster_enrolled,
       picks,
       udfa_ids = unique(outcomes$playerId[
@@ -1091,10 +1091,10 @@ list(
         collect_cols(plays, c("id", "gameId", "playText")),
         .data$gameId %in% logged_stats$gameId
       )
-      play_text_players(
+      build_play_text_players(
         logged,
         logged_stats,
-        play_mention_directory(
+        build_play_mention_directory(
           roster_enrolled,
           dplyr::filter(games, .data$id %in% logged$gameId)
         )

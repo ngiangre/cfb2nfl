@@ -17,3 +17,12 @@ A short character hash.
 A stable digest of column names and types, used to detect schema drift across
 data refreshes (decision 0005).
 }
+\seealso{
+Other audit:
+\code{\link{audit_metrics}},
+\code{\link[=audit_step]{audit_step()}},
+\code{\link[=current_git_sha]{current_git_sha()}},
+\code{\link[=slim_audit_log]{slim_audit_log()}},
+\code{\link[=update_schema_history]{update_schema_history()}}
+}
+\concept{audit}

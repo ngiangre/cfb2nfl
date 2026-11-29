@@ -25,3 +25,8 @@ pooled rate and \code{k} the prior strength. Units with few trials move most of
 the way to \code{m}; units with many barely move. If the units vary no more
 than chance alone predicts, every unit gets \code{m}.
 }
+\seealso{
+Other model stage:
+\code{\link[=fit_draft_model]{fit_draft_model()}}
+}
+\concept{model stage}

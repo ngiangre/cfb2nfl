@@ -12,7 +12,7 @@ outcomes_backbone(ps_pop, roster = NULL, career = NULL)
 \item{roster}{Optional cleaned roster (\code{\link[=clean_roster]{clean_roster()}}); \code{NULL} keeps the
 stat-line population alone.}
 
-\item{career}{Career summary (\code{\link[=career_summary]{career_summary()}}); required with \code{roster}.}
+\item{career}{Career summary (\code{\link[=build_career_summary]{build_career_summary()}}); required with \code{roster}.}
 }
 \value{
 A tibble of \code{playerId}, \code{season}, \code{has_stat_line}, one row per
@@ -24,3 +24,16 @@ player-season in \code{ps_pop}, plus, given \code{roster}, every roster player-s
 of a player in \code{career} (which already excludes recycled ids, decision
 0022). \code{has_stat_line} marks the seasons from \code{ps_pop}.
 }
+\seealso{
+Other outcomes stage:
+\code{\link[=build_outcomes]{build_outcomes()}},
+\code{\link[=career_end_status]{career_end_status()}},
+\code{\link[=career_endings]{career_endings()}},
+\code{\link[=ending_hazards]{ending_hazards()}},
+\code{\link[=ending_incidence]{ending_incidence()}},
+\code{\link[=ending_labels]{ending_labels()}},
+\code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
+\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}
+}
+\concept{outcomes stage}

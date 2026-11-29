@@ -6,8 +6,11 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-A table of every documented function. Click a name to open its full
-documentation page.
+A table of every documented function, grouped by the layer it belongs to:
+the pipeline stages in the order data flows through them (refresh, ingest,
+clean, link, features, outcomes, model, contracts, audit, assets, explorer),
+then the card, app, shared and developer helpers. Click a name to open its
+full documentation page.
 
 ```{r}
 #| label: setup
@@ -28,23 +31,38 @@ library(reactable)
 
 rd_files <- sort(list.files(file.path(root, "man"), pattern = "\\.Rd$", full.names = TRUE))
 
-# Title from the \title{} section; internal functions (altdoc skips them) omitted.
+# The layers in data-flow order; each is a roxygen @family, which lands in the
+# Rd as \concept{} (decision 0056).
+layers <- c(
+  "refresh mode", "ingest stage", "clean stage", "link stage",
+  "features stage", "outcomes stage", "model stage", "contracts", "audit",
+  "data assets", "explorer assets", "card helpers", "app modules",
+  "shared helpers", "developer tools"
+)
+
+# Title from the \title{} section; internal functions are omitted because
+# altdoc renders no page for them.
 fn_meta <- map_dfr(rd_files, function(f) {
-  raw <- readLines(f, warn = FALSE)
-  if (any(grepl("\\\\internal", raw))) {
+  # The metadata reader needs the parsed Rd; on raw lines it returns nothing.
+  rd <- tools::parse_Rd(f)
+  rd_field <- function(field) {
+    paste(tools:::.Rd_get_metadata(rd, field), collapse = " ")
+  }
+  if ("internal" %in% tools:::.Rd_get_metadata(rd, "keyword")) {
     return(NULL)
   }
   name <- tools::file_path_sans_ext(basename(f))
-  title <- tryCatch(
-    paste(unlist(tools:::.Rd_get_metadata(raw, "title")), collapse = " "),
-    error = function(e) name
-  )
+  title <- rd_field("title")
   tibble(
+    layer = rd_field("concept"),
     fn = name,
     title = ifelse(nzchar(title), title, name),
     link = paste0("../man/", name, ".html")
   )
 })
+fn_meta <- fn_meta |>
+  mutate(layer = factor(if_else(layer %in% layers, layer, "other"), c(layers, "other"))) |>
+  arrange(layer, fn)
 ```
 
 ```{r}
@@ -52,7 +70,10 @@ fn_meta <- map_dfr(rd_files, function(f) {
 #| echo: false
 reactable(
   fn_meta,
+  groupBy = "layer",
+  defaultExpanded = TRUE,
   columns = list(
+    layer = colDef(name = "Layer", minWidth = 90),
     fn = colDef(
       name = "Function",
       cell = function(value, index) {

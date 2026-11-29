@@ -50,6 +50,7 @@ player_game_stat_map <- tibble::tribble(
 #'   games without a CFBD Elo, mostly FCS and lower-division opponents),
 #'   `team_games`, then the stat columns in `player_game_stat_map` plus
 #'   `pass_cmp` and `pass_att`.
+#' @family features stage
 #' @export
 build_player_game <- function(game_player_stats, games) {
   game_player_stats <- collect_cols(

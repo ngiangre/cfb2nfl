@@ -20,3 +20,12 @@ detectable between runs (audit-hygiene workstream D). The CSV lives in
 \verb{data/} (gitignored) and is carried across CI refreshes as a \code{data-latest}
 release asset, since refresh checkouts start empty.
 }
+\seealso{
+Other audit:
+\code{\link{audit_metrics}},
+\code{\link[=audit_step]{audit_step()}},
+\code{\link[=current_git_sha]{current_git_sha()}},
+\code{\link[=schema_hash]{schema_hash()}},
+\code{\link[=slim_audit_log]{slim_audit_log()}}
+}
+\concept{audit}

@@ -35,13 +35,13 @@ test_that("followed_coach is TRUE when a transfer keeps the same head coach", {
   expect_true(row$followed_coach)
 })
 
-test_that("career_summary counts seasons, gaps, and transfers per player", {
+test_that("build_career_summary counts seasons, gaps, and transfers per player", {
   roster <- tibble::tibble(
     playerId = c("1", "1", "1", "2", "2", "3"),
     season = c(2018L, 2019L, 2021L, 2019L, 2020L, 2022L),
     team = c("IU", "IU", "Miami", "IU", "IU", "IU")
   )
-  out <- career_summary(roster)
+  out <- build_career_summary(roster)
   expect_equal(nrow(out), 3L)
   p1 <- out[out$playerId == "1", ]
   expect_equal(p1$seasons, 3L)
@@ -52,13 +52,13 @@ test_that("career_summary counts seasons, gaps, and transfers per player", {
   expect_equal(out$transfers[out$playerId == "2"], 0L)
 })
 
-test_that("career_summary handles duplicate player-season rows", {
+test_that("build_career_summary handles duplicate player-season rows", {
   roster <- tibble::tibble(
     playerId = rep("1", 3),
     season = rep(2020L, 3),
     team = rep("IU", 3)
   )
-  out <- career_summary(roster)
+  out <- build_career_summary(roster)
   expect_equal(out$seasons, 1L)
   expect_equal(out$transfers, 0L)
 })
@@ -70,23 +70,8 @@ test_that("reused_ids flags spans beyond a plausible career and career_summary d
     team = c("Cal", "Cal", "IU")
   )
   expect_equal(reused_ids(roster), "1")
-  out <- career_summary(roster)
+  out <- build_career_summary(roster)
   expect_equal(out$playerId, "2")
-})
-
-test_that("add_roster_weight attaches roster weight by player-season", {
-  ps <- tibble::tibble(
-    playerId = c("1", "1", "2"),
-    season = c(2020L, 2021L, 2021L)
-  )
-  roster <- tibble::tibble(
-    playerId = c("1", "1"),
-    season = c(2020L, 2021L),
-    weight = c(210L, 225L)
-  )
-  out <- add_roster_weight(ps, roster)
-  expect_equal(out$weight[out$playerId == "1" & out$season == 2021L], 225L)
-  expect_true(is.na(out$weight[out$playerId == "2"]))
 })
 
 test_that("transfer_counts aggregates by season and direction", {
@@ -177,7 +162,7 @@ test_that("build_model_table keys on every roster player-season, one row each", 
     position = c("QB", "QB", "QB", "OT", "OT"),
     weight = c(210L, 210L, 210L, 310L, 310L)
   )
-  career <- career_summary(roster)
+  career <- build_career_summary(roster)
   team_season <- tibble::tibble(
     team = c("IU", "IU", "IU", "OSU", "OSU"),
     season = c(2019L, 2020L, 2021L, 2020L, 2021L),

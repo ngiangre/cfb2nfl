@@ -28,7 +28,7 @@ columns:
     provenance: raw
   - name: school
     type: string
-    description: College per nflverse/PFR spelling (e.g. "Ohio St.", "Miami (FL)"); compare to CFBD team names via school_key().
+    description: College per nflverse/PFR spelling (e.g. "Ohio St.", "Miami (FL)"); compare to CFBD team names via link_school_key().
     provenance: raw
   - name: height
     type: int32

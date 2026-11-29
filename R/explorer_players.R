@@ -15,6 +15,7 @@
 #'   `group` (reader-facing label), `key` (column name in the asset),
 #'   `category`, `stat_type`, `label`, `format` (`int`, `dec1` or `pct`),
 #'   `reverse`, `min_stat_type`, `min_value`.
+#' @family explorer assets
 #' @export
 explorer_positions <- function() {
   tibble::tribble(
@@ -66,6 +67,7 @@ explorer_positions <- function() {
 #' legend order.
 #'
 #' @return A tibble: `outcome` (code), `label`.
+#' @family explorer assets
 #' @export
 explorer_outcome_levels <- function() {
   tibble::tibble(
@@ -102,6 +104,7 @@ explorer_round_outcome <- function(round) {
 #' @param picks_nfl CFBD picks bridged to nflverse (see [link_nfl_draft()]).
 #' @param current_season The in-progress season ([explorer_default_season()]).
 #' @return A tibble keyed by `playerId`: `outcome`, `outcome_label`.
+#' @family explorer assets
 #' @export
 build_explorer_player_outcomes <- function(
   career_end,
@@ -154,6 +157,7 @@ build_explorer_player_outcomes <- function(
 #' @param player_stats Cleaned long player stats.
 #' @return A tibble keyed by `(playerId, season)`: `group`, `position` (the
 #'   roster code, e.g. `"CB"`; `NA` when no season records one).
+#' @family explorer assets
 #' @export
 explorer_player_groups <- function(player_stats) {
   seasons <- player_stats |>
@@ -245,6 +249,7 @@ explorer_percentile <- function(x, reverse = FALSE) {
 #' @return A tibble: `pos`, `player_id`, `name`, `position` (roster code),
 #'   `jersey`, `season`, `team`, `team_id`,
 #'   `conference`, `tier`, `outcome`, `outcome_label`, then the stat columns.
+#' @family explorer assets
 #' @export
 build_explorer_player_seasons <- function(
   player_stats,
@@ -484,6 +489,7 @@ build_explorer_player_seasons <- function(
 #' @param player_seasons Output of [build_explorer_player_seasons()].
 #' @param dir Output directory.
 #' @return The written paths.
+#' @family explorer assets
 #' @export
 write_explorer_players <- function(
   player_seasons,

@@ -39,3 +39,8 @@ See \code{?golem::get_golem_options} for more details.}
 \description{
 Run the Shiny Application
 }
+\seealso{
+Other app modules:
+\code{\link[=data_model_network]{data_model_network()}}
+}
+\concept{app modules}

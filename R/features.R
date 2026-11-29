@@ -18,6 +18,7 @@
 #'   allows at most ~5-6 seasons even with the COVID year and medical hardship).
 #'
 #' @return A character vector of suspect `playerId`s.
+#' @family features stage
 #' @export
 reused_ids <- function(roster, max_span = 7L) {
   roster |>
@@ -48,8 +49,9 @@ reused_ids <- function(roster, max_span = 7L) {
 #'
 #' @return One row per `playerId` with `seasons`, `first_season`,
 #'   `last_season`, `gap_seasons`, `teams`, `transfers`.
+#' @family features stage
 #' @export
-career_summary <- function(roster, max_span = 7L) {
+build_career_summary <- function(roster, max_span = 7L) {
   roster |>
     dplyr::filter(!.data$playerId %in% reused_ids(roster, max_span)) |>
     dplyr::group_by(.data$playerId) |>
@@ -80,6 +82,7 @@ career_summary <- function(roster, max_span = 7L) {
 #'   `transfer_direction` (see [add_change_features()]).
 #'
 #' @return One row per `season` × `transfer_direction` with `n_transfers`.
+#' @family features stage
 #' @export
 transfer_counts <- function(ps_change) {
   ps_change |>
@@ -89,14 +92,15 @@ transfer_counts <- function(ps_change) {
 
 #' Share of careers with at least one transfer
 #'
-#' Career-grain transfer rate from [career_summary()] — the full roster
+#' Career-grain transfer rate from [build_career_summary()] — the full roster
 #' backbone, so it includes players with no stat line (the `ps_change`-based
 #' per-season counts do not). A player changing teams is a transfer; a gap
 #' season (e.g. sitting out) between two schools still counts once.
 #'
-#' @param career Per-player career summary (see [career_summary()]).
+#' @param career Per-player career summary (see [build_career_summary()]).
 #'
 #' @return A one-row tibble with `players`, `transferred`, and `share`.
+#' @family features stage
 #' @export
 transfer_rate <- function(career) {
   career |>
@@ -132,6 +136,7 @@ transfer_rate <- function(career) {
 #'
 #' @return `roster` with `has_stats`, `redshirt_season`, `redshirt_career`,
 #'   and `fifth_year_career` columns added.
+#' @family features stage
 #' @export
 flag_redshirt <- function(roster, player_stats) {
   stat_seasons <- player_stats |>
@@ -170,6 +175,7 @@ flag_redshirt <- function(roster, player_stats) {
 #' @param player_season Player-season table with `team`, `tier`, `coach_id`.
 #'
 #' @return `player_season` with the change features and prior-season lags added.
+#' @family features stage
 #' @export
 add_change_features <- function(player_season) {
   player_season |>
@@ -195,32 +201,6 @@ add_change_features <- function(player_season) {
     dplyr::ungroup()
 }
 
-#' Attach roster weight
-#'
-#' Joins the player's listed roster weight by athlete id and season.
-#'
-#' Note (decision 0003 Outcome): the CFBD `/roster` endpoint reports a **static**
-#' weight per player — repeated across every season, with no year-over-year
-#' variation (0 of ~44k multi-season players show any change). A between-season
-#' `weight_delta` is therefore not derivable from this source, so we keep the
-#' static physical attribute only. A career-span change (e.g. recruiting vs.
-#' draft weight) would need a different source.
-#'
-#' @param player_season Player-season table keyed by `playerId`, `season`.
-#' @param roster Cleaned roster from [clean_roster()] (must include `weight`).
-#'
-#' @return `player_season` with the static roster `weight` attached.
-#' @export
-add_roster_weight <- function(player_season, roster) {
-  weight_by_season <- roster |>
-    dplyr::filter(!is.na(.data$weight)) |>
-    dplyr::group_by(.data$playerId, .data$season) |>
-    dplyr::summarise(weight = dplyr::first(.data$weight), .groups = "drop")
-
-  player_season |>
-    dplyr::left_join(weight_by_season, by = c("playerId", "season"))
-}
-
 #' Build the model table on the roster population
 #'
 #' One row per player-season of the outcome population (decision 0050;
@@ -236,10 +216,11 @@ add_roster_weight <- function(player_season, roster) {
 #'   ([add_change_features()]).
 #' @param ps_pop Stat-line population (the `ps_pop` target).
 #' @param roster Cleaned roster ([clean_roster()]).
-#' @param career Career summary ([career_summary()]).
+#' @param career Career summary ([build_career_summary()]).
 #' @param team_season Team-season table with `tier` ([build_team_season()]).
 #'
 #' @return A tibble, one row per `(playerId, season)` in [outcomes_backbone()].
+#' @family features stage
 #' @export
 build_model_table <- function(ps_change, ps_pop, roster, career, team_season) {
   keys <- outcomes_backbone(ps_pop, roster, career)
@@ -270,4 +251,47 @@ build_model_table <- function(ps_change, ps_pop, roster, career, team_season) {
     dplyr::select(-"roster_team", -"roster_position", -"team_tier")
   stopifnot(nrow(out) == nrow(keys))
   out
+}
+
+#' Pivot long stats into a wide player-season stat table
+#'
+#' Reshapes the long `player_stats` (one row per player-season-category-
+#' statType-stat) into a wide table, one row per `(playerId, season, team)` with
+#' one numeric column per `(category, statType)` pair, named
+#' `<category>_<statType>` (lowercased, non-alphanumerics to `_`). Values are
+#' summed over duplicate pairs and coerced to double; pairs a player-season
+#' never logged are `NA`. Built on the fly where an investigation needs wide
+#' stats; it is not bundled into the DuckDB asset (decisions 0026, 0041).
+#'
+#' @param player_stats Cleaned long stats from [clean_player_stats()].
+#'
+#' @return A tibble, one row per `(playerId, season, team)`.
+#' @family features stage
+#' @export
+build_player_season_stats <- function(player_stats) {
+  player_stats |>
+    dplyr::mutate(
+      # One column per (category, statType); statType repeats across categories
+      # (TD in passing AND rushing), so the category must be in the name.
+      stat_col = tolower(gsub(
+        "[^A-Za-z0-9]+",
+        "_",
+        paste(.data$category, .data$statType)
+      )),
+      stat_value = suppressWarnings(as.numeric(.data$stat))
+    ) |>
+    tidyr::pivot_wider(
+      id_cols = c(
+        "playerId",
+        "player",
+        "season",
+        "team",
+        "conference",
+        "position"
+      ),
+      names_from = "stat_col",
+      values_from = "stat_value",
+      values_fn = sum,
+      values_fill = NA_real_
+    )
 }

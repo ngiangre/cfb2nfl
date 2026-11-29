@@ -12,6 +12,7 @@
 #' @param player_stats Cleaned long stats from [clean_player_stats()].
 #'
 #' @return A tibble, one row per `(playerId, season, team)`.
+#' @family link stage
 #' @export
 build_player_season <- function(player_stats) {
   player_stats |>
@@ -35,6 +36,7 @@ build_player_season <- function(player_stats) {
 #' @param coaches Cleaned coaches from [clean_coaches()].
 #'
 #' @return `player_season` with coach columns attached.
+#' @family link stage
 #' @export
 link_coaches <- function(player_season, coaches) {
   player_season |>
@@ -58,43 +60,13 @@ link_coaches <- function(player_season, coaches) {
 #' @param tiers Conference-tier lookup (`data/conference_tiers.parquet`).
 #'
 #' @return `player_season` with `tier` and `tier_label` attached.
+#' @family link stage
 #' @export
 link_tiers <- function(player_season, tiers) {
   player_season |>
     dplyr::left_join(
       dplyr::select(tiers, "season", "conference", "tier", "tier_label"),
       by = c("season", "conference")
-    )
-}
-
-#' Attach team display metadata (logos, colors)
-#'
-#' Left-joins the team dimension ([clean_teams()]) onto any table carrying a
-#' `team` column, on the shared school-name key. This is a **display** helper for
-#' the site/report (logos, colors), deliberately kept off the model path so logo
-#' URLs never leak into features. Coverage is guaranteed by [contract_teams()];
-#' a few small programs carry `NA` logo URLs (use a placeholder when rendering).
-#'
-#' @param x A table with a `team` column (e.g. the player-season backbone).
-#' @param teams Cleaned team dimension from [clean_teams()].
-#'
-#' @return `x` with `logo_light`, `logo_dark`, `color`, `alt_color`, and team
-#'   `mascot`/`abbreviation` attached.
-#' @export
-link_team_meta <- function(x, teams) {
-  x |>
-    dplyr::left_join(
-      dplyr::select(
-        teams,
-        "team",
-        "mascot",
-        "abbreviation",
-        "color",
-        "alt_color",
-        "logo_light",
-        "logo_dark"
-      ),
-      by = "team"
     )
 }
 
@@ -124,6 +96,7 @@ link_team_meta <- function(x, teams) {
 #'
 #' @return `player_season` with `drafted`, `draft_year`, `draft_round`,
 #'   `draft_overall`. Same row count as `player_season`.
+#' @family link stage
 #' @export
 link_drafted <- function(player_season, picks, draft_window = 2010:2027) {
   draft_lookup <- picks |>
@@ -155,6 +128,7 @@ link_drafted <- function(player_season, picks, draft_window = 2010:2027) {
 #' @param x Character vector of names.
 #'
 #' @return A normalized character vector.
+#' @family link stage
 #' @keywords internal
 normalize_name <- function(x) {
   x <- tolower(x)
@@ -185,6 +159,7 @@ normalize_name <- function(x) {
 #' @param a,b Character vectors of names (recycled).
 #' @param initials Accept first names that only share an initial?
 #' @return A logical vector; `NA` where either name is missing.
+#' @family link stage
 #' @keywords internal
 name_variant <- function(a, b, initials = TRUE) {
   compatible <- function(x, y, max_dist) {
@@ -264,6 +239,7 @@ nickname_of <- function(x, y) {
 #' @param early_teams List of character vectors: teams the athlete is rostered
 #'   at in his first two roster seasons.
 #' @return A character vector of link methods, `NA` where not linked.
+#' @family link stage
 #' @keywords internal
 recruit_link_method <- function(
   player,
@@ -307,8 +283,8 @@ recruit_link_method <- function(
 #' row per `playerId`, so the join is many-to-one and never inflates the
 #' backbone.
 #'
-#' This is a display/feature enrichment kept off the model path for now (like
-#' [link_team_meta()]); wiring HS rating into the model is future work.
+#' This is a display/feature enrichment kept off the model path for now;
+#' wiring HS rating into the model is future work.
 #'
 #' @param player_season Player-season backbone from [build_player_season()]
 #'   (carries the athlete `player` name).
@@ -317,6 +293,7 @@ recruit_link_method <- function(
 #' @return `player_season` with `hs_stars`, `hs_rating`, `hs_national_rank`,
 #'   `hs_class`, and `recruit_matched` attached. Same row count as
 #'   `player_season`.
+#' @family link stage
 #' @export
 link_recruiting <- function(player_season, recruiting) {
   player_season |>
@@ -389,8 +366,14 @@ link_recruiting <- function(player_season, recruiting) {
 #'   `cfb_athlete_id`, `season`, `team`, `stage` (`"College"`/`"NFL"`),
 #'   `drafted` (logical), and `draft_year`/`draft_round`/`draft_overall`
 #'   (`NA` for undrafted players), arranged by `who` then `season`.
+#' @family link stage
 #' @export
-player_trajectory <- function(subjects, roster, nfl_rosters, nfl_draft_picks) {
+build_player_trajectory <- function(
+  subjects,
+  roster,
+  nfl_rosters,
+  nfl_draft_picks
+) {
   stopifnot(
     all(c("who", "cfb_athlete_id", "gsis_id") %in% names(subjects))
   )
@@ -482,6 +465,7 @@ player_trajectory <- function(subjects, roster, nfl_rosters, nfl_draft_picks) {
 #'   `draft_year`/`draft_round`/`draft_overall`, `nfl_seasons`,
 #'   `nfl_first_season`, `nfl_last_season`, `nfl_games`, `right_censored`, and a
 #'   human `note`.
+#' @family link stage
 #' @export
 resolve_nfl_outcome <- function(
   subject,
@@ -694,6 +678,7 @@ resolve_nfl_outcome <- function(
 #' @return `picks` with `gsis_id`, `pfr_player_id`, `nfl_to`, `nfl_games`,
 #'   `nfl_seasons_started`, and the `nfl_matched` flag attached. Same row count
 #'   as `picks`.
+#' @family link stage
 #' @export
 link_nfl_draft <- function(picks, nfl_draft_picks) {
   lookup <- nfl_draft_picks |>
@@ -761,6 +746,7 @@ link_nfl_draft <- function(picks, nfl_draft_picks) {
 #'
 #' @return One row per `(year, overall, coach_id)`: the pick columns plus
 #'   `team`, `season` (the crediting roster season), and coach columns.
+#' @family link stage
 #' @export
 link_coaches_picks <- function(
   picks,

@@ -87,19 +87,19 @@ mk_plays_games <- function() {
 }
 
 mk_plays <- function() {
-  flatten_plays(mk_plays_raw(), 2026L, 10L, "regular") |>
+  ingest_flatten_plays(mk_plays_raw(), 2026L, 10L, "regular") |>
     clean_plays(mk_play_types())
 }
 
-test_that("flatten_plays unnests the clock and stamps the pull period", {
-  out <- flatten_plays(mk_plays_raw(), 2026L, 10L, "regular")
+test_that("ingest_flatten_plays unnests the clock and stamps the pull period", {
+  out <- ingest_flatten_plays(mk_plays_raw(), 2026L, 10L, "regular")
   expect_false("clock" %in% names(out))
   expect_equal(out$clock_minutes, c(15L, 14L, 15L))
   expect_equal(out$clock_seconds, c(0L, 59L, 0L))
   expect_true(all(out$season == 2026L & out$week == 10L))
   expect_true(all(out$seasonType == "regular"))
   # An empty week (no columns at all) contributes nothing.
-  expect_null(flatten_plays(tibble::tibble(), 2026L, 11L, "regular"))
+  expect_null(ingest_flatten_plays(tibble::tibble(), 2026L, 11L, "regular"))
 })
 
 test_that("ingest_plays_chunk makes one /plays call and flattens it", {
@@ -154,7 +154,7 @@ test_that("clean_plays types the schema and looks up playTypeId", {
   expect_type(plays$scoring, "logical")
   expect_equal(plays$playTypeId, c(53L, 5L, 53L))
   # A response missing a field (older seasons) still yields the full schema.
-  raw <- flatten_plays(mk_plays_raw(), 2010L, 1L, "regular")
+  raw <- ingest_flatten_plays(mk_plays_raw(), 2010L, 1L, "regular")
   raw$wallclock <- NULL
   old <- clean_plays(raw, mk_play_types())
   expect_named(old, names(plays))
@@ -176,27 +176,27 @@ test_that("clean_play_stats types the schema; NULL gives the empty table", {
   expect_type(empty$athleteId, "character")
 })
 
-test_that("assemble_play_stats replaces pulled games and keeps the rest", {
+test_that("splice_play_stats replaces pulled games and keeps the rest", {
   types <- mk_play_stat_types()
   path <- withr::local_tempfile(fileext = ".parquet")
   # Nothing pulled, nothing published: the empty typed table.
-  seeded <- assemble_play_stats(NULL, types, path)
+  seeded <- splice_play_stats(NULL, types, path)
   expect_equal(nrow(seeded), 0L)
   arrow::write_parquet(seeded, path)
   # A pulled game is added.
   raw <- unnest_clock(mk_play_stats_raw())
-  pulled <- assemble_play_stats(raw, types, path)
+  pulled <- splice_play_stats(raw, types, path)
   expect_equal(nrow(pulled), 2L)
   arrow::write_parquet(pulled, path)
   # Not pulled (or an empty pull): the published file is kept as is.
-  expect_equal(nrow(assemble_play_stats(NULL, types, path)), 2L)
-  expect_equal(nrow(assemble_play_stats(tibble::tibble(), types, path)), 2L)
+  expect_equal(nrow(splice_play_stats(NULL, types, path)), 2L)
+  expect_equal(nrow(splice_play_stats(tibble::tibble(), types, path)), 2L)
   # A new game is appended; a re-pulled game replaces its own rows and the
   # revision count is reported.
   other <- dplyr::mutate(raw, gameId = 402L, playId = "40210")
   revised <- dplyr::mutate(raw, stat = c(12L, 1L))
   expect_message(
-    out <- assemble_play_stats(
+    out <- splice_play_stats(
       dplyr::bind_rows(revised, other),
       types,
       path
@@ -208,7 +208,7 @@ test_that("assemble_play_stats replaces pulled games and keeps the rest", {
   # The measurement is logged when CFB2NFL_REVISION_LOG is set.
   log <- withr::local_tempfile(fileext = ".tsv")
   withr::local_envvar(CFB2NFL_REVISION_LOG = log)
-  suppressMessages(assemble_play_stats(revised, types, path))
+  suppressMessages(splice_play_stats(revised, types, path))
   line <- strsplit(readLines(log), "\t")[[1]]
   expect_equal(line[2:5], c("1", "1", "2", "2"))
   expect_equal(line[6], "Rush:2")
@@ -353,7 +353,7 @@ test_that("contract_play_dimension checks keys and size", {
 })
 
 test_that("clean_plays normalizes CFBD's out-of-range situations", {
-  raw <- flatten_plays(mk_plays_raw(), 2010L, 1L, "regular")
+  raw <- ingest_flatten_plays(mk_plays_raw(), 2010L, 1L, "regular")
   raw$down <- c(-1L, 5L, 2L)
   raw$yardsToGoal <- c(65L, 238L, -22L)
   raw$period <- c(0L, 1L, 6L)

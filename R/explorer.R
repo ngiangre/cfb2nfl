@@ -10,6 +10,7 @@
 #'
 #' @param games Cleaned games.
 #' @return Integer season.
+#' @family explorer assets
 #' @export
 explorer_default_season <- function(games) {
   done <- games$season[games$completed %in% TRUE]
@@ -27,6 +28,7 @@ explorer_default_season <- function(games) {
 #' @param games Cleaned games.
 #' @return A tibble: `game_id`, `season`, `start`, `team_id`, `conference`,
 #'   `classification`, `points`, `opp_points`, `elo_post`.
+#' @family explorer assets
 #' @export
 explorer_game_sides <- function(games) {
   done <- dplyr::filter(games, .data$completed %in% TRUE)
@@ -57,6 +59,7 @@ explorer_game_sides <- function(games) {
 #' @param games Cleaned games.
 #' @param tiers Conference tiers (`season`, `conference`, `tier`, `tier_label`).
 #' @return A tibble keyed by `(team_id, season)`.
+#' @family explorer assets
 #' @export
 build_explorer_team_season <- function(games, tiers) {
   explorer_game_sides(games) |>
@@ -124,6 +127,7 @@ build_explorer_team_season <- function(games, tiers) {
 #' @param teams Cleaned teams.
 #' @param team_season Output of [build_explorer_team_season()].
 #' @return A tibble keyed by `team_id`.
+#' @family explorer assets
 #' @export
 build_explorer_teams <- function(teams, team_season) {
   valid <- team_color_values(teams)
@@ -157,6 +161,7 @@ build_explorer_teams <- function(teams, team_season) {
 #' page, so readers can look up where a chart comes from.
 #'
 #' @return A named list: visual key -> character vector of table names.
+#' @family explorer assets
 #' @export
 explorer_sources <- function() {
   list(
@@ -188,6 +193,7 @@ explorer_sources <- function() {
 #'   [explorer_positions()], with a reader-facing `qualifier`), `outcomes`
 #'   ([explorer_outcome_levels()]), and the Combine tab's `combine_groups`,
 #'   `combine_measures` and `combine_outcomes`.
+#' @family explorer assets
 #' @export
 build_explorer_meta <- function(games) {
   done <- games$season[games$completed %in% TRUE]
@@ -239,6 +245,7 @@ build_explorer_meta <- function(games) {
 #'
 #' @param x A data frame or list.
 #' @return A `json` string.
+#' @family explorer assets
 #' @export
 explorer_json <- function(x) {
   jsonlite::toJSON(
@@ -258,6 +265,7 @@ explorer_json <- function(x) {
 #'
 #' @param x A data frame or list.
 #' @return Integer bytes.
+#' @family explorer assets
 #' @export
 explorer_json_gzip_bytes <- function(x) {
   length(memCompress(charToRaw(explorer_json(x)), "gzip"))
@@ -268,6 +276,7 @@ explorer_json_gzip_bytes <- function(x) {
 #' @param assets Named list of data frames / lists; names become file names.
 #' @param dir Output directory (created if missing).
 #' @return The written file paths, for a `format = "file"` target.
+#' @family explorer assets
 #' @export
 write_explorer_assets <- function(assets, dir = "vignettes/explorer-data") {
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
@@ -280,4 +289,34 @@ write_explorer_assets <- function(assets, dir = "vignettes/explorer-data") {
     )
   }
   paths
+}
+
+#' Link to a player's page on the site's Explorer
+#'
+#' The Players tab loads one position group at a time, so the link carries
+#' the group's stat code. Offensive linemen have no stat page, so their link
+#' is `NA`.
+#'
+#' @param player_id CFBD athlete id.
+#' @param group Position group (see [position_group()]).
+#' @param page The Explorer page, relative to the post.
+#' @return Character vector of URLs (`NA` where the group has no page).
+#' @family explorer assets
+#' @export
+explorer_player_url <- function(player_id, group, page = "explorer.html") {
+  pos <- c(
+    Quarterback = "QB",
+    `Running back` = "RB",
+    Receiver = "WR",
+    `Tight end` = "TE",
+    `Defensive line` = "DL",
+    Linebacker = "LB",
+    `Defensive back` = "DB",
+    `Special teams` = "ST"
+  )[group]
+  dplyr::if_else(
+    is.na(pos),
+    NA_character_,
+    sprintf("%s#tab=players&pos=%s&player=%s", page, pos, player_id)
+  )
 }

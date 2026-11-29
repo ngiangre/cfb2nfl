@@ -20,3 +20,16 @@ Players who were drafted or signed before their first draft-eligible
 season by the clock (early entrants, or an estimated high-school year that
 runs late). They enter no risk set, so the ending curves leave them out.
 }
+\seealso{
+Other outcomes stage:
+\code{\link[=build_outcomes]{build_outcomes()}},
+\code{\link[=career_end_status]{career_end_status()}},
+\code{\link[=career_endings]{career_endings()}},
+\code{\link[=ending_hazards]{ending_hazards()}},
+\code{\link[=ending_incidence]{ending_incidence()}},
+\code{\link[=ending_labels]{ending_labels()}},
+\code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=outcomes_backbone]{outcomes_backbone()}},
+\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}
+}
+\concept{outcomes stage}

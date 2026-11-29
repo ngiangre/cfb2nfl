@@ -12,6 +12,7 @@
 #'   its columns collect to, so both give the same hash).
 #'
 #' @return A short character hash.
+#' @family audit
 #' @export
 schema_hash <- function(data) {
   if (is_lazy_arrow(data)) {
@@ -29,6 +30,7 @@ schema_hash <- function(data) {
 #' Best-effort current git SHA
 #'
 #' @return The short HEAD SHA, or `NA` if unavailable.
+#' @family audit
 #' @keywords internal
 current_git_sha <- function() {
   tryCatch(
@@ -53,6 +55,7 @@ current_git_sha <- function() {
 #' @param keys Character vector of key columns.
 #'
 #' @name audit_metrics
+#' @family audit
 #' @keywords internal
 key_coverage <- function(input, output, keys) {
   in_keys <- dplyr::distinct(collect_cols(input, keys)[keys])
@@ -117,6 +120,7 @@ na_counts <- function(data) {
 #' @return A one-row tibble of audit fields. `na_by_col` is a list column
 #'   holding a per-column NA profile (`col`, `n_na`, `na_rate`) for columns
 #'   with at least one NA, sorted by NA count descending.
+#' @family audit
 #' @export
 audit_step <- function(
   output,
@@ -183,6 +187,7 @@ audit_step <- function(
 #' @param path History CSV path; created if absent, appended to otherwise.
 #'
 #' @return The full history tibble (one row per step per run), invisibly.
+#' @family audit
 #' @export
 update_schema_history <- function(audit_log, path) {
   keep <- c("step", "n_cols_out", "schema_hash", "timestamp", "git_sha")
@@ -216,6 +221,7 @@ update_schema_history <- function(audit_log, path) {
 #' @param audit_log The `audit_log` target (rows from [audit_step()]).
 #'
 #' @return A tibble, one row per audited step.
+#' @family audit
 #' @export
 slim_audit_log <- function(audit_log) {
   dplyr::select(audit_log, -dplyr::any_of("na_by_col"))

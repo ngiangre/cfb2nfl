@@ -13,6 +13,7 @@
 #'   `n_udfa`, optionally grouped.
 #' @return One row per group: `schools`, `eligible`, `drafted`, `udfa`,
 #'   `draft_rate` and `udfa_rate` (shares of eligible players).
+#' @family card helpers
 #' @export
 draft_rates <- function(d) {
   d |>
@@ -38,6 +39,7 @@ draft_rates <- function(d) {
 #' @param fbs FBS team-seasons with `team`, `season` and `conference`.
 #' @return One row per change: `team`, `season`, `from` (the previous league)
 #'   and `league` (the new one).
+#' @family card helpers
 #' @export
 realignment_moves <- function(fbs) {
   fbs |>
@@ -65,6 +67,7 @@ realignment_moves <- function(fbs) {
 #'   a roster (`with_roster`), `share` and `roster_share` of the played teams,
 #'   and the median players with a stat line (`depth`) and roster size
 #'   (`roster_size`) among teams with a stat line or a roster.
+#' @family card helpers
 #' @export
 stat_coverage <- function(played) {
   division_order <- c("FBS", "FCS", "Division II and below")
@@ -101,6 +104,7 @@ stat_coverage <- function(played) {
 #'   `eligible` and the predictor.
 #' @param x The predictor's column name, e.g. `"win_pct"` or `"sp"`.
 #' @return A named list of `glm` fits, one per tier.
+#' @family card helpers
 #' @export
 fit_tier_curves <- function(d, x) {
   f <- stats::as.formula(paste("cbind(drafted, eligible - drafted) ~", x))
@@ -118,6 +122,7 @@ fit_tier_curves <- function(d, x) {
 #' @param x The predictor's column name.
 #' @return `d` with `expected_rate`, `expected` and `above` (drafted minus
 #'   expected) added.
+#' @family card helpers
 #' @export
 expected_draftees <- function(d, x) {
   fits <- fit_tier_curves(d, x)
@@ -139,6 +144,7 @@ expected_draftees <- function(d, x) {
 #' FCS-and-below read the same wherever they appear.
 #'
 #' @return A named character vector of hex colours, one per tier label.
+#' @family card helpers
 #' @export
 tier_palette <- function() {
   # Neutral greys only: the hues of the drafted, undrafted and quarterback
@@ -159,6 +165,7 @@ tier_palette <- function() {
 #' @param cols Named character vector of hex colours, as [team_color_values()]
 #'   returns.
 #' @return The same vector with the green and purple entries replaced.
+#' @family card helpers
 #' @export
 highlight_colors <- function(cols) {
   ok <- !is.na(cols) & grepl("^#[0-9a-fA-F]{6}$", cols)
@@ -188,6 +195,7 @@ highlight_colors <- function(cols) {
 #' @return One row per school: `eligible`, `drafted`, `draft_rate`, `wins`,
 #'   `losses`, `games`, `win_pct`, `record_label`, `sp` (average SP+), `tier`,
 #'   and the expected draftees from a per-tier win curve ([expected_draftees()]).
+#' @family card helpers
 #' @export
 school_record <- function(
   fbs_seasons,
@@ -240,6 +248,7 @@ school_record <- function(
 #'   player, plus `entered` (drafted or signed undrafted), `entry_rate`,
 #'   `udfa_gap` (undrafted rate minus draft rate) and `entry_gap` (rate not
 #'   entering the NFL minus rate entering), the gaps in percentage points.
+#' @family card helpers
 #' @export
 school_position_rates <- function(credited) {
   credited |>
@@ -267,6 +276,7 @@ school_position_rates <- function(credited) {
 #' @return One row per school with a recorded division: `division` (a factor:
 #'   FBS, FCS, Division II, Division III) and `conference_group`, its FBS
 #'   conference or "Not in FBS" (FBS independents share one group).
+#' @family card helpers
 #' @export
 school_division <- function(team_season, last_season) {
   labels <- c(
@@ -302,6 +312,7 @@ school_division <- function(team_season, last_season) {
 #'
 #' @return A named character vector, conference group to hex colour, Power
 #'   conferences first, as [school_division()] names them.
+#' @family card helpers
 #' @export
 conference_palette <- function() {
   c(
@@ -323,6 +334,7 @@ conference_palette <- function() {
 #' One point shape per division
 #'
 #' @return A named integer vector of filled point shapes, FBS to Division III.
+#' @family card helpers
 #' @export
 division_shapes <- function() {
   c("FBS" = 16L, "FCS" = 17L, "Division II" = 15L, "Division III" = 18L)
@@ -340,6 +352,7 @@ division_shapes <- function() {
 #' @param shapes Named point shapes for `shape`.
 #' @param title,subtitle,x_label,caption Figure text.
 #' @return A ggplot; hovering a dot highlights its school in every row.
+#' @family card helpers
 #' @export
 gap_beeswarm <- function(
   d,

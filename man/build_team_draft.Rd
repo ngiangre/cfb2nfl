@@ -7,7 +7,7 @@
 build_team_draft(cohort, team_season)
 }
 \arguments{
-\item{cohort}{Output of \code{\link[=exit_cohort]{exit_cohort()}}.}
+\item{cohort}{Output of \code{\link[=build_exit_cohort]{build_exit_cohort()}}.}
 
 \item{team_season}{Output of \code{\link[=build_team_season]{build_team_season()}}.}
 }
@@ -15,7 +15,42 @@ build_team_draft(cohort, team_season)
 One row per \verb{(team, season, position_group)}.
 }
 \description{
-Aggregates \code{\link[=exit_cohort]{exit_cohort()}} to the team whose roster the player left, in
+Aggregates \code{\link[=build_exit_cohort]{build_exit_cohort()}} to the team whose roster the player left, in
 the season they left it, with that season's conference and tier from
 \code{\link[=build_team_season]{build_team_season()}}. Rates are \code{n_drafted / n_eligible}.
 }
+\seealso{
+Other features stage:
+\code{\link[=absence_runs]{absence_runs()}},
+\code{\link[=add_change_features]{add_change_features()}},
+\code{\link[=build_career_summary]{build_career_summary()}},
+\code{\link[=build_combine_funnel]{build_combine_funnel()}},
+\code{\link[=build_exit_cohort]{build_exit_cohort()}},
+\code{\link[=build_game_production]{build_game_production()}},
+\code{\link[=build_model_table]{build_model_table()}},
+\code{\link[=build_play_involvement]{build_play_involvement()}},
+\code{\link[=build_play_mention_directory]{build_play_mention_directory()}},
+\code{\link[=build_play_text_players]{build_play_text_players()}},
+\code{\link[=build_player_game]{build_player_game()}},
+\code{\link[=build_player_season_stats]{build_player_season_stats()}},
+\code{\link[=build_player_usage]{build_player_usage()}},
+\code{\link[=build_position_path]{build_position_path()}},
+\code{\link[=build_position_universe_counts]{build_position_universe_counts()}},
+\code{\link[=build_season_arcs]{build_season_arcs()}},
+\code{\link[=build_team_season]{build_team_season()}},
+\code{\link[=combine_funnel_status]{combine_funnel_status()}},
+\code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=opponent_elo_band]{opponent_elo_band()}},
+\code{\link[=play_text_mentions]{play_text_mentions()}},
+\code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=reused_ids]{reused_ids()}},
+\code{\link[=season_arc]{season_arc()}},
+\code{\link[=team_game_schedule]{team_game_schedule()}},
+\code{\link[=team_record]{team_record()}},
+\code{\link[=transfer_counts]{transfer_counts()}},
+\code{\link[=transfer_rate]{transfer_rate()}},
+\code{\link[=usage_decline]{usage_decline()}},
+\code{\link[=usage_signal_map]{usage_signal_map()}}
+}
+\concept{features stage}

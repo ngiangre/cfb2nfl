@@ -1,5 +1,5 @@
 dataset: career_summary
-source: derived in-pipeline (career_summary(roster_enrolled)); roster_enrolled = drop_pre_enrollment(roster, recruiting, ps_pop, reused)
+source: derived in-pipeline (build_career_summary(roster_enrolled)); roster_enrolled = drop_pre_enrollment(roster, recruiting, ps_pop, reused)
 grain: one player's college career
 key: playerId (string)
 description: >

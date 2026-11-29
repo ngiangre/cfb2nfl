@@ -22,3 +22,11 @@ file path. Tables without a dictionary get \code{NA} documentation fields, so th
 manifest doubles as a drift check visible inside the asset itself: an
 undocumented bundled table shows up as \code{documented = FALSE}.
 }
+\seealso{
+Other data assets:
+\code{\link[=build_duckdb]{build_duckdb()}},
+\code{\link[=build_meta]{build_meta()}},
+\code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
+\code{\link{lazy_arrow}}
+}
+\concept{data assets}

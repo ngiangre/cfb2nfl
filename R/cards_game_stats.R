@@ -14,6 +14,7 @@
 #'
 #' @return A tibble: `category`, `stat_type`, `stat` (the two pasted, the
 #'   key), reader-facing `label`, and bin `width`.
+#' @family card helpers
 #' @export
 game_stat_catalog <- function() {
   tibble::tribble(
@@ -73,6 +74,7 @@ game_stat_catalog <- function() {
 #'   progress does not change the shapes).
 #' @return A tibble: `playerId`, `gameId`, `season`, `team`, `conference`,
 #'   `stat` (see [game_stat_catalog()]) and numeric `value`.
+#' @family card helpers
 #' @export
 game_stat_values <- function(gps, through) {
   cols <- c(
@@ -142,6 +144,7 @@ game_stat_values <- function(gps, through) {
 #' @param values Output of [game_stat_values()] (at least `stat`, `value`).
 #' @return A tibble: `stat`, `width`, `lo` (first bin edge) and `top` (the
 #'   start of the open last bin).
+#' @family card helpers
 #' @export
 game_stat_bins <- function(values) {
   values |>
@@ -168,6 +171,7 @@ game_stat_bins <- function(values) {
 #' @return A tibble: `stat`, the `.by` columns, `bin` (its lower edge; the
 #'   open last bin is `top`), `lo`, `width`, `top` and `games`. The games add
 #'   up to the rows of `values`.
+#' @family card helpers
 #' @export
 bin_game_stats <- function(values, bins, .by = NULL) {
   values |>
@@ -197,6 +201,7 @@ bin_game_stats <- function(values, bins, .by = NULL) {
 #' @param top Start of the open last bin.
 #' @return Character: the value for one-value bins, "0 to 9" for wider
 #'   ones, "450 or more" for the last.
+#' @family card helpers
 #' @export
 game_stat_bin_label <- function(bin, width, top) {
   dplyr::case_when(
@@ -218,6 +223,7 @@ game_stat_bin_label <- function(bin, width, top) {
 #'
 #' @inheritParams game_stat_bin_label
 #' @return A tibble: bar `xmin`, `xmax` and `centre`.
+#' @family card helpers
 #' @export
 game_stat_bar <- function(bin, width) {
   width <- rep_len(width, length(bin))
@@ -235,6 +241,7 @@ game_stat_bar <- function(bin, width) {
 #' @param conference Conference of the team that season.
 #' @param tier Its `conference_tiers` tier (1 to 3, or `NA`).
 #' @return Character facet label.
+#' @family card helpers
 #' @export
 game_stat_conference <- function(conference, tier) {
   out <- dplyr::if_else(!is.na(tier) & tier >= 2, conference, "FCS and below")
@@ -261,6 +268,7 @@ game_stat_conference <- function(conference, tier) {
 #' @param ncol Panels per row.
 #' @param panel_px Height of one panel row, in pixels.
 #' @return A `plotly` htmlwidget.
+#' @family card helpers
 #' @export
 game_stat_plotly <- function(
   binned,

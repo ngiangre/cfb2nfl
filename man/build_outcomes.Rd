@@ -24,7 +24,7 @@ build_outcomes(
 with a stat line, reused ids excluded). Must carry \code{playerId}, \code{player},
 \code{season}; \code{team} enables the name + school pick fallback.}
 
-\item{career}{Per-player career summary from \code{\link[=career_summary]{career_summary()}} (roster
+\item{career}{Per-player career summary from \code{\link[=build_career_summary]{build_career_summary()}} (roster
 backbone; used for the last observed college season).}
 
 \item{recruiting}{Cleaned recruiting ratings (see \code{\link[=clean_recruiting]{clean_recruiting()}}).}
@@ -104,3 +104,16 @@ the earlier of the first roster season and the first stat season, and
 \code{hs_year_imputed} is set to 1, so models can filter or flag the mis-timed
 clock (redshirts, JUCO, late enrollees).
 }
+\seealso{
+Other outcomes stage:
+\code{\link[=career_end_status]{career_end_status()}},
+\code{\link[=career_endings]{career_endings()}},
+\code{\link[=ending_hazards]{ending_hazards()}},
+\code{\link[=ending_incidence]{ending_incidence()}},
+\code{\link[=ending_labels]{ending_labels()}},
+\code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
+\code{\link[=outcomes_backbone]{outcomes_backbone()}},
+\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}
+}
+\concept{outcomes stage}

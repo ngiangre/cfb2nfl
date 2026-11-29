@@ -19,3 +19,32 @@ Builds a named vector (team -> hex) from the cleaned team dimension
 college programs only, so teams absent from \code{teams} (e.g. NFL clubs) fall
 through to the scale's \code{na.value}.
 }
+\seealso{
+Other shared helpers:
+\code{\link[=add_position_group]{add_position_group()}},
+\code{\link[=and_join]{and_join()}},
+\code{\link[=card_caption]{card_caption()}},
+\code{\link[=combine_position_group]{combine_position_group()}},
+\code{\link[=current_season]{current_season()}},
+\code{\link[=data_release_date]{data_release_date()}},
+\code{\link[=draft_season]{draft_season()}},
+\code{\link[=fmt]{fmt()}},
+\code{\link[=harmonize_position]{harmonize_position()}},
+\code{\link[=harmonized_position_levels]{harmonized_position_levels()}},
+\code{\link[=last_complete_cfb_season]{last_complete_cfb_season()}},
+\code{\link[=last_complete_nfl_draft]{last_complete_nfl_draft()}},
+\code{\link[=pct]{pct()}},
+\code{\link[=position_group]{position_group()}},
+\code{\link[=position_group_levels]{position_group_levels()}},
+\code{\link[=position_palette]{position_palette()}},
+\code{\link[=position_sources]{position_sources()}},
+\code{\link[=record_release_date]{record_release_date()}},
+\code{\link[=scale_color_team]{scale_color_team()}},
+\code{\link[=scale_colour_position]{scale_colour_position()}},
+\code{\link[=scale_fill_team]{scale_fill_team()}},
+\code{\link[=theme_card]{theme_card()}},
+\code{\link[=theme_cfb2nfl]{theme_cfb2nfl()}},
+\code{\link[=unmapped_positions]{unmapped_positions()}},
+\code{\link[=wilson]{wilson()}}
+}
+\concept{shared helpers}

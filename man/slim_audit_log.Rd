@@ -18,3 +18,12 @@ need) so the lineage log can be bundled as a flat SQL-queryable table
 (decision 0027). Keeps everything else: rows in/out, deltas, key coverage,
 schema hash, contract outcome, timestamp, git SHA.
 }
+\seealso{
+Other audit:
+\code{\link{audit_metrics}},
+\code{\link[=audit_step]{audit_step()}},
+\code{\link[=current_git_sha]{current_git_sha()}},
+\code{\link[=schema_hash]{schema_hash()}},
+\code{\link[=update_schema_history]{update_schema_history()}}
+}
+\concept{audit}

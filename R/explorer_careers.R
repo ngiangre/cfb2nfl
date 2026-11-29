@@ -11,6 +11,7 @@
 #'
 #' @param position Character vector of `picks$position` values.
 #' @return Character vector of group labels (see [position_group_levels()]).
+#' @family explorer assets
 #' @export
 draft_position_group <- function(position) {
   map <- c(
@@ -48,6 +49,7 @@ draft_position_group <- function(position) {
 #'
 #' @param position Character vector of `picks$position` values.
 #' @return Character vector of position codes.
+#' @family explorer assets
 #' @export
 draft_position_code <- function(position) {
   map <- c(
@@ -86,6 +88,7 @@ draft_position_code <- function(position) {
 #' @param conference,season Conference names and seasons, same length.
 #' @param tiers Output of [build_conference_tiers()].
 #' @return Integer tiers.
+#' @family explorer assets
 #' @export
 explorer_tier_at <- function(conference, season, tiers) {
   vapply(
@@ -118,6 +121,7 @@ explorer_tier_at <- function(conference, season, tiers) {
 #' @param teams Output of [build_explorer_teams()].
 #' @param player_seasons Output of [build_explorer_player_seasons()].
 #' @return A tibble, one row per kept pick.
+#' @family explorer assets
 #' @export
 build_explorer_draft <- function(
   picks_nfl,
@@ -198,6 +202,7 @@ build_explorer_draft <- function(
 #'   [add_change_features()]).
 #' @param teams Output of [build_explorer_teams()].
 #' @return A tibble: `season`, `team_id`, `team`, `direction`, `n`.
+#' @family explorer assets
 #' @export
 build_explorer_transfers <- function(ps_change, teams) {
   ps_change |>
@@ -225,6 +230,7 @@ build_explorer_transfers <- function(ps_change, teams) {
 #' @param nfl_rosters Cleaned NFL rosters (for the latest NFL season).
 #' @return A list: `draft`, `transfers`, `transfer_rate` (`players`,
 #'   `transferred`, `share`), `nfl_latest_season`.
+#' @family explorer assets
 #' @export
 build_explorer_careers <- function(
   draft,
@@ -248,6 +254,7 @@ build_explorer_careers <- function(
 #' @param careers Output of [build_explorer_careers()].
 #' @param dir Output directory.
 #' @return The written path.
+#' @family explorer assets
 #' @export
 write_explorer_careers <- function(
   careers,

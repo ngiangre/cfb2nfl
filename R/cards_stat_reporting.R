@@ -9,6 +9,7 @@
 #' own stats sit together; the starting order of [seriate_reported_stats()].
 #'
 #' @return A named character vector, CFBD `category` to reader-facing label.
+#' @family card helpers
 #' @export
 stat_category_order <- function() {
   c(
@@ -32,6 +33,7 @@ stat_category_order <- function() {
 #' happened yet.
 #'
 #' @return A named character vector, status to label, in strip order.
+#' @family card helpers
 #' @export
 reporting_outcome_labels <- function() {
   c(
@@ -50,6 +52,7 @@ reporting_outcome_labels <- function() {
 #' draft still to come.
 #'
 #' @return A named character vector, label to hex colour.
+#' @family card helpers
 #' @export
 reporting_outcome_palette <- function() {
   ends <- ending_palette()
@@ -92,6 +95,7 @@ reporting_outcome_palette <- function() {
 #'   categories first), `category`, `statType`, `label`,
 #'   `row` (stat order), `value` and `z` (`NA` when not recorded; 0 when
 #'   every player in the group has the same value).
+#' @family card helpers
 #' @export
 stat_reporting_cells <- function(
   con,
@@ -247,6 +251,7 @@ reporting_hover <- function(player, team, label, value, z) {
 #' @param rounds Rounds of re-ordering.
 #' @return `cells` with `group` re-levelled in the new group order and
 #'   `rank`, the stat's shared row (1 at the top).
+#' @family card helpers
 #' @export
 seriate_reported_stats <- function(cells, rounds = 3L) {
   dens <- cells |>
@@ -315,6 +320,7 @@ seriate_reported_stats <- function(cells, rounds = 3L) {
 #' @param start The season shown first (default the latest); Play runs
 #'   from the earliest season.
 #' @return A `plotly` htmlwidget, its height set to fit the panels.
+#' @family card helpers
 #' @export
 stat_reporting_plotly <- function(
   cells,

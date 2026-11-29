@@ -5,59 +5,10 @@
 #' Base CFBD API URL
 #'
 #' @return The CFBD API base URL as a string.
+#' @family ingest stage
 #' @keywords internal
 cfbd_base_url <- function() {
   "https://api.collegefootballdata.com"
-}
-
-#' Is the pipeline running in refresh (re-ingest) mode?
-#'
-#' Refresh mode is opt-in via the `CFB2NFL_REFRESH` environment variable so the
-#' pipeline can run offline against committed/downloaded parquet by default
-#' (decision 0017). The site build and ordinary analysis leave it unset.
-#'
-#' @return `TRUE` when `CFB2NFL_REFRESH` is set to a truthy value.
-#' @keywords internal
-refresh_enabled <- function() {
-  isTRUE(as.logical(Sys.getenv("CFB2NFL_REFRESH", "false")))
-}
-
-#' Materialize (in refresh mode) or track a parquet data asset
-#'
-#' The pipeline's ingest targets call this (decision 0017). In **refresh mode**
-#' ([refresh_enabled()]) it calls `build()` and writes the result to `path`; in
-#' **track mode** (the default) it assumes `path` already exists — committed, or
-#' downloaded from the `data-latest` release — and simply returns it, so the DAG
-#' runs with no API key. Returned so a `format = "file"` target can track it.
-#'
-#' @param path Destination parquet path.
-#' @param build A zero-argument function returning the table to write (e.g. an
-#'   `ingest_*()` function). Only evaluated in refresh mode. It may return
-#'   `NULL` when the refresh selects none of the table's seasons; the
-#'   published file is then kept as is.
-#'
-#' @return `path` (returned visibly so a `format = "file"` target can track it).
-#' @keywords internal
-parquet_asset <- function(path, build) {
-  if (refresh_enabled()) {
-    rlang::check_installed("arrow", reason = "to write a parquet data asset.")
-    out <- build()
-    if (!is.null(out)) {
-      dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
-      arrow::write_parquet(out, path)
-    } else if (!file.exists(path)) {
-      cli::cli_abort(c(
-        "The refresh selected nothing to write for {.path {path}}, and it is not published yet.",
-        "i" = "Download the {.val data-latest} release, or pull the table's full window."
-      ))
-    }
-  } else if (!file.exists(path)) {
-    cli::cli_abort(c(
-      "Data asset {.path {path}} not found and refresh is off.",
-      "i" = "Set {.envvar CFB2NFL_REFRESH=true} to ingest it, or download the {.val data-latest} release."
-    ))
-  }
-  path
 }
 
 #' Build an authenticated CFBD API request
@@ -72,6 +23,7 @@ parquet_asset <- function(path, build) {
 #' @param query Named list of query parameters (optional).
 #'
 #' @return An `httr2` request.
+#' @family ingest stage
 #' @keywords internal
 cfbd_request <- function(
   endpoint,
@@ -127,6 +79,7 @@ cfbd_request <- function(
 #' @param endpoint API path.
 #' @param query Named list of query parameters.
 #' @return `NULL`, invisibly.
+#' @family ingest stage
 #' @keywords internal
 cfbd_log_call <- function(endpoint, query = list()) {
   log <- Sys.getenv("CFB2NFL_CALL_LOG")
@@ -160,6 +113,7 @@ cfbd_log_call <- function(endpoint, query = list()) {
 #'   [cfbd_request()].
 #'
 #' @return A tibble of the (vector-simplified) JSON response.
+#' @family ingest stage
 #' @keywords internal
 cfbd_get <- function(
   endpoint,
@@ -189,6 +143,7 @@ cfbd_get <- function(
 #' player stats once coerced to string (decision 0003).
 #'
 #' @return A tibble, one row per drafted player.
+#' @family ingest stage
 #' @export
 ingest_picks <- function() {
   rlang::check_installed("tidyr")
@@ -204,6 +159,7 @@ ingest_picks <- function() {
 #' @param years Integer vector of seasons (default 2010:2026).
 #'
 #' @return A long tibble of player-season stats across `years`.
+#' @family ingest stage
 #' @export
 ingest_player_stats <- function(years = 2010:2026) {
   rlang::check_installed("purrr")
@@ -227,6 +183,7 @@ ingest_player_stats <- function(years = 2010:2026) {
 #' @param years Integer vector of recruiting classes (default 2010:2026).
 #'
 #' @return A flat tibble, one row per recruit, with `hometownInfo` unnested.
+#' @family ingest stage
 #' @export
 ingest_recruiting <- function(years = 2010:2026) {
   rlang::check_installed(c("purrr", "tidyr"))
@@ -244,6 +201,7 @@ ingest_recruiting <- function(years = 2010:2026) {
 #' only (no coordinators / S&C); one row per head-coach-season.
 #'
 #' @return A tibble, one row per head-coach-season.
+#' @family ingest stage
 #' @export
 ingest_coaches <- function() {
   rlang::check_installed("tidyr")
@@ -265,6 +223,7 @@ ingest_coaches <- function() {
 #'
 #' @return A flat tibble, one row per team row returned by `/teams` (school names
 #'   may still repeat until [clean_teams()] dedupes them).
+#' @family ingest stage
 #' @export
 ingest_teams <- function() {
   rlang::check_installed("purrr")
@@ -321,6 +280,7 @@ ingest_teams <- function() {
 #'
 #' @return A tibble, one row per player-season on a roster, with an authoritative
 #'   `season` column.
+#' @family ingest stage
 #' @export
 ingest_roster <- function(years = 2010:2026) {
   rlang::check_installed(c("purrr", "dplyr"))
@@ -354,6 +314,7 @@ ingest_roster <- function(years = 2010:2026) {
 #' @param seasons Integer vector of draft seasons (default 2010:2026).
 #'
 #' @return A tibble, one row per draft pick (unique on `season`/`round`/`pick`).
+#' @family ingest stage
 #' @export
 ingest_nfl_draft_picks <- function(seasons = 2010:2026) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse draft picks.")
@@ -371,6 +332,7 @@ ingest_nfl_draft_picks <- function(seasons = 2010:2026) {
 #' @param seasons Integer vector of NFL seasons (default 2010:2026).
 #'
 #' @return A tibble, one row per player-season on a roster.
+#' @family ingest stage
 #' @export
 ingest_nfl_rosters <- function(seasons = 2010:2026) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse rosters.")
@@ -391,6 +353,7 @@ ingest_nfl_rosters <- function(seasons = 2010:2026) {
 #' @param seasons Integer vector of NFL seasons (default 2010:2026).
 #'
 #' @return A wide tibble, one row per player-week (all nflverse stat columns).
+#' @family ingest stage
 #' @export
 ingest_nfl_player_stats <- function(seasons = 2010:2026) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse player stats.")
@@ -413,6 +376,7 @@ ingest_nfl_player_stats <- function(seasons = 2010:2026) {
 #'
 #' @param seasons Integer vector of NFL seasons.
 #' @return The seasons that have started.
+#' @family ingest stage
 #' @keywords internal
 nfl_published_seasons <- function(seasons) {
   seasons <- as.integer(seasons)
@@ -429,6 +393,7 @@ nfl_published_seasons <- function(seasons) {
 #'
 #' @param seasons Integer vector of NFL seasons.
 #' @return A tibble, one row per play.
+#' @family ingest stage
 #' @export
 ingest_nfl_pbp <- function(seasons) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse play-by-play.")
@@ -445,6 +410,7 @@ ingest_nfl_pbp <- function(seasons) {
 #'
 #' @param seasons Integer vector of NFL seasons.
 #' @return A tibble, one row per play.
+#' @family ingest stage
 #' @export
 ingest_nfl_participation <- function(seasons) {
   rlang::check_installed(
@@ -469,6 +435,7 @@ ingest_nfl_participation <- function(seasons) {
 #'
 #' @param seasons Integer vector of NFL seasons.
 #' @return A tibble, one row per player-game.
+#' @family ingest stage
 #' @export
 ingest_nfl_snap_counts <- function(seasons) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse snap counts.")
@@ -485,6 +452,7 @@ ingest_nfl_snap_counts <- function(seasons) {
 #'
 #' @param seasons Integer vector of NFL seasons.
 #' @return A tibble, one row per player-team-week.
+#' @family ingest stage
 #' @export
 ingest_nfl_rosters_weekly <- function(seasons) {
   rlang::check_installed(
@@ -510,6 +478,7 @@ ingest_nfl_rosters_weekly <- function(seasons) {
 #'   2010:2026).
 #'
 #' @return A tibble, one row per combine invitee.
+#' @family ingest stage
 #' @export
 ingest_combine <- function(seasons = 2010:2026) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse combine data.")
@@ -530,6 +499,7 @@ ingest_combine <- function(seasons = 2010:2026) {
 #' name guard needed).
 #'
 #' @return A tibble, one row per NFL player with a `pfr_id`.
+#' @family ingest stage
 #' @export
 ingest_nfl_players <- function() {
   rlang::check_installed(
@@ -572,51 +542,6 @@ cfbd_game_get <- function(endpoint, query = list()) {
   )
 }
 
-#' Season weeks actually played, by season type
-#'
-#' Bowl/postseason weeks reuse low week numbers (CFBP rounds are week 1+ under
-#' `seasonType = "postseason"`), so weeks must be discovered per season type
-#' from the `/games` listing rather than assumed.
-#'
-#' @param year Season year.
-#' @return Integer vector of weeks with at least one game.
-#' @keywords internal
-cfbd_season_weeks <- function(year) {
-  purrr::map(c("regular", "postseason"), \(st) {
-    games <- cfbd_game_get("/games", list(year = year, seasonType = st))
-    # An unplayed season type returns an empty body (no columns at all).
-    if (!nrow(games) || !"week" %in% names(games)) {
-      return(integer(0))
-    }
-    dplyr::pull(games, .data$week) |>
-      unique() |>
-      sort()
-  }) |>
-    purrr::set_names(c("regular", "postseason"))
-}
-
-#' Played weeks for one season, from the ingested games table when available
-#'
-#' Same contract as [cfbd_season_weeks()], but derives the weeks from the
-#' already-ingested `games` tibble (columns `season`, `seasonType`, `week`) so
-#' the stats ingests don't re-pull `/games` — 34 calls saved per refresh.
-#'
-#' @param year Season year.
-#' @param games Ingested `/games` tibble, or `NULL` to fall back to
-#'   [cfbd_season_weeks()].
-#' @return Named list of integer week vectors by season type.
-#' @keywords internal
-weeks_for_year <- function(year, games) {
-  if (is.null(games)) {
-    return(cfbd_season_weeks(year))
-  }
-  g <- games[games$season == year, ]
-  purrr::map(c("regular", "postseason"), \(st) {
-    sort(unique(dplyr::pull(g[g$seasonType == st, ], .data$week)))
-  }) |>
-    purrr::set_names(c("regular", "postseason"))
-}
-
 #' Flatten one /games/players response to player-game-stat rows
 #'
 #' The raw response nests teams -> categories -> types -> athletes; each athlete
@@ -629,8 +554,9 @@ weeks_for_year <- function(year, games) {
 #' @param week Week number of the pull.
 #' @param season_type `regular` or `postseason`.
 #' @return A flat tibble, one row per player-game-category-statType-stat.
+#' @family ingest stage
 #' @keywords internal
-flatten_game_player_stats <- function(raw, season, week, season_type) {
+ingest_flatten_game_player_stats <- function(raw, season, week, season_type) {
   purrr::map_dfr(seq_len(nrow(raw)), \(i) {
     game_id <- raw$id[[i]]
     teams <- raw$teams[[i]]
@@ -669,10 +595,11 @@ flatten_game_player_stats <- function(raw, season, week, season_type) {
 #' Same nesting as the player endpoint, but `types` is a plain category/stat
 #' frame per team (no per-player block).
 #'
-#' @inheritParams flatten_game_player_stats
+#' @inheritParams ingest_flatten_game_player_stats
 #' @return A flat tibble, one row per team-game-category-stat.
+#' @family ingest stage
 #' @keywords internal
-flatten_game_team_stats <- function(raw, season, week, season_type) {
+ingest_flatten_game_team_stats <- function(raw, season, week, season_type) {
   purrr::map_dfr(seq_len(nrow(raw)), \(i) {
     game_id <- raw$id[[i]]
     teams <- raw$teams[[i]]
@@ -696,83 +623,6 @@ flatten_game_team_stats <- function(raw, season, week, season_type) {
   })
 }
 
-#' Ingest game metadata
-#'
-#' Pulls `/games` for the given seasons, both season types (regular +
-#' postseason). One row per game with venue, kickoff, points, Elo, and win
-#' probability. List columns (`homeLineScores`/`awayLineScores` quarter scores,
-#' `highlights`, `playoff`) are dropped so the parquet stays flat.
-#'
-#' @param years Integer vector of seasons (default 2010:2026).
-#'
-#' @return A flat tibble, one row per game, keyed by `id`.
-#' @export
-ingest_games <- function(years = 2010:2026) {
-  as.integer(years) |>
-    purrr::map(\(y) {
-      purrr::map(c("regular", "postseason"), \(st) {
-        raw <- cfbd_game_get("/games", list(year = y, seasonType = st))
-        # Unplayed season types return an empty body (no columns at all);
-        # contributing NULL keeps downstream list_rbind() happy.
-        if (!nrow(raw)) {
-          return(NULL)
-        }
-        raw |>
-          # `venue` is a flat venue-name string (venueId is top-level already).
-          dplyr::mutate(venue_name = as.character(.data$venue)) |>
-          dplyr::select(-dplyr::any_of("venue"))
-      }) |>
-        purrr::list_rbind()
-    }) |>
-    purrr::list_rbind() |>
-    dplyr::select(
-      -dplyr::any_of(c(
-        "homeLineScores",
-        "awayLineScores",
-        "highlights",
-        "playoff"
-      ))
-    )
-}
-
-#' Ingest team game statistics
-#'
-#' Pulls `/games/teams` week by week (weeks derived from the ingested `games`
-#' table when supplied, otherwise re-discovered from `/games`) and flattens to
-#' one row per team-game-category-stat. A season with no played weeks yet
-#' (e.g. a future season) contributes no rows.
-#'
-#' @param years Integer vector of seasons (default 2010:2026).
-#' @param games Optional ingested `games` tibble (the `raw_games` target) used
-#'   to derive played weeks without re-pulling `/games`.
-#'
-#' @return A flat tibble, one row per team-game-category-stat.
-#' @export
-ingest_game_team_stats <- function(years = 2010:2026, games = NULL) {
-  as.integer(years) |>
-    purrr::map(\(y) {
-      weeks <- weeks_for_year(y, games)
-      purrr::imap(weeks, \(wks, st) {
-        purrr::map(wks, \(w) {
-          # Pacing comes from cfbd_game_get()'s req_throttle (1 call / 1 s);
-          # no extra sleep here or the ingest doubles its wall time.
-          raw <- cfbd_game_get(
-            "/games/teams",
-            list(
-              year = y,
-              week = w,
-              seasonType = st
-            )
-          )
-          flatten_game_team_stats(raw, y, w, st)
-        })
-      }) |>
-        purrr::list_flatten() |>
-        purrr::list_rbind()
-    }) |>
-    purrr::list_rbind()
-}
-
 # ---- dynamic-branching chunks (decision 0029) ------------------------------
 #
 # The targets pipeline maps these one-call helpers over (season x season type)
@@ -788,6 +638,7 @@ ingest_game_team_stats <- function(years = 2010:2026, games = NULL) {
 #' @param year Season year.
 #' @param season_type `regular` or `postseason`.
 #' @return A flat tibble of games, or `NULL` for an unplayed season type.
+#' @family ingest stage
 #' @keywords internal
 ingest_games_chunk <- function(year, season_type) {
   raw <- cfbd_game_get("/games", list(year = year, seasonType = season_type))
@@ -803,72 +654,37 @@ ingest_games_chunk <- function(year, season_type) {
 #' Ingest one week of team game statistics
 #'
 #' One `/games/teams` call for a single season/week/season-type, flattened via
-#' [flatten_game_team_stats()] — the week-level branch target in `_targets.R`
+#' [ingest_flatten_game_team_stats()] — the week-level branch target in `_targets.R`
 #' maps over this (decision 0029).
 #'
 #' @inheritParams ingest_games_chunk
 #' @param week Week number.
 #' @return A flat tibble, one row per team-game-category-stat.
+#' @family ingest stage
 #' @keywords internal
 ingest_game_team_stats_chunk <- function(year, week, season_type) {
   raw <- cfbd_game_get(
     "/games/teams",
     list(year = year, week = week, seasonType = season_type)
   )
-  flatten_game_team_stats(raw, year, week, season_type)
+  ingest_flatten_game_team_stats(raw, year, week, season_type)
 }
 
 #' Ingest one week of player game statistics
 #'
 #' One `/games/players` call for a single season/week/season-type, flattened
-#' via [flatten_game_player_stats()] (decision 0029).
+#' via [ingest_flatten_game_player_stats()] (decision 0029).
 #'
 #' @inheritParams ingest_game_team_stats_chunk
 #' @return A flat tibble, one row per player-game-category-statType-stat.
+#' @family ingest stage
 #' @keywords internal
 ingest_game_player_stats_chunk <- function(year, week, season_type) {
   raw <- cfbd_game_get(
     "/games/players",
     list(year = year, week = week, seasonType = season_type)
   )
-  flatten_game_player_stats(raw, year, week, season_type)
-}
-
-#' Ingest player game statistics
-#'
-#' Pulls `/games/players` week by week (weeks derived from the ingested `games`
-#' table when supplied, otherwise re-discovered from `/games`) and flattens to
-#' one row per player-game-category-stat. The
-#' athlete `id` becomes the string `playerId` key (decision 0003 namespace), so
-#' this table joins `player_stats`/`roster` directly — no name guard needed.
-#'
-#' @param years Integer vector of seasons (default 2010:2026).
-#' @param games Optional ingested `games` tibble (the `raw_games` target) used
-#'   to derive played weeks without re-pulling `/games`.
-#'
-#' @return A flat tibble, one row per player-game-category-statType-stat.
-#' @export
-ingest_game_player_stats <- function(years = 2010:2026, games = NULL) {
-  as.integer(years) |>
-    purrr::map(\(y) {
-      weeks <- weeks_for_year(y, games)
-      purrr::imap(weeks, \(wks, st) {
-        purrr::map(wks, \(w) {
-          raw <- cfbd_game_get(
-            "/games/players",
-            list(
-              year = y,
-              week = w,
-              seasonType = st
-            )
-          )
-          flatten_game_player_stats(raw, y, w, st)
-        })
-      }) |>
-        purrr::list_flatten() |>
-        purrr::list_rbind()
-    }) |>
-    purrr::list_rbind()
+  ingest_flatten_game_player_stats(raw, year, week, season_type)
 }
 
 # ---- play-by-play (CFBD /plays family, decision 0031) ----------------------
@@ -891,6 +707,7 @@ ingest_game_player_stats <- function(years = 2010:2026, games = NULL) {
 #' which are kept because plays can carry them.
 #'
 #' @return A tibble, one row per play type.
+#' @family ingest stage
 #' @export
 ingest_play_types <- function() {
   cfbd_get("/plays/types")
@@ -902,6 +719,7 @@ ingest_play_types <- function() {
 #' (`id`, `name`) used by `/plays/stats`.
 #'
 #' @return A tibble, one row per play-stat type.
+#' @family ingest stage
 #' @export
 ingest_play_stat_types <- function() {
   cfbd_get("/plays/stats/types")
@@ -915,6 +733,7 @@ ingest_play_stat_types <- function() {
 #'
 #' @param raw One `/plays` or `/plays/stats` tibble.
 #' @return `raw` with the clock columns flattened.
+#' @family ingest stage
 #' @keywords internal
 unnest_clock <- function(raw) {
   clock <- raw$clock
@@ -936,8 +755,9 @@ unnest_clock <- function(raw) {
 #' @param week Week number of the pull.
 #' @param season_type `regular` or `postseason`.
 #' @return A flat tibble, or `NULL` for an empty response.
+#' @family ingest stage
 #' @keywords internal
-flatten_plays <- function(raw, season, week, season_type) {
+ingest_flatten_plays <- function(raw, season, week, season_type) {
   if (!nrow(raw)) {
     return(NULL)
   }
@@ -951,81 +771,19 @@ flatten_plays <- function(raw, season, week, season_type) {
 #' Ingest one week of plays
 #'
 #' One `/plays` call for a single season/week/season-type (no row cap at this
-#' grain), flattened via [flatten_plays()]. The week-level branch target in
+#' grain), flattened via [ingest_flatten_plays()]. The week-level branch target in
 #' `_targets.R` maps over this, like the game-stats chunks (decision 0029).
 #'
 #' @inheritParams ingest_game_team_stats_chunk
 #' @return A flat tibble, one row per play, or `NULL` for a week with none.
+#' @family ingest stage
 #' @keywords internal
 ingest_plays_chunk <- function(year, week, season_type) {
   raw <- cfbd_game_get(
     "/plays",
     list(year = year, week = week, seasonType = season_type)
   )
-  flatten_plays(raw, year, week, season_type)
-}
-
-#' Is the whole-season play-stats backfill switched on?
-#'
-#' `/plays/stats` costs one call per game (~1,700 per season), so pulling a
-#' past season runs only when `CFB2NFL_PLAYS_STATS` is truthy (decision 0031,
-#' Phase 2), and only for an explicit season selection: with the flag on, an
-#' unset `CFB2NFL_REFRESH_SEASONS` (the full window, ~28,000 calls) is an
-#' error. The current season does not need the flag; it is pulled game by game
-#' as games are played ([play_stats_games_to_pull()], decision 0045).
-#'
-#' @param spec The seasons selector (see [refresh_seasons()]).
-#' @return `TRUE` when the flag is set and the selection is narrower than the
-#'   full window.
-#' @keywords internal
-play_stats_enabled <- function(
-  spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", "")
-) {
-  on <- isTRUE(as.logical(Sys.getenv("CFB2NFL_PLAYS_STATS", "false")))
-  if (on && refresh_is_full(spec, source = "play_stats")) {
-    cli::cli_abort(c(
-      "{.envvar CFB2NFL_PLAYS_STATS} is on for the full season window.",
-      "i" = "Play stats cost one call per game (~2,100 per season); select seasons with {.envvar CFB2NFL_REFRESH_SEASONS}, e.g. {.val 2025}."
-    ))
-  }
-  on
-}
-
-#' Games the play-stats pull should query
-#'
-#' Decision 0045. For the **current** season: every game with plays that the
-#' published `play_stats` does not have yet (a game CFBD had not posted stats
-#' for comes back empty, so it is retried on the next run), plus every game
-#' that kicked off in the last `settle_days` days, re-pulled once so a
-#' correction CFBD makes in the days after a game is picked up. For a **past**
-#' season: every game with plays, but only when `backfill` is `TRUE`
-#' ([play_stats_enabled()]); otherwise none.
-#'
-#' @param season One season.
-#' @param plays_games Distinct `(season, gameId)` from `plays`.
-#' @param games Cleaned games (`id`, `startDate`).
-#' @param published_ids `gameId`s already in the published `play_stats`.
-#' @param backfill Pull a whole past season?
-#' @param settle_days Re-pull window, in days before `date`.
-#' @param date The date of the pull.
-#' @return An integer vector of game ids.
-#' @keywords internal
-play_stats_games_to_pull <- function(
-  season,
-  plays_games,
-  games,
-  published_ids,
-  backfill = FALSE,
-  settle_days = 8L,
-  date = Sys.Date()
-) {
-  ids <- unique(plays_games$gameId[plays_games$season == season])
-  if (season != current_season(date)) {
-    return(if (isTRUE(backfill)) ids else integer())
-  }
-  kickoff <- as.Date(substr(games$startDate, 1L, 10L))
-  recent <- games$id[!is.na(kickoff) & kickoff >= as.Date(date) - settle_days]
-  ids[!ids %in% published_ids | ids %in% recent]
+  ingest_flatten_plays(raw, year, week, season_type)
 }
 
 #' Ingest one season of play stats, game by game
@@ -1037,6 +795,7 @@ play_stats_games_to_pull <- function(
 #'
 #' @param game_ids Game ids to pull (one season's games with plays).
 #' @return A flat tibble, one row per athlete-play-stat.
+#' @family ingest stage
 #' @keywords internal
 ingest_play_stats_chunk <- function(game_ids) {
   purrr::map(unique(game_ids), \(g) {

@@ -7,6 +7,7 @@
 #' Reader-facing labels for the career endings
 #'
 #' @return A named character vector: ending code to label, in plot order.
+#' @family outcomes stage
 #' @export
 ending_labels <- function() {
   c(
@@ -34,6 +35,7 @@ ending_labels <- function() {
 #'   `time` (integer), `ending` (an [ending_labels()] code or `"censored"`),
 #'   `round` (draft round, `NA` unless drafted) and `missed_season` (the
 #'   career has a mid-career `left_data` row).
+#' @family outcomes stage
 #' @export
 career_endings <- function(outcomes, roster_pos) {
   elig <- outcomes |>
@@ -105,6 +107,7 @@ career_endings <- function(outcomes, roster_pos) {
 #' @inheritParams career_endings
 #' @return A tibble: `playerId`, `player`, `group`, `route` (`"drafted"` or
 #'   `"signed_udfa"`).
+#' @family outcomes stage
 #' @export
 never_eligible_entrants <- function(outcomes, roster_pos) {
   never <- outcomes |>
@@ -153,6 +156,7 @@ never_eligible_entrants <- function(outcomes, roster_pos) {
 #'   players at risk), `state` (an [ending_labels()] code or `"playing"`),
 #'   `estimate`, `lower`, `upper` and `n_risk` (players still playing going
 #'   into that season, the same on every state's row).
+#' @family outcomes stage
 #' @export
 ending_incidence <- function(endings, by = "group") {
   rlang::check_installed(
@@ -228,6 +232,7 @@ ending_incidence <- function(endings, by = "group") {
 #' @inheritParams ending_incidence
 #' @return A tibble: the `by` column, `time`, `ending`, `at_risk`, `events`,
 #'   `hazard`, and its 95% Wilson interval `lower` and `upper`.
+#' @family outcomes stage
 #' @export
 ending_hazards <- function(endings, by = "group") {
   endings <- dplyr::filter(endings, .data$time > 0L)
@@ -291,6 +296,7 @@ ending_hazards <- function(endings, by = "group") {
 #'   `time` who end that way in it), `cumulative` (share of all players whose
 #'   career has ended that way by `time`; for `"playing"`, still playing after
 #'   it) and `n_risk`. The fit is attached as the `"fit"` attribute.
+#' @family outcomes stage
 #' @export
 ending_multinom <- function(endings, season_terms = TRUE, by = NULL) {
   rlang::check_installed("nnet", reason = "for the multinomial model.")
@@ -369,33 +375,4 @@ ending_multinom <- function(endings, season_terms = TRUE, by = NULL) {
     purrr::list_rbind()
   attr(out, "fit") <- fit
   out
-}
-
-#' Link to a player's page on the site's Explorer
-#'
-#' The Players tab loads one position group at a time, so the link carries
-#' the group's stat code. Offensive linemen have no stat page, so their link
-#' is `NA`.
-#'
-#' @param player_id CFBD athlete id.
-#' @param group Position group (see [position_group()]).
-#' @param page The Explorer page, relative to the post.
-#' @return Character vector of URLs (`NA` where the group has no page).
-#' @export
-explorer_player_url <- function(player_id, group, page = "explorer.html") {
-  pos <- c(
-    Quarterback = "QB",
-    `Running back` = "RB",
-    Receiver = "WR",
-    `Tight end` = "TE",
-    `Defensive line` = "DL",
-    Linebacker = "LB",
-    `Defensive back` = "DB",
-    `Special teams` = "ST"
-  )[group]
-  dplyr::if_else(
-    is.na(pos),
-    NA_character_,
-    sprintf("%s#tab=players&pos=%s&player=%s", page, pos, player_id)
-  )
 }
