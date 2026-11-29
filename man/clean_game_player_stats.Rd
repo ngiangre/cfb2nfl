@@ -11,11 +11,19 @@ clean_game_player_stats(game_player_stats)
 \code{\link[=ingest_game_player_stats_chunk]{ingest_game_player_stats_chunk()}} (row-bound across weeks).}
 }
 \value{
-A cleaned tibble, one row per player-game-category-statType-stat.
+A tibble, one row per player-game-category-statType (same rows as
+the input), with integer keys, text \code{playerId} (the shared athlete
+namespace) and \code{stat} kept as text.
 }
 \description{
 Coerces keys/counts to integer; \code{playerId} is already the string athlete id
 (the shared namespace, decision 0003) from the flatten step.
+}
+\examples{
+\dontrun{
+flat <- ingest_flatten_game_player_stats(example_game_players_raw(), 2025L, 10L, "regular")
+clean_game_player_stats(flat)[c("gameId", "playerId", "player", "statType", "stat")]
+}
 }
 \seealso{
 Other clean stage:

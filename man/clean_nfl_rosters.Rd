@@ -10,13 +10,23 @@ clean_nfl_rosters(nfl_rosters)
 \item{nfl_rosters}{Raw tibble from \code{\link[=ingest_nfl_rosters]{ingest_nfl_rosters()}}.}
 }
 \value{
-A cleaned tibble keyed by \code{gsis_id} and \code{season}.
+A tibble, one row per player-season (key \code{gsis_id}, \code{season};
+fewer rows than the weekly input), with \code{player_name}, \code{nfl_team},
+\code{position}, \code{status}, experience, physicals (implausible weights \code{NA}),
+\code{college}, the season's most common \code{jersey_number} and \code{rookie_year}.
+Rows with no \code{gsis_id} are dropped.
 }
 \description{
 Standardizes nflverse rosters to one row per \code{gsis_id} × \code{season}, keeping
 the fields needed to measure roster longevity and describe the player. Rows
 with no \code{gsis_id} (unlinkable to the rest of nflverse) are dropped, and the
 table is deduped to one row per player-season defensively.
+}
+\examples{
+\dontrun{
+raw <- example_nfl_rosters_raw() # Brooks appears in two weekly rows
+clean_nfl_rosters(raw)[c("gsis_id", "season", "player_name", "nfl_team", "jersey_number")]
+}
 }
 \seealso{
 Other clean stage:

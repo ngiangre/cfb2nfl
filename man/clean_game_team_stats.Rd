@@ -11,11 +11,19 @@ clean_game_team_stats(game_team_stats)
 \code{\link[=ingest_game_team_stats_chunk]{ingest_game_team_stats_chunk()}} (row-bound across weeks).}
 }
 \value{
-A cleaned tibble, one row per team-game-category-stat.
+A tibble, one row per team-game-category (same rows as the input),
+with integer \code{gameId}, \code{season}, \code{week}, \code{teamId} and \code{points}, and \code{stat}
+kept as text.
 }
 \description{
 Coerces keys/counts to integer; \code{stat} stays string (same convention as
 \code{player_stats}, whose values also arrive as strings from CFBD).
+}
+\examples{
+\dontrun{
+flat <- ingest_flatten_game_team_stats(example_game_teams_raw(), 2025L, 10L, "regular")
+clean_game_team_stats(flat)[c("gameId", "team", "category", "stat")]
+}
 }
 \seealso{
 Other clean stage:

@@ -188,3 +188,472 @@ example_play_stats_raw <- function() {
     stat = c(12L, 1L)
   )
 }
+
+# ---- source tables ---------------------------------------------------------
+# The same small world at the grain of each source table, raw (as the ingest
+# returns it) and cleaned. Four players, 2022-2026:
+#   101 Avery Brooks, Alabama RB 2023-2025, drafted in 2026 (round 2, pick 40);
+#       CFBD also gave id 101 to a 1985 draftee (id reuse, decision 0022).
+#   102 Marcus Lee, Alabama QB 2024-2025, still in college; roster weight 0.
+#   201 Cole Dupree, LB at Troy 2022-2023, then LSU 2024-2025; signed
+#       undrafted in 2026.
+#   301 Drew Hollis, Troy WR 2022-2025, no NFL; his recruiting id belongs to
+#       a different recruit (an id collision, decision 0013).
+
+#' Toy source tables
+#'
+#' The cleaned source tables of the toy world described in `R/examples.R`,
+#' each built by running its cleaner on the matching `*_raw()` toy (so the
+#' example of every downstream step starts from a realistic input):
+#'
+#' * `example_roster()`: [clean_roster()], one row per player-season (13).
+#' * `example_player_stats()`: [clean_player_stats()], long stats.
+#' * `example_coaches()`: [clean_coaches()], one row per head-coach-season.
+#' * `example_teams()`: [clean_teams()], one row per program (3).
+#' * `example_recruiting()`: [clean_recruiting()], one row per recruit id.
+#' * `example_picks()`: [clean_picks()], CFBD draft picks (2: Brooks in 2026,
+#'   and the 1985 draftee who shares his id).
+#' * `example_games()`: [clean_games()], the two toy games.
+#' * `example_nfl_draft_picks()`, `example_nfl_rosters()`,
+#'   `example_nfl_player_stats()`, `example_combine()`: the nflverse tables.
+#'
+#' @return A tibble at the grain named above.
+#' @seealso [example_roster_raw()] for the raw versions.
+#' @family shared helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' example_roster()
+#' example_picks()[c("playerId", "year", "round", "overall", "name")]
+#' }
+example_roster <- function() clean_roster(example_roster_raw())
+
+#' @rdname example_roster
+example_player_stats <- function() {
+  clean_player_stats(example_player_stats_raw())
+}
+
+#' @rdname example_roster
+example_coaches <- function() clean_coaches(example_coaches_raw())
+
+#' @rdname example_roster
+example_teams <- function() clean_teams(example_teams_raw())
+
+#' @rdname example_roster
+example_recruiting <- function() clean_recruiting(example_recruiting_raw())
+
+#' @rdname example_roster
+example_picks <- function() clean_picks(example_picks_raw())
+
+#' @rdname example_roster
+example_games <- function() clean_games(example_games_raw())
+
+#' @rdname example_roster
+example_nfl_draft_picks <- function() {
+  clean_nfl_draft_picks(example_nfl_draft_picks_raw())
+}
+
+#' @rdname example_roster
+example_nfl_rosters <- function() clean_nfl_rosters(example_nfl_rosters_raw())
+
+#' @rdname example_roster
+example_nfl_player_stats <- function() {
+  clean_nfl_player_stats(example_nfl_player_stats_raw())
+}
+
+#' @rdname example_roster
+example_combine <- function() clean_combine(example_combine_raw())
+
+#' Toy raw source tables
+#'
+#' The toy world of `R/examples.R` as each ingest step returns it, before
+#' cleaning: CFBD responses (`/roster`, `/stats/player/season`, `/coaches`,
+#' `/teams`, `/recruiting/players`, `/draft/picks`, `/games`) and nflverse
+#' tables (draft picks, rosters, weekly player stats, combine). Each keeps
+#' only the columns its cleaner reads, plus the raw quirks the cleaner
+#' handles: a roster weight of 0, a phantom duplicate Troy row in `/teams`, a
+#' recruit with no athlete id, a reused id on a 1985 pick, a combine row
+#' carrying a namesake's draft slot.
+#'
+#' @return A tibble shaped like the raw source.
+#' @seealso [example_roster()] for the cleaned versions.
+#' @family shared helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' example_roster_raw()[c("id", "firstName", "team", "season", "weight")]
+#' example_teams_raw()[c("id", "school", "classification", "logo_light")]
+#' }
+example_roster_raw <- function() {
+  tibble::tibble(
+    id = c(101L, 101L, 101L, 102L, 102L, rep(201L, 4), rep(301L, 4)),
+    firstName = c(
+      rep("Avery", 3),
+      rep("Marcus", 2),
+      rep("Cole", 4),
+      rep("Drew", 4)
+    ),
+    lastName = c(
+      rep("Brooks", 3),
+      rep("Lee", 2),
+      rep("Dupree", 4),
+      rep("Hollis", 4)
+    ),
+    team = c(
+      rep("Alabama", 5),
+      "Troy",
+      "Troy",
+      "LSU",
+      "LSU",
+      rep("Troy", 4)
+    ),
+    position = c(rep("RB", 3), rep("QB", 2), rep("LB", 4), rep("WR", 4)),
+    height = c(rep(71L, 3), rep(75L, 2), rep(73L, 4), rep(72L, 4)),
+    weight = c(rep(215L, 3), rep(0L, 2), rep(232L, 4), rep(188L, 4)),
+    jersey = c(rep(4L, 3), rep(12L, 2), 33L, 33L, 9L, 9L, rep(81L, 4)),
+    class_year = c(1:3, 1:2, 1:4, 1:4),
+    homeCity = c(
+      rep("Mobile", 3),
+      rep("Tuscaloosa", 2),
+      rep("Dothan", 4),
+      rep("Troy", 4)
+    ),
+    homeState = "AL",
+    season = c(2023:2025, 2024:2025, 2022:2025, 2022:2025)
+  )
+}
+
+#' @rdname example_roster_raw
+example_player_stats_raw <- function() {
+  row <- function(
+    id,
+    player,
+    position,
+    team,
+    conference,
+    season,
+    category,
+    stat_type,
+    stat
+  ) {
+    tibble::tibble(
+      season = season,
+      playerId = id,
+      player = player,
+      position = position,
+      team = team,
+      conference = conference,
+      category = category,
+      statType = stat_type,
+      stat = stat
+    )
+  }
+  dplyr::bind_rows(
+    row(
+      "101",
+      "Avery Brooks",
+      "RB",
+      "Alabama",
+      "SEC",
+      2023:2025,
+      "rushing",
+      "YDS",
+      c("402", "911", "1204")
+    ),
+    row(
+      "101",
+      "Avery Brooks",
+      "RB",
+      "Alabama",
+      "SEC",
+      2023:2025,
+      "rushing",
+      "CAR",
+      c("71", "160", "201")
+    ),
+    row(
+      "102",
+      "Marcus Lee",
+      "QB",
+      "Alabama",
+      "SEC",
+      2025L,
+      "passing",
+      "YDS",
+      "2875"
+    ),
+    row(
+      "201",
+      "Cole Dupree",
+      "LB",
+      c("Troy", "Troy", "LSU", "LSU"),
+      c("Sun Belt", "Sun Belt", "SEC", "SEC"),
+      2022:2025,
+      "defensive",
+      "TOT",
+      c("38", "71", "64", "88")
+    ),
+    row(
+      "301",
+      "Drew Hollis",
+      "WR",
+      "Troy",
+      "Sun Belt",
+      2022:2025,
+      "receiving",
+      "YDS",
+      c("120", "455", "610", "702")
+    )
+  )
+}
+
+#' @rdname example_roster_raw
+example_coaches_raw <- function() {
+  tibble::tibble(
+    id = c(rep(1L, 2), rep(2L, 2), rep(3L, 4), rep(4L, 2), rep(5L, 2)),
+    firstName = c(
+      rep("Nick", 2),
+      rep("Kalen", 2),
+      rep("Brian", 4),
+      rep("Jon", 2),
+      rep("Gerad", 2)
+    ),
+    lastName = c(
+      rep("Saban", 2),
+      rep("DeBoer", 2),
+      rep("Kelly", 4),
+      rep("Sumrall", 2),
+      rep("Parker", 2)
+    ),
+    seasons_school = c(rep("Alabama", 4), rep("LSU", 4), rep("Troy", 4)),
+    seasons_conference = c(rep("SEC", 8), rep("Sun Belt", 4)),
+    seasons_year = c(2022:2025, 2022:2025, 2022:2025),
+    seasons_games = 13L,
+    seasons_wins = c(11L, 12L, 9L, 10L, 10L, 13L, 9L, 9L, 12L, 12L, 4L, 6L),
+    seasons_losses = c(2L, 1L, 4L, 3L, 3L, 0L, 4L, 4L, 1L, 1L, 9L, 7L),
+    seasons_srs = NA_real_,
+    seasons_spOverall = NA_real_,
+    seasons_spOffense = NA_real_,
+    seasons_spDefense = NA_real_
+  )
+}
+
+#' @rdname example_roster_raw
+example_teams_raw <- function() {
+  tibble::tibble(
+    id = c(333L, 99L, 2653L, 99999L),
+    school = c("Alabama", "LSU", "Troy", "Troy"),
+    mascot = c("Crimson Tide", "Tigers", "Trojans", NA),
+    abbreviation = c("ALA", "LSU", "TROY", NA),
+    conference = c("SEC", "SEC", "Sun Belt", NA),
+    classification = c("fbs", "fbs", "fbs", NA),
+    color = c("#9e1b32", "#461d7c", "#8a2432", NA),
+    alternateColor = c("#ffffff", "#fdd023", "#c0c0c0", NA),
+    logo_light = c(
+      "https://a.espncdn.com/i/teamlogos/ncaa/500/333.png",
+      "https://a.espncdn.com/i/teamlogos/ncaa/500/99.png",
+      "https://a.espncdn.com/i/teamlogos/ncaa/500/2653.png",
+      NA
+    ),
+    logo_dark = c(
+      "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/333.png",
+      "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/99.png",
+      "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2653.png",
+      NA
+    ),
+    venue = c(
+      "Bryant-Denny Stadium",
+      "Tiger Stadium",
+      "Veterans Memorial Stadium",
+      NA
+    ),
+    city = c("Tuscaloosa", "Baton Rouge", "Troy", NA),
+    state = c("AL", "LA", "AL", NA),
+    latitude = c(33.208, 30.412, 31.801, NA),
+    longitude = c(-87.550, -91.184, -85.952, NA)
+  )
+}
+
+#' @rdname example_roster_raw
+example_recruiting_raw <- function() {
+  tibble::tibble(
+    athleteId = c("101", "102", "201", "301", NA),
+    name = c(
+      "Avery Brooks",
+      "Marcus Lee",
+      "Cole Dupree",
+      "Jordan Hollins",
+      "Pat Quinn"
+    ),
+    year = c(2023L, 2024L, 2022L, 2022L, 2022L),
+    stars = c(4L, 5L, 3L, 3L, 3L),
+    rating = c(0.9512, 0.9875, 0.8604, 0.8571, 0.8433),
+    ranking = c(88L, 6L, 1204L, 1290L, 1622L),
+    position = c("RB", "QB", "OLB", "WR", "OT"),
+    committedTo = c("Alabama", "Alabama", "Troy", "Troy", "Troy")
+  )
+}
+
+#' @rdname example_roster_raw
+example_picks_raw <- function() {
+  tibble::tibble(
+    collegeAthleteId = c(101L, 101L),
+    collegeTeam = c("Alabama", "Auburn"),
+    collegeConference = "SEC",
+    nflTeam = c("Kansas City", "Buffalo"),
+    year = c(2026L, 1985L),
+    overall = c(40L, 87L),
+    round = c(2L, 4L),
+    pick = c(8L, 3L),
+    name = c("Avery Brooks", "Lionel Watts"),
+    position = c("Running Back", "Linebacker"),
+    height = c(71L, 74L),
+    weight = c(215L, 230L),
+    preDraftRanking = c(52L, NA)
+  )
+}
+
+#' @rdname example_roster_raw
+example_games_raw <- function() {
+  tibble::tibble(
+    id = c(401L, 402L),
+    season = 2025L,
+    week = c(10L, 11L),
+    seasonType = "regular",
+    startDate = c("2025-11-08T19:30:00.000Z", "2025-11-15T17:00:00.000Z"),
+    startTimeTBD = FALSE,
+    completed = TRUE,
+    neutralSite = FALSE,
+    conferenceGame = c(TRUE, FALSE),
+    attendance = c(102321, 21004),
+    venueId = c(3958L, 3929L),
+    venue_name = c("Tiger Stadium", "Veterans Memorial Stadium"),
+    homeId = c(99L, 2653L),
+    homeTeam = c("LSU", "Troy"),
+    homeClassification = "fbs",
+    homeConference = c("SEC", "Sun Belt"),
+    homePoints = c(24L, 17L),
+    homePregameElo = c(1712, 1468),
+    homePostgameElo = c(1698, 1450),
+    homePostgameWinProbability = c(0.41, 0.22),
+    awayId = c(333L, 333L),
+    awayTeam = "Alabama",
+    awayClassification = "fbs",
+    awayConference = "SEC",
+    awayPoints = c(27L, 38L),
+    awayPregameElo = c(1801, 1815),
+    awayPostgameElo = c(1815, 1833),
+    awayPostgameWinProbability = c(0.59, 0.78),
+    excitementIndex = c(6.1, 2.4),
+    notes = NA_character_
+  )
+}
+
+#' @rdname example_roster_raw
+example_nfl_draft_picks_raw <- function() {
+  tibble::tibble(
+    season = 2026L,
+    round = c(2L, 2L),
+    pick = c(40L, 41L),
+    team = c("KC", "BUF"),
+    gsis_id = c("00-0099101", "00-0099777"),
+    pfr_player_id = c("BrooAv00", "SmitJa00"),
+    cfb_player_id = c("avery-brooks-1", "jalen-smith-9"),
+    pfr_player_name = c("Avery Brooks", "Jalen Smith"),
+    position = c("RB", "WR"),
+    side = "O",
+    college = c("Alabama", "Oregon"),
+    age = 22L,
+    to = 2026L,
+    hof = FALSE,
+    allpro = 0L,
+    probowls = 0L,
+    seasons_started = 0L,
+    w_av = 2L,
+    dr_av = 2L,
+    games = c(11L, 10L),
+    pass_completions = 0L,
+    pass_attempts = 0L,
+    pass_yards = 0L,
+    pass_tds = 0L,
+    pass_ints = 0L,
+    rush_atts = c(96L, 2L),
+    rush_yards = c(431L, 9L),
+    rush_tds = c(3L, 0L),
+    receptions = c(14L, 38L),
+    rec_yards = c(102L, 512L),
+    rec_tds = c(0L, 3L),
+    def_solo_tackles = 0L,
+    def_ints = 0L,
+    def_sacks = 0
+  )
+}
+
+#' @rdname example_roster_raw
+example_nfl_rosters_raw <- function() {
+  tibble::tibble(
+    season = 2026L,
+    team = c("KC", "KC", "NO"),
+    position = c("RB", "RB", "LB"),
+    full_name = c("Avery Brooks", "Avery Brooks", "Cole Dupree"),
+    gsis_id = c("00-0099101", "00-0099101", "00-0099201"),
+    status = c("ACT", "ACT", "DEV"),
+    years_exp = 0L,
+    height = c(71, 71, 73),
+    weight = c(215L, 215L, 232L),
+    college = c("Alabama", "Alabama", "LSU"),
+    jersey_number = c(24L, 24L, 48L),
+    rookie_year = 2026L
+  )
+}
+
+#' @rdname example_roster_raw
+example_nfl_player_stats_raw <- function() {
+  tibble::tibble(
+    player_id = "00-0099101",
+    player_display_name = "Avery Brooks",
+    season = 2026L,
+    week = c(1L, 2L, 3L),
+    season_type = "REG",
+    completions = 0L,
+    attempts = 0L,
+    passing_yards = 0,
+    passing_tds = 0L,
+    passing_interceptions = 0L,
+    carries = c(8L, 11L, 14L),
+    rushing_yards = c(31, 52, 66),
+    rushing_tds = c(0L, 1L, 0L),
+    targets = c(1L, 2L, 2L),
+    receptions = c(1L, 2L, 1L),
+    receiving_yards = c(6, 14, 9),
+    receiving_tds = 0L,
+    def_tackles_solo = 0L,
+    def_sacks = 0,
+    def_interceptions = 0L
+  )
+}
+
+#' @rdname example_roster_raw
+example_combine_raw <- function() {
+  tibble::tibble(
+    season = 2026L,
+    player_name = c("Avery Brooks", "Cole Dupree", "Sam Ortiz"),
+    pos = c("RB", "LB", "DT"),
+    school = c("Alabama", "Louisiana State", "Florida St."),
+    ht = c("5-11", "6-1", "6-3"),
+    wt = c(214, 231, 305),
+    forty = c(4.46, 4.71, 3.2),
+    bench = c(19L, 22L, 31L),
+    vertical = c(36.5, 33, 29),
+    broad_jump = c(124, 116, 104),
+    cone = c(7.01, 7.12, NA),
+    shuttle = c(4.22, 4.31, NA),
+    # Sam Ortiz carries a namesake's 2019 draft slot (nulled by cleaning).
+    draft_year = c(2026L, NA, 2019L),
+    draft_round = c(2L, NA, 6L),
+    draft_ovr = c(40L, NA, 201L),
+    draft_team = c("Kansas City Chiefs", NA, "Denver Broncos"),
+    pfr_id = c("BrooAv00", "DuprCo00", "OrtiSa00"),
+    cfb_id = c("avery-brooks-1", "cole-dupree-1", "sam-ortiz-2")
+  )
+}

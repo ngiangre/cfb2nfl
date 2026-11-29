@@ -49,6 +49,18 @@ and passes an estimated 0.6\% wrong-person pairs. Methods, in order:
 \item \code{NA}: not linked (a name that disagrees is never rescued by school alone).
 }
 }
+\examples{
+\dontrun{
+recruit_link_method(
+  player = c("Avery Brooks", "Chris Bispham", NA, "Drew Hollis"),
+  recruit_name = c("Avery Brooks", "Christopher Bispham", "Pat Quinn", "Jordan Hollins"),
+  committed_to = c("Alabama", "Rice", "Troy", "Troy"),
+  hs_class = c(2023L, 2021L, 2022L, 2022L),
+  first_season = c(2023L, 2021L, 2022L, 2022L),
+  early_teams = list("Alabama", "Rice", "Troy", "Troy")
+)
+}
+}
 \seealso{
 Other link stage:
 \code{\link[=build_player_season]{build_player_season()}},
@@ -62,6 +74,7 @@ Other link stage:
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=name_variant]{name_variant()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}
 }

@@ -10,8 +10,11 @@ clean_combine(combine)
 \item{combine}{Raw tibble from \code{\link[=ingest_combine]{ingest_combine()}}.}
 }
 \value{
-A cleaned tibble, one row per combine invitee (unique on
-\code{season}/\code{player_name}/\code{school}/\code{pos}).
+A tibble, one row per combine invitee (same rows as \code{combine},
+unique on \code{season}, \code{player_name}, \code{school}, \code{pos}), with height in
+inches, typed drills (out-of-range values \code{NA}, see \link{combine_ranges}), the
+draft slot and \code{pfr_id} (both nulled when they belong to another year's
+namesake) and \code{cfb_id}.
 }
 \description{
 Standardizes the nflverse combine table (decision 0043): height \code{"6-2"} to
@@ -21,6 +24,15 @@ info by name, and a handful of invitees carry a \strong{different year's} draft
 slot (a namesake's pick: the combine is held in the spring of the draft year,
 so \code{draft_year} must equal \code{season}); those draft columns and the \code{pfr_id}
 that came with them are nulled rather than kept as a wrong-person label.
+}
+\examples{
+\dontrun{
+raw <- example_combine_raw()
+raw[c("player_name", "ht", "forty", "draft_year")]
+# Height to inches; an impossible 3.2 s forty and a namesake's 2019
+# draft slot become NA.
+clean_combine(raw)[c("player_name", "height", "forty", "draft_year", "pfr_id")]
+}
 }
 \seealso{
 Other clean stage:

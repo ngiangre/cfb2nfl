@@ -22,6 +22,12 @@ Left-joins \code{\link[=stat_taxonomy]{stat_taxonomy()}} onto a long \code{playe
 phase-aware figure. Unmatched pairs get \code{NA} phase/label — the pipeline's
 \code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}} guards against that at the population level.
 }
+\examples{
+\dontrun{
+stats <- example_player_stats()
+label_stats(stats)[c("player", "season", "category", "statType", "phase", "label")]
+}
+}
 \seealso{
 Other clean stage:
 \code{\link[=build_conference_tiers]{build_conference_tiers()}},

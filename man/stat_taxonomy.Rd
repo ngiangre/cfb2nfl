@@ -7,8 +7,9 @@
 stat_taxonomy()
 }
 \value{
-A tibble with columns \code{category}, \code{statType}, \code{phase}, \code{label},
-\code{kind}, \code{description}.
+A tibble, one row per \verb{(category, statType)} pair, with \code{phase}
+(offense, defense, special_teams), \code{label}, \code{kind} (scoring, volume, rate)
+and \code{description}.
 }
 \description{
 Reads the canonical \verb{(category, statType) -> phase / label} mapping shipped
@@ -24,7 +25,12 @@ enforced by \code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}}, so 
 fails fast rather than going silently unlabeled.
 }
 \examples{
-\dontrun{head(stat_taxonomy())}
+\dontrun{
+tax <- stat_taxonomy()
+dplyr::count(tax, phase)
+# The same statType means different things in different categories.
+dplyr::filter(tax, statType == "TD")[c("category", "label")]
+}
 }
 \seealso{
 Other clean stage:

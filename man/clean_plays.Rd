@@ -12,7 +12,9 @@ clean_plays(plays, play_types)
 \item{play_types}{Cleaned play-type dimension (\code{\link[=clean_play_types]{clean_play_types()}}).}
 }
 \value{
-A tibble, one row per play, keyed by \code{id}.
+A tibble, one row per play (same rows as \code{plays}), keyed by text
+\code{id}, typed as in \code{inst/dict/plays.yml}, with \code{playTypeId} looked up from
+\code{play_types} and impossible situational values set to \code{NA}.
 }
 \description{
 Types every column to the schema in inst/dict/plays.yml. Play and drive ids
@@ -27,6 +29,13 @@ marks non-scrimmage plays (kickoffs, extra points) \code{down = -1} through 2013
 and \code{0} after, so \code{-1} becomes \code{0}; the few impossible values left
 (\code{down} 5, \code{yardsToGoal} outside 0 to 100, \code{period} 0, more than 15
 minutes on the clock; about 125 of 3.1 million plays) become \code{NA}.
+}
+\examples{
+\dontrun{
+raw <- ingest_flatten_plays(example_plays_raw(), 2025L, 10L, "regular")
+plays <- clean_plays(raw, clean_play_types(example_play_types_raw()))
+plays[c("id", "gameId", "down", "playType", "playTypeId", "ppa")]
+}
 }
 \seealso{
 Other clean stage:

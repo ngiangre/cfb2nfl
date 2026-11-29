@@ -10,7 +10,9 @@ build_conference_tiers(player_stats)
 \item{player_stats}{Long player-season stats with \code{season} and \code{conference}.}
 }
 \value{
-A tibble with columns \code{season}, \code{conference}, \code{tier}, \code{tier_label}.
+A tibble, one row per \verb{(season, conference)} seen in
+\code{player_stats}, with integer \code{tier} and \code{tier_label}, sorted by season,
+then tier (strongest first), then conference.
 }
 \description{
 Derives the season-aware competitive tier for every \verb{(season, conference)}
@@ -24,6 +26,13 @@ Season-awareness handles realignment over 2010-2026 (the Pac-12 collapse to
 tier 2 from 2024, Western Athletic dropping FBS football after 2012). Note:
 "FBS Independents" is tier 2 here, but Notre Dame is Power-level — apply that
 team-level override in the transfer-direction feature step, not here.
+}
+\examples{
+\dontrun{
+build_conference_tiers(example_player_stats())
+# Realignment: the Pac-12 stops being a Power conference in 2024.
+build_conference_tiers(tibble::tibble(season = c(2023L, 2024L), conference = "Pac-12"))
+}
 }
 \seealso{
 Other clean stage:

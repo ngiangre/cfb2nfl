@@ -4,12 +4,15 @@
 #' measuring transfer *direction* (decision 0003). Higher is stronger, so a
 #' move from a smaller level to a larger one is "up".
 #'
-#' @return A named integer vector mapping tier label to level.
+#' @return A named integer vector: `FCS and below` = 1, `Group of 5` = 2,
+#'   `Power` = 3.
 #' @family clean stage
 #' @export
 #'
 #' @examples
-#' \dontrun{conference_tier_levels()}
+#' \dontrun{
+#' conference_tier_levels()
+#' }
 conference_tier_levels <- function() {
   c("FCS and below" = 1L, "Group of 5" = 2L, "Power" = 3L)
 }
@@ -29,9 +32,17 @@ conference_tier_levels <- function() {
 #'
 #' @param player_stats Long player-season stats with `season` and `conference`.
 #'
-#' @return A tibble with columns `season`, `conference`, `tier`, `tier_label`.
+#' @return A tibble, one row per `(season, conference)` seen in
+#'   `player_stats`, with integer `tier` and `tier_label`, sorted by season,
+#'   then tier (strongest first), then conference.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' build_conference_tiers(example_player_stats())
+#' # Realignment: the Pac-12 stops being a Power conference in 2024.
+#' build_conference_tiers(tibble::tibble(season = c(2023L, 2024L), conference = "Pac-12"))
+#' }
 build_conference_tiers <- function(player_stats) {
   rlang::check_installed("dplyr")
   tier_levels <- conference_tier_levels()
@@ -46,26 +57,26 @@ build_conference_tiers <- function(player_stats) {
     "Western Athletic"
   )
   player_stats |>
-    dplyr::distinct(season, conference) |>
+    dplyr::distinct(.data$season, .data$conference) |>
     dplyr::mutate(
       tier = dplyr::case_when(
-        conference %in% power ~ 3L,
-        conference %in% g5 ~ 2L,
+        .data$conference %in% power ~ 3L,
+        .data$conference %in% g5 ~ 2L,
         .default = 1L
       ),
       # Pac-12 collapses to two teams in 2024-2025 -> no longer Power.
       tier = dplyr::if_else(
-        conference == "Pac-12" & season >= 2024,
+        .data$conference == "Pac-12" & .data$season >= 2024,
         2L,
-        tier
+        .data$tier
       ),
       # Western Athletic dropped FBS football after 2012 -> FCS thereafter.
       tier = dplyr::if_else(
-        conference == "Western Athletic" & season >= 2013,
+        .data$conference == "Western Athletic" & .data$season >= 2013,
         1L,
-        tier
+        .data$tier
       ),
-      tier_label = names(tier_levels)[match(tier, unname(tier_levels))]
+      tier_label = names(tier_levels)[match(.data$tier, unname(tier_levels))]
     ) |>
-    dplyr::arrange(season, dplyr::desc(tier), conference)
+    dplyr::arrange(.data$season, dplyr::desc(.data$tier), .data$conference)
 }

@@ -53,6 +53,17 @@ Schools with multiple recorded head coaches in a season (mid-season
 changes, interims) credit \strong{all} of them; the result is association, not
 sole attribution.
 }
+\examples{
+\dontrun{
+picks <- example_picks()
+roster <- example_roster()
+coaches <- example_coaches()
+# Credit for the finished product: the coach of Brooks's final season.
+link_coaches_picks(picks, roster, coaches, rule = "last")[c("year", "name", "season", "coach_name")]
+# Everyone he played under.
+link_coaches_picks(picks, roster, coaches, rule = "any")[c("year", "name", "season", "coach_name")]
+}
+}
 \seealso{
 Other link stage:
 \code{\link[=build_player_season]{build_player_season()}},
@@ -65,6 +76,7 @@ Other link stage:
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=name_variant]{name_variant()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}

@@ -19,6 +19,18 @@ A ggplot2 scale.
 \description{
 Colour counterpart to \code{\link[=scale_fill_team]{scale_fill_team()}}.
 }
+\examples{
+\dontrun{
+yards <- tibble::tibble(
+  team = c("Alabama", "LSU", "Troy"),
+  rush_yards = c(187, 98, 140)
+)
+ggplot2::ggplot(yards, ggplot2::aes(team, rush_yards, colour = team)) +
+  ggplot2::geom_point(size = 6) +
+  scale_color_team(example_teams(), guide = "none") +
+  theme_cfb2nfl()
+}
+}
 \seealso{
 Other shared helpers:
 \code{\link[=add_position_group]{add_position_group()}},
@@ -31,12 +43,15 @@ Other shared helpers:
 \code{\link[=example_game_players_raw]{example_game_players_raw()}},
 \code{\link[=example_game_teams_raw]{example_game_teams_raw()}},
 \code{\link[=example_plays_raw]{example_plays_raw()}},
+\code{\link[=example_roster]{example_roster()}},
+\code{\link[=example_roster_raw]{example_roster_raw()}},
 \code{\link[=fmt]{fmt()}},
 \code{\link[=harmonize_position]{harmonize_position()}},
 \code{\link[=harmonized_position_levels]{harmonized_position_levels()}},
 \code{\link[=last_complete_cfb_season]{last_complete_cfb_season()}},
 \code{\link[=last_complete_nfl_draft]{last_complete_nfl_draft()}},
 \code{\link[=pct]{pct()}},
+\code{\link[=position_code_map]{position_code_map()}},
 \code{\link[=position_group]{position_group()}},
 \code{\link[=position_group_levels]{position_group_levels()}},
 \code{\link[=position_palette]{position_palette()}},

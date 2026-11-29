@@ -10,12 +10,23 @@ clean_nfl_participation(nfl_participation)
 \item{nfl_participation}{Raw tibble from \code{\link[=ingest_nfl_participation]{ingest_nfl_participation()}}.}
 }
 \value{
-A tibble, one row per play.
+A tibble, one row per NFL play (unique on \code{nflverse_game_id},
+\code{play_id}), with \code{season} added and the columns and types of
+\code{inst/dict/nfl_participation.yml}.
 }
 \description{
 Adds \code{season} (the first four characters of \code{nflverse_game_id}, which
 nflverse does not ship as a column) so the table splices by season like
 the others, then conforms to \code{inst/dict/nfl_participation.yml}.
+}
+\examples{
+\dontrun{
+part <- tibble::tibble(
+  nflverse_game_id = "2026_01_KC_LAC", play_id = c(55, 76),
+  offense_players = "00-0099101;00-0091111"
+)
+clean_nfl_participation(part)[c("nflverse_game_id", "play_id", "season", "offense_players")]
+}
 }
 \seealso{
 Other clean stage:

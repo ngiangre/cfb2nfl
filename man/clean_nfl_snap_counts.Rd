@@ -10,11 +10,23 @@ clean_nfl_snap_counts(nfl_snap_counts)
 \item{nfl_snap_counts}{Raw tibble from \code{\link[=ingest_nfl_snap_counts]{ingest_nfl_snap_counts()}}.}
 }
 \value{
-A tibble, one row per player-game.
+A tibble, one row per player-game (unique on \code{game_id},
+\code{pfr_player_id}), with the columns and types of
+\code{inst/dict/nfl_snap_counts.yml}; rows with no \code{pfr_player_id} are dropped.
 }
 \description{
 Conforms to \code{inst/dict/nfl_snap_counts.yml} and drops rows with no
 \code{pfr_player_id} (they cannot be tied to a player).
+}
+\examples{
+\dontrun{
+snaps <- tibble::tibble(
+  game_id = "2026_01_KC_LAC", season = 2026L,
+  pfr_player_id = c("BrooAv00", NA), player = c("Avery Brooks", "Unknown"),
+  offense_snaps = c(31, 4)
+)
+clean_nfl_snap_counts(snaps)[c("game_id", "pfr_player_id", "player", "offense_snaps")]
+}
 }
 \seealso{
 Other clean stage:

@@ -21,6 +21,13 @@ Reconciles nflverse/PFR school spellings ("Boston Col.", "Ohio St.",
 that differ outright ("Mississippi" / "Ole Miss"). Applied to both sides, so
 compare \code{link_school_key(a) == link_school_key(b)}.
 }
+\examples{
+\dontrun{
+nflverse <- c("Louisiana State", "Florida St.", "Mississippi", "San José State")
+cfbd <- c("LSU", "Florida State", "Ole Miss", "San Jose State")
+link_school_key(nflverse) == link_school_key(cfbd)
+}
+}
 \seealso{
 Other link stage:
 \code{\link[=build_player_season]{build_player_season()}},
@@ -33,6 +40,7 @@ Other link stage:
 \code{\link[=link_recruiting]{link_recruiting()}},
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=name_variant]{name_variant()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}

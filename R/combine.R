@@ -66,6 +66,12 @@ combine_school_map <- c(
 #' @return A character vector of comparison keys (`NA` stays `NA`).
 #' @family link stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' nflverse <- c("Louisiana State", "Florida St.", "Mississippi", "San José State")
+#' cfbd <- c("LSU", "Florida State", "Ole Miss", "San Jose State")
+#' link_school_key(nflverse) == link_school_key(cfbd)
+#' }
 link_school_key <- function(x) {
   base <- function(x) {
     x <- tolower(iconv(x, to = "ASCII//TRANSLIT"))
@@ -132,6 +138,20 @@ link_school_key <- function(x) {
 #'   is missing). Same rows as `combine`.
 #' @family link stage
 #' @export
+#' @examples
+#' \dontrun{
+#' out <- link_combine(
+#'   example_combine(),
+#'   picks = example_picks(),
+#'   player_stats = example_player_stats(),
+#'   roster = example_roster(),
+#'   nfl_draft_picks = example_nfl_draft_picks(),
+#'   reused = "101"
+#' )
+#' # Brooks links by draft slot (his reused id is in college the year before),
+#' # Dupree by name and school ("Louisiana State" is LSU); Ortiz is unmatched.
+#' out[c("player_name", "school", "athlete_id", "link_method", "pfr_agrees")]
+#' }
 link_combine <- function(
   combine,
   picks,

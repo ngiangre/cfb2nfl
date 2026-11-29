@@ -66,6 +66,21 @@ Names come from \code{player_stats} (CFBD \verb{/roster} carries none), so an
 undrafted invitee with no college stat line, typically an offensive
 lineman, can only be \code{unmatched}.
 }
+\examples{
+\dontrun{
+out <- link_combine(
+  example_combine(),
+  picks = example_picks(),
+  player_stats = example_player_stats(),
+  roster = example_roster(),
+  nfl_draft_picks = example_nfl_draft_picks(),
+  reused = "101"
+)
+# Brooks links by draft slot (his reused id is in college the year before),
+# Dupree by name and school ("Louisiana State" is LSU); Ortiz is unmatched.
+out[c("player_name", "school", "athlete_id", "link_method", "pfr_agrees")]
+}
+}
 \seealso{
 Other link stage:
 \code{\link[=build_player_season]{build_player_season()}},
@@ -78,6 +93,7 @@ Other link stage:
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=name_variant]{name_variant()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}

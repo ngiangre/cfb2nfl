@@ -12,12 +12,19 @@ with_cols(x, cols)
 \item{cols}{Column names the cleaner reads.}
 }
 \value{
-A tibble carrying every column in \code{cols}.
+A tibble with the rows of \code{x} (none for \code{NULL}) and every column
+in \code{cols}; added columns are all \code{NA}.
 }
 \description{
 Older seasons' \verb{/plays} responses can omit a field entirely, and an unpulled
 table (\code{NULL}) has no columns at all; padding first lets the cleaners'
 \code{transmute()} always produce the full, typed schema (zero rows for \code{NULL}).
+}
+\examples{
+\dontrun{
+with_cols(tibble::tibble(id = 1:2), c("id", "wallclock"))
+with_cols(NULL, c("id", "name"))
+}
 }
 \seealso{
 Other clean stage:

@@ -12,12 +12,23 @@ link_coaches(player_season, coaches)
 \item{coaches}{Cleaned coaches from \code{\link[=clean_coaches]{clean_coaches()}}.}
 }
 \value{
-\code{player_season} with coach columns attached.
+\code{player_season} with \code{coach_id}, \code{coach_name} and the coach-season
+record and SP+ columns attached. One row per input row and coach, so a
+season with two head coaches yields two rows (\code{NA} coach columns where
+none is recorded).
 }
 \description{
 Left-joins coaches on \code{school == team} and \code{season}. May introduce >1 row per
 player-season if a school had multiple head coaches recorded in a year; the
 audit layer reports any such row inflation.
+}
+\examples{
+\dontrun{
+ps <- build_player_season(example_player_stats())
+out <- link_coaches(ps, example_coaches())
+# Brooks played for Saban in 2023 and for DeBoer after.
+out[out$playerId == "101", c("season", "team", "coach_name", "wins")]
+}
 }
 \seealso{
 Other link stage:
@@ -31,6 +42,7 @@ Other link stage:
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=name_variant]{name_variant()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}

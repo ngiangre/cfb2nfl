@@ -33,6 +33,14 @@ backbone.
 This is a display/feature enrichment kept off the model path for now;
 wiring HS rating into the model is future work.
 }
+\examples{
+\dontrun{
+ps <- build_player_season(example_player_stats())
+out <- link_recruiting(ps, example_recruiting())
+# Id 301's recruit is Jordan Hollins, not Drew Hollis: no rating attaches.
+dplyr::distinct(out, playerId, player, recruit_matched, hs_stars, hs_rating)
+}
+}
 \seealso{
 Other link stage:
 \code{\link[=build_player_season]{build_player_season()}},
@@ -45,6 +53,7 @@ Other link stage:
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=name_variant]{name_variant()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}

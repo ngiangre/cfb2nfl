@@ -18,13 +18,19 @@
 #' enforced by [contract_stat_taxonomy()], so a new stat appearing in a refresh
 #' fails fast rather than going silently unlabeled.
 #'
-#' @return A tibble with columns `category`, `statType`, `phase`, `label`,
-#'   `kind`, `description`.
+#' @return A tibble, one row per `(category, statType)` pair, with `phase`
+#'   (offense, defense, special_teams), `label`, `kind` (scoring, volume, rate)
+#'   and `description`.
 #' @family clean stage
 #' @export
 #'
 #' @examples
-#' \dontrun{head(stat_taxonomy())}
+#' \dontrun{
+#' tax <- stat_taxonomy()
+#' dplyr::count(tax, phase)
+#' # The same statType means different things in different categories.
+#' dplyr::filter(tax, statType == "TD")[c("category", "label")]
+#' }
 stat_taxonomy <- function() {
   rlang::check_installed("tibble")
   path <- app_sys("extdata", "stat_taxonomy.csv")
@@ -52,6 +58,11 @@ stat_taxonomy <- function() {
 #' @return `stats` with `phase`, `label`, and `kind` attached. Same row count.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' stats <- example_player_stats()
+#' label_stats(stats)[c("player", "season", "category", "statType", "phase", "label")]
+#' }
 label_stats <- function(stats, taxonomy = stat_taxonomy()) {
   stats |>
     dplyr::left_join(

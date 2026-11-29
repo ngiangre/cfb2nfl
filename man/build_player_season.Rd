@@ -10,14 +10,26 @@ build_player_season(player_stats)
 \item{player_stats}{Cleaned long stats from \code{\link[=clean_player_stats]{clean_player_stats()}}.}
 }
 \value{
-A tibble, one row per \verb{(playerId, season, team)}.
+A tibble, one row per \verb{(playerId, season, team)} with \code{player},
+\code{conference} and \code{position}: the long stats collapsed (far fewer rows than
+\code{player_stats}).
 }
 \description{
 Collapses the long stats to one identity row per player-season-team
 (dropping the category/statType/stat columns). This is the grain the
 longitudinal change features and the draft outcome attach to.
 }
+\examples{
+\dontrun{
+stats <- example_player_stats() # long: one row per stat
+nrow(stats)
+build_player_season(stats)
+}
+}
 \seealso{
+\code{\link[=link_coaches]{link_coaches()}}, \code{\link[=link_tiers]{link_tiers()}}, \code{\link[=link_drafted]{link_drafted()}} and
+\code{\link[=link_recruiting]{link_recruiting()}}, which attach context to it.
+
 Other link stage:
 \code{\link[=build_player_trajectory]{build_player_trajectory()}},
 \code{\link[=link_coaches]{link_coaches()}},
@@ -29,6 +41,7 @@ Other link stage:
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=name_variant]{name_variant()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}

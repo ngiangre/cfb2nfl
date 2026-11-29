@@ -10,7 +10,11 @@ clean_recruiting(recruiting)
 \item{recruiting}{Raw recruiting tibble from \code{\link[=ingest_recruiting]{ingest_recruiting()}}.}
 }
 \value{
-A cleaned tibble, one row per recruited athlete, keyed by \code{playerId}.
+A tibble, one row per recruited athlete id (\code{playerId}, text),
+with \code{recruit_name}, \code{hs_class}, \code{stars}, \code{rating}, \code{national_rank},
+\code{recruit_position} and \code{committed_to}. Recruits with no athlete id are
+dropped, and repeats of an id keep one record
+(\code{\link[=clean_recruiting_duplicates]{clean_recruiting_duplicates()}}).
 }
 \description{
 Standardizes the raw recruiting feed to a \strong{per-athlete} rating table keyed
@@ -25,6 +29,12 @@ record/class — the same dedupe philosophy as \code{\link[=clean_teams]{clean_t
 The recruiting \code{athleteId} is \strong{not} a reliable member of the shared
 athlete-id namespace: it collides across different people (decision 0013), so
 the join this table feeds must be name-guarded — see \code{\link[=link_recruiting]{link_recruiting()}}.
+}
+\examples{
+\dontrun{
+raw <- example_recruiting_raw() # Pat Quinn has no athlete id
+clean_recruiting(raw)[c("playerId", "recruit_name", "hs_class", "stars", "rating")]
+}
 }
 \seealso{
 Other clean stage:

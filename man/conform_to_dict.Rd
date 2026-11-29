@@ -12,7 +12,9 @@ conform_to_dict(x, dataset)
 \item{dataset}{Dictionary name, e.g. \code{"nfl_pbp"}.}
 }
 \value{
-A tibble with the dictionary's columns and types.
+A tibble with the same rows as \code{x} and exactly the dictionary's
+columns, in its order and types: missing columns become typed \code{NA},
+unlisted columns are dropped with a message.
 }
 \description{
 Selects and types exactly the columns \verb{inst/dict/<dataset>.yml} lists, in
@@ -22,6 +24,17 @@ the nflverse tables kept close to their source schema (feature F23), so a
 column nflverse adds or removes mid-season cannot make the season splice
 (\code{\link[=splice_seasons]{splice_seasons()}}) refuse the weekly refresh. Keep a new column by
 regenerating the dictionary (\code{data-raw/make-nfl-dicts.R}).
+}
+\examples{
+\dontrun{
+# Two of the snap-count columns, plus one the dictionary does not list.
+snaps <- tibble::tibble(
+  game_id = "2026_01_KC_LAC", pfr_player_id = "BrooAv00",
+  offense_snaps = 31, scratch = TRUE
+)
+out <- conform_to_dict(snaps, "nfl_snap_counts")
+out[c("game_id", "pfr_player_id", "offense_snaps", "defense_snaps")]
+}
 }
 \seealso{
 Other clean stage:

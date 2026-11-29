@@ -14,6 +14,17 @@
 #' @return A ggplot2 theme object.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' yards <- tibble::tibble(
+#'   team = c("Alabama", "LSU", "Troy"),
+#'   rush_yards = c(187, 98, 140)
+#' )
+#' ggplot2::ggplot(yards, ggplot2::aes(team, rush_yards)) +
+#'   ggplot2::geom_col() +
+#'   ggplot2::labs(title = "Rushing yards", x = NULL, y = NULL) +
+#'   theme_cfb2nfl()
+#' }
 theme_cfb2nfl <- function(base_size = 16, base_family = "") {
   rlang::check_installed("ggplot2")
   ggplot2::theme_minimal(base_size = base_size, base_family = base_family) +
@@ -53,6 +64,10 @@ theme_cfb2nfl <- function(base_size = 16, base_family = "") {
 #' @return A named character vector mapping team name to hex color.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' team_color_values(example_teams())
+#' }
 team_color_values <- function(teams) {
   teams |>
     dplyr::filter(
@@ -76,6 +91,17 @@ team_color_values <- function(teams) {
 #' @return A ggplot2 scale.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' yards <- tibble::tibble(
+#'   team = c("Alabama", "LSU", "Troy"),
+#'   rush_yards = c(187, 98, 140)
+#' )
+#' ggplot2::ggplot(yards, ggplot2::aes(team, rush_yards, fill = team)) +
+#'   ggplot2::geom_col() +
+#'   scale_fill_team(example_teams(), guide = "none") +
+#'   theme_cfb2nfl()
+#' }
 scale_fill_team <- function(teams, na.value = "#6b7280", ...) {
   rlang::check_installed("ggplot2")
   ggplot2::scale_fill_manual(
@@ -95,6 +121,17 @@ scale_fill_team <- function(teams, na.value = "#6b7280", ...) {
 #' @return A ggplot2 scale.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' yards <- tibble::tibble(
+#'   team = c("Alabama", "LSU", "Troy"),
+#'   rush_yards = c(187, 98, 140)
+#' )
+#' ggplot2::ggplot(yards, ggplot2::aes(team, rush_yards, colour = team)) +
+#'   ggplot2::geom_point(size = 6) +
+#'   scale_color_team(example_teams(), guide = "none") +
+#'   theme_cfb2nfl()
+#' }
 scale_color_team <- function(teams, na.value = "#6b7280", ...) {
   rlang::check_installed("ggplot2")
   ggplot2::scale_colour_manual(
@@ -111,6 +148,11 @@ scale_color_team <- function(teams, na.value = "#6b7280", ...) {
 #' @return One string for `labs(caption = )`.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' card_caption(as.Date("2026-11-29"))
+#' card_caption(as.Date("2026-11-29"), source = "CFBD")
+#' }
 card_caption <- function(release, source = "CFBD, nflverse") {
   paste0("Data: ", source, " | data release ", format(release, "%Y-%m-%d"))
 }
@@ -125,6 +167,20 @@ card_caption <- function(release, source = "CFBD, nflverse") {
 #' @return A ggplot2 theme object.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' yards <- tibble::tibble(
+#'   team = c("Alabama", "LSU", "Troy"),
+#'   rush_yards = c(187, 98, 140)
+#' )
+#' ggplot2::ggplot(yards, ggplot2::aes(team, rush_yards)) +
+#'   ggplot2::geom_col() +
+#'   ggplot2::labs(
+#'     title = "Rushing yards", x = NULL, y = NULL,
+#'     caption = card_caption(as.Date("2026-11-29"))
+#'   ) +
+#'   theme_card()
+#' }
 theme_card <- function(base_size = 20) {
   theme_cfb2nfl(base_size = base_size) +
     ggplot2::theme(
@@ -149,6 +205,10 @@ theme_card <- function(base_size = 20) {
 #'   [position_group_levels()] order.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' position_palette()[c("Quarterback", "Running back", "Linebacker")]
+#' }
 position_palette <- function() {
   c(
     "Quarterback" = "#D95F02",
@@ -169,6 +229,17 @@ position_palette <- function() {
 #' @return A ggplot2 scale using [position_palette()].
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' groups <- tibble::tibble(
+#'   group = c("Quarterback", "Running back", "Linebacker"),
+#'   drafted_pct = c(4.1, 3.2, 2.7)
+#' )
+#' ggplot2::ggplot(groups, ggplot2::aes(group, drafted_pct, colour = group)) +
+#'   ggplot2::geom_point(size = 6) +
+#'   scale_colour_position(guide = "none") +
+#'   theme_cfb2nfl()
+#' }
 scale_colour_position <- function(...) {
   rlang::check_installed("ggplot2")
   ggplot2::scale_colour_manual(values = position_palette(), ...)

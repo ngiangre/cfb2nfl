@@ -10,7 +10,10 @@ clean_nfl_player_stats(nfl_player_stats)
 \item{nfl_player_stats}{Raw weekly tibble from \code{\link[=ingest_nfl_player_stats]{ingest_nfl_player_stats()}}.}
 }
 \value{
-A cleaned tibble keyed by \code{gsis_id} and \code{season}.
+A tibble, one row per player-season (key \code{gsis_id}, \code{season};
+regular season only, so fewer rows than the weekly input), with
+\code{player_name}, \code{games} (weeks with a stat line) and season totals named as
+in \code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}}.
 }
 \description{
 Aggregates the long weekly nflverse stats to the \strong{player-season} grain,
@@ -19,6 +22,12 @@ with season totals for the common passing / rushing / receiving / defensive
 box-score categories, plus \code{games} (weeks with a recorded stat line — an
 approximation of games played, not roster games). Stat column names match
 \code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}}' career totals.
+}
+\examples{
+\dontrun{
+weekly <- example_nfl_player_stats_raw() # three regular-season weeks
+clean_nfl_player_stats(weekly)[c("gsis_id", "season", "games", "rush_atts", "rush_yards")]
+}
 }
 \seealso{
 Other clean stage:

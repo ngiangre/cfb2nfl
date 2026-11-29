@@ -45,6 +45,22 @@ computed from the matched \code{gsis_id}; \code{right_censored} flags players wh
 roster season is the most recent one available (possibly still active), so
 treat their longevity as a ">=" outcome (decision 0014).
 }
+\examples{
+\dontrun{
+picks_nfl <- link_nfl_draft(example_picks(), example_nfl_draft_picks())
+rosters <- example_nfl_rosters()
+stats <- example_nfl_player_stats()
+cols <- c("nfl_status", "nfl_match_method", "gsis_id", "draft_overall")
+# Drafted: bridged by draft slot.
+brooks <- tibble::tibble(
+  playerId = "101", player = "Avery Brooks", last_college_season = 2025L
+)
+resolve_nfl_outcome(brooks, picks_nfl, rosters, stats)[cols]
+# Undrafted: matched to an NFL roster by name.
+dupree <- tibble::tibble(playerId = "201", player = "Cole Dupree")
+resolve_nfl_outcome(dupree, picks_nfl, rosters, stats)[cols]
+}
+}
 \seealso{
 Other link stage:
 \code{\link[=build_player_season]{build_player_season()}},
@@ -58,6 +74,7 @@ Other link stage:
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=name_variant]{name_variant()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}}
 }

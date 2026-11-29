@@ -33,3 +33,33 @@ test_that("the toy /plays responses clean into the published schemas", {
   expect_equal(nrow(stats), 2L)
   expect_true(all(stats$playId %in% plays$id))
 })
+
+test_that("the toy source tables clean to their documented grains", {
+  roster <- example_roster()
+  expect_equal(nrow(roster), 13L)
+  expect_equal(anyDuplicated(roster[c("playerId", "season")]), 0L)
+  expect_true(is.na(roster$weight[roster$playerId == "102"][1]))
+  expect_equal(nrow(example_teams()), 3L)
+  expect_equal(anyDuplicated(example_recruiting()$playerId), 0L)
+  expect_false("Pat Quinn" %in% example_recruiting()$recruit_name)
+  expect_equal(nrow(example_nfl_rosters()), 2L)
+  expect_true(is.na(example_combine()$draft_year[3]))
+})
+
+test_that("the toy world links the way the examples describe", {
+  ps <- build_player_season(example_player_stats())
+  drafted <- link_drafted(ps, example_picks())
+  expect_equal(nrow(drafted), nrow(ps))
+  expect_equal(unique(drafted$draft_year[drafted$playerId == "101"]), 2026L)
+  recruits <- link_recruiting(ps, example_recruiting())
+  expect_false(any(recruits$recruit_matched[recruits$playerId == "301"]))
+  combine <- link_combine(
+    example_combine(),
+    example_picks(),
+    example_player_stats(),
+    example_roster(),
+    example_nfl_draft_picks(),
+    reused = "101"
+  )
+  expect_equal(combine$link_method, c("draft_slot", "name_school", "unmatched"))
+})
