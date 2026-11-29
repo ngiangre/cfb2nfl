@@ -15,14 +15,10 @@ the spike at zero, and how the shape moves across seasons and conferences.
 ## Data
 
 - **One draw = player × covered team-game** while he is on that season's
-  roster for that team. A covered game is **any game, regular or
-  postseason**, that `game_player_stats` holds for the team, so pre-2021
-  FBS-vs-FCS games the data never covered do not show up as false zeros.
-  Recording is the same in both (about 28 players with a line per team-game
-  either way, from 2016); the generation differs because draft-bound players
-  opt out of bowls, so postseason zeros include opt-outs. The glossary's
-  `covered-game` stays regular-season (other cards use it); the new
-  `rostered-team-game` term defines this card's draw. No line in a covered game = **0** for every stat.
+  roster for that team. A covered game is a **regular-season** game
+  `game_player_stats` holds for the team (glossary `covered-game`), so
+  pre-2021 FBS-vs-FCS games the data never covered do not show up as false
+  zeros. No line in a covered game = **0** for every stat.
 - **Count stats only** (~25). Composite strings are split: `passing C/ATT` →
   completions and attempts, `kicking FG` / `XP` → made and attempted.
   Derived stats are dropped (`AVG`, `LONG`, `PCT`, `QBR`, kicking `TOT`):
@@ -41,7 +37,7 @@ the spike at zero, and how the shape moves across seasons and conferences.
 
 - `game_stat_counts(game_player_stats)`: long player-game → one row per
   `(playerId, season, team, gameId, stat)` count, composites split, derived
-  dropped, `seasonType` kept. Works on a lazy input (`collect_cols()`;
+  dropped, regular season only. Works on a lazy input (`collect_cols()`;
   test with `as_lazy()`).
 - `game_stat_draws(counts, roster, covered)`: crosses each rostered
   player-season with the team's covered games and each stat recorded that
@@ -66,8 +62,7 @@ the spike at zero, and how the shape moves across seasons and conferences.
    apart from the counts (same hue, outline only). The subtitle says the 0
    bar is games with no line. Position colours via `position_palette()`.
 2. **Interactive, by position group:** a stat dropdown (every count stat),
-   a season-type dropdown (all / regular / postseason), a season slider
-   starting at "All seasons", one facet per group.
+   a season slider starting at "All seasons", one facet per group.
    Tooltips: value, games, share of the group's team-games.
 3. **Interactive, by conference:** the same dropdown and slider, facets =
    FBS conferences + "FCS and below", limited to the chosen stat's main
@@ -80,8 +75,8 @@ the spike at zero, and how the shape moves across seasons and conferences.
 Front matter: `status: sketch`; categories `Topic: Games`, `Position: By
 position group`, `Population: Roster seasons`, `Figure: Distribution`;
 terms `covered-game`, `position-group`, plus a new `rostered-team-game`.
-Its definition: one game his team played, regular season or postseason,
-in the data, while he was on the roster; bowl zeros include opt-outs; a line means he played; no line means he did not record a stat,
+Its definition: one game his team played, in the data, while he was on the
+roster; a line means he played; no line means he did not record a stat,
 which may or may not mean he did not play. Followup links to #169.
 
 ## Out of scope
