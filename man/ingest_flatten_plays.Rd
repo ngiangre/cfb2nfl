@@ -16,7 +16,9 @@ ingest_flatten_plays(raw, season, week, season_type)
 \item{season_type}{\code{regular} or \code{postseason}.}
 }
 \value{
-A flat tibble, or \code{NULL} for an empty response.
+\code{raw} with the same rows, the clock flattened (\code{\link[=unnest_clock]{unnest_clock()}})
+and \code{season}, \code{week}, \code{seasonType} added, or \code{NULL} for an empty response.
+The raw input to \code{\link[=clean_plays]{clean_plays()}}.
 }
 \description{
 Unnests the clock (\code{\link[=unnest_clock]{unnest_clock()}}) and stamps the season/week/seasonType
@@ -24,9 +26,17 @@ of the pull (\verb{/plays} carries none of them), so the table needs no join to
 \code{games} for period filters. An empty response (no plays that week) returns
 \code{NULL}.
 }
+\examples{
+\dontrun{
+plays <- ingest_flatten_plays(example_plays_raw(), 2025L, 10L, "regular")
+plays[c("id", "playType", "clock_minutes", "season", "week")]
+ingest_flatten_plays(example_plays_raw()[0, ], 2025L, 11L, "regular")
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

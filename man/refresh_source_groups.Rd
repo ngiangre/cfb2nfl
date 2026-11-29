@@ -10,6 +10,12 @@ refresh_source_groups
 Maps each season-keyed source to the calendar rule that decides its
 "current" season (decision 0034, section 3).
 }
+\examples{
+\dontrun{
+refresh_source_groups[c("roster", "recruiting", "picks", "nfl_pbp")]
+table(refresh_source_groups)
+}
+}
 \seealso{
 Other refresh mode:
 \code{\link[=estimate_refresh_calls]{estimate_refresh_calls()}},

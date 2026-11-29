@@ -12,10 +12,17 @@ parse_season_token(token, max_season)
 \item{max_season}{The source's current season (the value of \code{current}).}
 }
 \value{
-An integer vector of the seasons the token names.
+An integer vector of the seasons the token names (one for
+\code{current} or a year, several for a range). Errors on any other token.
 }
 \description{
 Parse one token of the seasons selector
+}
+\examples{
+\dontrun{
+parse_season_token("current", max_season = 2025L)
+parse_season_token("2019:2021", max_season = 2025L)
+}
 }
 \seealso{
 Other refresh mode:

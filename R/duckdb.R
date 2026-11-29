@@ -32,9 +32,29 @@
 #'   the upload.
 #'
 #' @return `db_path`, invisibly (so the target can track it with
-#'   `format = "file"`).
+#'   `format = "file"`). The file holds one table per element of `tables`
+#'   (same rows and columns), plus `_schema_manifest` (one row per table) and
+#'   `_meta` (one row).
+#' @seealso [schema_manifest()] and [build_meta()] for the two generated
+#'   tables; [format_arrow_lazy()] for the lazy inputs it copies from parquet.
 #' @family data assets
 #' @export
+#' @examples
+#' \dontrun{
+#' # Two toy tables bundled into a throwaway database.
+#' tiers <- tibble::tibble(
+#'   season = 2024L, conference = c("SEC", "Sun Belt"), tier = c(3L, 2L)
+#' )
+#' teams <- tibble::tibble(team = c("Georgia", "Troy"), conference = c("SEC", "Sun Belt"))
+#' db <- build_duckdb(
+#'   list(conference_tiers = tiers, teams = teams),
+#'   db_path = tempfile(fileext = ".duckdb")
+#' )
+#' con <- DBI::dbConnect(duckdb::duckdb(), db, read_only = TRUE)
+#' DBI::dbListTables(con)
+#' DBI::dbGetQuery(con, "SELECT table_name, documented FROM _schema_manifest")
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 build_duckdb <- function(
   tables,
   db_path = "data/cfb2nfl.duckdb",
@@ -87,12 +107,32 @@ build_duckdb <- function(
   invisible(db_path)
 }
 
-# A lazy parquet dataset (format_arrow_lazy()) is copied by DuckDB straight
-# from its files, never through R. The table is created from a zero-row R
-# copy first, so its column types are the ones the R route gives (DuckDB
-# would read a tz-aware timestamp as TIMESTAMPTZ, R writes TIMESTAMP), and
-# the session is held in UTC so that cast keeps the instant R would store.
-# Anything else goes through a data frame.
+#' Write one table into an open DuckDB connection
+#'
+#' The per-table step of [build_duckdb()]. A lazy parquet dataset
+#' ([format_arrow_lazy()]) is copied by DuckDB straight from its files, never
+#' through R. The table is created from a zero-row R copy first, so its
+#' column types are the ones the R route gives (DuckDB would read a tz-aware
+#' timestamp as TIMESTAMPTZ, R writes TIMESTAMP), and the session is held in
+#' UTC so that cast keeps the instant R would store. Anything else goes
+#' through a data frame.
+#'
+#' @param con An open DBI connection to a DuckDB database.
+#' @param name Table name to create (an existing table is replaced).
+#' @param x A data frame, or a lazy Arrow table ([lazy_arrow]).
+#' @return `name`, invisibly. The table has the same rows and columns as `x`.
+#' @family data assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb())
+#' roster <- tibble::tibble(playerId = c("101", "102"), season = 2024L)
+#' path <- tempfile(fileext = ".parquet")
+#' arrow::write_parquet(roster, path)
+#' write_duckdb_table(con, "roster", arrow::open_dataset(path))
+#' DBI::dbGetQuery(con, "SELECT * FROM roster")
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 write_duckdb_table <- function(con, name, x) {
   if (
     inherits(x, "FileSystemDataset") &&
@@ -137,9 +177,15 @@ write_duckdb_table <- function(con, name, x) {
 #' @param dict_dir Directory holding the `inst/dict` YAML files (defaults to
 #'   the installed package's copy; override for tests).
 #'
-#' @return A tibble, one row per table.
+#' @return A tibble, one row per element of `table_names` (in that order),
+#'   with `table_name`, `documented` (logical), `grain_key` and `dict_file`.
 #' @family data assets
 #' @export
+#' @examples
+#' \dontrun{
+#' # A documented table and one with no dictionary.
+#' schema_manifest(c("roster", "scratch_table"))
+#' }
 schema_manifest <- function(
   table_names,
   dict_dir = app_sys("dict")
@@ -178,9 +224,17 @@ schema_manifest <- function(
 #'
 #' @param as_of Reference date (default today; override for tests).
 #'
-#' @return A one-row tibble.
+#' @return A one-row tibble: `refreshed_at` (UTC time of the call), `as_of`
+#'   (the date, as text), `last_complete_cfb_season` and
+#'   `last_complete_nfl_draft` (integers).
+#' @seealso [last_complete_cfb_season()], [last_complete_nfl_draft()].
 #' @family data assets
 #' @export
+#' @examples
+#' \dontrun{
+#' # Mid-December: the 2025 regular season is done, the 2026 draft is not.
+#' build_meta(as.Date("2025-12-15"))
+#' }
 build_meta <- function(as_of = Sys.Date()) {
   # Compute before the tibble() data mask: inside it, `as_of` would resolve to
   # the just-created character column, not the date argument.

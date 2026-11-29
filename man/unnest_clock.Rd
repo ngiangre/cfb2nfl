@@ -10,16 +10,26 @@ unnest_clock(raw)
 \item{raw}{One \verb{/plays} or \verb{/plays/stats} tibble.}
 }
 \value{
-\code{raw} with the clock columns flattened.
+\code{raw} with the same rows, \code{clock} dropped and
+\code{clock_minutes}/\code{clock_seconds} added (\code{NA} when the response had no
+clock).
 }
 \description{
 CFBD nests the game clock as \verb{clock = \{minutes, seconds\}} (time remaining in
 the period); this flattens it to \code{clock_minutes} / \code{clock_seconds} so the
 parquet stays flat.
 }
+\examples{
+\dontrun{
+raw <- example_plays_raw()
+str(raw$clock)
+unnest_clock(raw)[c("id", "clock_minutes", "clock_seconds")]
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

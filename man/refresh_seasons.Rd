@@ -22,7 +22,9 @@ environment variable.}
 \item{date}{The date the window is evaluated at.}
 }
 \value{
-An integer vector of seasons, sorted and unique.
+An integer vector of seasons, sorted and unique, all inside
+\code{min_season} to the source's current season; a selector that names none of
+them is an error.
 }
 \description{
 Parses the \code{CFB2NFL_REFRESH_SEASONS} selector (decision 0034, section 2).
@@ -39,6 +41,16 @@ tokens, each one of:
 
 Seasons outside the source's window (before \code{min_season} or after the
 current season) are dropped with a warning.
+}
+\examples{
+\dontrun{
+on <- as.Date("2025-11-15")
+refresh_seasons("", "roster", min_season = 2022, date = on) # full window
+refresh_seasons("current", "roster", date = on)
+refresh_seasons("2021, 2023:2024", "roster", date = on)
+# Out-of-window seasons are dropped with a warning.
+refresh_seasons("2008:2011", "roster", date = on)
+}
 }
 \seealso{
 Other refresh mode:

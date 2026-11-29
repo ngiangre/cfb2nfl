@@ -20,9 +20,20 @@ Appends one line (time, endpoint, query) to the file named by
 against the monthly quota (decision 0034). Retries inside one call are not
 counted separately.
 }
+\examples{
+\dontrun{
+log <- tempfile()
+withr::with_envvar(
+  c(CFB2NFL_CALL_LOG = log),
+  cfbd_log_call("/roster", list(year = 2025))
+)
+readLines(log)
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_request]{cfbd_request()}},
 \code{\link[=ingest_coaches]{ingest_coaches()}},

@@ -22,11 +22,18 @@ environment variable.}
 \item{date}{The date the window is evaluated at.}
 }
 \value{
-\code{TRUE} when every season from \code{min_season} to the current NFL
-season is selected.
+A single logical: \code{TRUE} when every season from \code{min_season} to
+the current NFL season is selected.
 }
 \description{
 Does the selector cover a play-level NFL source's whole window?
+}
+\examples{
+\dontrun{
+on <- as.Date("2025-11-15")
+nfl_refresh_is_full("", "nfl_pbp", date = on)
+nfl_refresh_is_full("current", "nfl_pbp", date = on)
+}
 }
 \seealso{
 Other refresh mode:

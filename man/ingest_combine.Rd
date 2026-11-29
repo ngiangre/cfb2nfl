@@ -11,7 +11,8 @@ ingest_combine(seasons = 2010:2026)
 2010:2026).}
 }
 \value{
-A tibble, one row per combine invitee.
+A tibble, one row per combine invitee in \code{seasons}, measurables
+and draft slot as nflverse ships them; the raw input to \code{\link[=clean_combine]{clean_combine()}}.
 }
 \description{
 Pulls nflverse combine results (\code{nflreadr::load_combine()}): one row per
@@ -22,9 +23,18 @@ table is read and filtered to \code{seasons}; a combine year that hasn't happene
 yet is simply absent. Linked to CFBD athlete ids by \code{\link[=link_combine]{link_combine()}}
 (decision 0043).
 }
+\examples{
+\dontrun{
+# Downloads from nflverse (no API key); runs only in an interactive session.
+if (interactive()) {
+  ingest_combine(2025)[c("season", "player_name", "school", "forty")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

@@ -45,11 +45,32 @@ Arrow for a lazy table, in no particular order.
 \item \code{n_rows()}: the row count, from parquet metadata for a dataset.
 }
 }
+\examples{
+\dontrun{
+# A three-row roster written to parquet and opened lazily, as the pipeline
+# passes its large tables between targets.
+roster <- tibble::tibble(
+  playerId = c("101", "102", "103"),
+  season = c(2023L, 2023L, 2024L),
+  team = c("Georgia", "Auburn", "Georgia")
+)
+path <- tempfile(fileext = ".parquet")
+arrow::write_parquet(roster, path)
+lazy <- arrow::open_dataset(path)
+
+is_lazy_arrow(lazy)
+lazy$team # NULL, not an error: read columns through collect_cols()
+collect_cols(lazy, c("playerId", "team", "not_a_column"))
+distinct_values(lazy, "team")
+n_rows(lazy)
+}
+}
 \seealso{
 Other data assets:
 \code{\link[=build_duckdb]{build_duckdb()}},
 \code{\link[=build_meta]{build_meta()}},
 \code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
-\code{\link[=schema_manifest]{schema_manifest()}}
+\code{\link[=schema_manifest]{schema_manifest()}},
+\code{\link[=write_duckdb_table]{write_duckdb_table()}}
 }
 \concept{data assets}

@@ -31,7 +31,10 @@ one-row-per-athlete key, see \code{\link[=clean_recruiting_duplicates]{clean_rec
 \item{min_ratio}{Smallest allowed fresh-to-published row ratio per season.}
 }
 \value{
-The spliced table.
+A tibble with the published columns: the published rows of every
+season not in \code{seasons}, then \code{fresh} (then \code{dedupe()} when given). With
+\code{full = TRUE}, \code{fresh} unchanged. Errors, writing nothing, on a missing
+file, a column mismatch or a shrunken season.
 }
 \description{
 A season-scoped refresh (decision 0034) re-ingests only some seasons. The
@@ -48,6 +51,21 @@ full refresh, which rebuilds every season);
 \item no refreshed season may shrink below \code{min_ratio} of its published rows,
 so a truncated or failed pull cannot silently replace good data. A season
 with no published rows (a new season) is not checked.
+}
+}
+\examples{
+\dontrun{
+path <- tempfile(fileext = ".parquet")
+published <- tibble::tibble(
+  playerId = c("101", "102", "101"),
+  season = c(2024L, 2024L, 2025L)
+)
+arrow::write_parquet(published, path)
+# A season-scoped refresh of 2025 adds a newly rostered player.
+fresh <- tibble::tibble(playerId = c("101", "201"), season = 2025L)
+splice_seasons(fresh, path, "season", seasons = 2025L)
+# A truncated pull (2024 comes back empty) is refused and nothing is written.
+try(splice_seasons(published[0, ], path, "season", seasons = 2024L))
 }
 }
 \seealso{

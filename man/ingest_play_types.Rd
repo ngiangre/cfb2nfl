@@ -7,16 +7,26 @@
 ingest_play_types()
 }
 \value{
-A tibble, one row per play type.
+A tibble, one row per play type (\code{id}, \code{text}, \code{abbreviation});
+the raw input to \code{\link[=clean_play_types]{clean_play_types()}}.
 }
 \description{
 One \verb{/plays/types} call: the 49 play types (\code{id}, \code{text}, \code{abbreviation}),
 including CFBD's own \code{Uncategorized} (999) and \code{placeholder} (70) entries,
 which are kept because plays can carry them.
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  ingest_play_types()
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

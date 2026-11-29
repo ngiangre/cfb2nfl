@@ -16,15 +16,25 @@ ingest_flatten_game_team_stats(raw, season, week, season_type)
 \item{season_type}{\code{regular} or \code{postseason}.}
 }
 \value{
-A flat tibble, one row per team-game-category-stat.
+A flat tibble, one row per team-game-category, with \code{gameId}, the
+pull's \code{season}/\code{week}/\code{seasonType}, team fields and \code{stat} (text). The
+raw input to \code{\link[=clean_game_team_stats]{clean_game_team_stats()}}.
 }
 \description{
 Same nesting as the player endpoint, but \code{types} is a plain category/stat
 frame per team (no per-player block).
 }
+\examples{
+\dontrun{
+raw <- example_game_teams_raw()
+flat <- ingest_flatten_game_team_stats(raw, 2025L, 10L, "regular")
+flat[c("gameId", "team", "homeAway", "category", "stat")]
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

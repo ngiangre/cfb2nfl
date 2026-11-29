@@ -10,7 +10,9 @@ ingest_nfl_player_stats(seasons = 2010:2026)
 \item{seasons}{Integer vector of NFL seasons (default 2010:2026).}
 }
 \value{
-A wide tibble, one row per player-week (all nflverse stat columns).
+A wide tibble, one row per player-week (regular and postseason)
+for the seasons already played, every nflverse stat column;
+\code{\link[=clean_nfl_player_stats]{clean_nfl_player_stats()}} aggregates it to player-seasons.
 }
 \description{
 Pulls nflverse \strong{weekly} player stats (\code{nflreadr::load_player_stats()}) for
@@ -23,9 +25,18 @@ Seasons in \code{seasons} for which nflverse stats exist are pulled; a not-yet-
 played season (e.g. 2026 before kickoff) is skipped, since
 \code{load_player_stats()} errors on future seasons.
 }
+\examples{
+\dontrun{
+# Downloads from nflverse (no API key); runs only in an interactive session.
+if (interactive()) {
+  ingest_nfl_player_stats(2025)[c("player_id", "week", "season_type")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

@@ -7,16 +7,27 @@
 ingest_picks()
 }
 \value{
-A tibble, one row per drafted player.
+A tibble, one row per NFL draft pick (key \code{year}, \code{round},
+\code{pick}), with the \verb{hometownInfo_*} columns unnested; the raw input to
+\code{\link[=clean_picks]{clean_picks()}}.
 }
 \description{
 Pulls \verb{/draft/picks} and unnests the nested \code{hometownInfo} block. The draft
 outcome table; \code{collegeAthleteId} is the (int) athlete key that joins to
 player stats once coerced to string (decision 0003).
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  dplyr::glimpse(ingest_picks())
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

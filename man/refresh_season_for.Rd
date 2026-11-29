@@ -12,11 +12,21 @@ refresh_season_for(source, date = Sys.Date())
 \item{date}{A date (or anything \code{\link[=as.Date]{as.Date()}} accepts).}
 }
 \value{
-An integer season year.
+A single integer season: the source group's current season on
+\code{date} (\code{\link[=current_season]{current_season()}} for college, recruiting and NFL sources,
+\code{\link[=draft_season]{draft_season()}} for draft sources).
 }
 \description{
 Also the upper bound of the source's window: nothing later than this season
 is ingested.
+}
+\examples{
+\dontrun{
+# In mid-May the 2026 draft is done but the 2025 college season is still
+# the latest one.
+refresh_season_for("roster", as.Date("2026-05-15"))
+refresh_season_for("picks", as.Date("2026-05-15"))
+}
 }
 \seealso{
 Other refresh mode:

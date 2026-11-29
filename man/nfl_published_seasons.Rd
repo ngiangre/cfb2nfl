@@ -10,16 +10,24 @@ nfl_published_seasons(seasons)
 \item{seasons}{Integer vector of NFL seasons.}
 }
 \value{
-The seasons that have started.
+The integer seasons in \code{seasons} up to
+\code{nflreadr::most_recent_season()}, in their given order.
 }
 \description{
 nflverse loaders error or return nothing for a season that has not begun,
 so every play-level NFL ingest drops seasons after
 \code{nflreadr::most_recent_season()} (as \code{\link[=ingest_nfl_player_stats]{ingest_nfl_player_stats()}} does).
 }
+\examples{
+\dontrun{
+# Far-future seasons are dropped (nflreadr reads only the date).
+nfl_published_seasons(c(2023, 2024, 2099))
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

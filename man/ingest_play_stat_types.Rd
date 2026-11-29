@@ -7,15 +7,25 @@
 ingest_play_stat_types()
 }
 \value{
-A tibble, one row per play-stat type.
+A tibble, one row per play-stat type (\code{id}, \code{name}); the raw input
+to \code{\link[=clean_play_stat_types]{clean_play_stat_types()}}.
 }
 \description{
 One \verb{/plays/stats/types} call: the 31 athlete-attribution stat types
 (\code{id}, \code{name}) used by \verb{/plays/stats}.
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  ingest_play_stat_types()
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

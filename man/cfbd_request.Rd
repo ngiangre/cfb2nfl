@@ -16,9 +16,20 @@ cfbd_request(
 \item{endpoint}{API path, e.g. \code{"/draft/picks"}.}
 
 \item{query}{Named list of query parameters (optional).}
+
+\item{throttle}{Optional pacing in requests per second (e.g. \code{0.5} = one
+call every 2 s); \code{NULL} (default) paces nothing.}
+
+\item{retry_max_tries}{Most attempts for one call, retries included
+(default 5).}
+
+\item{retry_max_seconds}{Most seconds to keep retrying one call (default
+120).}
 }
 \value{
-An \code{httr2} request.
+An unsent \code{httr2_request} for \code{endpoint} with the bearer token,
+user agent, retry policy and query attached; \code{\link[=cfbd_get]{cfbd_get()}} performs it.
+Errors when \code{CFBD_API_KEY} is unset.
 }
 \description{
 Thin request builder over \code{httr2}: attaches the bearer token from the
@@ -27,9 +38,20 @@ transient CFBD failures (rate limiting, 503 outages) are retried with
 exponential backoff instead of failing the whole refresh — the weekly CI
 refresh makes ~60 back-to-back calls and CFBD sheds load with 503s.
 }
+\examples{
+\dontrun{
+# Building a request makes no call, so a placeholder key is enough.
+req <- withr::with_envvar(
+  c(CFBD_API_KEY = "placeholder-key"),
+  cfbd_request("/draft/picks", list(year = 2025))
+)
+req$url
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=ingest_coaches]{ingest_coaches()}},

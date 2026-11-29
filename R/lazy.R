@@ -36,7 +36,15 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' tar_target(plays, arrow::open_dataset(plays_file), format = format_arrow_lazy())
+#' fmt <- format_arrow_lazy()
+#' substr(fmt, 1, 13) # a custom targets format string
+#' # In _targets.R: store the published plays parquet as a lazy reference.
+#' plays <- targets::tar_target(
+#'   plays,
+#'   arrow::open_dataset(plays_file),
+#'   format = fmt
+#' )
+#' plays$settings$name
 #' }
 format_arrow_lazy <- function() {
   # Both methods run in a fresh environment whose parent is baseenv()
@@ -125,6 +133,25 @@ format_arrow_lazy <- function() {
 #' @name lazy_arrow
 #' @family data assets
 #' @export
+#' @examples
+#' \dontrun{
+#' # A three-row roster written to parquet and opened lazily, as the pipeline
+#' # passes its large tables between targets.
+#' roster <- tibble::tibble(
+#'   playerId = c("101", "102", "103"),
+#'   season = c(2023L, 2023L, 2024L),
+#'   team = c("Georgia", "Auburn", "Georgia")
+#' )
+#' path <- tempfile(fileext = ".parquet")
+#' arrow::write_parquet(roster, path)
+#' lazy <- arrow::open_dataset(path)
+#'
+#' is_lazy_arrow(lazy)
+#' lazy$team # NULL, not an error: read columns through collect_cols()
+#' collect_cols(lazy, c("playerId", "team", "not_a_column"))
+#' distinct_values(lazy, "team")
+#' n_rows(lazy)
+#' }
 is_lazy_arrow <- function(x) {
   inherits(x, c("Dataset", "arrow_dplyr_query", "ArrowTabular"))
 }

@@ -10,10 +10,17 @@ refresh_source_group(source)
 \item{source}{A single source name.}
 }
 \value{
-The source group (\code{"cfb"}, \code{"recruiting"}, \code{"draft"}, or \code{"nfl"}).
+A single string, the source's group: \code{"cfb"}, \code{"recruiting"},
+\code{"draft"} or \code{"nfl"}. Errors on an unknown source.
 }
 \description{
 Validate a source name and return its group
+}
+\examples{
+\dontrun{
+refresh_source_group("plays")
+refresh_source_group("combine")
+}
 }
 \seealso{
 Other refresh mode:

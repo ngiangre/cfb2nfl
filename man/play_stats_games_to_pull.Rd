@@ -30,7 +30,10 @@ play_stats_games_to_pull(
 \item{date}{The date of the pull.}
 }
 \value{
-An integer vector of game ids.
+An integer vector of game ids to query, in \code{plays_games} order:
+for the current season, unpublished games plus games that kicked off
+within \code{settle_days}; for a past season, all its games when \code{backfill},
+else none.
 }
 \description{
 Decision 0045. For the \strong{current} season: every game with plays that the
@@ -40,6 +43,22 @@ that kicked off in the last \code{settle_days} days, re-pulled once so a
 correction CFBD makes in the days after a game is picked up. For a \strong{past}
 season: every game with plays, but only when \code{backfill} is \code{TRUE}
 (\code{\link[=play_stats_enabled]{play_stats_enabled()}}); otherwise none.
+}
+\examples{
+\dontrun{
+plays_games <- tibble::tibble(season = 2025L, gameId = c(401L, 402L, 403L))
+games <- tibble::tibble(
+  id = c(401L, 402L, 403L),
+  startDate = c("2025-10-25T19:30:00.000Z", "2025-11-08T19:30:00.000Z", "2025-11-15T19:30:00.000Z")
+)
+# Game 401 is published and settled; 402 is published but recent; 403 is new.
+play_stats_games_to_pull(
+  2025L, plays_games, games,
+  published_ids = c(401L, 402L), date = as.Date("2025-11-16")
+)
+# A past season pulls nothing unless it is a backfill.
+play_stats_games_to_pull(2025L, plays_games, games, integer(), date = as.Date("2026-09-15"))
+}
 }
 \seealso{
 Other refresh mode:

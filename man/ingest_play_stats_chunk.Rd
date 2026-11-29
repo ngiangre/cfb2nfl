@@ -10,7 +10,9 @@ ingest_play_stats_chunk(game_ids)
 \item{game_ids}{Game ids to pull (one season's games with plays).}
 }
 \value{
-A flat tibble, one row per athlete-play-stat.
+A flat tibble, one row per athlete-play-stat across the games,
+clock flattened (\code{\link[=unnest_clock]{unnest_clock()}}); games CFBD returns nothing for add no
+rows. The raw input to \code{\link[=clean_play_stats]{clean_play_stats()}}.
 }
 \description{
 One \verb{/plays/stats} call per \code{gameId} (the only query unit that returns a
@@ -18,9 +20,18 @@ complete game; the week grain is capped at 2,000 rows). Branched at season
 grain in \verb{_targets.R} with the games looped here, so a season does not mint
 ~2,100 targets (decision 0031).
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call per game); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  ingest_play_stats_chunk(401752683)
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

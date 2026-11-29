@@ -13,7 +13,8 @@ schema_manifest(table_names, dict_dir = app_sys("dict"))
 the installed package's copy; override for tests).}
 }
 \value{
-A tibble, one row per table.
+A tibble, one row per element of \code{table_names} (in that order),
+with \code{table_name}, \code{documented} (logical), \code{grain_key} and \code{dict_file}.
 }
 \description{
 One row per bundled table, read from the package's \verb{inst/dict/*.yml}
@@ -22,11 +23,18 @@ file path. Tables without a dictionary get \code{NA} documentation fields, so th
 manifest doubles as a drift check visible inside the asset itself: an
 undocumented bundled table shows up as \code{documented = FALSE}.
 }
+\examples{
+\dontrun{
+# A documented table and one with no dictionary.
+schema_manifest(c("roster", "scratch_table"))
+}
+}
 \seealso{
 Other data assets:
 \code{\link[=build_duckdb]{build_duckdb()}},
 \code{\link[=build_meta]{build_meta()}},
 \code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
-\code{\link{lazy_arrow}}
+\code{\link{lazy_arrow}},
+\code{\link[=write_duckdb_table]{write_duckdb_table()}}
 }
 \concept{data assets}

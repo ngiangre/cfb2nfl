@@ -13,6 +13,11 @@
 #'
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' refresh_source_groups[c("roster", "recruiting", "picks", "nfl_pbp")]
+#' table(refresh_source_groups)
+#' }
 refresh_source_groups <- c(
   games = "cfb",
   game_team_stats = "cfb",
@@ -43,6 +48,11 @@ refresh_source_groups <- c(
 #'
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' nfl_play_sources
+#' nfl_play_min_season
+#' }
 nfl_play_sources <- c(
   "nfl_pbp",
   "nfl_participation",
@@ -62,9 +72,18 @@ nfl_play_min_season <- 2022L
 #' @param source One of the names in `refresh_source_groups`.
 #' @param date A date (or anything [as.Date()] accepts).
 #'
-#' @return An integer season year.
+#' @return A single integer season: the source group's current season on
+#'   `date` ([current_season()] for college, recruiting and NFL sources,
+#'   [draft_season()] for draft sources).
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # In mid-May the 2026 draft is done but the 2025 college season is still
+#' # the latest one.
+#' refresh_season_for("roster", as.Date("2026-05-15"))
+#' refresh_season_for("picks", as.Date("2026-05-15"))
+#' }
 refresh_season_for <- function(source, date = Sys.Date()) {
   group <- refresh_source_group(source)
   season <- switch(
@@ -84,9 +103,15 @@ refresh_season_for <- function(source, date = Sys.Date()) {
 #'
 #' @param source A single source name.
 #'
-#' @return The source group (`"cfb"`, `"recruiting"`, `"draft"`, or `"nfl"`).
+#' @return A single string, the source's group: `"cfb"`, `"recruiting"`,
+#'   `"draft"` or `"nfl"`. Errors on an unknown source.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' refresh_source_group("plays")
+#' refresh_source_group("combine")
+#' }
 refresh_source_group <- function(source) {
   if (!is.character(source) || length(source) != 1L || is.na(source)) {
     cli::cli_abort("{.arg source} must be a single source name.")
@@ -120,9 +145,20 @@ refresh_source_group <- function(source) {
 #' @param min_season The earliest season in the window.
 #' @param date The date the window is evaluated at.
 #'
-#' @return An integer vector of seasons, sorted and unique.
+#' @return An integer vector of seasons, sorted and unique, all inside
+#'   `min_season` to the source's current season; a selector that names none of
+#'   them is an error.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' on <- as.Date("2025-11-15")
+#' refresh_seasons("", "roster", min_season = 2022, date = on) # full window
+#' refresh_seasons("current", "roster", date = on)
+#' refresh_seasons("2021, 2023:2024", "roster", date = on)
+#' # Out-of-window seasons are dropped with a warning.
+#' refresh_seasons("2008:2011", "roster", date = on)
+#' }
 refresh_seasons <- function(
   spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
   source,
@@ -187,9 +223,15 @@ refresh_seasons <- function(
 #' @param token A single trimmed token.
 #' @param max_season The source's current season (the value of `current`).
 #'
-#' @return An integer vector of the seasons the token names.
+#' @return An integer vector of the seasons the token names (one for
+#'   `current` or a year, several for a range). Errors on any other token.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' parse_season_token("current", max_season = 2025L)
+#' parse_season_token("2019:2021", max_season = 2025L)
+#' }
 parse_season_token <- function(token, max_season) {
   if (identical(token, "current")) {
     return(max_season)
@@ -218,9 +260,17 @@ parse_season_token <- function(token, max_season) {
 #' anything narrower splices into the published table ([splice_seasons()]).
 #'
 #' @inheritParams refresh_seasons
-#' @return `TRUE` when the selector selects every season in the window.
+#' @return A single logical: `TRUE` when the selector selects every season in
+#'   the source's window (the build rebuilds the table), `FALSE` when it
+#'   splices.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' on <- as.Date("2025-11-15")
+#' refresh_is_full("", "roster", date = on)
+#' refresh_is_full("current", "roster", date = on)
+#' }
 refresh_is_full <- function(
   spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
   source,
@@ -244,9 +294,18 @@ refresh_is_full <- function(
 #' re-pulls those NFL seasons; nflverse costs no CFBD calls.
 #'
 #' @inheritParams refresh_seasons
-#' @return An integer vector of seasons, possibly empty.
+#' @return An integer vector of seasons inside the play-level window
+#'   (`min_season` to the current NFL season), sorted; empty when the selector
+#'   names none of them.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' on <- as.Date("2025-11-15")
+#' nfl_refresh_seasons("2021:2023", "nfl_pbp", date = on)
+#' # A college backfill outside the window selects nothing here.
+#' nfl_refresh_seasons("2015", "nfl_pbp", date = on)
+#' }
 nfl_refresh_seasons <- function(
   spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
   source,
@@ -263,10 +322,16 @@ nfl_refresh_seasons <- function(
 #' Does the selector cover a play-level NFL source's whole window?
 #'
 #' @inheritParams nfl_refresh_seasons
-#' @return `TRUE` when every season from `min_season` to the current NFL
-#'   season is selected.
+#' @return A single logical: `TRUE` when every season from `min_season` to
+#'   the current NFL season is selected.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' on <- as.Date("2025-11-15")
+#' nfl_refresh_is_full("", "nfl_pbp", date = on)
+#' nfl_refresh_is_full("current", "nfl_pbp", date = on)
+#' }
 nfl_refresh_is_full <- function(
   spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
   source,
@@ -290,9 +355,31 @@ nfl_refresh_is_full <- function(
 #' @param clean The table's clean function.
 #' @param source The source name (one of `nfl_play_sources`).
 #' @param path The published parquet.
-#' @return The table to write, or `NULL`.
+#' @return The cleaned table to publish: the published rows of unselected
+#'   seasons plus `clean(raw)` for the selected ones ([splice_seasons()]), or
+#'   `NULL` when `CFB2NFL_REFRESH_SEASONS` names no NFL season.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Published: two seasons of a toy play table.
+#' path <- tempfile(fileext = ".parquet")
+#' arrow::write_parquet(
+#'   tibble::tibble(season = c(2024L, 2025L), play_id = c(1L, 2L), epa = c(0.4, -0.1)),
+#'   path
+#' )
+#' # The weekly run re-pulls 2025: its rows are replaced, 2024's are kept.
+#' pulled <- tibble::tibble(season = 2025L, play_id = c(2L, 3L), epa = c(-0.2, 1.1))
+#' withr::with_envvar(
+#'   c(CFB2NFL_REFRESH_SEASONS = "2025"),
+#'   splice_nfl_play(pulled, clean = identity, source = "nfl_pbp", path = path)
+#' )
+#' # A college-only backfill leaves the NFL table as published.
+#' withr::with_envvar(
+#'   c(CFB2NFL_REFRESH_SEASONS = "2015"),
+#'   splice_nfl_play(pulled, clean = identity, source = "nfl_pbp", path = path)
+#' )
+#' }
 splice_nfl_play <- function(raw, clean, source, path) {
   seasons <- nfl_refresh_seasons(source = source)
   if (length(seasons) == 0L) {
@@ -313,10 +400,21 @@ splice_nfl_play <- function(raw, clean, source, path) {
 #' refreshed seasons should move (`data-current.yaml`, `data-raw/refresh-nfl.R`).
 #'
 #' @param data_dir Directory holding the published parquet.
-#' @return A tibble with `table`, `season` and `rows`; tables not yet
-#'   published are absent.
+#' @return A tibble, one row per published play-level NFL table and season,
+#'   with `table`, `season` and `rows`; tables not yet published are absent
+#'   (zero rows when none is).
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' dir <- tempfile()
+#' dir.create(dir)
+#' arrow::write_parquet(
+#'   tibble::tibble(season = c(2024L, 2025L, 2025L)),
+#'   file.path(dir, "nfl_pbp.parquet")
+#' )
+#' nfl_play_row_counts(dir)
+#' }
 nfl_play_row_counts <- function(data_dir = "data") {
   counts <- lapply(nfl_play_sources, function(s) {
     path <- file.path(data_dir, paste0(s, ".parquet"))
@@ -356,9 +454,26 @@ nfl_play_row_counts <- function(data_dir = "data") {
 #' @param dedupe Optional function applied after binding (e.g. to restore a
 #'   one-row-per-athlete key, see [clean_recruiting_duplicates()]).
 #' @param min_ratio Smallest allowed fresh-to-published row ratio per season.
-#' @return The spliced table.
+#' @return A tibble with the published columns: the published rows of every
+#'   season not in `seasons`, then `fresh` (then `dedupe()` when given). With
+#'   `full = TRUE`, `fresh` unchanged. Errors, writing nothing, on a missing
+#'   file, a column mismatch or a shrunken season.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' path <- tempfile(fileext = ".parquet")
+#' published <- tibble::tibble(
+#'   playerId = c("101", "102", "101"),
+#'   season = c(2024L, 2024L, 2025L)
+#' )
+#' arrow::write_parquet(published, path)
+#' # A season-scoped refresh of 2025 adds a newly rostered player.
+#' fresh <- tibble::tibble(playerId = c("101", "201"), season = 2025L)
+#' splice_seasons(fresh, path, "season", seasons = 2025L)
+#' # A truncated pull (2024 comes back empty) is refused and nothing is written.
+#' try(splice_seasons(published[0, ], path, "season", seasons = 2024L))
+#' }
 splice_seasons <- function(
   fresh,
   path,
@@ -423,9 +538,26 @@ splice_seasons <- function(
 #' @param default_weeks Played weeks assumed for an unpublished season.
 #' @param play_stats_games Games the per-game play-stats pull will query (0
 #'   when it is off).
-#' @return A named integer vector of calls by endpoint, with a `total`.
+#' @return A named integer vector of estimated CFBD calls by endpoint
+#'   (`games`, `game_team_stats`, `game_player_stats`, `plays`, `play_stats`,
+#'   `player_stats`, `roster`, `recruiting`, `whole_tables`), then their
+#'   `total`.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Published games: two completed regular-season weeks of 2025.
+#' games <- tibble::tibble(
+#'   season = 2025L, seasonType = "regular", week = c(1L, 1L, 2L),
+#'   completed = TRUE
+#' )
+#' seasons <- list(
+#'   games = 2025L, player_stats = 2025L, roster = 2025L, recruiting = 2025L
+#' )
+#' estimate_refresh_calls(seasons, games)
+#' # An unpublished season is assumed to have 16 played weeks.
+#' estimate_refresh_calls(list(games = 2026L), games)["total"]
+#' }
 estimate_refresh_calls <- function(
   seasons,
   games = NULL,
@@ -463,9 +595,15 @@ estimate_refresh_calls <- function(
 #' pipeline can run offline against committed/downloaded parquet by default
 #' (decision 0017). The site build and ordinary analysis leave it unset.
 #'
-#' @return `TRUE` when `CFB2NFL_REFRESH` is set to a truthy value.
+#' @return A single logical: `TRUE` when `CFB2NFL_REFRESH` parses as true
+#'   (`"true"`, `"TRUE"`, `"T"`), otherwise `FALSE`.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' withr::with_envvar(c(CFB2NFL_REFRESH = "true"), refresh_enabled())
+#' withr::with_envvar(c(CFB2NFL_REFRESH = NA), refresh_enabled())
+#' }
 refresh_enabled <- function() {
   isTRUE(as.logical(Sys.getenv("CFB2NFL_REFRESH", "false")))
 }
@@ -484,9 +622,22 @@ refresh_enabled <- function() {
 #'   `NULL` when the refresh selects none of the table's seasons; the
 #'   published file is then kept as is.
 #'
-#' @return `path` (returned visibly so a `format = "file"` target can track it).
+#' @return `path`, visibly, so a `format = "file"` target tracks it. In
+#'   refresh mode the file now holds `build()`'s table (unchanged when
+#'   `build()` returns `NULL`); in track mode the file must already exist, or
+#'   it errors.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' path <- tempfile(fileext = ".parquet")
+#' build <- function() tibble::tibble(team = c("Georgia", "Troy"))
+#' # Refresh mode builds and writes the table.
+#' withr::with_envvar(c(CFB2NFL_REFRESH = "true"), parquet_asset(path, build))
+#' arrow::read_parquet(path)
+#' # Track mode only checks the file is there; build() is never called.
+#' withr::with_envvar(c(CFB2NFL_REFRESH = NA), parquet_asset(path, stop))
+#' }
 parquet_asset <- function(path, build) {
   if (refresh_enabled()) {
     rlang::check_installed("arrow", reason = "to write a parquet data asset.")
@@ -519,10 +670,17 @@ parquet_asset <- function(path, build) {
 #' as games are played ([play_stats_games_to_pull()], decision 0045).
 #'
 #' @param spec The seasons selector (see [refresh_seasons()]).
-#' @return `TRUE` when the flag is set and the selection is narrower than the
-#'   full window.
+#' @return A single logical: `TRUE` when `CFB2NFL_PLAYS_STATS` is truthy and
+#'   the selection is narrower than the full window, `FALSE` when the flag is
+#'   off. Errors when the flag is on for the full window.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' withr::with_envvar(c(CFB2NFL_PLAYS_STATS = "true"), play_stats_enabled("2024"))
+#' withr::with_envvar(c(CFB2NFL_PLAYS_STATS = NA), play_stats_enabled("2024"))
+#' try(withr::with_envvar(c(CFB2NFL_PLAYS_STATS = "true"), play_stats_enabled("")))
+#' }
 play_stats_enabled <- function(
   spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", "")
 ) {
@@ -553,9 +711,27 @@ play_stats_enabled <- function(
 #' @param backfill Pull a whole past season?
 #' @param settle_days Re-pull window, in days before `date`.
 #' @param date The date of the pull.
-#' @return An integer vector of game ids.
+#' @return An integer vector of game ids to query, in `plays_games` order:
+#'   for the current season, unpublished games plus games that kicked off
+#'   within `settle_days`; for a past season, all its games when `backfill`,
+#'   else none.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' plays_games <- tibble::tibble(season = 2025L, gameId = c(401L, 402L, 403L))
+#' games <- tibble::tibble(
+#'   id = c(401L, 402L, 403L),
+#'   startDate = c("2025-10-25T19:30:00.000Z", "2025-11-08T19:30:00.000Z", "2025-11-15T19:30:00.000Z")
+#' )
+#' # Game 401 is published and settled; 402 is published but recent; 403 is new.
+#' play_stats_games_to_pull(
+#'   2025L, plays_games, games,
+#'   published_ids = c(401L, 402L), date = as.Date("2025-11-16")
+#' )
+#' # A past season pulls nothing unless it is a backfill.
+#' play_stats_games_to_pull(2025L, plays_games, games, integer(), date = as.Date("2026-09-15"))
+#' }
 play_stats_games_to_pull <- function(
   season,
   plays_games,
@@ -589,9 +765,27 @@ play_stats_games_to_pull <- function(
 #' @param raw Raw play stats for the pulled games, or `NULL` (nothing pulled).
 #' @param play_stat_types Cleaned dimension ([clean_play_stat_types()]).
 #' @param path The published parquet.
-#' @return The play-stats table to publish.
+#' @return A tibble, one row per athlete-play-stat (the published
+#'   `play_stats` schema): the published rows of games not pulled, then the
+#'   cleaned pulled rows. With nothing pulled, the published table (or the
+#'   empty typed table) unchanged.
 #' @family refresh mode
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' types <- clean_play_stat_types(example_play_stat_types_raw())
+#' path <- tempfile(fileext = ".parquet")
+#' # Nothing published or pulled yet: the empty typed table.
+#' arrow::write_parquet(splice_play_stats(NULL, types, path), path)
+#' # The first pull of game 401 adds its rows.
+#' pulled <- unnest_clock(example_play_stats_raw())
+#' first <- splice_play_stats(pulled, types, path)
+#' first[c("gameId", "playId", "athleteId", "statType", "stat")]
+#' arrow::write_parquet(first, path)
+#' # A re-pull after CFBD revises the rush to 14 yards replaces the game's rows.
+#' revised <- dplyr::mutate(pulled, stat = c(14L, 1L))
+#' splice_play_stats(revised, types, path)[c("athleteId", "stat")]
+#' }
 splice_play_stats <- function(raw, play_stat_types, path) {
   old <- if (file.exists(path)) {
     arrow::read_parquet(path)

@@ -20,9 +20,18 @@ A flat tibble, one row per player-game-category-statType-stat.
 One \verb{/games/players} call for a single season/week/season-type, flattened
 via \code{\link[=ingest_flatten_game_player_stats]{ingest_flatten_game_player_stats()}} (decision 0029).
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  ingest_game_player_stats_chunk(2025, 10, "regular")
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

@@ -10,16 +10,26 @@ ingest_nfl_snap_counts(seasons)
 \item{seasons}{Integer vector of NFL seasons.}
 }
 \value{
-A tibble, one row per player-game.
+A tibble, one row per player-game (key \code{game_id}, \code{pfr_player_id})
+for the published seasons; the raw input to \code{\link[=clean_nfl_snap_counts]{clean_nfl_snap_counts()}}.
 }
 \description{
 Pulls offense, defense and special-teams snaps per player-game
 (\code{nflreadr::load_snap_counts()}, Pro-Football-Reference), every position
 included. Keyed by \code{pfr_player_id}.
 }
+\examples{
+\dontrun{
+# Downloads from nflverse (no API key); runs only in an interactive session.
+if (interactive()) {
+  ingest_nfl_snap_counts(2025)[c("game_id", "player", "offense_snaps")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

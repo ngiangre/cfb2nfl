@@ -10,8 +10,9 @@ ingest_roster(years = 2010:2026)
 \item{years}{Integer vector of seasons (default 2010:2026).}
 }
 \value{
-A tibble, one row per player-season on a roster, with an authoritative
-\code{season} column.
+A tibble, one row per player-season on a roster across \code{years}
+(one call per year), with \code{season} stamped from the query and CFBD's
+\code{year} renamed \code{class_year}; the raw input to \code{\link[=clean_roster]{clean_roster()}}.
 }
 \description{
 Pulls \verb{/roster} per year for per-season physicals (height, \strong{weight}),
@@ -24,9 +25,18 @@ The \code{season} is stamped from the queried year: the endpoint's own \code{yea
 field is the player's \strong{eligibility class} (1-5), not the season, so it is
 renamed to \code{class_year} and never used as the season key.
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  ingest_roster(2025)[c("id", "team", "position", "season", "class_year")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

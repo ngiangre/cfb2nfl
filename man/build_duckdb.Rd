@@ -18,7 +18,9 @@ the upload.}
 }
 \value{
 \code{db_path}, invisibly (so the target can track it with
-\code{format = "file"}).
+\code{format = "file"}). The file holds one table per element of \code{tables}
+(same rows and columns), plus \verb{_schema_manifest} (one row per table) and
+\verb{_meta} (one row).
 }
 \description{
 Writes each supplied data frame as a table in a single DuckDB database file,
@@ -35,11 +37,32 @@ from \verb{inst/dict/*.yml} at build time — and a \verb{_meta} table with the 
 timestamp and the last COMPLETE college season / NFL draft (later seasons
 may be partial; see \code{\link[=last_complete_cfb_season]{last_complete_cfb_season()}}).
 }
+\examples{
+\dontrun{
+# Two toy tables bundled into a throwaway database.
+tiers <- tibble::tibble(
+  season = 2024L, conference = c("SEC", "Sun Belt"), tier = c(3L, 2L)
+)
+teams <- tibble::tibble(team = c("Georgia", "Troy"), conference = c("SEC", "Sun Belt"))
+db <- build_duckdb(
+  list(conference_tiers = tiers, teams = teams),
+  db_path = tempfile(fileext = ".duckdb")
+)
+con <- DBI::dbConnect(duckdb::duckdb(), db, read_only = TRUE)
+DBI::dbListTables(con)
+DBI::dbGetQuery(con, "SELECT table_name, documented FROM _schema_manifest")
+DBI::dbDisconnect(con, shutdown = TRUE)
+}
+}
 \seealso{
+\code{\link[=schema_manifest]{schema_manifest()}} and \code{\link[=build_meta]{build_meta()}} for the two generated
+tables; \code{\link[=format_arrow_lazy]{format_arrow_lazy()}} for the lazy inputs it copies from parquet.
+
 Other data assets:
 \code{\link[=build_meta]{build_meta()}},
 \code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
 \code{\link{lazy_arrow}},
-\code{\link[=schema_manifest]{schema_manifest()}}
+\code{\link[=schema_manifest]{schema_manifest()}},
+\code{\link[=write_duckdb_table]{write_duckdb_table()}}
 }
 \concept{data assets}

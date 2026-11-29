@@ -10,7 +10,9 @@ ingest_recruiting(years = 2010:2026)
 \item{years}{Integer vector of recruiting classes (default 2010:2026).}
 }
 \value{
-A flat tibble, one row per recruit, with \code{hometownInfo} unnested.
+A flat tibble, one row per recruit across \code{years} (one call per
+class), with \code{hometownInfo} unnested; the raw input to
+\code{\link[=clean_recruiting]{clean_recruiting()}}.
 }
 \description{
 Pulls \verb{/recruiting/players} per year: one row per HS recruit with the
@@ -21,9 +23,18 @@ industry \code{stars} (2-5), composite \code{rating} (~0.74-1.0), and national
 enrolled, JUCO/international, or unlinked) cannot be joined and are kept as-is
 here; filtering is a cleaning/feature concern.
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  ingest_recruiting(2025)[c("athleteId", "name", "stars", "rating")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},
