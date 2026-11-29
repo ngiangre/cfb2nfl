@@ -1,5 +1,25 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F25): **new card, "Which stats does the data
+  record for each position, season after season?"**, the first animated
+  card. A three-by-three grid of heatmaps, one per position group, each with
+  three equal column blocks of up to 10 players (drafted, signed undrafted,
+  still playing next season) and a row per stat, coloured by standard score
+  within the group and blank where the player has no line. One stat order
+  is shared by every panel, and `seriate_reported_stats()` orders the stats
+  and groups so the recorded data steps from the quarterbacks' passing and
+  rushing down to special teams' kicking. Each row of three groups is its
+  own figure with its own keys, Play button and season slider above it,
+  opening on 2025 and stepping through 2010 to 2025 (defenders have no lines
+  before 2016). Two more figures show, for every player with one of the
+  same three outcomes, the share and the number of each group's players
+  with a line in each stat category. The new
+  `stat_reporting_cells()` runs the position groups, standard scores,
+  outcome join, seeded player draw and player x stat grid in DuckDB;
+  `stat_reporting_plotly()` builds the animation, and `card_interactive()`
+  now passes a `plotly` widget through. The glossary gains standard score
+  and recorded stat.
+
 - Investigations (feature F25): **new card, "Of the players still playing
   each season, how many are drafted, sign, stop or play on?"**, the first
   model card. It draws the simplest discrete-time competing-risks model of
