@@ -56,6 +56,11 @@ Data facts that the model must handle:
 - Game coverage is about 800–890 games/season 2010–2020 and about 1,500–1,700
   from 2021 (FCS games enter). Distributions shift because the population changes.
 - Defensive and fumble stats start in 2016.
+- Postseason is recorded the same way as the regular season, but its zeros
+  are **outcome-correlated**: draft-bound players opt out of bowls (since
+  about 2016). Drop bowl games, or model them separately, or the zero
+  leaks the draft decision. About 51 postseason games a season from 2021
+  (bowls and CFP; FCS playoffs mostly missing).
 - About half the 51 stat types are derived (`AVG`, `LONG`, `PCT`, `QBR`) or
   composite strings (`C/ATT`, `FG`, `XP` as "30/37"). Model the ~25 count
   primitives and derive the ratios.
