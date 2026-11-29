@@ -3,18 +3,58 @@
 # (session$registerDataObj), so large tables never leave the database.
 # Column headers carry tooltips with definitions from inst/dict/*.yml.
 
-# Escape a literal for ILIKE / SQL string context.
+#' Escape a literal for a SQL string
+#'
+#' Doubles single quotes, so a search term can sit inside `'...'` in the
+#' `ILIKE` and `IN` clauses [dt_sql()] builds.
+#'
+#' @param x A character vector.
+#' @return `x` with each `'` doubled.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' sql_like_escape("Hawai'i")
+#' }
 sql_like_escape <- function(x) {
   gsub("'", "''", x)
 }
 
+#' Substring-match clause for one column
+#'
+#' A case-insensitive `ILIKE '%term%'` on the column cast to text: DT's global
+#' search and its text-column filters.
+#'
+#' @param col A quoted column identifier.
+#' @param term The search text.
+#' @return A single SQL condition string.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' like_clause('"team"', "troy")
+#' }
 like_clause <- function(col, term) {
   sprintf("CAST(%s AS VARCHAR) ILIKE '%%%s%%'", col, sql_like_escape(term))
 }
 
-# DT's slider filters send "low ... high" strings (epoch-milliseconds for
-# date/time columns) and its selectize filters send JSON arrays; only
-# character columns arrive as plain substrings.
+#' Range clause from a DT slider filter
+#'
+#' DT's numeric and date sliders send `"low ... high"` (epoch milliseconds for
+#' dates); this turns it into a `BETWEEN` condition.
+#'
+#' @param col A quoted column identifier.
+#' @param type `"integer"`, `"number"` or `"date"`.
+#' @param term The filter text DT sent.
+#' @return A single SQL condition string, or `NULL` when `term` is not a
+#'   valid range.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' range_clause('"season"', "integer", "2023 ... 2025")
+#' range_clause('"season"', "integer", "2023") # not a range: NULL
+#' }
 range_clause <- function(col, type, term) {
   parts <- strsplit(term, " ... ", fixed = TRUE)[[1]]
   if (length(parts) != 2L) {
@@ -32,6 +72,21 @@ range_clause <- function(col, type, term) {
   }
 }
 
+#' Membership clause from a DT select filter
+#'
+#' DT's factor and logical filters send a JSON array of chosen values; this
+#' turns it into an `IN (...)` condition.
+#'
+#' @param col A quoted column identifier.
+#' @param term The JSON array DT sent.
+#' @return A single SQL condition string, or `NULL` for an empty or malformed
+#'   array.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' select_clause('"team"', '["LSU","Troy"]')
+#' }
 select_clause <- function(col, term) {
   values <- tryCatch(jsonlite::fromJSON(term), error = function(e) NULL)
   if (!is.character(values) || length(values) == 0L) {
@@ -45,6 +100,23 @@ select_clause <- function(col, term) {
   sprintf("%s IN (%s)", col, paste(quoted, collapse = ", "))
 }
 
+#' SQL clause for one DT column filter
+#'
+#' Dispatches on the column's DT filter type: a range for numbers and dates,
+#' membership for factors and logicals, a substring match otherwise.
+#'
+#' @inheritParams range_clause
+#' @param type The column's DT filter type.
+#' @return A single SQL condition string, or `NULL` for an empty or unusable
+#'   `term`.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' filter_clause('"season"', "integer", "2023 ... 2025")
+#' filter_clause('"team"', "character", "bama")
+#' filter_clause('"team"', "character", "")
+#' }
 filter_clause <- function(col, type, term) {
   if (!nzchar(term)) {
     return(NULL)
@@ -65,7 +137,31 @@ filter_clause <- function(col, type, term) {
 #' mirrors DT's per-column filter types ("character", "integer", "number",
 #' "date", "factor") so each column search term is translated into SQL
 #' matching what DT's widget sends.
-#' @noRd
+#' @param table Quoted table identifier.
+#' @param cols Quoted column identifiers, in display order.
+#' @param types DT filter type per column (`"character"`, `"integer"`,
+#'   `"number"`, `"date"`, `"factor"`).
+#' @param search The global search text.
+#' @param col_search Per-column filter text, one per column (`""` for none).
+#' @param order_col 1-based column to sort by (out of range falls back to 1).
+#' @param order_dir `"asc"` or `"desc"`.
+#' @param start Zero-based first row of the page.
+#' @param length Rows per page.
+#' @return A list of three SQL strings: `total_sql` (all rows),
+#'   `filtered_sql` (rows matching the searches) and `page_sql` (the sorted
+#'   page).
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' sql <- dt_sql(
+#'   '"roster"', c('"playerId"', '"season"', '"team"'),
+#'   types = c("character", "integer", "character"),
+#'   search = "troy", col_search = c("", "2023 ... 2025", ""),
+#'   order_col = 2L, order_dir = "desc", length = 10L
+#' )
+#' cat(sql$page_sql)
+#' }
 dt_sql <- function(
   table,
   cols,
@@ -123,7 +219,27 @@ dt_sql <- function(
 #' Returns the handler for session$registerDataObj(): parses the DataTables
 #' ajax payload, pushes search/sort/paging into SQL, and answers with the
 #' JSON shape DataTables' server-side mode expects.
-#' @noRd
+#' @param con An open DBI connection.
+#' @param table Table name (unquoted).
+#' @param cols Column names (unquoted), in display order.
+#' @param types DT filter type per column (see [dt_sql()]).
+#' @return A function of `(data, req)` for `session$registerDataObj()`: it
+#'   answers each DataTables request with an `httpResponse` whose JSON body
+#'   holds `draw`, `recordsTotal`, `recordsFiltered` and the page's `data`.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
+#' d <- app_data(example_duckdb())
+#' handler <- dt_ajax_handler(d$con, "roster", c("playerId", "team"), c("character", "character"))
+#' # The first two rows matching "Troy", as DT asks for them.
+#' req <- list(
+#'   REQUEST_METHOD = "GET",
+#'   QUERY_STRING = "draw=1&start=0&length=2&search%5Bvalue%5D=Troy"
+#' )
+#' cat(handler(NULL, req)$content)
+#' }
 dt_ajax_handler <- function(con, table, cols, types) {
   quoted <- vapply(
     cols,
@@ -192,10 +308,22 @@ dt_ajax_handler <- function(con, table, cols, types) {
   }
 }
 
-# HTML for one column header: a native title attribute carries the dictionary
-# description (and type) when documented. bslib::tooltip needs bootstrap JS
-# initialization that never runs on DT-generated headers, so a native
-# title tooltip is the robust choice.
+#' Column header with its dictionary definition
+#'
+#' The column name with a dotted underline and a hover tooltip holding the
+#' column's description and type from `inst/dict`.
+#'
+#' @param col Column name.
+#' @param col_dict The column's dictionary entry (`description`, `type`), or
+#'   `NULL` when it is not documented.
+#' @return A single HTML string.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' header_html("weight", list(description = "Listed weight in pounds", type = "int32"))
+#' header_html("scratch", NULL)
+#' }
 header_html <- function(col, col_dict) {
   desc <- if (is.null(col_dict$description)) {
     "Not documented in the data dictionary."
@@ -212,6 +340,30 @@ header_html <- function(col, col_dict) {
   )
 }
 
+#' Table browser module
+#'
+#' One table of the DuckDB bundle in a DT table whose search, sort and
+#' paging run as SQL ([dt_sql()], [dt_ajax_handler()]), so large tables never
+#' leave the database. Column headers carry dictionary definitions
+#' ([header_html()]).
+#'
+#' @param id Module id.
+#' @return `mod_table_browser_ui()`: a `bslib::card()` with the DT output.
+#'   `mod_table_browser_server()`: called for its side effects (it registers
+#'   the data handler and renders the table).
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
+#' d <- app_data(example_duckdb())
+#' mod_table_browser_ui("tbl_roster")
+#' shiny::testServer(
+#'   mod_table_browser_server,
+#'   args = list(con = d$con, table = "roster", dict = d$dict, n_rows = d$n_rows[["roster"]]),
+#'   print(output$subtitle)
+#' )
+#' }
 mod_table_browser_ui <- function(id) {
   ns <- shiny::NS(id)
   bslib::card(
@@ -225,6 +377,11 @@ mod_table_browser_ui <- function(id) {
   )
 }
 
+#' @rdname mod_table_browser_ui
+#' @param con An open DBI connection to the bundle.
+#' @param table Table name.
+#' @param dict The dictionaries ([app_dict()]).
+#' @param n_rows The table's row count, for the subtitle.
 mod_table_browser_server <- function(id, con, table, dict, n_rows) {
   shiny::moduleServer(id, function(input, output, session) {
     # The database owns the column list; the dict only supplies descriptions.

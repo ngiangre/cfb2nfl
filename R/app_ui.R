@@ -1,12 +1,17 @@
-#' The application User-Interface
+#' Shared app theme and mobile CSS
 #'
-#' @param request Internal parameter for `{shiny}`.
-#'     DO NOT REMOVE.
-#' @import shiny
-#' @noRd
-# Shared theme + mobile CSS. Phones need relaxed heights (a fixed viewport
-# calc overflows small screens), wrap-friendly headers, and bigger touch
-# targets for DT's filter inputs and pagination.
+#' A Bootstrap theme with rules for phones: relaxed card heights (a fixed
+#' viewport calculation overflows small screens), wrap-friendly headers,
+#' sideways-scrolling table tabs and bigger touch targets for DT's filters
+#' and pagination.
+#' @return A `bslib::bs_theme()` object.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' theme <- app_theme()
+#' class(theme)
+#' }
 app_theme <- function() {
   bslib::bs_theme() |>
     bslib::bs_add_rules(
@@ -35,6 +40,22 @@ app_theme <- function() {
     )
 }
 
+#' The application User-Interface
+#'
+#' @param request Internal parameter for `{shiny}`.
+#'     DO NOT REMOVE.
+#' @import shiny
+#' @return A `bslib::page_navbar()` tag list: the ERD panel, then one browser
+#'   panel per table in [app_data()].
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
+#' d <- app_data(example_duckdb())
+#' ui <- app_ui()
+#' class(ui)
+#' }
 app_ui <- function(request) {
   d <- app_data()
 

@@ -11,6 +11,10 @@
 #' @return A tibble: `pos` (code), `group` (label), in display order.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_combine_groups()
+#' }
 explorer_combine_groups <- function() {
   players <- dplyr::distinct(explorer_positions(), .data$pos, .data$group)
   tibble::tibble(
@@ -28,6 +32,10 @@ explorer_combine_groups <- function() {
 #' @return A tibble: `key` (column), `label`, `unit`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_combine_measures()
+#' }
 explorer_combine_measures <- function() {
   tibble::tibble(
     key = c(
@@ -66,6 +74,10 @@ explorer_combine_measures <- function() {
 #' @return A tibble: `outcome` (code), `label`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_combine_outcome_levels()
+#' }
 explorer_combine_outcome_levels <- function() {
   tibble::tibble(
     outcome = c("r1", "r2_3", "r4_7", "udfa", "undrafted", "pending"),
@@ -105,6 +117,12 @@ explorer_combine_outcome_levels <- function() {
 #'   stat season's college jersey number (display only).
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' cmb <- example_target("explorer_combine")
+#' # Dupree went undrafted but made an NFL roster (the nflverse crosswalk).
+#' cmb[c("name", "pos", "forty", "outcome", "outcome_label")]
+#' }
 build_explorer_combine <- function(
   combine,
   player_seasons,
@@ -261,6 +279,11 @@ build_explorer_combine <- function(
 #' @return The written path.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' path <- write_explorer_combine(example_target("explorer_combine"), dir = tempfile())
+#' basename(path)
+#' }
 write_explorer_combine <- function(
   explorer_combine,
   dir = "vignettes/explorer-data"

@@ -4,9 +4,18 @@
 #' See `?golem::get_golem_options` for more details.
 #' @inheritParams shiny::shinyApp
 #'
+#' @return A Shiny app object (printing it runs the app), with the golem
+#'   options attached.
 #' @family app modules
 #' @export
 #' @importFrom shiny shinyApp
+#' @examples
+#' \dontrun{
+#' # Opens the app in a browser, on the toy bundle; interactive sessions only.
+#' if (interactive()) {
+#'   withr::with_envvar(c(CFB2NFL_DB = example_duckdb()), print(run_app()))
+#' }
+#' }
 run_app <- function(
   onStart = NULL,
   options = list(),

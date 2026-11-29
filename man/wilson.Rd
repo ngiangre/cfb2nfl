@@ -38,6 +38,7 @@ Other shared helpers:
 \code{\link[=current_season]{current_season()}},
 \code{\link[=data_release_date]{data_release_date()}},
 \code{\link[=draft_season]{draft_season()}},
+\code{\link[=example_duckdb]{example_duckdb()}},
 \code{\link[=example_game_players_raw]{example_game_players_raw()}},
 \code{\link[=example_game_teams_raw]{example_game_teams_raw()}},
 \code{\link[=example_plays_raw]{example_plays_raw()}},

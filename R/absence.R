@@ -21,7 +21,8 @@
 #' @return A list: `shape` (`"none"`, `"returned"`, `"season_ending"`,
 #'   `"not_observable"`) and `gap_games` (length of the gap behind the shape,
 #'   `0` when none).
-#' @noRd
+#' @family features stage
+#' @keywords internal
 #' @examples
 #' \dontrun{
 #' # A regular for three games, out two, then back.

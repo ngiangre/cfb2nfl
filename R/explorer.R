@@ -9,9 +9,14 @@
 #' falls back on its own.
 #'
 #' @param games Cleaned games.
-#' @return Integer season.
+#' @return A single integer: the latest season with a completed game in
+#'   `games`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_default_season(example_games())
+#' }
 explorer_default_season <- function(games) {
   done <- games$season[games$completed %in% TRUE]
   if (length(done) == 0L) {
@@ -26,10 +31,15 @@ explorer_default_season <- function(games) {
 #' team-season export.
 #'
 #' @param games Cleaned games.
-#' @return A tibble: `game_id`, `season`, `start`, `team_id`, `conference`,
-#'   `classification`, `points`, `opp_points`, `elo_post`.
+#' @return A tibble, one row per team per completed game (two per game):
+#'   `game_id`, `season`, `start`, `team_id`, `conference`, `classification`,
+#'   `points`, `opp_points`, `elo_post`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_game_sides(example_games())
+#' }
 explorer_game_sides <- function(games) {
   done <- dplyr::filter(games, .data$completed %in% TRUE)
   side <- function(us, them) {
@@ -58,9 +68,15 @@ explorer_game_sides <- function(games) {
 #'
 #' @param games Cleaned games.
 #' @param tiers Conference tiers (`season`, `conference`, `tier`, `tier_label`).
-#' @return A tibble keyed by `(team_id, season)`.
+#' @return A tibble, one row per FBS or FCS team per season with a completed
+#'   game (key `team_id`, `season`): record, points for and against, postgame
+#'   Elo, conference and tier.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' build_explorer_team_season(example_games(), example_target("tiers"))
+#' }
 build_explorer_team_season <- function(games, tiers) {
   explorer_game_sides(games) |>
     dplyr::filter(
@@ -126,9 +142,14 @@ build_explorer_team_season <- function(games, tiers) {
 #'
 #' @param teams Cleaned teams.
 #' @param team_season Output of [build_explorer_team_season()].
-#' @return A tibble keyed by `team_id`.
+#' @return A tibble, one row per team in `team_season` (key `team_id`):
+#'   display name, abbreviation, colors and logo.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' build_explorer_teams(example_teams(), example_target("explorer_team_season"))
+#' }
 build_explorer_teams <- function(teams, team_season) {
   valid <- team_color_values(teams)
   teams |>
@@ -160,9 +181,14 @@ build_explorer_teams <- function(teams, team_season) {
 #' The page prints these as a "Data:" line linking to each table on the Data
 #' page, so readers can look up where a chart comes from.
 #'
-#' @return A named list: visual key -> character vector of table names.
+#' @return A named list: one element per explorer visual, each a character
+#'   vector of the source tables it reads.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' str(explorer_sources()[1:3])
+#' }
 explorer_sources <- function() {
   list(
     teams_landscape = c("games", "teams", "conference_tiers"),
@@ -195,6 +221,12 @@ explorer_sources <- function() {
 #'   `combine_measures` and `combine_outcomes`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' meta <- build_explorer_meta(example_games())
+#' meta$default_season
+#' names(meta)
+#' }
 build_explorer_meta <- function(games) {
   done <- games$season[games$completed %in% TRUE]
   volume <- c(
@@ -244,9 +276,15 @@ build_explorer_meta <- function(games) {
 #' vectors become scalars, so `meta.json` reads naturally in JS.
 #'
 #' @param x A data frame or list.
-#' @return A `json` string.
+#' @return A `json` string: data frames as arrays of row objects with `null`
+#'   for `NA`, length-1 vectors as scalars.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_json(tibble::tibble(team = c("LSU", "Troy"), wins = c(9L, NA)))
+#' explorer_json(list(default_season = 2025L, seasons = 2024:2025))
+#' }
 explorer_json <- function(x) {
   jsonlite::toJSON(
     x,
@@ -264,9 +302,14 @@ explorer_json <- function(x) {
 #' bytes (decision 0046).
 #'
 #' @param x A data frame or list.
-#' @return Integer bytes.
+#' @return A single integer: the zlib-compressed byte size of the asset's
+#'   JSON, close to what GitHub Pages transfers.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_json_gzip_bytes(example_target("explorer_team_season"))
+#' }
 explorer_json_gzip_bytes <- function(x) {
   length(memCompress(charToRaw(explorer_json(x)), "gzip"))
 }
@@ -275,9 +318,19 @@ explorer_json_gzip_bytes <- function(x) {
 #'
 #' @param assets Named list of data frames / lists; names become file names.
 #' @param dir Output directory (created if missing).
-#' @return The written file paths, for a `format = "file"` target.
+#' @return A character vector of the written paths, `<dir>/<name>.json` for
+#'   each element of `assets`, for a `format = "file"` target.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' dir <- tempfile()
+#' paths <- write_explorer_assets(
+#'   list(meta = example_target("explorer_meta"), teams = example_target("explorer_teams")),
+#'   dir = dir
+#' )
+#' basename(paths)
+#' }
 write_explorer_assets <- function(assets, dir = "vignettes/explorer-data") {
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   paths <- file.path(dir, paste0(names(assets), ".json"))
@@ -303,6 +356,11 @@ write_explorer_assets <- function(assets, dir = "vignettes/explorer-data") {
 #' @return Character vector of URLs (`NA` where the group has no page).
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_player_url(c("101", "201"), c("Running back", "Linebacker"))
+#' explorer_player_url("999", "Position not recorded") # no Players page
+#' }
 explorer_player_url <- function(player_id, group, page = "explorer.html") {
   pos <- c(
     Quarterback = "QB",

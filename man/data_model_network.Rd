@@ -21,7 +21,9 @@ Defaults to reading the packaged \verb{inst/dict/*.yml}.}
 \item{height, width}{visNetwork dimensions.}
 }
 \value{
-A \code{visNetwork} htmlwidget.
+A \code{visNetwork} htmlwidget of the documented data model (every
+table in the mermaid ERD of \code{inst/data-model.md}), for static pages such
+as the Data page.
 }
 \description{
 A standalone (no Shiny) counterpart to \code{erd_network()} for static documents.
@@ -34,11 +36,37 @@ the join key. Both the graph and the tooltips are generated from the files in
 }
 \examples{
 \dontrun{
-data_model_network()
+net <- data_model_network()
+class(net)
 }
 }
 \seealso{
 Other app modules:
-\code{\link[=run_app]{run_app()}}
+\code{\link[=app_data]{app_data()}},
+\code{\link[=app_dict]{app_dict()}},
+\code{\link[=app_server]{app_server()}},
+\code{\link[=app_sys]{app_sys()}},
+\code{\link[=app_theme]{app_theme()}},
+\code{\link[=app_ui]{app_ui()}},
+\code{\link[=disable_autoreload]{disable_autoreload()}},
+\code{\link[=dt_ajax_handler]{dt_ajax_handler()}},
+\code{\link[=dt_sql]{dt_sql()}},
+\code{\link[=erd_asset]{erd_asset()}},
+\code{\link[=erd_key_namespace]{erd_key_namespace()}},
+\code{\link[=erd_legend]{erd_legend()}},
+\code{\link[=erd_network]{erd_network()}},
+\code{\link[=erd_node_title]{erd_node_title()}},
+\code{\link[=filter_clause]{filter_clause()}},
+\code{\link[=header_html]{header_html()}},
+\code{\link[=like_clause]{like_clause()}},
+\code{\link[=mod_erd_ui]{mod_erd_ui()}},
+\code{\link[=mod_querychat_ui]{mod_querychat_ui()}},
+\code{\link[=mod_table_browser_ui]{mod_table_browser_ui()}},
+\code{\link[=parse_erd_mermaid]{parse_erd_mermaid()}},
+\code{\link[=querychat_setup]{querychat_setup()}},
+\code{\link[=range_clause]{range_clause()}},
+\code{\link[=run_app]{run_app()}},
+\code{\link[=select_clause]{select_clause()}},
+\code{\link[=sql_like_escape]{sql_like_escape()}}
 }
 \concept{app modules}

@@ -1,5 +1,19 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Runnable man-page examples (feature F15, issue #165, batch 4): every
+  function in the explorer assets and the app now has an example. The
+  explorer builders run on the toy pipeline (`example_target()` gains the
+  explorer targets) and the writers write to a temporary directory. The app
+  examples read a toy DuckDB bundle (`example_duckdb()`, the real
+  `build_duckdb()` on toy tables), so the table-browser and data-model
+  modules run under `shiny::testServer()` with no data download. The SQL
+  helpers behind the table browser (`dt_sql()` and its clause builders) and
+  the app wiring (`app_data()`, `app_ui()`, `app_server()`) gain man pages,
+  and two misplaced roxygen blocks are fixed (`erd_asset()` carried another
+  function's title, and the app UI's block sat above `app_theme()`). The toy
+  world gains a 2026 opener, so the explorer's current season is 2026, as it
+  is in the published data.
+
 - Runnable man-page examples (feature F15, issue #165, batch 3): every
   function in the features, outcomes and model stages now has an example.
   A new internal `example_target()` runs the toy world through the real

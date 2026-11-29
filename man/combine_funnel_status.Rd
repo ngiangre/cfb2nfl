@@ -52,6 +52,7 @@ Other features stage:
 \code{\link[=build_season_arcs]{build_season_arcs()}},
 \code{\link[=build_team_draft]{build_team_draft()}},
 \code{\link[=build_team_season]{build_team_season()}},
+\code{\link[=classify_absence]{classify_absence()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
 \code{\link[=funnel_population]{funnel_population()}},
 \code{\link[=log_role]{log_role()}},

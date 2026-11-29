@@ -2,9 +2,26 @@
 # context, greeting, QueryChat construction, table registration) lives here so
 # app.R stays declarative and the chat page sits in a navbar panel.
 
-# Build the QueryChat R6 object: dictionaries from inst/dict as LLM context,
-# plus join-namespace rules. Called inside the module server so it runs once
-# per app session, not at global scope.
+#' Build the QueryChat object for the app
+#'
+#' The `inst/dict` dictionaries and the join-namespace rules as the model's
+#' context, a greeting with suggested questions, and every bundle table
+#' registered. Parked: the app does not mount the chat (its call sites in
+#' [app_ui()] and [app_server()] are commented out).
+#'
+#' @param con An open DBI connection to the bundle.
+#' @param tables Table names to register; the first is the default.
+#' @return A `querychat::QueryChat` R6 object.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Needs a Posit-hosted model (ellmer::chat_posit()); interactive sessions only.
+#' if (interactive()) {
+#'   d <- app_data(example_duckdb())
+#'   qc <- querychat_setup(d$con, d$tables)
+#' }
+#' }
 querychat_setup <- function(con, tables) {
   dict_files <- list.files(
     app_sys("dict"),
@@ -84,6 +101,20 @@ NFL side  --  so feel free to ask questions that span them.
   qc
 }
 
+#' QueryChat module (parked)
+#'
+#' A chat that answers questions with SQL against the bundle
+#' ([querychat_setup()]). Not mounted in the app for now.
+#'
+#' @param id Module id.
+#' @return `mod_querychat_ui()`: a tag list holding the chat's UI output.
+#'   `mod_querychat_server()`: called for its side effects.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' mod_querychat_ui("query")
+#' }
 mod_querychat_ui <- function(id) {
   ns <- shiny::NS(id)
   shiny::tagList(
@@ -91,6 +122,9 @@ mod_querychat_ui <- function(id) {
   )
 }
 
+#' @rdname mod_querychat_ui
+#' @param con An open DBI connection to the bundle.
+#' @param tables Table names to register.
 mod_querychat_server <- function(id, con, tables) {
   shiny::moduleServer(id, function(input, output, session) {
     qc <- querychat_setup(con, tables)

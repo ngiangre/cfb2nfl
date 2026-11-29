@@ -10,6 +10,11 @@
 #' @return The team's expected win probability, `1 / (1 + 10^(-(elo - opp_elo) / 400))`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_elo_expectation(1801, 1712) # Alabama at LSU
+#' explorer_elo_expectation(1500, 1500)
+#' }
 explorer_elo_expectation <- function(elo, opp_elo) {
   1 / (1 + 10^(-(elo - opp_elo) / 400))
 }
@@ -29,6 +34,11 @@ explorer_elo_expectation <- function(elo, opp_elo) {
 #' @return A tibble keyed by `(team_id, game_id)`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' tg <- example_target("explorer_team_games")
+#' tg[c("team_id", "game_id", "week", "opp_name", "points", "opp_points", "result", "has_plays")]
+#' }
 build_explorer_team_games <- function(games, team_season, play_game_ids) {
   done <- dplyr::filter(
     games,
@@ -106,6 +116,10 @@ build_explorer_team_games <- function(games, team_season, play_game_ids) {
 #' @return Character vector of CFBD `playType` values.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_turnover_types()
+#' }
 explorer_turnover_types <- function() {
   c(
     "Fumble Recovery (Opponent)",
@@ -129,6 +143,16 @@ explorer_turnover_types <- function() {
 #' @return Integer seconds since kickoff (`NA` for a missing regulation clock).
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' # 14:31 left in the first quarter is 29 s in; 0:00 left in the fourth is 3,600 s.
+#' explorer_elapsed(
+#'   period = c(1L, 4L), clock_minutes = c(14L, 0L), clock_seconds = c(31L, 0L),
+#'   overtime_position = 0
+#' )
+#' # Overtime has no clock: plays are spread by their position in the period.
+#' explorer_elapsed(c(5L, 5L), NA, NA, overtime_position = c(0, 0.5))
+#' }
 explorer_elapsed <- function(
   period,
   clock_minutes,
@@ -179,6 +203,13 @@ explorer_elapsed <- function(
 #' @return A tibble keyed by `play_id`, one row per input play.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' plays <- example_target("explorer_plays")
+#' plays[c("play_id", "game_id", "elapsed", "offense_id", "home_cum_ppa", "play_type")]
+#' # Each play carries its players: the log's, then those only the text names.
+#' plays$players[[3]]
+#' }
 build_explorer_plays <- function(
   plays,
   games,
@@ -385,10 +416,20 @@ build_explorer_plays <- function(
     )
 }
 
-# One JSON object per data frame row, exactly as jsonlite::toJSON() writes
-# each row inside its array (NA fields left out). stream_out() renders every
-# row in one vectorized pass and writes one object per line; JSON strings
-# escape newlines, so a line is a row.
+#' One JSON object per data frame row
+#'
+#' Serializes each row exactly as `jsonlite::toJSON()` would inside an
+#' array, without building the array, so [write_explorer_plays()] can
+#' stream large shards row by row.
+#'
+#' @param df A data frame.
+#' @return A character vector, one JSON object string per row of `df`.
+#' @family explorer assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' json_rows(tibble::tibble(play_id = c("40110", "40111"), epa = c(-0.62, NA)))
+#' }
 json_rows <- function(df) {
   if (!nrow(df)) {
     return(character())
@@ -408,6 +449,11 @@ json_rows <- function(df) {
 #' @return The written paths, `team_games_<season>.json`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' paths <- write_explorer_team_games(example_target("explorer_team_games"), dir = tempfile())
+#' basename(paths)
+#' }
 write_explorer_team_games <- function(
   team_games,
   dir = "vignettes/explorer-data"
@@ -427,6 +473,10 @@ write_explorer_team_games <- function(
 #' @return Integer shard number(s), 0 to 99.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_plays_shard(c(401L, 401752683L))
+#' }
 explorer_plays_shard <- function(game_id) {
   as.integer(game_id %% 100L)
 }
@@ -453,6 +503,11 @@ explorer_plays_shard <- function(game_id) {
 #' @return The plays directory, `file.path(dir, "plays")`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' dir <- write_explorer_plays(example_target("explorer_plays"), dir = tempfile())
+#' list.files(dir, recursive = TRUE)
+#' }
 write_explorer_plays <- function(
   explorer_plays,
   dir = "vignettes/explorer-data"

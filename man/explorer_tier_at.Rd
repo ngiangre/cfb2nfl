@@ -20,6 +20,12 @@ the conference has a tier (the 2010 draft class played in 2009, before the
 tiers start). A conference with no tier at all (lower divisions) is tier 1,
 the same default as \code{\link[=build_conference_tiers]{build_conference_tiers()}}.
 }
+\examples{
+\dontrun{
+tiers <- example_target("tiers")
+explorer_tier_at(c("SEC", "Sun Belt", "Ivy"), c(2025L, 2025L, 2025L), tiers)
+}
+}
 \seealso{
 Other explorer assets:
 \code{\link[=build_explorer_careers]{build_explorer_careers()}},
@@ -45,12 +51,15 @@ Other explorer assets:
 \code{\link[=explorer_json]{explorer_json()}},
 \code{\link[=explorer_json_gzip_bytes]{explorer_json_gzip_bytes()}},
 \code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}},
+\code{\link[=explorer_percentile]{explorer_percentile()}},
 \code{\link[=explorer_player_groups]{explorer_player_groups()}},
 \code{\link[=explorer_player_url]{explorer_player_url()}},
 \code{\link[=explorer_plays_shard]{explorer_plays_shard()}},
 \code{\link[=explorer_positions]{explorer_positions()}},
+\code{\link[=explorer_round_outcome]{explorer_round_outcome()}},
 \code{\link[=explorer_sources]{explorer_sources()}},
 \code{\link[=explorer_turnover_types]{explorer_turnover_types()}},
+\code{\link[=json_rows]{json_rows()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},
 \code{\link[=write_explorer_combine]{write_explorer_combine()}},

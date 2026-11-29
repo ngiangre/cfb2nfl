@@ -12,6 +12,7 @@
 \alias{example_nfl_rosters}
 \alias{example_nfl_player_stats}
 \alias{example_combine}
+\alias{example_nfl_players}
 \title{Toy source tables}
 \usage{
 example_roster()
@@ -35,6 +36,8 @@ example_nfl_rosters()
 example_nfl_player_stats()
 
 example_combine()
+
+example_nfl_players()
 }
 \value{
 A tibble at the grain named above.
@@ -53,7 +56,7 @@ example of every downstream step starts from a realistic input):
 \item \code{example_recruiting()}: \code{\link[=clean_recruiting]{clean_recruiting()}}, one row per recruit id.
 \item \code{example_picks()}: \code{\link[=clean_picks]{clean_picks()}}, CFBD draft picks (2: Brooks in 2026,
 and the 1985 draftee who shares his id).
-\item \code{example_games()}: \code{\link[=clean_games]{clean_games()}}, the two toy games.
+\item \code{example_games()}: \code{\link[=clean_games]{clean_games()}}, the three toy games (two in 2025, the 2026 opener).
 \item \code{example_nfl_draft_picks()}, \code{example_nfl_rosters()},
 \code{example_nfl_player_stats()}, \code{example_combine()}: the nflverse tables.
 }
@@ -75,6 +78,7 @@ Other shared helpers:
 \code{\link[=current_season]{current_season()}},
 \code{\link[=data_release_date]{data_release_date()}},
 \code{\link[=draft_season]{draft_season()}},
+\code{\link[=example_duckdb]{example_duckdb()}},
 \code{\link[=example_game_players_raw]{example_game_players_raw()}},
 \code{\link[=example_game_teams_raw]{example_game_teams_raw()}},
 \code{\link[=example_plays_raw]{example_plays_raw()}},

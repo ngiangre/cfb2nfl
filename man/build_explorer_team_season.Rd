@@ -12,13 +12,20 @@ build_explorer_team_season(games, tiers)
 \item{tiers}{Conference tiers (\code{season}, \code{conference}, \code{tier}, \code{tier_label}).}
 }
 \value{
-A tibble keyed by \verb{(team_id, season)}.
+A tibble, one row per FBS or FCS team per season with a completed
+game (key \code{team_id}, \code{season}): record, points for and against, postgame
+Elo, conference and tier.
 }
 \description{
 One row per FBS or FCS team per season with a completed game: record,
 end-of-season Elo (the postgame Elo after the team's last game that has
 one; FCS teams have none), the season-aware conference tier, and \code{win_pct}
 (wins plus half of ties over games).
+}
+\examples{
+\dontrun{
+build_explorer_team_season(example_games(), example_target("tiers"))
+}
 }
 \seealso{
 Other explorer assets:
@@ -44,13 +51,16 @@ Other explorer assets:
 \code{\link[=explorer_json]{explorer_json()}},
 \code{\link[=explorer_json_gzip_bytes]{explorer_json_gzip_bytes()}},
 \code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}},
+\code{\link[=explorer_percentile]{explorer_percentile()}},
 \code{\link[=explorer_player_groups]{explorer_player_groups()}},
 \code{\link[=explorer_player_url]{explorer_player_url()}},
 \code{\link[=explorer_plays_shard]{explorer_plays_shard()}},
 \code{\link[=explorer_positions]{explorer_positions()}},
+\code{\link[=explorer_round_outcome]{explorer_round_outcome()}},
 \code{\link[=explorer_sources]{explorer_sources()}},
 \code{\link[=explorer_tier_at]{explorer_tier_at()}},
 \code{\link[=explorer_turnover_types]{explorer_turnover_types()}},
+\code{\link[=json_rows]{json_rows()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},
 \code{\link[=write_explorer_combine]{write_explorer_combine()}},

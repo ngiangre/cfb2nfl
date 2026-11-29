@@ -12,13 +12,19 @@ build_explorer_teams(teams, team_season)
 \item{team_season}{Output of \code{\link[=build_explorer_team_season]{build_explorer_team_season()}}.}
 }
 \value{
-A tibble keyed by \code{team_id}.
+A tibble, one row per team in \code{team_season} (key \code{team_id}):
+display name, abbreviation, colors and logo.
 }
 \description{
 Display fields for every team in the team-season export, stored once so
 \code{team_season.json} carries ids only (decision 0046). Colors go through the
 shared valid-hex filter, falling back to the shared grey. The home-stadium
 location places each team on the Teams map (decision 0047).
+}
+\examples{
+\dontrun{
+build_explorer_teams(example_teams(), example_target("explorer_team_season"))
+}
 }
 \seealso{
 Other explorer assets:
@@ -44,13 +50,16 @@ Other explorer assets:
 \code{\link[=explorer_json]{explorer_json()}},
 \code{\link[=explorer_json_gzip_bytes]{explorer_json_gzip_bytes()}},
 \code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}},
+\code{\link[=explorer_percentile]{explorer_percentile()}},
 \code{\link[=explorer_player_groups]{explorer_player_groups()}},
 \code{\link[=explorer_player_url]{explorer_player_url()}},
 \code{\link[=explorer_plays_shard]{explorer_plays_shard()}},
 \code{\link[=explorer_positions]{explorer_positions()}},
+\code{\link[=explorer_round_outcome]{explorer_round_outcome()}},
 \code{\link[=explorer_sources]{explorer_sources()}},
 \code{\link[=explorer_tier_at]{explorer_tier_at()}},
 \code{\link[=explorer_turnover_types]{explorer_turnover_types()}},
+\code{\link[=json_rows]{json_rows()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},
 \code{\link[=write_explorer_combine]{write_explorer_combine()}},
