@@ -18,6 +18,13 @@ need) so the lineage log can be bundled as a flat SQL-queryable table
 (decision 0027). Keeps everything else: rows in/out, deltas, key coverage,
 schema hash, contract outcome, timestamp, git SHA.
 }
+\examples{
+\dontrun{
+log <- audit_step(example_roster(), "clean_roster", "clean")
+names(log)
+names(slim_audit_log(log))
+}
+}
 \seealso{
 Other audit:
 \code{\link{audit_metrics}},

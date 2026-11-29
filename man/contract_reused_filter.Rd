@@ -23,9 +23,29 @@ Asserts the model population (\code{\link[=reused_ids]{reused_ids()}}, decision 
 drafted link minus rows whose \code{playerId} is a reused id — the filter drops
 rows, never adds or mutates them.
 }
+\examples{
+\dontrun{
+ps_pop <- example_target("ps_pop")
+ps_draft <- example_target("ps_draft")
+pointblank::all_passed(contract_reused_filter(
+  ps_pop,
+  ps_draft,
+  character(),
+  stop_on_fail = FALSE
+))
+# Claiming id 101 is reused when ps_pop still holds it fails.
+pointblank::all_passed(contract_reused_filter(
+  ps_pop,
+  ps_draft,
+  "101",
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -83,6 +103,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

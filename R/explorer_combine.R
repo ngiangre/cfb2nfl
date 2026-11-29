@@ -281,7 +281,10 @@ build_explorer_combine <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' path <- write_explorer_combine(example_target("explorer_combine"), dir = tempfile())
+#' path <- write_explorer_combine(
+#'   example_target("explorer_combine"),
+#'   dir = tempfile()
+#' )
 #' basename(path)
 #' }
 write_explorer_combine <- function(

@@ -49,15 +49,28 @@ season: every game with plays, but only when \code{backfill} is \code{TRUE}
 plays_games <- tibble::tibble(season = 2025L, gameId = c(401L, 402L, 403L))
 games <- tibble::tibble(
   id = c(401L, 402L, 403L),
-  startDate = c("2025-10-25T19:30:00.000Z", "2025-11-08T19:30:00.000Z", "2025-11-15T19:30:00.000Z")
+  startDate = c(
+    "2025-10-25T19:30:00.000Z",
+    "2025-11-08T19:30:00.000Z",
+    "2025-11-15T19:30:00.000Z"
+  )
 )
 # Game 401 is published and settled; 402 is published but recent; 403 is new.
 play_stats_games_to_pull(
-  2025L, plays_games, games,
-  published_ids = c(401L, 402L), date = as.Date("2025-11-16")
+  2025L,
+  plays_games,
+  games,
+  published_ids = c(401L, 402L),
+  date = as.Date("2025-11-16")
 )
 # A past season pulls nothing unless it is a backfill.
-play_stats_games_to_pull(2025L, plays_games, games, integer(), date = as.Date("2026-09-15"))
+play_stats_games_to_pull(
+  2025L,
+  plays_games,
+  games,
+  integer(),
+  date = as.Date("2026-09-15")
+)
 }
 }
 \seealso{

@@ -57,12 +57,22 @@ Reused athlete ids are excluded from the universe (decision 0022).
 \examples{
 \dontrun{
 path <- build_position_path(
-  example_roster(), example_recruiting(), example_target("player_season"),
-  example_target("picks_nfl"), example_nfl_draft_picks()
+  example_roster(),
+  example_recruiting(),
+  example_target("player_season"),
+  example_target("picks_nfl"),
+  example_nfl_draft_picks()
 )
 # Hollis's recruiting record is someone else's, so no high-school link; Brooks
 # is drafted, but his id is on two CFBD picks (2026 and 1985), so no NFL link.
-path[c("playerId", "hs_link_method", "hs_group", "college_modal_group", "drafted", "nfl_linked")]
+path[c(
+  "playerId",
+  "hs_link_method",
+  "hs_group",
+  "college_modal_group",
+  "drafted",
+  "nfl_linked"
+)]
 }
 }
 \seealso{

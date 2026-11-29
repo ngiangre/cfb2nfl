@@ -250,7 +250,13 @@ clean_roster <- function(roster) {
 #' @examples
 #' \dontrun{
 #' raw <- example_recruiting_raw() # Pat Quinn has no athlete id
-#' clean_recruiting(raw)[c("playerId", "recruit_name", "hs_class", "stars", "rating")]
+#' clean_recruiting(raw)[c(
+#'   "playerId",
+#'   "recruit_name",
+#'   "hs_class",
+#'   "stars",
+#'   "rating"
+#' )]
 #' }
 clean_recruiting <- function(recruiting) {
   recruiting |>
@@ -487,7 +493,13 @@ clean_combine <- function(combine) {
 #' @examples
 #' \dontrun{
 #' raw <- example_nfl_rosters_raw() # Brooks appears in two weekly rows
-#' clean_nfl_rosters(raw)[c("gsis_id", "season", "player_name", "nfl_team", "jersey_number")]
+#' clean_nfl_rosters(raw)[c(
+#'   "gsis_id",
+#'   "season",
+#'   "player_name",
+#'   "nfl_team",
+#'   "jersey_number"
+#' )]
 #' }
 clean_nfl_rosters <- function(nfl_rosters) {
   # nflverse rosters are weekly; a traded player's jersey can change
@@ -570,8 +582,10 @@ clean_nfl_rosters <- function(nfl_rosters) {
 #' \dontrun{
 #' # Two of the snap-count columns, plus one the dictionary does not list.
 #' snaps <- tibble::tibble(
-#'   game_id = "2026_01_KC_LAC", pfr_player_id = "BrooAv00",
-#'   offense_snaps = 31, scratch = TRUE
+#'   game_id = "2026_01_KC_LAC",
+#'   pfr_player_id = "BrooAv00",
+#'   offense_snaps = 31,
+#'   scratch = TRUE
 #' )
 #' out <- conform_to_dict(snaps, "nfl_snap_counts")
 #' out[c("game_id", "pfr_player_id", "offense_snaps", "defense_snaps")]
@@ -613,8 +627,11 @@ conform_to_dict <- function(x, dataset) {
 #' @examples
 #' \dontrun{
 #' pbp <- tibble::tibble(
-#'   game_id = "2026_01_KC_LAC", play_id = c(55, 55, 76),
-#'   season = 2026L, rusher_player_id = "00-0099101", epa = c(0.42, 0.42, -0.3)
+#'   game_id = "2026_01_KC_LAC",
+#'   play_id = c(55, 55, 76),
+#'   season = 2026L,
+#'   rusher_player_id = "00-0099101",
+#'   epa = c(0.42, 0.42, -0.3)
 #' )
 #' # The repeated play is kept once.
 #' clean_nfl_pbp(pbp)[c("game_id", "play_id", "rusher_player_id", "epa")]
@@ -639,10 +656,16 @@ clean_nfl_pbp <- function(nfl_pbp) {
 #' @examples
 #' \dontrun{
 #' part <- tibble::tibble(
-#'   nflverse_game_id = "2026_01_KC_LAC", play_id = c(55, 76),
+#'   nflverse_game_id = "2026_01_KC_LAC",
+#'   play_id = c(55, 76),
 #'   offense_players = "00-0099101;00-0091111"
 #' )
-#' clean_nfl_participation(part)[c("nflverse_game_id", "play_id", "season", "offense_players")]
+#' clean_nfl_participation(part)[c(
+#'   "nflverse_game_id",
+#'   "play_id",
+#'   "season",
+#'   "offense_players"
+#' )]
 #' }
 clean_nfl_participation <- function(nfl_participation) {
   x <- tibble::as_tibble(nfl_participation %||% tibble::tibble())
@@ -665,11 +688,18 @@ clean_nfl_participation <- function(nfl_participation) {
 #' @examples
 #' \dontrun{
 #' snaps <- tibble::tibble(
-#'   game_id = "2026_01_KC_LAC", season = 2026L,
-#'   pfr_player_id = c("BrooAv00", NA), player = c("Avery Brooks", "Unknown"),
+#'   game_id = "2026_01_KC_LAC",
+#'   season = 2026L,
+#'   pfr_player_id = c("BrooAv00", NA),
+#'   player = c("Avery Brooks", "Unknown"),
 #'   offense_snaps = c(31, 4)
 #' )
-#' clean_nfl_snap_counts(snaps)[c("game_id", "pfr_player_id", "player", "offense_snaps")]
+#' clean_nfl_snap_counts(snaps)[c(
+#'   "game_id",
+#'   "pfr_player_id",
+#'   "player",
+#'   "offense_snaps"
+#' )]
 #' }
 clean_nfl_snap_counts <- function(nfl_snap_counts) {
   conform_to_dict(nfl_snap_counts, "nfl_snap_counts") |>
@@ -694,13 +724,21 @@ clean_nfl_snap_counts <- function(nfl_snap_counts) {
 #' @examples
 #' \dontrun{
 #' weekly <- tibble::tibble(
-#'   season = 2026L, week = c(1L, 2L, 2L), team = c("NO", "NO", "NO"),
+#'   season = 2026L,
+#'   week = c(1L, 2L, 2L),
+#'   team = c("NO", "NO", "NO"),
 #'   gsis_id = c("00-0099201", "00-0099201", ""),
 #'   full_name = c("Cole Dupree", "Cole Dupree", "Unsigned"),
 #'   status = c("DEV", "ACT", "CUT")
 #' )
 #' # Dupree moves from the practice squad to the active roster in week 2.
-#' clean_nfl_rosters_weekly(weekly)[c("season", "week", "team", "gsis_id", "status")]
+#' clean_nfl_rosters_weekly(weekly)[c(
+#'   "season",
+#'   "week",
+#'   "team",
+#'   "gsis_id",
+#'   "status"
+#' )]
 #' }
 clean_nfl_rosters_weekly <- function(nfl_rosters_weekly) {
   x <- tibble::as_tibble(nfl_rosters_weekly %||% tibble::tibble())
@@ -737,7 +775,13 @@ clean_nfl_rosters_weekly <- function(nfl_rosters_weekly) {
 #' @examples
 #' \dontrun{
 #' weekly <- example_nfl_player_stats_raw() # three regular-season weeks
-#' clean_nfl_player_stats(weekly)[c("gsis_id", "season", "games", "rush_atts", "rush_yards")]
+#' clean_nfl_player_stats(weekly)[c(
+#'   "gsis_id",
+#'   "season",
+#'   "games",
+#'   "rush_atts",
+#'   "rush_yards"
+#' )]
 #' }
 clean_nfl_player_stats <- function(nfl_player_stats) {
   nfl_player_stats |>
@@ -861,7 +905,12 @@ clean_games <- function(games) {
 #' @export
 #' @examples
 #' \dontrun{
-#' flat <- ingest_flatten_game_team_stats(example_game_teams_raw(), 2025L, 10L, "regular")
+#' flat <- ingest_flatten_game_team_stats(
+#'   example_game_teams_raw(),
+#'   2025L,
+#'   10L,
+#'   "regular"
+#' )
 #' clean_game_team_stats(flat)[c("gameId", "team", "category", "stat")]
 #' }
 clean_game_team_stats <- function(game_team_stats) {
@@ -896,8 +945,19 @@ clean_game_team_stats <- function(game_team_stats) {
 #' @export
 #' @examples
 #' \dontrun{
-#' flat <- ingest_flatten_game_player_stats(example_game_players_raw(), 2025L, 10L, "regular")
-#' clean_game_player_stats(flat)[c("gameId", "playerId", "player", "statType", "stat")]
+#' flat <- ingest_flatten_game_player_stats(
+#'   example_game_players_raw(),
+#'   2025L,
+#'   10L,
+#'   "regular"
+#' )
+#' clean_game_player_stats(flat)[c(
+#'   "gameId",
+#'   "playerId",
+#'   "player",
+#'   "statType",
+#'   "stat"
+#' )]
 #' }
 clean_game_player_stats <- function(game_player_stats) {
   game_player_stats |>
@@ -1112,7 +1172,13 @@ clean_plays <- function(plays, play_types) {
 #' \dontrun{
 #' raw <- unnest_clock(example_play_stats_raw())
 #' types <- clean_play_stat_types(example_play_stat_types_raw())
-#' clean_play_stats(raw, types)[c("playId", "athleteId", "statType", "statTypeId", "stat")]
+#' clean_play_stats(raw, types)[c(
+#'   "playId",
+#'   "athleteId",
+#'   "statType",
+#'   "statTypeId",
+#'   "stat"
+#' )]
 #' nrow(clean_play_stats(NULL, types)) # the empty, typed table
 #' }
 clean_play_stats <- function(play_stats, play_stat_types) {

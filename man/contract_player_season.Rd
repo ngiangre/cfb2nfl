@@ -19,9 +19,21 @@ Asserts the grain of \code{\link[=build_player_season]{build_player_season()}}: 
 \verb{(playerId, season, team)} — a player who switched schools mid-season
 legitimately has two rows for one season — with non-null keys.
 }
+\examples{
+\dontrun{
+ps <- example_target("player_season")
+pointblank::all_passed(contract_player_season(ps, stop_on_fail = FALSE))
+# A player-season with no athlete id fails.
+pointblank::all_passed(contract_player_season(
+  dplyr::mutate(ps, playerId = replace(playerId, 1, NA)),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -79,6 +91,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

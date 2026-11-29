@@ -44,9 +44,28 @@ under the \code{last} rule each pick's \code{season} is that pick's \strong{maxi
 roster season. Also asserts the link is not silently empty relative to the
 eligible pick population (coverage floor guards against a broken join).
 }
+\examples{
+\dontrun{
+picks <- example_picks()
+roster <- example_roster()
+coaches <- example_coaches()
+linked <- link_coaches_picks(picks, roster, coaches)
+pointblank::all_passed(contract_coaches_picks(
+  linked,
+  picks,
+  roster,
+  coaches,
+  stop_on_fail = FALSE
+))
+# Its referential, rule and coverage checks run outside the agent, so an
+# empty link fails only with stop_on_fail = TRUE.
+try(contract_coaches_picks(linked[0, ], picks, roster, coaches))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -104,6 +123,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

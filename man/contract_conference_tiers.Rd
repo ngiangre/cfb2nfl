@@ -25,9 +25,27 @@ Validates the conference-tier lookup and, crucially, its \emph{coverage}: every
 so transfer-direction features never silently drop a conference. Intended to
 run in the pipeline and fail fast (decision 0003).
 }
+\examples{
+\dontrun{
+tiers <- example_target("tiers")
+stats <- example_player_stats()
+vapply(
+  contract_conference_tiers(tiers, stats, stop_on_fail = FALSE),
+  pointblank::all_passed,
+  logical(1)
+)
+# A conference-season missing from the lookup fails coverage.
+vapply(
+  contract_conference_tiers(tiers[-1, ], stats, stop_on_fail = FALSE),
+  pointblank::all_passed,
+  logical(1)
+)
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -85,6 +103,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

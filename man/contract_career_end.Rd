@@ -27,9 +27,28 @@ early stops, and the early-stop proxy flag is exactly the \code{early_stop}
 category with its defining conditions (single school, eligibility left, no
 NFL entry, not censored).
 }
+\examples{
+\dontrun{
+career <- example_target("career")
+ends <- career_end_status(
+  career,
+  example_target("outcomes"),
+  example_target("picks_nfl"),
+  last_complete_draft = 2026L
+)
+pointblank::all_passed(contract_career_end(ends, career, stop_on_fail = FALSE))
+# A career with no ending fails.
+pointblank::all_passed(contract_career_end(
+  ends[-1, ],
+  career,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
 \code{\link[=contract_coach_link]{contract_coach_link()}},
@@ -87,6 +106,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

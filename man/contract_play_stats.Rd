@@ -35,9 +35,29 @@ athlete namespace (at least \code{min_roster_share} of ids are roster
 \code{playerId}s; 100\% on the 2026-10 probe). An empty table (no season pulled
 yet) passes.
 }
+\examples{
+\dontrun{
+play_stats <- example_target("play_stats")
+plays <- example_target("plays")
+pointblank::all_passed(contract_play_stats(
+  play_stats,
+  plays,
+  example_roster(),
+  stop_on_fail = FALSE
+))
+# A repeated athlete-play-stat row breaks the key.
+pointblank::all_passed(contract_play_stats(
+  rbind(play_stats, play_stats[1, ]),
+  plays,
+  example_roster(),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -95,6 +115,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

@@ -26,9 +26,30 @@ Shared by \code{play_types} and \code{play_stat_types} (decision 0031): a non-nu
 unique integer \code{id}, a label column, and at least \code{min_rows} rows, so an
 empty or truncated dimension fails before the plays lose their labels.
 }
+\examples{
+\dontrun{
+types <- example_target("play_types")
+pointblank::all_passed(contract_play_dimension(
+  types,
+  "text",
+  "play_types",
+  min_rows = 3L,
+  stop_on_fail = FALSE
+))
+# A repeated type id breaks the dimension's key.
+pointblank::all_passed(contract_play_dimension(
+  rbind(types, types[1, ]),
+  "text",
+  "play_types",
+  min_rows = 3L,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -86,6 +107,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

@@ -552,7 +552,11 @@ ingest_nfl_pbp <- function(seasons) {
 #' \dontrun{
 #' # Downloads from nflverse (no API key); runs only in an interactive session.
 #' if (interactive()) {
-#'   ingest_nfl_participation(2024)[c("nflverse_game_id", "play_id", "offense_players")]
+#'   ingest_nfl_participation(2024)[c(
+#'     "nflverse_game_id",
+#'     "play_id",
+#'     "offense_players"
+#'   )]
 #' }
 #' }
 ingest_nfl_participation <- function(seasons) {
@@ -724,7 +728,11 @@ cfbd_game_retry_seconds <- 600
 #' \dontrun{
 #' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
 #' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
-#'   cfbd_game_get("/games", list(year = 2025, week = 10))[c("id", "homeTeam", "awayTeam")]
+#'   cfbd_game_get("/games", list(year = 2025, week = 10))[c(
+#'     "id",
+#'     "homeTeam",
+#'     "awayTeam"
+#'   )]
 #' }
 #' }
 cfbd_game_get <- function(endpoint, query = list()) {

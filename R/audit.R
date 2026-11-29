@@ -14,6 +14,18 @@
 #' @return A short character hash.
 #' @family audit
 #' @export
+#' @examples
+#' \dontrun{
+#' roster <- example_roster()
+#' schema_hash(roster)
+#' # Same columns and types, different rows: the same hash.
+#' identical(schema_hash(roster), schema_hash(roster[1:2, ]))
+#' # A retyped column changes it.
+#' identical(
+#'   schema_hash(roster),
+#'   schema_hash(dplyr::mutate(roster, season = as.double(season)))
+#' )
+#' }
 schema_hash <- function(data) {
   if (is_lazy_arrow(data)) {
     data <- dplyr::collect(utils::head(data, 0L))
@@ -32,6 +44,10 @@ schema_hash <- function(data) {
 #' @return The short HEAD SHA, or `NA` if unavailable.
 #' @family audit
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' current_git_sha() # NA outside a git checkout
+#' }
 current_git_sha <- function() {
   tryCatch(
     {
@@ -55,8 +71,23 @@ current_git_sha <- function() {
 #' @param keys Character vector of key columns.
 #'
 #' @name audit_metrics
+#' @return `key_coverage()`: a list with `pct_keys_matched` (share of the
+#'   input's distinct key combinations still in the output, `NA` for an empty
+#'   input) and `keys_dropped` (how many are gone). `na_profile()`: a tibble,
+#'   one row per column with any `NA`, with `col`, `n_na` and `na_rate`, most
+#'   missing first. `na_counts()`: an integer vector of `NA` counts, one per
+#'   column (a lazy table is read one column at a time, counting `NaN` too).
 #' @family audit
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' roster <- example_roster()
+#' # Filtering out Troy drops the Troy player-season-team keys.
+#' kept <- roster[roster$team != "Troy", ]
+#' key_coverage(roster, kept, c("playerId", "season", "team"))
+#' na_profile(roster)
+#' na_counts(roster[c("playerId", "weight")])
+#' }
 key_coverage <- function(input, output, keys) {
   in_keys <- dplyr::distinct(collect_cols(input, keys)[keys])
   out_keys <- dplyr::distinct(collect_cols(output, keys)[keys])
@@ -72,20 +103,21 @@ key_coverage <- function(input, output, keys) {
   )
 }
 
+#' @rdname audit_metrics
+#' @param data A data frame, or a lazy Arrow table ([lazy_arrow]).
 na_profile <- function(data) {
   n <- n_rows(data)
   prof <- tibble::tibble(
     col = names(data),
     n_na = na_counts(data)
   ) |>
-    dplyr::mutate(na_rate = n_na / n) |>
-    dplyr::filter(n_na > 0) |>
-    dplyr::arrange(dplyr::desc(n_na))
+    dplyr::mutate(na_rate = .data$n_na / .env$n) |>
+    dplyr::filter(.data$n_na > 0) |>
+    dplyr::arrange(dplyr::desc(.data$n_na))
   prof
 }
 
-# NA cells per column. A lazy table is read one column at a time, so the
-# count is R's is.na() (NaN included) without holding the table in memory.
+#' @rdname audit_metrics
 na_counts <- function(data) {
   count <- function(x) sum(is.na(x))
   if (!is_lazy_arrow(data)) {
@@ -122,6 +154,27 @@ na_counts <- function(data) {
 #'   with at least one NA, sorted by NA count descending.
 #' @family audit
 #' @export
+#' @examples
+#' \dontrun{
+#' ps <- example_target("player_season")
+#' ps_coach <- example_target("ps_coach")
+#' row <- audit_step(
+#'   ps_coach,
+#'   "link_coaches",
+#'   "link",
+#'   input = ps,
+#'   keys = c("playerId", "season", "team"),
+#'   contract_passed = TRUE
+#' )
+#' row[c(
+#'   "step",
+#'   "n_rows_in",
+#'   "n_rows_out",
+#'   "rows_delta",
+#'   "pct_keys_matched",
+#'   "contract_passed"
+#' )]
+#' }
 audit_step <- function(
   output,
   step,
@@ -189,6 +242,16 @@ audit_step <- function(
 #' @return The full history tibble (one row per step per run), invisibly.
 #' @family audit
 #' @export
+#' @examples
+#' \dontrun{
+#' log <- audit_step(example_roster(), "clean_roster", "clean")
+#' path <- tempfile(fileext = ".csv")
+#' update_schema_history(log, path)
+#' # Writing the same run again adds nothing; the next day's run appends.
+#' nrow(update_schema_history(log, path))
+#' tomorrow <- dplyr::mutate(log, timestamp = timestamp + 86400)
+#' update_schema_history(tomorrow, path)[c("step", "schema_hash", "timestamp")]
+#' }
 update_schema_history <- function(audit_log, path) {
   keep <- c("step", "n_cols_out", "schema_hash", "timestamp", "git_sha")
   new <- audit_log[keep]
@@ -223,6 +286,12 @@ update_schema_history <- function(audit_log, path) {
 #' @return A tibble, one row per audited step.
 #' @family audit
 #' @export
+#' @examples
+#' \dontrun{
+#' log <- audit_step(example_roster(), "clean_roster", "clean")
+#' names(log)
+#' names(slim_audit_log(log))
+#' }
 slim_audit_log <- function(audit_log) {
   dplyr::select(audit_log, -dplyr::any_of("na_by_col"))
 }

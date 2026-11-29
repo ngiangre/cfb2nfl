@@ -61,7 +61,14 @@ truncated or stale in about 4\% of games), so the final score comes from
 \examples{
 \dontrun{
 plays <- example_target("explorer_plays")
-plays[c("play_id", "game_id", "elapsed", "offense_id", "home_cum_ppa", "play_type")]
+plays[c(
+  "play_id",
+  "game_id",
+  "elapsed",
+  "offense_id",
+  "home_cum_ppa",
+  "play_type"
+)]
 # Each play carries its players: the log's, then those only the text names.
 plays$players[[3]]
 }

@@ -22,7 +22,10 @@ Write explorer assets
 \dontrun{
 dir <- tempfile()
 paths <- write_explorer_assets(
-  list(meta = example_target("explorer_meta"), teams = example_target("explorer_teams")),
+  list(
+    meta = example_target("explorer_meta"),
+    teams = example_target("explorer_teams")
+  ),
   dir = dir
 )
 basename(paths)

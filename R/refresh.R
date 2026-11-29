@@ -365,11 +365,19 @@ nfl_refresh_is_full <- function(
 #' # Published: two seasons of a toy play table.
 #' path <- tempfile(fileext = ".parquet")
 #' arrow::write_parquet(
-#'   tibble::tibble(season = c(2024L, 2025L), play_id = c(1L, 2L), epa = c(0.4, -0.1)),
+#'   tibble::tibble(
+#'     season = c(2024L, 2025L),
+#'     play_id = c(1L, 2L),
+#'     epa = c(0.4, -0.1)
+#'   ),
 #'   path
 #' )
 #' # The weekly run re-pulls 2025: its rows are replaced, 2024's are kept.
-#' pulled <- tibble::tibble(season = 2025L, play_id = c(2L, 3L), epa = c(-0.2, 1.1))
+#' pulled <- tibble::tibble(
+#'   season = 2025L,
+#'   play_id = c(2L, 3L),
+#'   epa = c(-0.2, 1.1)
+#' )
 #' withr::with_envvar(
 #'   c(CFB2NFL_REFRESH_SEASONS = "2025"),
 #'   splice_nfl_play(pulled, clean = identity, source = "nfl_pbp", path = path)
@@ -548,11 +556,16 @@ splice_seasons <- function(
 #' \dontrun{
 #' # Published games: two completed regular-season weeks of 2025.
 #' games <- tibble::tibble(
-#'   season = 2025L, seasonType = "regular", week = c(1L, 1L, 2L),
+#'   season = 2025L,
+#'   seasonType = "regular",
+#'   week = c(1L, 1L, 2L),
 #'   completed = TRUE
 #' )
 #' seasons <- list(
-#'   games = 2025L, player_stats = 2025L, roster = 2025L, recruiting = 2025L
+#'   games = 2025L,
+#'   player_stats = 2025L,
+#'   roster = 2025L,
+#'   recruiting = 2025L
 #' )
 #' estimate_refresh_calls(seasons, games)
 #' # An unpublished season is assumed to have 16 played weeks.
@@ -722,15 +735,28 @@ play_stats_enabled <- function(
 #' plays_games <- tibble::tibble(season = 2025L, gameId = c(401L, 402L, 403L))
 #' games <- tibble::tibble(
 #'   id = c(401L, 402L, 403L),
-#'   startDate = c("2025-10-25T19:30:00.000Z", "2025-11-08T19:30:00.000Z", "2025-11-15T19:30:00.000Z")
+#'   startDate = c(
+#'     "2025-10-25T19:30:00.000Z",
+#'     "2025-11-08T19:30:00.000Z",
+#'     "2025-11-15T19:30:00.000Z"
+#'   )
 #' )
 #' # Game 401 is published and settled; 402 is published but recent; 403 is new.
 #' play_stats_games_to_pull(
-#'   2025L, plays_games, games,
-#'   published_ids = c(401L, 402L), date = as.Date("2025-11-16")
+#'   2025L,
+#'   plays_games,
+#'   games,
+#'   published_ids = c(401L, 402L),
+#'   date = as.Date("2025-11-16")
 #' )
 #' # A past season pulls nothing unless it is a backfill.
-#' play_stats_games_to_pull(2025L, plays_games, games, integer(), date = as.Date("2026-09-15"))
+#' play_stats_games_to_pull(
+#'   2025L,
+#'   plays_games,
+#'   games,
+#'   integer(),
+#'   date = as.Date("2026-09-15")
+#' )
 #' }
 play_stats_games_to_pull <- function(
   season,

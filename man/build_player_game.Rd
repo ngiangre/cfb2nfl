@@ -40,7 +40,16 @@ a kicker or punter who only logged special-teams lines still gets a row.
 \examples{
 \dontrun{
 pg <- build_player_game(example_target("game_player_stats"), example_games())
-pg[c("playerId", "gameId", "team", "opponent", "home_away", "rush_car", "rush_yds", "tackles")]
+pg[c(
+  "playerId",
+  "gameId",
+  "team",
+  "opponent",
+  "home_away",
+  "rush_car",
+  "rush_yds",
+  "tackles"
+)]
 }
 }
 \seealso{

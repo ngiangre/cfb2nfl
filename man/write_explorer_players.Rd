@@ -24,7 +24,10 @@ leaves no stale file.
 }
 \examples{
 \dontrun{
-paths <- write_explorer_players(example_target("explorer_player_seasons"), dir = tempfile())
+paths <- write_explorer_players(
+  example_target("explorer_player_seasons"),
+  dir = tempfile()
+)
 basename(paths)
 }
 }

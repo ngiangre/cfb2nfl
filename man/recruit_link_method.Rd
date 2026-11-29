@@ -53,7 +53,12 @@ and passes an estimated 0.6\% wrong-person pairs. Methods, in order:
 \dontrun{
 recruit_link_method(
   player = c("Avery Brooks", "Chris Bispham", NA, "Drew Hollis"),
-  recruit_name = c("Avery Brooks", "Christopher Bispham", "Pat Quinn", "Jordan Hollins"),
+  recruit_name = c(
+    "Avery Brooks",
+    "Christopher Bispham",
+    "Pat Quinn",
+    "Jordan Hollins"
+  ),
   committed_to = c("Alabama", "Rice", "Troy", "Troy"),
   hs_class = c(2023L, 2021L, 2022L, 2022L),
   first_season = c(2023L, 2021L, 2022L, 2022L),

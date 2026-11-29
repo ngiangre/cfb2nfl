@@ -27,7 +27,11 @@ of a player in \code{career} (which already excludes recycled ids, decision
 \examples{
 \dontrun{
 ps_pop <- example_target("ps_pop") # stat-line seasons only
-backbone <- outcomes_backbone(ps_pop, example_roster(), example_target("career"))
+backbone <- outcomes_backbone(
+  ps_pop,
+  example_roster(),
+  example_target("career")
+)
 # Lee's 2024 roster season joins with has_stat_line = FALSE.
 backbone[backbone$playerId == "102", ]
 }

@@ -17,6 +17,19 @@ A short character hash.
 A stable digest of column names and types, used to detect schema drift across
 data refreshes (decision 0005).
 }
+\examples{
+\dontrun{
+roster <- example_roster()
+schema_hash(roster)
+# Same columns and types, different rows: the same hash.
+identical(schema_hash(roster), schema_hash(roster[1:2, ]))
+# A retyped column changes it.
+identical(
+  schema_hash(roster),
+  schema_hash(dplyr::mutate(roster, season = as.double(season)))
+)
+}
+}
 \seealso{
 Other audit:
 \code{\link{audit_metrics}},

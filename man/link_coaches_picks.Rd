@@ -59,9 +59,19 @@ picks <- example_picks()
 roster <- example_roster()
 coaches <- example_coaches()
 # Credit for the finished product: the coach of Brooks's final season.
-link_coaches_picks(picks, roster, coaches, rule = "last")[c("year", "name", "season", "coach_name")]
+link_coaches_picks(picks, roster, coaches, rule = "last")[c(
+  "year",
+  "name",
+  "season",
+  "coach_name"
+)]
 # Everyone he played under.
-link_coaches_picks(picks, roster, coaches, rule = "any")[c("year", "name", "season", "coach_name")]
+link_coaches_picks(picks, roster, coaches, rule = "any")[c(
+  "year",
+  "name",
+  "season",
+  "coach_name"
+)]
 }
 }
 \seealso{

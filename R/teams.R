@@ -42,7 +42,14 @@ mode_chr <- function(x) {
 #' @export
 #' @examples
 #' \dontrun{
-#' team_record(example_games())[c("season", "team", "games_played", "wins", "losses", "win_pct")]
+#' team_record(example_games())[c(
+#'   "season",
+#'   "team",
+#'   "games_played",
+#'   "wins",
+#'   "losses",
+#'   "win_pct"
+#' )]
 #' }
 team_record <- function(games) {
   side <- function(team, conf, class, pf, pa) {
@@ -114,7 +121,10 @@ team_record <- function(games) {
 #' @examples
 #' \dontrun{
 #' ts <- example_target("team_season")
-#' ts[ts$season == 2025, c("team", "season", "conference", "tier_label", "wins", "losses")]
+#' ts[
+#'   ts$season == 2025,
+#'   c("team", "season", "conference", "tier_label", "wins", "losses")
+#' ]
 #' }
 build_team_season <- function(roster, games, tiers, player_season, coaches) {
   tier_levels <- conference_tier_levels()
@@ -255,7 +265,12 @@ build_team_season <- function(roster, games, tiers, player_season, coaches) {
 #' \dontrun{
 #' outcomes <- example_target("outcomes")
 #' udfa <- unique(outcomes$playerId[outcomes$outcome_signed_udfa_d %in% TRUE])
-#' exits <- build_exit_cohort(example_roster(), example_picks(), udfa, reused = character())
+#' exits <- build_exit_cohort(
+#'   example_roster(),
+#'   example_picks(),
+#'   udfa,
+#'   reused = character()
+#' )
 #' # Lee is still playing in 2026, so he has no exit yet.
 #' exits[c("playerId", "team", "last_season", "drafted", "udfa", "eligible")]
 #' }

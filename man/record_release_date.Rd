@@ -36,10 +36,15 @@ would date the build, not the release.
 # Writing a stamp needs no network.
 dest <- tempfile()
 dir.create(dest)
-stamp <- write_release_stamp(as.POSIXct("2026-11-29 06:12:00", tz = "UTC"), dest)
+stamp <- write_release_stamp(
+  as.POSIXct("2026-11-29 06:12:00", tz = "UTC"),
+  dest
+)
 readLines(stamp)
 # Reading the release's timestamp from GitHub needs a network and a token.
-if (interactive()) record_release_date(dest)
+if (interactive()) {
+  record_release_date(dest)
+}
 }
 }
 \seealso{

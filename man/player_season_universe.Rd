@@ -23,7 +23,10 @@ the usage table (\code{\link[=build_player_usage]{build_player_usage()}}).
 }
 \examples{
 \dontrun{
-universe <- player_season_universe(example_target("player_game"), example_roster())
+universe <- player_season_universe(
+  example_target("player_game"),
+  example_roster()
+)
 nrow(universe) # the 14 roster seasons; the stat lines add none
 }
 }

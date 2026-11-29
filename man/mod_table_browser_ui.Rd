@@ -38,7 +38,12 @@ d <- app_data(example_duckdb())
 mod_table_browser_ui("tbl_roster")
 shiny::testServer(
   mod_table_browser_server,
-  args = list(con = d$con, table = "roster", dict = d$dict, n_rows = d$n_rows[["roster"]]),
+  args = list(
+    con = d$con,
+    table = "roster",
+    dict = d$dict,
+    n_rows = d$n_rows[["roster"]]
+  ),
   print(output$subtitle)
 )
 }

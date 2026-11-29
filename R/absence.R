@@ -77,7 +77,13 @@ classify_absence <- function(appeared, streak = 3L, min_gap = 2L) {
 #' # someone on the team appears, so each side has a teammate who always plays.
 #' games <- tibble::tibble(gameId = 401:408, week = 1:8, seasonType = "regular")
 #' player <- function(id, team, appeared) {
-#'   tibble::tibble(playerId = id, season = 2025L, team = team, games, appeared = appeared)
+#'   tibble::tibble(
+#'     playerId = id,
+#'     season = 2025L,
+#'     team = team,
+#'     games,
+#'     appeared = appeared
+#'   )
 #' }
 #' seq <- dplyr::bind_rows(
 #'   # Brooks misses weeks 5 and 6, then returns.
@@ -87,7 +93,13 @@ classify_absence <- function(appeared, streak = 3L, min_gap = 2L) {
 #'   player("201", "LSU", c(rep(TRUE, 5), rep(FALSE, 3))),
 #'   player("202", "LSU", rep(TRUE, 8))
 #' )
-#' absence_runs(seq)[c("playerId", "box_games", "games_appeared", "absence_shape", "gap_games")]
+#' absence_runs(seq)[c(
+#'   "playerId",
+#'   "box_games",
+#'   "games_appeared",
+#'   "absence_shape",
+#'   "gap_games"
+#' )]
 #' }
 absence_runs <- function(seq, streak = 3L, min_gap = 2L) {
   ordered <- seq |>
@@ -205,13 +217,26 @@ usage_signal_map <- function() {
 #' \dontrun{
 #' # Eight games for a running back whose carries fall off in the second half.
 #' pg <- tibble::tibble(
-#'   playerId = "101", season = 2025L, team = "Alabama", gameId = 401:408,
-#'   week = 1:8, seasonType = "regular", rush_car = c(18, 20, 17, 19, 6, 5, 4, 7)
+#'   playerId = "101",
+#'   season = 2025L,
+#'   team = "Alabama",
+#'   gameId = 401:408,
+#'   week = 1:8,
+#'   seasonType = "regular",
+#'   rush_car = c(18, 20, 17, 19, 6, 5, 4, 7)
 #' )
 #' positions <- tibble::tibble(
-#'   playerId = "101", season = 2025L, team = "Alabama", position_group = "Running back"
+#'   playerId = "101",
+#'   season = 2025L,
+#'   team = "Alabama",
+#'   position_group = "Running back"
 #' )
-#' usage_decline(pg, positions)[c("usage_label", "first_half", "second_half", "declined")]
+#' usage_decline(pg, positions)[c(
+#'   "usage_label",
+#'   "first_half",
+#'   "second_half",
+#'   "declined"
+#' )]
 #' }
 usage_decline <- function(player_game, positions, min_games = 6L, ratio = 0.5) {
   map <- usage_signal_map()

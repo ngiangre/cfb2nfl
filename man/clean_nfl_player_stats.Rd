@@ -26,7 +26,13 @@ approximation of games played, not roster games). Stat column names match
 \examples{
 \dontrun{
 weekly <- example_nfl_player_stats_raw() # three regular-season weeks
-clean_nfl_player_stats(weekly)[c("gsis_id", "season", "games", "rush_atts", "rush_yards")]
+clean_nfl_player_stats(weekly)[c(
+  "gsis_id",
+  "season",
+  "games",
+  "rush_atts",
+  "rush_yards"
+)]
 }
 }
 \seealso{

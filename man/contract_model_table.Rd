@@ -22,9 +22,27 @@ Asserts \code{\link[=build_model_table]{build_model_table()}} keeps exactly the 
 table and \code{outcomes} join one to one; every row says whether it has a stat
 line; the static roster weight stays in its plausible range.
 }
+\examples{
+\dontrun{
+mt <- example_target("model_table")
+backbone <- outcomes_backbone(
+  example_target("ps_pop"),
+  example_target("roster_enrolled"),
+  example_target("career")
+)
+pointblank::all_passed(contract_model_table(mt, backbone, stop_on_fail = FALSE))
+# A duplicated player-season breaks the backbone grain.
+pointblank::all_passed(contract_model_table(
+  rbind(mt, mt[1, ]),
+  backbone,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -82,6 +100,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

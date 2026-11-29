@@ -20,9 +20,21 @@ flag columns exist and are never null, and a redshirt-shaped season always
 lacks a stat line (the flag's definition). The flags are approximate by
 design — see the function docs — so no stronger bound is asserted here.
 }
+\examples{
+\dontrun{
+flagged <- flag_redshirt(example_roster(), example_player_stats())
+pointblank::all_passed(contract_redshirt(flagged, stop_on_fail = FALSE))
+# A season with no redshirt verdict fails.
+pointblank::all_passed(contract_redshirt(
+  dplyr::mutate(flagged, redshirt_season = replace(redshirt_season, 1, NA)),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -80,6 +92,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

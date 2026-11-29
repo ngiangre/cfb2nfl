@@ -12,6 +12,17 @@
 #' @return The agent, invisibly.
 #' @family contracts
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' agent <- pointblank::create_agent(example_roster(), label = "roster") |>
+#'   pointblank::col_vals_between("class_year", 1, 5, na_pass = TRUE) |>
+#'   pointblank::interrogate()
+#' enforce_contract(agent, "roster", stop_on_fail = TRUE) # passes: returns the agent
+#' bad <- pointblank::create_agent(example_roster(), label = "roster") |>
+#'   pointblank::col_vals_lt("class_year", 2) |>
+#'   pointblank::interrogate()
+#' try(enforce_contract(bad, "roster", stop_on_fail = TRUE))
+#' }
 enforce_contract <- function(agent, label, stop_on_fail) {
   if (stop_on_fail && !pointblank::all_passed(agent)) {
     cli::cli_abort("The {.val {label}} data contract failed.")
@@ -33,6 +44,11 @@ enforce_contract <- function(agent, label, stop_on_fail) {
 #' @return `TRUE` invisibly when every non-`NA` result passed.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' assert_contracts_pass(list(roster = TRUE, picks = TRUE, outcomes = NA))
+#' try(assert_contracts_pass(list(roster = TRUE, picks = FALSE)))
+#' }
 assert_contracts_pass <- function(results) {
   failed <- names(results)[!is.na(results) & !unlist(results)]
   if (length(failed) > 0) {
@@ -54,6 +70,16 @@ assert_contracts_pass <- function(results) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' picks <- example_picks()
+#' pointblank::all_passed(contract_picks(picks, stop_on_fail = FALSE))
+#' # A repeated draft slot breaks the (year, round, pick) key.
+#' pointblank::all_passed(contract_picks(
+#'   rbind(picks, picks[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_picks <- function(picks, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   # Raw picks carry the full NFL draft history (back to 1936), not just our
@@ -99,6 +125,16 @@ contract_picks <- function(picks, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' ps <- example_target("player_season")
+#' pointblank::all_passed(contract_player_season(ps, stop_on_fail = FALSE))
+#' # A player-season with no athlete id fails.
+#' pointblank::all_passed(contract_player_season(
+#'   dplyr::mutate(ps, playerId = replace(playerId, 1, NA)),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_player_season <- function(player_season, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(player_season, label = "player_season") |>
@@ -118,6 +154,16 @@ contract_player_season <- function(player_season, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' stats <- example_player_stats()
+#' pointblank::all_passed(contract_player_stats(stats, stop_on_fail = FALSE))
+#' # A stat line with no athlete id fails.
+#' pointblank::all_passed(contract_player_stats(
+#'   dplyr::mutate(stats, playerId = replace(playerId, 1, NA)),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_player_stats <- function(player_stats, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(player_stats, label = "player_stats") |>
@@ -143,6 +189,16 @@ contract_player_stats <- function(player_stats, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' coaches <- example_coaches()
+#' pointblank::all_passed(contract_coaches(coaches, stop_on_fail = FALSE))
+#' # A coach-season with no season fails.
+#' pointblank::all_passed(contract_coaches(
+#'   dplyr::mutate(coaches, season = replace(season, 1, NA)),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_coaches <- function(coaches, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(coaches, label = "coaches") |>
@@ -175,6 +231,22 @@ contract_coaches <- function(coaches, stop_on_fail = TRUE) {
 #'   (`dim`, `coverage`, `location`).
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' teams <- example_teams()
+#' ps <- example_target("player_season")
+#' vapply(
+#'   contract_teams(teams, ps, stop_on_fail = FALSE),
+#'   pointblank::all_passed,
+#'   logical(1)
+#' )
+#' # Dropping Troy leaves its players' team without display metadata.
+#' vapply(
+#'   contract_teams(teams[teams$team != "Troy", ], ps, stop_on_fail = FALSE),
+#'   pointblank::all_passed,
+#'   logical(1)
+#' )
+#' }
 contract_teams <- function(teams, player_season, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   teams <- dplyr::collect(teams)
@@ -276,6 +348,22 @@ contract_teams <- function(teams, player_season, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' ps_draft <- example_target("ps_draft")
+#' ps_tier <- example_target("ps_tier")
+#' pointblank::all_passed(contract_drafted(
+#'   ps_draft,
+#'   ps_tier,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A duplicated row means the draft join fanned out.
+#' pointblank::all_passed(contract_drafted(
+#'   rbind(ps_draft, ps_draft[1, ]),
+#'   ps_tier,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_drafted <- function(ps_draft, ps_pre, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   ps_draft <- dplyr::collect(ps_draft)
@@ -317,6 +405,24 @@ contract_drafted <- function(ps_draft, ps_pre, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' ps_coach <- example_target("ps_coach")
+#' ps <- example_target("player_season")
+#' pointblank::all_passed(contract_coach_link(
+#'   ps_coach,
+#'   ps,
+#'   example_coaches(),
+#'   stop_on_fail = FALSE
+#' ))
+#' # A player-season lost in the join fails.
+#' pointblank::all_passed(contract_coach_link(
+#'   ps_coach[-1, ],
+#'   ps,
+#'   example_coaches(),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_coach_link <- function(
   ps_coach,
   player_season,
@@ -368,6 +474,22 @@ contract_coach_link <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' ps_tier <- example_target("ps_tier")
+#' ps_coach <- example_target("ps_coach")
+#' pointblank::all_passed(contract_tier_link(
+#'   ps_tier,
+#'   ps_coach,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A conference-season the lookup missed leaves a tier NA.
+#' pointblank::all_passed(contract_tier_link(
+#'   dplyr::mutate(ps_tier, tier = replace(tier, 1, NA)),
+#'   ps_coach,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_tier_link <- function(ps_tier, ps_coach, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(ps_tier, label = "tier_link") |>
@@ -402,6 +524,24 @@ contract_tier_link <- function(ps_tier, ps_coach, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' ps_pop <- example_target("ps_pop")
+#' ps_draft <- example_target("ps_draft")
+#' pointblank::all_passed(contract_reused_filter(
+#'   ps_pop,
+#'   ps_draft,
+#'   character(),
+#'   stop_on_fail = FALSE
+#' ))
+#' # Claiming id 101 is reused when ps_pop still holds it fails.
+#' pointblank::all_passed(contract_reused_filter(
+#'   ps_pop,
+#'   ps_draft,
+#'   "101",
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_reused_filter <- function(
   ps_pop,
   ps_draft,
@@ -444,6 +584,22 @@ contract_reused_filter <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' ps_change <- example_target("ps_change")
+#' ps_pop <- example_target("ps_pop")
+#' pointblank::all_passed(contract_change_features(
+#'   ps_change,
+#'   ps_pop,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A lost row means the change features dropped a player-season.
+#' pointblank::all_passed(contract_change_features(
+#'   ps_change[-1, ],
+#'   ps_pop,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_change_features <- function(ps_change, ps_pop, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(ps_change, label = "change_features") |>
@@ -515,6 +671,22 @@ contract_change_features <- function(ps_change, ps_pop, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' mt <- example_target("model_table")
+#' backbone <- outcomes_backbone(
+#'   example_target("ps_pop"),
+#'   example_target("roster_enrolled"),
+#'   example_target("career")
+#' )
+#' pointblank::all_passed(contract_model_table(mt, backbone, stop_on_fail = FALSE))
+#' # A duplicated player-season breaks the backbone grain.
+#' pointblank::all_passed(contract_model_table(
+#'   rbind(mt, mt[1, ]),
+#'   backbone,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_model_table <- function(model_table, backbone, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   missing_keys <- nrow(dplyr::anti_join(
@@ -554,6 +726,22 @@ contract_model_table <- function(model_table, backbone, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' ps_recruit <- example_target("ps_recruit")
+#' ps <- example_target("player_season")
+#' pointblank::all_passed(contract_recruit_link(
+#'   ps_recruit,
+#'   ps,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A lost row means the recruiting join dropped a player-season.
+#' pointblank::all_passed(contract_recruit_link(
+#'   ps_recruit[-1, ],
+#'   ps,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_recruit_link <- function(
   ps_recruit,
   player_season,
@@ -602,6 +790,16 @@ contract_recruit_link <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' roster <- example_roster()
+#' pointblank::all_passed(contract_roster(roster, stop_on_fail = FALSE))
+#' # An eligibility class of 7 is impossible.
+#' pointblank::all_passed(contract_roster(
+#'   dplyr::mutate(roster, class_year = 7L),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_roster <- function(roster, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(roster, label = "roster") |>
@@ -628,6 +826,16 @@ contract_roster <- function(roster, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' flagged <- flag_redshirt(example_roster(), example_player_stats())
+#' pointblank::all_passed(contract_redshirt(flagged, stop_on_fail = FALSE))
+#' # A season with no redshirt verdict fails.
+#' pointblank::all_passed(contract_redshirt(
+#'   dplyr::mutate(flagged, redshirt_season = replace(redshirt_season, 1, NA)),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_redshirt <- function(roster_flagged, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(
@@ -663,6 +871,16 @@ contract_redshirt <- function(roster_flagged, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' career <- example_target("career")
+#' pointblank::all_passed(contract_career_summary(career, stop_on_fail = FALSE))
+#' # A player with two career rows fails.
+#' pointblank::all_passed(contract_career_summary(
+#'   rbind(career, career[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_career_summary <- function(career, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(career, label = "career_summary") |>
@@ -702,6 +920,23 @@ contract_career_summary <- function(career, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent (invisible).
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' career <- example_target("career")
+#' ends <- career_end_status(
+#'   career,
+#'   example_target("outcomes"),
+#'   example_target("picks_nfl"),
+#'   last_complete_draft = 2026L
+#' )
+#' pointblank::all_passed(contract_career_end(ends, career, stop_on_fail = FALSE))
+#' # A career with no ending fails.
+#' pointblank::all_passed(contract_career_end(
+#'   ends[-1, ],
+#'   career,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_career_end <- function(career_end, career, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   expected <- nrow(career)
@@ -765,6 +1000,16 @@ contract_career_end <- function(career_end, career, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' ts <- example_target("team_season")
+#' pointblank::all_passed(contract_team_season(ts, stop_on_fail = FALSE))
+#' # A repeated team-season breaks the key.
+#' pointblank::all_passed(contract_team_season(
+#'   rbind(ts, ts[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_team_season <- function(team_season, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(team_season, label = "team_season") |>
@@ -831,6 +1076,26 @@ contract_team_season <- function(team_season, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' td <- example_target("team_draft")
+#' exits <- example_target("exits")
+#' pointblank::all_passed(contract_team_draft(
+#'   td,
+#'   exits,
+#'   example_picks(),
+#'   character(),
+#'   stop_on_fail = FALSE
+#' ))
+#' # A repeated team-season-position row double-counts exits.
+#' pointblank::all_passed(contract_team_draft(
+#'   rbind(td, td[1, ]),
+#'   exits,
+#'   example_picks(),
+#'   character(),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_team_draft <- function(
   team_draft,
   cohort,
@@ -899,6 +1164,16 @@ contract_team_draft <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' recruiting <- example_recruiting()
+#' pointblank::all_passed(contract_recruiting(recruiting, stop_on_fail = FALSE))
+#' # Two records for one recruit break the one-per-athlete key.
+#' pointblank::all_passed(contract_recruiting(
+#'   rbind(recruiting, recruiting[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_recruiting <- function(recruiting, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(recruiting, label = "recruiting") |>
@@ -934,6 +1209,16 @@ contract_recruiting <- function(recruiting, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' picks <- example_nfl_draft_picks()
+#' pointblank::all_passed(contract_nfl_draft_picks(picks, stop_on_fail = FALSE))
+#' # A repeated draft slot breaks the key.
+#' pointblank::all_passed(contract_nfl_draft_picks(
+#'   rbind(picks, picks[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_nfl_draft_picks <- function(nfl_draft_picks, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(
@@ -970,6 +1255,16 @@ contract_nfl_draft_picks <- function(nfl_draft_picks, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' rosters <- example_nfl_rosters()
+#' pointblank::all_passed(contract_nfl_rosters(rosters, stop_on_fail = FALSE))
+#' # A repeated player-season breaks the (gsis_id, season) key.
+#' pointblank::all_passed(contract_nfl_rosters(
+#'   rbind(rosters, rosters[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_nfl_rosters <- function(nfl_rosters, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(nfl_rosters, label = "nfl_rosters") |>
@@ -1001,6 +1296,16 @@ contract_nfl_rosters <- function(nfl_rosters, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' stats <- example_nfl_player_stats()
+#' pointblank::all_passed(contract_nfl_player_stats(stats, stop_on_fail = FALSE))
+#' # A repeated player-season breaks the key.
+#' pointblank::all_passed(contract_nfl_player_stats(
+#'   rbind(stats, stats[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_nfl_player_stats <- function(nfl_player_stats, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(
@@ -1040,6 +1345,16 @@ gsis_pattern <- "^00-00[0-9]{5}$"
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' pbp <- example_nfl_pbp()
+#' pointblank::all_passed(contract_nfl_pbp(pbp, stop_on_fail = FALSE))
+#' # A repeated play breaks the (game_id, play_id) key.
+#' pointblank::all_passed(contract_nfl_pbp(
+#'   rbind(pbp, pbp[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_nfl_pbp <- function(nfl_pbp, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   id_cols <- grep("_player_id$", names(nfl_pbp), value = TRUE)
@@ -1077,6 +1392,16 @@ contract_nfl_pbp <- function(nfl_pbp, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' part <- example_nfl_participation()
+#' pointblank::all_passed(contract_nfl_participation(part, stop_on_fail = FALSE))
+#' # A repeated play breaks the key.
+#' pointblank::all_passed(contract_nfl_participation(
+#'   rbind(part, part[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_nfl_participation <- function(nfl_participation, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   nfl_participation <- collect_cols(
@@ -1110,6 +1435,16 @@ contract_nfl_participation <- function(nfl_participation, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' snaps <- example_nfl_snap_counts()
+#' pointblank::all_passed(contract_nfl_snap_counts(snaps, stop_on_fail = FALSE))
+#' # A repeated player-game breaks the key.
+#' pointblank::all_passed(contract_nfl_snap_counts(
+#'   rbind(snaps, snaps[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_nfl_snap_counts <- function(nfl_snap_counts, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(
@@ -1157,6 +1492,19 @@ contract_nfl_snap_counts <- function(nfl_snap_counts, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' weekly <- example_nfl_rosters_weekly()
+#' pointblank::all_passed(contract_nfl_rosters_weekly(
+#'   weekly,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A repeated player-team-week breaks the key.
+#' pointblank::all_passed(contract_nfl_rosters_weekly(
+#'   rbind(weekly, weekly[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_nfl_rosters_weekly <- function(
   nfl_rosters_weekly,
   stop_on_fail = TRUE
@@ -1203,6 +1551,15 @@ contract_nfl_rosters_weekly <- function(
 #'   `gsis_id`).
 #' @family contracts
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' nfl_bridge_coverage(
+#'   example_target("outcomes"),
+#'   example_nfl_rosters_weekly(),
+#'   example_nfl_snap_counts(),
+#'   example_nfl_players()
+#' )
+#' }
 nfl_bridge_coverage <- function(
   outcomes,
   nfl_rosters_weekly,
@@ -1243,6 +1600,27 @@ nfl_bridge_coverage <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' outcomes <- example_target("outcomes")
+#' weekly <- example_nfl_rosters_weekly()
+#' snaps <- example_nfl_snap_counts()
+#' pointblank::all_passed(contract_nfl_bridge(
+#'   outcomes,
+#'   weekly,
+#'   snaps,
+#'   example_nfl_players(),
+#'   stop_on_fail = FALSE
+#' ))
+#' # With no weekly rosters, the NFL entrants cannot be found there.
+#' pointblank::all_passed(contract_nfl_bridge(
+#'   outcomes,
+#'   weekly[0, ],
+#'   snaps,
+#'   example_nfl_players(),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_nfl_bridge <- function(
   outcomes,
   nfl_rosters_weekly,
@@ -1281,6 +1659,22 @@ contract_nfl_bridge <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' picks_nfl <- example_target("picks_nfl")
+#' picks <- example_picks()
+#' pointblank::all_passed(contract_nfl_link(
+#'   picks_nfl,
+#'   picks,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A pick lost in the bridge fails.
+#' pointblank::all_passed(contract_nfl_link(
+#'   picks_nfl[-1, ],
+#'   picks,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_nfl_link <- function(picks_nfl, picks, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   n_expected <- nrow(picks)
@@ -1320,6 +1714,23 @@ contract_nfl_link <- function(picks_nfl, picks, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' combine <- example_target("combine_linked")
+#' # The undrafted-link floor (60%) is sized for real classes; the toy has two
+#' # undrafted invitees, one deliberately unmatched.
+#' pointblank::all_passed(contract_combine(
+#'   combine,
+#'   min_undrafted_rate = 0.5,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A repeated invitee breaks the key.
+#' pointblank::all_passed(contract_combine(
+#'   rbind(combine, combine[1, ]),
+#'   min_undrafted_rate = 0.5,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_combine <- function(
   combine,
   n_expected = NULL,
@@ -1405,6 +1816,26 @@ contract_combine <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' subjects <- tibble::tibble(
+#'   who = "Avery Brooks",
+#'   cfb_athlete_id = "101",
+#'   gsis_id = "00-0099101"
+#' )
+#' spine <- build_player_trajectory(
+#'   subjects,
+#'   example_roster(),
+#'   example_nfl_rosters(),
+#'   example_nfl_draft_picks()
+#' )
+#' pointblank::all_passed(contract_player_trajectory(spine, stop_on_fail = FALSE))
+#' # A season with no stage fails.
+#' pointblank::all_passed(contract_player_trajectory(
+#'   dplyr::mutate(spine, stage = replace(stage, 1, NA)),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_player_trajectory <- function(spine, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(spine, label = "player_trajectory") |>
@@ -1434,6 +1865,24 @@ contract_player_trajectory <- function(spine, stop_on_fail = TRUE) {
 #'   (`lookup`, `coverage`).
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' stats <- example_player_stats()
+#' vapply(
+#'   contract_stat_taxonomy(stats, stop_on_fail = FALSE),
+#'   pointblank::all_passed,
+#'   logical(1)
+#' )
+#' # A stat type the taxonomy does not label fails coverage.
+#' vapply(
+#'   contract_stat_taxonomy(
+#'     dplyr::mutate(stats, statType = "NEW"),
+#'     stop_on_fail = FALSE
+#'   ),
+#'   pointblank::all_passed,
+#'   logical(1)
+#' )
+#' }
 contract_stat_taxonomy <- function(
   player_stats,
   taxonomy = stat_taxonomy(),
@@ -1516,6 +1965,16 @@ contract_stat_taxonomy <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' wide <- build_player_season_stats(example_player_stats())
+#' pointblank::all_passed(contract_player_season_stats(wide, stop_on_fail = FALSE))
+#' # A repeated player-season-team breaks the key.
+#' pointblank::all_passed(contract_player_season_stats(
+#'   rbind(wide, wide[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_player_season_stats <- function(
   player_season_stats,
   stop_on_fail = TRUE
@@ -1562,6 +2021,16 @@ contract_player_season_stats <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' games <- example_games()
+#' pointblank::all_passed(contract_games(games, stop_on_fail = FALSE))
+#' # A repeated game id breaks the key.
+#' pointblank::all_passed(contract_games(
+#'   rbind(games, games[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_games <- function(games, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(games, label = "games") |>
@@ -1593,6 +2062,22 @@ contract_games <- function(games, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' flat <- ingest_flatten_game_team_stats(
+#'   example_game_teams_raw(),
+#'   2025L,
+#'   10L,
+#'   "regular"
+#' )
+#' gts <- clean_game_team_stats(flat)
+#' pointblank::all_passed(contract_game_team_stats(gts, stop_on_fail = FALSE))
+#' # A repeated team-game-category row breaks the key.
+#' pointblank::all_passed(contract_game_team_stats(
+#'   rbind(gts, gts[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_game_team_stats <- function(game_team_stats, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   agent <- pointblank::create_agent(
@@ -1626,6 +2111,16 @@ contract_game_team_stats <- function(game_team_stats, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' gps <- example_target("game_player_stats")
+#' pointblank::all_passed(contract_game_player_stats(gps, stop_on_fail = FALSE))
+#' # A repeated player-game-stat row breaks the key.
+#' pointblank::all_passed(contract_game_player_stats(
+#'   rbind(gps, gps[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_game_player_stats <- function(
   game_player_stats,
   stop_on_fail = TRUE
@@ -1663,10 +2158,34 @@ contract_game_player_stats <- function(
   enforce_contract(agent, "game_player_stats", stop_on_fail)
 }
 
-# Whole box scores, not one player per stat type: a flatten that keeps only
-# the first athlete (the 2026-11 bug) leaves exactly one rusher per team-game.
-# Real team-games almost always list two or more, so at least half must.
-# Judged only on 100+ team-games, so small test fixtures pass.
+#' Do the box scores list more than one player per team-game?
+#'
+#' A truncated `/games/players` pull can return one player per stat type
+#' (the flatten bug fixed in decision 0029). Over teams with at least
+#' `min_team_games` games, the box scores must list several players per
+#' team-game.
+#'
+#' @param x Cleaned player game stats ([clean_game_player_stats()]).
+#' @param min_team_games Team-games needed before the check applies.
+#' @return A single logical.
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' gps <- example_target("game_player_stats")
+#' # The toy box score lists one player per team: the shape of a truncated pull.
+#' box_scores_list_many_players(gps, min_team_games = 1L)
+#' # With a second Alabama player in the same game, it lists several.
+#' more <- dplyr::bind_rows(
+#'   gps,
+#'   dplyr::mutate(gps[gps$team == "Alabama", ], playerId = "102")
+#' )
+#' more <- dplyr::bind_rows(
+#'   more,
+#'   dplyr::mutate(gps[gps$team == "LSU", ], playerId = "202")
+#' )
+#' box_scores_list_many_players(more, min_team_games = 1L)
+#' }
 box_scores_list_many_players <- function(x, min_team_games = 100L) {
   rushers <- x |>
     dplyr::filter(.data$category == "rushing", .data$statType == "CAR") |>
@@ -1689,6 +2208,25 @@ box_scores_list_many_players <- function(x, min_team_games = 100L) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' types <- example_target("play_types")
+#' pointblank::all_passed(contract_play_dimension(
+#'   types,
+#'   "text",
+#'   "play_types",
+#'   min_rows = 3L,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A repeated type id breaks the dimension's key.
+#' pointblank::all_passed(contract_play_dimension(
+#'   rbind(types, types[1, ]),
+#'   "text",
+#'   "play_types",
+#'   min_rows = 3L,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_play_dimension <- function(
   dim,
   label_col,
@@ -1724,6 +2262,19 @@ contract_play_dimension <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' plays <- example_target("plays") # one week's /plays pull: week 10 of 2025
+#' games <- example_games()
+#' pointblank::all_passed(contract_plays(
+#'   plays,
+#'   games[games$week == 10, ],
+#'   stop_on_fail = FALSE
+#' ))
+#' # The full schedule has Alabama at Troy in week 11, never pulled: a hole the
+#' # row counts cannot see.
+#' pointblank::all_passed(contract_plays(plays, games, stop_on_fail = FALSE))
+#' }
 contract_plays <- function(plays, games, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   cols <- c(
@@ -1770,10 +2321,26 @@ contract_plays <- function(plays, games, stop_on_fail = TRUE) {
   enforce_contract(agent, "plays", stop_on_fail)
 }
 
-# A week CFBD played with an FBS team in it must have plays: a failed or
-# skipped week pull leaves a hole the row-count checks cannot see. Judged on
-# the seasons present in `plays`, so a partial (test or backfill) table
-# passes; season completeness is the season-coverage contract's job.
+#' Do the plays cover every week with an FBS game?
+#'
+#' A week CFBD played with an FBS team in it must have plays: a failed or
+#' skipped week pull leaves a hole the row-count checks cannot see. Judged on
+#' the seasons present in `plays`, so a partial (test or backfill) table
+#' passes; season completeness is the season-coverage contract's job.
+#'
+#' @param plays Cleaned plays (`season`, `seasonType`, `week`).
+#' @param games Cleaned games ([clean_games()]).
+#' @return A single logical: `TRUE` when every completed FBS week of the
+#'   plays' seasons has at least one play.
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' plays <- example_target("plays")
+#' games <- example_games()
+#' plays_cover_played_weeks(plays, games[games$week == 10, ])
+#' plays_cover_played_weeks(plays, games) # week 11 of 2025 has no plays
+#' }
 plays_cover_played_weeks <- function(plays, games) {
   played <- games |>
     dplyr::filter(
@@ -1809,6 +2376,24 @@ plays_cover_played_weeks <- function(plays, games) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' play_stats <- example_target("play_stats")
+#' plays <- example_target("plays")
+#' pointblank::all_passed(contract_play_stats(
+#'   play_stats,
+#'   plays,
+#'   example_roster(),
+#'   stop_on_fail = FALSE
+#' ))
+#' # A repeated athlete-play-stat row breaks the key.
+#' pointblank::all_passed(contract_play_stats(
+#'   rbind(play_stats, play_stats[1, ]),
+#'   plays,
+#'   example_roster(),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_play_stats <- function(
   play_stats,
   plays,
@@ -1871,6 +2456,24 @@ contract_play_stats <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' pg <- example_target("player_game")
+#' gps <- example_target("game_player_stats")
+#' pointblank::all_passed(contract_player_game(
+#'   pg,
+#'   gps,
+#'   example_games(),
+#'   stop_on_fail = FALSE
+#' ))
+#' # A repeated player-game breaks the key.
+#' pointblank::all_passed(contract_player_game(
+#'   rbind(pg, pg[1, ]),
+#'   gps,
+#'   example_games(),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_player_game <- function(
   player_game,
   game_player_stats,
@@ -1994,6 +2597,18 @@ contract_player_game <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' stats <- example_player_stats()
+#' arcs <- build_season_arcs(stats)
+#' pointblank::all_passed(contract_season_arc(arcs, stats, stop_on_fail = FALSE))
+#' # A repeated player-season-stat row breaks the key.
+#' pointblank::all_passed(contract_season_arc(
+#'   rbind(arcs, arcs[1, ]),
+#'   stats,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_season_arc <- function(season_arc, player_stats, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   keys <- season_arc_stat_map
@@ -2060,6 +2675,18 @@ contract_season_arc <- function(season_arc, player_stats, stop_on_fail = TRUE) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' pg <- example_target("player_game")
+#' prod <- build_game_production(pg)
+#' pointblank::all_passed(contract_game_production(prod, pg, stop_on_fail = FALSE))
+#' # A repeated player-game-stat row breaks the key.
+#' pointblank::all_passed(contract_game_production(
+#'   rbind(prod, prod[1, ]),
+#'   pg,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_game_production <- function(
   game_production,
   player_game,
@@ -2140,6 +2767,24 @@ contract_game_production <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' usage <- example_target("player_usage")
+#' pg <- example_target("player_game")
+#' pointblank::all_passed(contract_player_usage(
+#'   usage,
+#'   pg,
+#'   example_games(),
+#'   stop_on_fail = FALSE
+#' ))
+#' # A repeated player-season-team breaks the key.
+#' pointblank::all_passed(contract_player_usage(
+#'   rbind(usage, usage[1, ]),
+#'   pg,
+#'   example_games(),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_player_usage <- function(
   player_usage,
   player_game,
@@ -2259,6 +2904,23 @@ contract_player_usage <- function(
 #' @return The interrogated pointblank agent (invisible).
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' outcomes <- example_target("outcomes")
+#' args <- list(
+#'   example_target("ps_pop"),
+#'   example_target("picks_nfl"),
+#'   example_nfl_draft_picks(),
+#'   example_target("roster_enrolled"),
+#'   example_target("career")
+#' )
+#' check <- function(x) {
+#'   do.call(contract_outcomes, c(list(x), args, stop_on_fail = FALSE))
+#' }
+#' pointblank::all_passed(check(outcomes))
+#' # A repeated player-season breaks the person-period grain.
+#' pointblank::all_passed(check(rbind(outcomes, outcomes[1, ])))
+#' }
 contract_outcomes <- function(
   outcomes,
   ps_pop,
@@ -2485,6 +3147,23 @@ contract_outcomes <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' picks <- example_picks()
+#' roster <- example_roster()
+#' coaches <- example_coaches()
+#' linked <- link_coaches_picks(picks, roster, coaches)
+#' pointblank::all_passed(contract_coaches_picks(
+#'   linked,
+#'   picks,
+#'   roster,
+#'   coaches,
+#'   stop_on_fail = FALSE
+#' ))
+#' # Its referential, rule and coverage checks run outside the agent, so an
+#' # empty link fails only with stop_on_fail = TRUE.
+#' try(contract_coaches_picks(linked[0, ], picks, roster, coaches))
+#' }
 contract_coaches_picks <- function(
   linked,
   picks,
@@ -2584,6 +3263,23 @@ contract_coaches_picks <- function(
 #' @return The pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' required <- list(roster = 2022:2025, plays = 2025L)
+#' have <- list(roster = 2022:2026, plays = 2025L)
+#' pointblank::all_passed(contract_season_coverage(
+#'   have,
+#'   required,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A season-scoped refresh that lost 2024 from the roster fails.
+#' have$roster <- c(2022L, 2023L, 2025L, 2026L)
+#' pointblank::all_passed(contract_season_coverage(
+#'   have,
+#'   required,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_season_coverage <- function(
   seasons_by_table,
   required,
@@ -2618,6 +3314,16 @@ contract_season_coverage <- function(
 #' @return A named list of integer season vectors.
 #' @family contracts
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Every season before each source's current one: on 2026-11-29 that is
+#' # through 2025 for college data and recruiting alike.
+#' str(required_seasons(
+#'   c("roster", "recruiting"),
+#'   min_season = 2022L,
+#'   date = as.Date("2026-11-29")
+#' ))
+#' }
 required_seasons <- function(sources, min_season = 2010L, date = Sys.Date()) {
   stats::setNames(
     lapply(sources, function(s) {
@@ -2648,6 +3354,29 @@ required_seasons <- function(sources, min_season = 2010L, date = Sys.Date()) {
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' teams <- example_target("explorer_teams")
+#' ts <- example_target("explorer_team_season")
+#' meta <- example_target("explorer_meta")
+#' # The page opens on Texas, which the toy world does not have: open on Alabama.
+#' meta$default_team <- 333L
+#' pointblank::all_passed(contract_explorer_shell(
+#'   teams,
+#'   ts,
+#'   meta,
+#'   example_games(),
+#'   stop_on_fail = FALSE
+#' ))
+#' # A repeated team-season breaks the key.
+#' pointblank::all_passed(contract_explorer_shell(
+#'   teams,
+#'   rbind(ts, ts[1, ]),
+#'   meta,
+#'   example_games(),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_explorer_shell <- function(
   teams,
   team_season,
@@ -2753,6 +3482,22 @@ contract_explorer_shell <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' tg <- example_target("explorer_team_games")
+#' ts <- example_target("explorer_team_season")
+#' pointblank::all_passed(contract_explorer_team_games(
+#'   tg,
+#'   ts,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A repeated team-game breaks the key.
+#' pointblank::all_passed(contract_explorer_team_games(
+#'   rbind(tg, tg[1, ]),
+#'   ts,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_explorer_team_games <- function(
   team_games,
   team_season,
@@ -2819,6 +3564,24 @@ contract_explorer_team_games <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' ep <- example_target("explorer_plays")
+#' plays <- example_target("plays")
+#' pointblank::all_passed(contract_explorer_plays(
+#'   ep,
+#'   plays,
+#'   example_games(),
+#'   stop_on_fail = FALSE
+#' ))
+#' # A repeated play breaks the key.
+#' pointblank::all_passed(contract_explorer_plays(
+#'   rbind(ep, ep[1, ]),
+#'   plays,
+#'   example_games(),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_explorer_plays <- function(
   explorer_plays,
   plays,
@@ -2888,6 +3651,25 @@ contract_explorer_plays <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' tp <- example_target("explorer_text_players")
+#' plays <- example_target("plays")
+#' play_stats <- example_target("play_stats")
+#' pointblank::all_passed(contract_explorer_text_players(
+#'   tp,
+#'   plays,
+#'   play_stats,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A repeated play-player chip fails.
+#' pointblank::all_passed(contract_explorer_text_players(
+#'   rbind(tp, tp[1, ]),
+#'   plays,
+#'   play_stats,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_explorer_text_players <- function(
   text_players,
   plays,
@@ -2938,6 +3720,23 @@ contract_explorer_text_players <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' ep <- example_target("explorer_plays")
+#' dir <- write_explorer_plays(ep, dir = tempfile())
+#' pointblank::all_passed(contract_explorer_plays_files(
+#'   dir,
+#'   ep,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A 10-byte cap stands in for a shard too large for the page.
+#' pointblank::all_passed(contract_explorer_plays_files(
+#'   dir,
+#'   ep,
+#'   max_bytes = 10,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_explorer_plays_files <- function(
   plays_dir,
   explorer_plays,
@@ -2998,6 +3797,25 @@ contract_explorer_plays_files <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' ps <- example_target("explorer_player_seasons")
+#' paths <- write_explorer_players(ps, dir = tempfile())
+#' pointblank::all_passed(contract_explorer_players(
+#'   ps,
+#'   example_player_stats(),
+#'   paths,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A 10-byte cap stands in for a file too large for the page.
+#' pointblank::all_passed(contract_explorer_players(
+#'   ps,
+#'   example_player_stats(),
+#'   paths,
+#'   max_bytes = 10,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_explorer_players <- function(
   player_seasons,
   player_stats,
@@ -3085,6 +3903,25 @@ contract_explorer_players <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' ec <- example_target("explorer_combine")
+#' path <- write_explorer_combine(ec, dir = tempfile())
+#' pointblank::all_passed(contract_explorer_combine(
+#'   ec,
+#'   example_target("combine_linked"),
+#'   path,
+#'   stop_on_fail = FALSE
+#' ))
+#' # A 10-byte cap stands in for an asset too large for the page.
+#' pointblank::all_passed(contract_explorer_combine(
+#'   ec,
+#'   example_target("combine_linked"),
+#'   path,
+#'   max_gzip_bytes = 10L,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_explorer_combine <- function(
   explorer_combine,
   combine,
@@ -3145,6 +3982,25 @@ contract_explorer_combine <- function(
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' careers <- example_target("explorer_careers")
+#' path <- write_explorer_careers(careers, dir = tempfile())
+#' check <- function(...) {
+#'   contract_explorer_careers(
+#'     careers,
+#'     example_target("picks_nfl"),
+#'     example_target("ps_change"),
+#'     2022L,
+#'     path,
+#'     ...,
+#'     stop_on_fail = FALSE
+#'   )
+#' }
+#' pointblank::all_passed(check())
+#' # A 10-byte cap stands in for an asset too large for the page.
+#' pointblank::all_passed(check(max_gzip_bytes = 10L))
+#' }
 contract_explorer_careers <- function(
   careers,
   picks_nfl,
@@ -3201,6 +4057,18 @@ contract_explorer_careers <- function(
 #' @return The pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' pointblank::all_passed(contract_position_mapping(
+#'   list(roster = example_roster()$position),
+#'   stop_on_fail = FALSE
+#' ))
+#' # A raw code the map does not cover fails.
+#' pointblank::all_passed(contract_position_mapping(
+#'   list(roster = c("QB", "WILDCAT")),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
 contract_position_mapping <- function(feeds, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   n_unmapped <- vapply(
@@ -3242,6 +4110,36 @@ contract_position_mapping <- function(feeds, stop_on_fail = TRUE) {
 #' @return The pointblank agent, invisibly.
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' picks_nfl <- example_target("picks_nfl")
+#' path <- build_position_path(
+#'   example_roster(),
+#'   example_recruiting(),
+#'   example_target("player_season"),
+#'   picks_nfl,
+#'   example_nfl_draft_picks()
+#' )
+#' counts <- build_position_universe_counts(
+#'   example_roster(),
+#'   picks_nfl,
+#'   recruiting = example_recruiting()
+#' )
+#' # The 95% high-school floor is sized for real data; the toy's one recruiting
+#' # id collision is a quarter of its recruits.
+#' check <- function(path, ...) {
+#'   contract_position_path(
+#'     path,
+#'     counts$n_universe,
+#'     counts$n_picks_universe,
+#'     n_recruits_universe = counts$n_recruits_universe,
+#'     ...,
+#'     stop_on_fail = FALSE
+#'   )
+#' }
+#' pointblank::all_passed(check(path, min_hs_coverage = 0.75))
+#' pointblank::all_passed(check(path))
+#' }
 contract_position_path <- function(
   position_path,
   n_universe,
@@ -3360,6 +4258,22 @@ contract_position_path <- function(
 #'   (`lookup`, `coverage`).
 #' @family contracts
 #' @export
+#' @examples
+#' \dontrun{
+#' tiers <- example_target("tiers")
+#' stats <- example_player_stats()
+#' vapply(
+#'   contract_conference_tiers(tiers, stats, stop_on_fail = FALSE),
+#'   pointblank::all_passed,
+#'   logical(1)
+#' )
+#' # A conference-season missing from the lookup fails coverage.
+#' vapply(
+#'   contract_conference_tiers(tiers[-1, ], stats, stop_on_fail = FALSE),
+#'   pointblank::all_passed,
+#'   logical(1)
+#' )
+#' }
 contract_conference_tiers <- function(
   tiers,
   player_stats,

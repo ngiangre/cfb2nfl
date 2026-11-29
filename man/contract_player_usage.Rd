@@ -29,9 +29,29 @@ low value: no stat line does not mean the player did not play (offensive
 linemen and special teams rarely log one), so that caveat lives in the
 post, not in the contract.
 }
+\examples{
+\dontrun{
+usage <- example_target("player_usage")
+pg <- example_target("player_game")
+pointblank::all_passed(contract_player_usage(
+  usage,
+  pg,
+  example_games(),
+  stop_on_fail = FALSE
+))
+# A repeated player-season-team breaks the key.
+pointblank::all_passed(contract_player_usage(
+  rbind(usage, usage[1, ]),
+  pg,
+  example_games(),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -89,6 +109,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

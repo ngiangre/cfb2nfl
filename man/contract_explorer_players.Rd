@@ -34,9 +34,30 @@ seasons and linemen come on top, no duplicates, every percentile in 0-100,
 every outcome a known code with a label, and one file per group under
 \code{max_bytes} (each is fetched whole).
 }
+\examples{
+\dontrun{
+ps <- example_target("explorer_player_seasons")
+paths <- write_explorer_players(ps, dir = tempfile())
+pointblank::all_passed(contract_explorer_players(
+  ps,
+  example_player_stats(),
+  paths,
+  stop_on_fail = FALSE
+))
+# A 10-byte cap stands in for a file too large for the page.
+pointblank::all_passed(contract_explorer_players(
+  ps,
+  example_player_stats(),
+  paths,
+  max_bytes = 10,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -94,6 +115,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

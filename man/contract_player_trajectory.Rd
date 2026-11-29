@@ -21,9 +21,31 @@ id failed to join to a name or a roster row, which would silently break the
 timeline figure and its caption. \code{stage} is also constrained to the two
 expected values, and \code{drafted} must be a complete logical.
 }
+\examples{
+\dontrun{
+subjects <- tibble::tibble(
+  who = "Avery Brooks",
+  cfb_athlete_id = "101",
+  gsis_id = "00-0099101"
+)
+spine <- build_player_trajectory(
+  subjects,
+  example_roster(),
+  example_nfl_rosters(),
+  example_nfl_draft_picks()
+)
+pointblank::all_passed(contract_player_trajectory(spine, stop_on_fail = FALSE))
+# A season with no stage fails.
+pointblank::all_passed(contract_player_trajectory(
+  dplyr::mutate(spine, stage = replace(stage, 1, NA)),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -81,6 +103,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

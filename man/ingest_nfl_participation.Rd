@@ -25,7 +25,11 @@ arrives with a later refresh.
 \dontrun{
 # Downloads from nflverse (no API key); runs only in an interactive session.
 if (interactive()) {
-  ingest_nfl_participation(2024)[c("nflverse_game_id", "play_id", "offense_players")]
+  ingest_nfl_participation(2024)[c(
+    "nflverse_game_id",
+    "play_id",
+    "offense_players"
+  )]
 }
 }
 }

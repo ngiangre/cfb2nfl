@@ -27,7 +27,16 @@ the game has play-by-play. Rows match the team-season records exactly.
 \examples{
 \dontrun{
 tg <- example_target("explorer_team_games")
-tg[c("team_id", "game_id", "week", "opp_name", "points", "opp_points", "result", "has_plays")]
+tg[c(
+  "team_id",
+  "game_id",
+  "week",
+  "opp_name",
+  "points",
+  "opp_points",
+  "result",
+  "has_plays"
+)]
 }
 }
 \seealso{

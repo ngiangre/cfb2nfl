@@ -5,8 +5,6 @@
 
 # Layers whose examples land in a later batch of issue #165; shrinks to empty.
 pending_layers <- c(
-  "contracts",
-  "audit",
   "card helpers",
   "developer tools"
 )
@@ -14,7 +12,6 @@ pending_layers <- c(
 # Functions with no man page yet, documented in a later batch of issue #165;
 # shrinks to empty.
 undocumented_pending <- c(
-  "box_scores_list_many_players",
   "call_name",
   "card_hashes",
   "card_vocabulary",
@@ -27,11 +24,8 @@ undocumented_pending <- c(
   "game_spot_at_snap",
   "last_known",
   "n_kable_without",
-  "na_counts",
-  "na_profile",
   "no_violations",
   "paste_hometown",
-  "plays_cover_played_weeks",
   "print.cfb_dossier",
   "qmd_front_matter",
   "r_function_index",

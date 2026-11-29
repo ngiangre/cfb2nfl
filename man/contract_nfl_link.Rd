@@ -23,9 +23,27 @@ exactly (nflverse slots are unique, so no fan-out), \code{nfl_matched} must be a
 complete logical, and an attached \code{gsis_id} must imply a validated
 name-guarded match.
 }
+\examples{
+\dontrun{
+picks_nfl <- example_target("picks_nfl")
+picks <- example_picks()
+pointblank::all_passed(contract_nfl_link(
+  picks_nfl,
+  picks,
+  stop_on_fail = FALSE
+))
+# A pick lost in the bridge fails.
+pointblank::all_passed(contract_nfl_link(
+  picks_nfl[-1, ],
+  picks,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -83,6 +101,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

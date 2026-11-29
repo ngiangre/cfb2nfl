@@ -23,7 +23,10 @@ line.
 }
 \examples{
 \dontrun{
-build_explorer_transfers(example_target("ps_change"), example_target("explorer_teams"))
+build_explorer_transfers(
+  example_target("ps_change"),
+  example_target("explorer_teams")
+)
 }
 }
 \seealso{

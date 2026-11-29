@@ -25,7 +25,9 @@ gets a 300-second slot and its plays are spread evenly by order.
 \dontrun{
 # 14:31 left in the first quarter is 29 s in; 0:00 left in the fourth is 3,600 s.
 explorer_elapsed(
-  period = c(1L, 4L), clock_minutes = c(14L, 0L), clock_seconds = c(31L, 0L),
+  period = c(1L, 4L),
+  clock_minutes = c(14L, 0L),
+  clock_seconds = c(31L, 0L),
   overtime_position = 0
 )
 # Overtime has no clock: plays are spread by their position in the period.

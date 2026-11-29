@@ -52,7 +52,10 @@ line before his class was in college then, so it is the class that is wrong
 # CFBD lists Brooks on the 2022 roster, a year before his 2023 class: a
 # static copy of his later record.
 roster <- example_roster()
-copy <- dplyr::mutate(roster[roster$playerId == "101" & roster$season == 2023, ], season = 2022L)
+copy <- dplyr::mutate(
+  roster[roster$playerId == "101" & roster$season == 2023, ],
+  season = 2022L
+)
 roster <- dplyr::bind_rows(copy, roster)
 pre_enrollment_seasons(roster, example_recruiting())
 nrow(roster) - nrow(drop_pre_enrollment(roster, example_recruiting()))

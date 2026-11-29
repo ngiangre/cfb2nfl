@@ -19,7 +19,12 @@ names become "Position not recorded".
 }
 \examples{
 \dontrun{
-draft_position_group(c("Running Back", "Outside Linebacker", "Long Snapper", "Athlete"))
+draft_position_group(c(
+  "Running Back",
+  "Outside Linebacker",
+  "Long Snapper",
+  "Athlete"
+))
 }
 }
 \seealso{

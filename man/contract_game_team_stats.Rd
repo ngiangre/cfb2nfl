@@ -17,9 +17,27 @@ The interrogated pointblank agent, invisibly.
 \description{
 One row per team-game-category-stat; keys and period bounds enforced.
 }
+\examples{
+\dontrun{
+flat <- ingest_flatten_game_team_stats(
+  example_game_teams_raw(),
+  2025L,
+  10L,
+  "regular"
+)
+gts <- clean_game_team_stats(flat)
+pointblank::all_passed(contract_game_team_stats(gts, stop_on_fail = FALSE))
+# A repeated team-game-category row breaks the key.
+pointblank::all_passed(contract_game_team_stats(
+  rbind(gts, gts[1, ]),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -77,6 +95,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

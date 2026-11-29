@@ -20,9 +20,23 @@ Each feed's distinct raw position values must all be listed in the shared
 harmonization map (see \code{\link[=unmapped_positions]{unmapped_positions()}}). A new code in any feed
 fails here rather than silently dropping out of the position groups.
 }
+\examples{
+\dontrun{
+pointblank::all_passed(contract_position_mapping(
+  list(roster = example_roster()$position),
+  stop_on_fail = FALSE
+))
+# A raw code the map does not cover fails.
+pointblank::all_passed(contract_position_mapping(
+  list(roster = c("QB", "WILDCAT")),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -80,6 +94,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

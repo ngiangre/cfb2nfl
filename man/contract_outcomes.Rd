@@ -45,9 +45,28 @@ administrative right-censoring must carry \code{NA} outcomes — never a fabrica
 falls inside the observed window has that row, and (given \code{picks_nfl}) no
 undrafted entrant carries the \code{gsis_id} of a drafted player.
 }
+\examples{
+\dontrun{
+outcomes <- example_target("outcomes")
+args <- list(
+  example_target("ps_pop"),
+  example_target("picks_nfl"),
+  example_nfl_draft_picks(),
+  example_target("roster_enrolled"),
+  example_target("career")
+)
+check <- function(x) {
+  do.call(contract_outcomes, c(list(x), args, stop_on_fail = FALSE))
+}
+pointblank::all_passed(check(outcomes))
+# A repeated player-season breaks the person-period grain.
+pointblank::all_passed(check(rbind(outcomes, outcomes[1, ])))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -105,6 +124,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

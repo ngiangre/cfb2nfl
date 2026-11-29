@@ -20,7 +20,8 @@ the app renders the same ERD the documentation describes.
 \examples{
 \dontrun{
 lines <- c(
-  "```mermaid", "erDiagram",
+  "```mermaid",
+  "erDiagram",
   "  roster ||--o{ player_stats : \"playerId, season\"",
   "  picks }o..o| roster : \"name-guarded\"",
   "```"

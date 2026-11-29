@@ -13,6 +13,10 @@
 \alias{example_nfl_player_stats}
 \alias{example_combine}
 \alias{example_nfl_players}
+\alias{example_nfl_rosters_weekly}
+\alias{example_nfl_snap_counts}
+\alias{example_nfl_pbp}
+\alias{example_nfl_participation}
 \title{Toy source tables}
 \usage{
 example_roster()
@@ -38,6 +42,14 @@ example_nfl_player_stats()
 example_combine()
 
 example_nfl_players()
+
+example_nfl_rosters_weekly()
+
+example_nfl_snap_counts()
+
+example_nfl_pbp()
+
+example_nfl_participation()
 }
 \value{
 A tibble at the grain named above.
@@ -56,8 +68,10 @@ example of every downstream step starts from a realistic input):
 \item \code{example_recruiting()}: \code{\link[=clean_recruiting]{clean_recruiting()}}, one row per recruit id.
 \item \code{example_picks()}: \code{\link[=clean_picks]{clean_picks()}}, CFBD draft picks (2: Brooks in 2026,
 and the 1985 draftee who shares his id).
-\item \code{example_games()}: \code{\link[=clean_games]{clean_games()}}, the three toy games (two in 2025, the 2026 opener).
-\item \code{example_nfl_draft_picks()}, \code{example_nfl_rosters()},
+\item \code{example_games()}: \code{\link[=clean_games]{clean_games()}}, the three toy games (two in 2025, the 2026 opener, LSU at Alabama).
+\item \code{example_nfl_draft_picks()}, \code{example_nfl_rosters()}, \code{example_nfl_players()},
+\code{example_nfl_rosters_weekly()}, \code{example_nfl_snap_counts()}, \code{example_nfl_pbp()},
+\code{example_nfl_participation()},
 \code{example_nfl_player_stats()}, \code{example_combine()}: the nflverse tables.
 }
 }

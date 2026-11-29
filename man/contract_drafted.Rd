@@ -25,9 +25,27 @@ Guards the outcome-defining join in \code{\link[=link_drafted]{link_drafted()}}:
 the \code{drafted} flag must be a complete logical, and any \code{draft_year} must fall
 inside the stats window.
 }
+\examples{
+\dontrun{
+ps_draft <- example_target("ps_draft")
+ps_tier <- example_target("ps_tier")
+pointblank::all_passed(contract_drafted(
+  ps_draft,
+  ps_tier,
+  stop_on_fail = FALSE
+))
+# A duplicated row means the draft join fanned out.
+pointblank::all_passed(contract_drafted(
+  rbind(ps_draft, ps_draft[1, ]),
+  ps_tier,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -85,6 +103,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

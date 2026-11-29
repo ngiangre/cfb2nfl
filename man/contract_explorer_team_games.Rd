@@ -30,9 +30,27 @@ win probabilities in 0 to 1; an Elo change that equals post minus pre; and
 the largest season's gzipped JSON within the first-view budget (decision
 0046), so the page's first load stays small as seasons accumulate.
 }
+\examples{
+\dontrun{
+tg <- example_target("explorer_team_games")
+ts <- example_target("explorer_team_season")
+pointblank::all_passed(contract_explorer_team_games(
+  tg,
+  ts,
+  stop_on_fail = FALSE
+))
+# A repeated team-game breaks the key.
+pointblank::all_passed(contract_explorer_team_games(
+  rbind(tg, tg[1, ]),
+  ts,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -90,6 +108,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

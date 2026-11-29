@@ -87,7 +87,13 @@ career_end_levels <- c(
 #'   example_target("picks_nfl"),
 #'   last_complete_draft = 2026L
 #' )
-#' ends[c("playerId", "last_season", "eligibility_remaining", "career_end", "early_stop_proxy")]
+#' ends[c(
+#'   "playerId",
+#'   "last_season",
+#'   "eligibility_remaining",
+#'   "career_end",
+#'   "early_stop_proxy"
+#' )]
 #' }
 career_end_status <- function(
   career,

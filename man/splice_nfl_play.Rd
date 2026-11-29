@@ -31,11 +31,19 @@ so \code{\link[=parquet_asset]{parquet_asset()}} keeps the published file.
 # Published: two seasons of a toy play table.
 path <- tempfile(fileext = ".parquet")
 arrow::write_parquet(
-  tibble::tibble(season = c(2024L, 2025L), play_id = c(1L, 2L), epa = c(0.4, -0.1)),
+  tibble::tibble(
+    season = c(2024L, 2025L),
+    play_id = c(1L, 2L),
+    epa = c(0.4, -0.1)
+  ),
   path
 )
 # The weekly run re-pulls 2025: its rows are replaced, 2024's are kept.
-pulled <- tibble::tibble(season = 2025L, play_id = c(2L, 3L), epa = c(-0.2, 1.1))
+pulled <- tibble::tibble(
+  season = 2025L,
+  play_id = c(2L, 3L),
+  epa = c(-0.2, 1.1)
+)
 withr::with_envvar(
   c(CFB2NFL_REFRESH_SEASONS = "2025"),
   splice_nfl_play(pulled, clean = identity, source = "nfl_pbp", path = path)

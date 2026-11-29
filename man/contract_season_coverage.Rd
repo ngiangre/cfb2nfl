@@ -24,9 +24,28 @@ through the last completed one must have rows in each table. The current
 season (or incoming recruiting class) may still be empty early in its cycle,
 so it is not required.
 }
+\examples{
+\dontrun{
+required <- list(roster = 2022:2025, plays = 2025L)
+have <- list(roster = 2022:2026, plays = 2025L)
+pointblank::all_passed(contract_season_coverage(
+  have,
+  required,
+  stop_on_fail = FALSE
+))
+# A season-scoped refresh that lost 2024 from the roster fails.
+have$roster <- c(2022L, 2023L, 2025L, 2026L)
+pointblank::all_passed(contract_season_coverage(
+  have,
+  required,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -84,6 +103,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

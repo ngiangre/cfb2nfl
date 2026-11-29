@@ -32,9 +32,30 @@ invitee (no loss), every row in a position group with a known outcome,
 every linked invitee carrying its athlete id, and \code{combine.json} under
 \code{max_gzip_bytes} (it loads whole when the Combine tab opens).
 }
+\examples{
+\dontrun{
+ec <- example_target("explorer_combine")
+path <- write_explorer_combine(ec, dir = tempfile())
+pointblank::all_passed(contract_explorer_combine(
+  ec,
+  example_target("combine_linked"),
+  path,
+  stop_on_fail = FALSE
+))
+# A 10-byte cap stands in for an asset too large for the page.
+pointblank::all_passed(contract_explorer_combine(
+  ec,
+  example_target("combine_linked"),
+  path,
+  max_gzip_bytes = 10L,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -92,6 +113,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

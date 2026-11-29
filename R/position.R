@@ -232,7 +232,8 @@ position_group_levels <- function() {
 #' @examples
 #' \dontrun{
 #' roster <- example_roster()
-#' dplyr::distinct(roster, position) |> dplyr::mutate(group = position_group(position))
+#' dplyr::distinct(roster, position) |>
+#'   dplyr::mutate(group = position_group(position))
 #' position_group(c("EDGE", "ATH", NA))
 #' }
 position_group <- function(position) {

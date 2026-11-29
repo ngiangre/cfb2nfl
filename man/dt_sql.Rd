@@ -51,10 +51,14 @@ matching what DT's widget sends.
 \examples{
 \dontrun{
 sql <- dt_sql(
-  '"roster"', c('"playerId"', '"season"', '"team"'),
+  '"roster"',
+  c('"playerId"', '"season"', '"team"'),
   types = c("character", "integer", "character"),
-  search = "troy", col_search = c("", "2023 ... 2025", ""),
-  order_col = 2L, order_dir = "desc", length = 10L
+  search = "troy",
+  col_search = c("", "2023 ... 2025", ""),
+  order_col = 2L,
+  order_dir = "desc",
+  length = 10L
 )
 cat(sql$page_sql)
 }

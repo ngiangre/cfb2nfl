@@ -33,7 +33,9 @@ a season still in progress) produce no rows here.
 \examples{
 \dontrun{
 seq <- player_appearance_sequence(
-  example_target("player_game"), example_roster(), example_games()
+  example_target("player_game"),
+  example_roster(),
+  example_games()
 )
 # Brooks has a line against LSU but none against Troy a week later.
 seq[seq$playerId == "101" & seq$season == 2025, c("gameId", "week", "appeared")]

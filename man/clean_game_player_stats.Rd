@@ -21,8 +21,19 @@ Coerces keys/counts to integer; \code{playerId} is already the string athlete id
 }
 \examples{
 \dontrun{
-flat <- ingest_flatten_game_player_stats(example_game_players_raw(), 2025L, 10L, "regular")
-clean_game_player_stats(flat)[c("gameId", "playerId", "player", "statType", "stat")]
+flat <- ingest_flatten_game_player_stats(
+  example_game_players_raw(),
+  2025L,
+  10L,
+  "regular"
+)
+clean_game_player_stats(flat)[c(
+  "gameId",
+  "playerId",
+  "player",
+  "statType",
+  "stat"
+)]
 }
 }
 \seealso{

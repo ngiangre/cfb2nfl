@@ -21,9 +21,21 @@ their documented ranges and the HS class inside a plausible window. The
 wrong-person id-collision is a \emph{join-time} concern handled by the name guard
 in \code{\link[=link_recruiting]{link_recruiting()}} (decision 0013), not asserted here.
 }
+\examples{
+\dontrun{
+recruiting <- example_recruiting()
+pointblank::all_passed(contract_recruiting(recruiting, stop_on_fail = FALSE))
+# Two records for one recruit break the one-per-athlete key.
+pointblank::all_passed(contract_recruiting(
+  rbind(recruiting, recruiting[1, ]),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -81,6 +93,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

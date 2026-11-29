@@ -176,7 +176,9 @@ card_caption <- function(release, source = "CFBD, nflverse") {
 #' ggplot2::ggplot(yards, ggplot2::aes(team, rush_yards)) +
 #'   ggplot2::geom_col() +
 #'   ggplot2::labs(
-#'     title = "Rushing yards", x = NULL, y = NULL,
+#'     title = "Rushing yards",
+#'     x = NULL,
+#'     y = NULL,
 #'     caption = card_caption(as.Date("2026-11-29"))
 #'   ) +
 #'   theme_card()

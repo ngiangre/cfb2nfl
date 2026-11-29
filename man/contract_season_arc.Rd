@@ -22,9 +22,23 @@ player-season that has a numeric value for each headline stat in
 \code{player_stats}. Yardage and tackle totals are bounded loosely, and every
 \code{season_index} is at least 1.
 }
+\examples{
+\dontrun{
+stats <- example_player_stats()
+arcs <- build_season_arcs(stats)
+pointblank::all_passed(contract_season_arc(arcs, stats, stop_on_fail = FALSE))
+# A repeated player-season-stat row breaks the key.
+pointblank::all_passed(contract_season_arc(
+  rbind(arcs, arcs[1, ]),
+  stats,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -82,6 +96,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

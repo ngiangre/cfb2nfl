@@ -44,11 +44,16 @@ per game in \code{play_stats_games}. nflverse sources cost no CFBD calls.
 \dontrun{
 # Published games: two completed regular-season weeks of 2025.
 games <- tibble::tibble(
-  season = 2025L, seasonType = "regular", week = c(1L, 1L, 2L),
+  season = 2025L,
+  seasonType = "regular",
+  week = c(1L, 1L, 2L),
   completed = TRUE
 )
 seasons <- list(
-  games = 2025L, player_stats = 2025L, roster = 2025L, recruiting = 2025L
+  games = 2025L,
+  player_stats = 2025L,
+  roster = 2025L,
+  recruiting = 2025L
 )
 estimate_refresh_calls(seasons, games)
 # An unpublished season is assumed to have 16 played weeks.

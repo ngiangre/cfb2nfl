@@ -21,7 +21,10 @@ column's description and type from \code{inst/dict}.
 }
 \examples{
 \dontrun{
-header_html("weight", list(description = "Listed weight in pounds", type = "int32"))
+header_html(
+  "weight",
+  list(description = "Listed weight in pounds", type = "int32")
+)
 header_html("scratch", NULL)
 }
 }

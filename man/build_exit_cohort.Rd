@@ -50,7 +50,12 @@ later for rates. Roster coverage jumps (2022 lists 307 teams versus about
 \dontrun{
 outcomes <- example_target("outcomes")
 udfa <- unique(outcomes$playerId[outcomes$outcome_signed_udfa_d \%in\% TRUE])
-exits <- build_exit_cohort(example_roster(), example_picks(), udfa, reused = character())
+exits <- build_exit_cohort(
+  example_roster(),
+  example_picks(),
+  udfa,
+  reused = character()
+)
 # Lee is still playing in 2026, so he has no exit yet.
 exits[c("playerId", "team", "last_season", "drafted", "udfa", "eligible")]
 }

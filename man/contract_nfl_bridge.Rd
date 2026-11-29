@@ -39,9 +39,32 @@ of snap rows mapping to a \code{gsis_id}. The thresholds were set from the
 first backfill (2026-11-22: 99.7\% (2,288 of 2,295 entrants; 7 have no
 \code{gsis_id}) and 99.88\%).
 }
+\examples{
+\dontrun{
+outcomes <- example_target("outcomes")
+weekly <- example_nfl_rosters_weekly()
+snaps <- example_nfl_snap_counts()
+pointblank::all_passed(contract_nfl_bridge(
+  outcomes,
+  weekly,
+  snaps,
+  example_nfl_players(),
+  stop_on_fail = FALSE
+))
+# With no weekly rosters, the NFL entrants cannot be found there.
+pointblank::all_passed(contract_nfl_bridge(
+  outcomes,
+  weekly[0, ],
+  snaps,
+  example_nfl_players(),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -99,6 +122,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}
