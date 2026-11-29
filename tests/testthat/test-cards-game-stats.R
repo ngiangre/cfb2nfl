@@ -1,0 +1,147 @@
+# Game-stat distributions card (feature F25): per-game values of every count
+# stat. Synthetic box-score rows, so the rules are checked without the data.
+
+test_that("the catalog lists count stats once, with positive bin widths", {
+  cat <- game_stat_catalog()
+  expect_false(anyDuplicated(cat$stat) > 0)
+  expect_true(all(cat$width > 0))
+  # Derived stats are functions of the counts, so they are not listed.
+  expect_false(any(
+    cat$stat_type %in% c("AVG", "LONG", "PCT", "QBR", "C/ATT", "FG", "XP")
+  ))
+  expect_equal(cat$width[cat$stat == "passing YDS"], 25)
+  expect_equal(cat$width[cat$stat == "defensive SACKS"], 0.5)
+})
+
+gps_fixture <- function() {
+  tibble::tibble(
+    gameId = 1L,
+    season = c(rep(2020L, 7), 2026L),
+    seasonType = c(rep("regular", 6), "postseason", "regular"),
+    team = "Alpha",
+    conference = "SEC",
+    playerId = c("q", "q", "q", "d", "r", "k", "q", "q"),
+    category = c(
+      "passing",
+      "passing",
+      "passing",
+      "defensive",
+      "rushing",
+      "kicking",
+      "passing",
+      "passing"
+    ),
+    statType = c("C/ATT", "YDS", "AVG", "PD", "YDS", "FG", "YDS", "YDS"),
+    stat = c("20/31", "250", "8.1", "0", "-4", "0/2", "300", "100")
+  )
+}
+
+test_that("values split composites, drop derived stats, zeros and other seasons", {
+  v <- game_stat_values(gps_fixture(), through = 2025L)
+  got <- stats::setNames(v$value, v$stat)
+  expect_equal(
+    got[order(names(got))],
+    c(
+      `kicking FGA` = 2,
+      `passing ATT` = 31,
+      `passing COMP` = 20,
+      `passing YDS` = 250,
+      `rushing YDS` = -4
+    )
+  )
+  # FGM 0 and PD 0 are recorded zeros: not plotted.
+  expect_false(any(v$value == 0))
+})
+
+test_that("values read a lazy dataset the same as a data frame", {
+  expect_equal(
+    game_stat_values(as_lazy(gps_fixture()), through = 2025L),
+    game_stat_values(gps_fixture(), through = 2025L)
+  )
+})
+
+test_that("bins are fixed per stat from the pooled values, with an open top bin", {
+  v <- tibble::tibble(
+    stat = c(rep("rushing YDS", 1000), rep("rushing CAR", 3)),
+    value = c(-23, seq_len(998), 400, 1, 2, 3)
+  )
+  b <- game_stat_bins(v)
+  yds <- b[b$stat == "rushing YDS", ]
+  expect_equal(yds$width, 10)
+  expect_equal(yds$lo, -30)
+  p995 <- stats::quantile(v$value[v$stat == "rushing YDS"], 0.995)
+  expect_equal(yds$top, unname(ceiling(p995 / 10) * 10))
+  car <- b[b$stat == "rushing CAR", ]
+  expect_equal(c(car$lo, car$width), c(0, 1))
+})
+
+test_that("binning keeps every value in exactly one bin", {
+  v <- tibble::tibble(
+    stat = "rushing YDS",
+    value = c(-23, -1, 1, 9, 10, 55, 427),
+    group = "Running back"
+  )
+  b <- tibble::tibble(stat = "rushing YDS", width = 10, lo = -30, top = 50)
+  out <- bin_game_stats(v, b, .by = "group")
+  expect_equal(sum(out$games), nrow(v))
+  expect_equal(out$bin, c(-30, -10, 0, 10, 50))
+  expect_equal(out$games, c(1L, 1L, 2L, 1L, 2L))
+})
+
+test_that("bin labels name ranges and the open top bin", {
+  expect_equal(
+    game_stat_bin_label(c(-10, 0, 50), width = 10, top = 50),
+    c("-10 to -1", "0 to 9", "50 or more")
+  )
+  expect_equal(
+    game_stat_bin_label(c(1, 1.5), width = 0.5, top = 4),
+    c("1", "1.5")
+  )
+})
+
+test_that("FBS conferences keep their name and everything else pools", {
+  expect_equal(
+    game_stat_conference(
+      c("SEC", "Pac-10", "Big Sky", NA, "Heartland"),
+      c(3, 3, 1, NA, NA)
+    ),
+    c("SEC", "Pac-12", "FCS and below", "FCS and below", "FCS and below")
+  )
+})
+
+test_that("the plotly view has one frame per stat and season and fixed traces", {
+  binned <- tidyr::expand_grid(
+    stat = c("rushing CAR", "passing ATT"),
+    season = c("All seasons", "2024"),
+    panel = c("Alpha", "Beta"),
+    bin = c(1, 2)
+  ) |>
+    dplyr::mutate(lo = 0, width = 1, top = 30, games = 5L)
+  # A panel with no rows in one frame still gets its (empty) trace.
+  binned <- binned[
+    !(binned$panel == "Beta" &
+      binned$season == "2024" &
+      binned$stat == "rushing CAR"),
+  ]
+  w <- game_stat_plotly(
+    binned,
+    panels = c("Alpha", "Beta"),
+    colours = c(Alpha = "#111111", Beta = "#222222")
+  )
+  fr <- w$x$frames
+  expect_length(fr, 4)
+  expect_setequal(
+    vapply(fr, `[[`, "", "name"),
+    c(
+      "rushing CAR|All seasons",
+      "rushing CAR|2024",
+      "passing ATT|All seasons",
+      "passing ATT|2024"
+    )
+  )
+  expect_true(all(lengths(lapply(fr, `[[`, "data")) == 2))
+  expect_length(w$x$layout$updatemenus[[1]]$buttons, 2)
+  # Each panel's bars are shares of that panel's games.
+  first <- fr[[1]]$data[[1]]
+  expect_equal(sum(unlist(first$y)), 100)
+})

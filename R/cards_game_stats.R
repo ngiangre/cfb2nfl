@@ -1,0 +1,433 @@
+# Game-stat distributions card (feature F25): the per-game values of every
+# count stat in the box score, by position group and by conference, season
+# by season. Data only: games with no line and recorded zeros are not drawn
+# (the zero and participation layer belongs to the model, issue #169).
+
+#' Count stats of the box score, with the card's bin widths
+#'
+#' One row per count stat in `game_player_stats`. Composite strings are
+#' listed as their two parts (`passing C/ATT` as completions and attempts,
+#' `kicking FG` and `XP` as made and attempted); averages, longest gains,
+#' percentages and QBR are left out because they are computed from the
+#' counts. Yards are binned 10 or 25 wide, sacks and tackles for loss (which
+#' come in halves) 0.5, every other count 1.
+#'
+#' @return A tibble: `category`, `stat_type`, `stat` (the two pasted, the
+#'   key), reader-facing `label`, and bin `width`.
+#' @export
+game_stat_catalog <- function() {
+  tibble::tribble(
+    ~category       , ~stat_type , ~label                            , ~width ,
+    "passing"       , "COMP"     , "Passing: completions"            ,  1     ,
+    "passing"       , "ATT"      , "Passing: attempts"               ,  1     ,
+    "passing"       , "YDS"      , "Passing: yards"                  , 25     ,
+    "passing"       , "TD"       , "Passing: touchdowns"             ,  1     ,
+    "passing"       , "INT"      , "Passing: interceptions thrown"   ,  1     ,
+    "rushing"       , "CAR"      , "Rushing: carries"                ,  1     ,
+    "rushing"       , "YDS"      , "Rushing: yards"                  , 10     ,
+    "rushing"       , "TD"       , "Rushing: touchdowns"             ,  1     ,
+    "receiving"     , "REC"      , "Receiving: catches"              ,  1     ,
+    "receiving"     , "YDS"      , "Receiving: yards"                , 10     ,
+    "receiving"     , "TD"       , "Receiving: touchdowns"           ,  1     ,
+    "defensive"     , "TOT"      , "Defense: total tackles"          ,  1     ,
+    "defensive"     , "SOLO"     , "Defense: solo tackles"           ,  1     ,
+    "defensive"     , "TFL"      , "Defense: tackles for loss"       ,  0.5   ,
+    "defensive"     , "SACKS"    , "Defense: sacks"                  ,  0.5   ,
+    "defensive"     , "PD"       , "Defense: passes defended"        ,  1     ,
+    "defensive"     , "QB HUR"   , "Defense: quarterback hurries"    ,  1     ,
+    "defensive"     , "TD"       , "Defense: touchdowns"             ,  1     ,
+    "fumbles"       , "FUM"      , "Fumbles: fumbles"                ,  1     ,
+    "fumbles"       , "LOST"     , "Fumbles: fumbles lost"           ,  1     ,
+    "fumbles"       , "REC"      , "Fumbles: fumbles recovered"      ,  1     ,
+    "interceptions" , "INT"      , "Interceptions: interceptions"    ,  1     ,
+    "interceptions" , "YDS"      , "Interceptions: return yards"     , 10     ,
+    "interceptions" , "TD"       , "Interceptions: touchdowns"       ,  1     ,
+    "kickReturns"   , "NO"       , "Kick returns: returns"           ,  1     ,
+    "kickReturns"   , "YDS"      , "Kick returns: yards"             , 10     ,
+    "kickReturns"   , "TD"       , "Kick returns: touchdowns"        ,  1     ,
+    "puntReturns"   , "NO"       , "Punt returns: returns"           ,  1     ,
+    "puntReturns"   , "YDS"      , "Punt returns: yards"             , 10     ,
+    "puntReturns"   , "TD"       , "Punt returns: touchdowns"        ,  1     ,
+    "punting"       , "NO"       , "Punting: punts"                  ,  1     ,
+    "punting"       , "YDS"      , "Punting: yards"                  , 25     ,
+    "punting"       , "In 20"    , "Punting: inside the 20"          ,  1     ,
+    "punting"       , "TB"       , "Punting: touchbacks"             ,  1     ,
+    "kicking"       , "FGM"      , "Kicking: field goals made"       ,  1     ,
+    "kicking"       , "FGA"      , "Kicking: field goals attempted"  ,  1     ,
+    "kicking"       , "XPM"      , "Kicking: extra points made"      ,  1     ,
+    "kicking"       , "XPA"      , "Kicking: extra points attempted" ,  1     ,
+    "kicking"       , "PTS"      , "Kicking: points"                 ,  1
+  ) |>
+    dplyr::mutate(stat = paste(.data$category, .data$stat_type), .after = 2)
+}
+
+#' Per-game values of every count stat, from the long box score
+#'
+#' Regular-season rows through `through`, composites split into their two
+#' counts, derived stats dropped, and only recorded, non-zero values kept:
+#' a recorded zero (a defender with tackles but no pass defended) is not
+#' drawn, and neither is a game with no line. Negative yards are kept.
+#'
+#' @param gps Long `game_player_stats` (a data frame or the lazy dataset).
+#' @param through Last season kept (the last complete one, so the season in
+#'   progress does not change the shapes).
+#' @return A tibble: `playerId`, `gameId`, `season`, `team`, `conference`,
+#'   `stat` (see [game_stat_catalog()]) and numeric `value`.
+#' @export
+game_stat_values <- function(gps, through) {
+  cols <- c(
+    "gameId",
+    "season",
+    "seasonType",
+    "team",
+    "conference",
+    "playerId",
+    "category",
+    "statType",
+    "stat"
+  )
+  gps <- collect_cols(gps, cols) |>
+    dplyr::select(dplyr::all_of(cols)) |>
+    dplyr::filter(.data$seasonType == "regular", .data$season <= through)
+  parts <- c(`C/ATT` = "COMP|ATT", FG = "FGM|FGA", XP = "XPM|XPA")
+  composite <- gps$statType %in% names(parts)
+  split <- gps[composite, ] |>
+    tidyr::separate_wider_delim(
+      "stat",
+      delim = "/",
+      names = c("first", "second"),
+      too_few = "align_start"
+    ) |>
+    tidyr::pivot_longer(
+      c("first", "second"),
+      names_to = "part",
+      values_to = "stat"
+    ) |>
+    dplyr::mutate(
+      statType = mapply(
+        \(type, part) strsplit(parts[[type]], "|", fixed = TRUE)[[1]][part],
+        .data$statType,
+        match(.data$part, c("first", "second"))
+      )
+    ) |>
+    dplyr::select(dplyr::all_of(cols))
+  dplyr::bind_rows(gps[!composite, ], split) |>
+    dplyr::mutate(value = suppressWarnings(as.numeric(.data$stat))) |>
+    dplyr::inner_join(
+      game_stat_catalog() |> dplyr::select("category", "stat_type", "stat"),
+      by = c("category", statType = "stat_type"),
+      suffix = c("_raw", "")
+    ) |>
+    dplyr::filter(!is.na(.data$value), .data$value != 0) |>
+    dplyr::select(
+      "playerId",
+      "gameId",
+      "season",
+      "team",
+      "conference",
+      "stat",
+      "value"
+    ) |>
+    dplyr::arrange(.data$stat, .data$season, .data$gameId, .data$playerId)
+}
+
+#' Fixed histogram bins for each stat, from the pooled values
+#'
+#' Decided once over every season, conference and group, so every panel and
+#' every slider frame shares its bars. Bins start at the lowest value,
+#' floored to the [game_stat_catalog()] width (with an edge at 0), and the
+#' last bin is open, from the 99.5th percentile rounded up to the width, so
+#' a few implausible games (100 carries) do not stretch the axis.
+#'
+#' @param values Output of [game_stat_values()] (at least `stat`, `value`).
+#' @return A tibble: `stat`, `width`, `lo` (first bin edge) and `top` (the
+#'   start of the open last bin).
+#' @export
+game_stat_bins <- function(values) {
+  values |>
+    dplyr::inner_join(
+      game_stat_catalog() |> dplyr::select("stat", "width"),
+      by = "stat"
+    ) |>
+    dplyr::summarise(
+      lo = min(floor(min(.data$value) / .data$width[1]) * .data$width[1], 0),
+      top = ceiling(
+        stats::quantile(.data$value, 0.995, names = FALSE) / .data$width[1]
+      ) *
+        .data$width[1],
+      .by = c("stat", "width")
+    ) |>
+    dplyr::mutate(top = pmax(.data$top, .data$lo + .data$width))
+}
+
+#' Count values into the fixed bins
+#'
+#' @param values Output of [game_stat_values()], plus any grouping columns.
+#' @param bins Output of [game_stat_bins()].
+#' @param .by Grouping columns kept beside `stat` (e.g. season, group).
+#' @return A tibble: `stat`, the `.by` columns, `bin` (its lower edge; the
+#'   open last bin is `top`), `lo`, `width`, `top` and `games`. The games add
+#'   up to the rows of `values`.
+#' @export
+bin_game_stats <- function(values, bins, .by = NULL) {
+  values |>
+    dplyr::inner_join(bins, by = "stat") |>
+    dplyr::mutate(
+      bin = pmin(
+        .data$lo + floor((.data$value - .data$lo) / .data$width) * .data$width,
+        .data$top
+      )
+    ) |>
+    dplyr::count(
+      .data$stat,
+      dplyr::across(dplyr::all_of(.by)),
+      .data$bin,
+      .data$lo,
+      .data$width,
+      .data$top,
+      name = "games"
+    ) |>
+    dplyr::relocate("lo", "width", "top", .after = "bin")
+}
+
+#' Reader-facing label of a bin
+#'
+#' @param bin Lower edge of the bin.
+#' @param width Bin width.
+#' @param top Start of the open last bin.
+#' @return Character: the value for one-value bins, "0 to 9" for wider
+#'   ones, "450 or more" for the last.
+#' @export
+game_stat_bin_label <- function(bin, width, top) {
+  dplyr::case_when(
+    bin >= top ~ paste(format(top, trim = TRUE), "or more"),
+    width <= 1 ~ format(bin, trim = TRUE, drop0trailing = TRUE),
+    .default = paste(
+      format(bin, trim = TRUE),
+      "to",
+      format(bin + width - 1, trim = TRUE)
+    )
+  )
+}
+
+#' Conference facet of a team-season
+#'
+#' FBS conferences (tier 2 or 3 in `conference_tiers`) keep their name, the
+#' Pac-10 under its later name Pac-12 (the glossary does not count the
+#' rename as a change); everything else, and conferences with no tier,
+#' pools as "FCS and below".
+#'
+#' @param conference Conference of the team that season.
+#' @param tier Its `conference_tiers` tier (1 to 3, or `NA`).
+#' @return Character facet label.
+#' @export
+game_stat_conference <- function(conference, tier) {
+  out <- dplyr::if_else(!is.na(tier) & tier >= 2, conference, "FCS and below")
+  dplyr::if_else(out == "Pac-10", "Pac-12", out)
+}
+
+#' Interactive histograms with a stat dropdown and a season slider
+#'
+#' One bar panel per `panels` entry. Every stat x season pair is a frame;
+#' the dropdown and the slider both jump to the frame of the current pair
+#' (a small `onRender` handler keeps the pair). Bars are shares of the
+#' panel's games, so panels of different sizes compare; each frame resets
+#' the x range to the stat's bins.
+#'
+#' @param binned Output of [bin_game_stats()] with `season` (character, may
+#'   include "All seasons") and `panel` columns.
+#' @param panels Panel names, in order.
+#' @param colours Named bar colours, one per panel.
+#' @param title,subtitle Figure title and subtitle (HTML allowed).
+#' @param ncol Panels per row.
+#' @param panel_px Height of one panel row, in pixels.
+#' @return A `plotly` htmlwidget.
+#' @export
+game_stat_plotly <- function(
+  binned,
+  panels,
+  colours,
+  title = NULL,
+  subtitle = NULL,
+  ncol = 3L,
+  panel_px = 210
+) {
+  rlang::check_installed("plotly")
+  catalog <- game_stat_catalog()
+  stats <- catalog$stat[catalog$stat %in% binned$stat]
+  labels <- stats::setNames(catalog$label, catalog$stat)[stats]
+  seasons <- unique(binned$season)
+  seasons <- c(
+    intersect("All seasons", seasons),
+    sort(setdiff(seasons, "All seasons"))
+  )
+  n_grid <- ceiling(length(panels) / ncol)
+  title_px <- if (is.null(title)) 0 else 90
+  top_px <- title_px + 110
+  plot_px <- n_grid * panel_px
+  height <- plot_px + top_px + 50
+  gap_x <- 0.04
+  gap_y <- 0.18 / n_grid
+  w <- (1 - gap_x * (ncol - 1)) / ncol
+  h <- (1 - gap_y * (n_grid - 1)) / n_grid
+  ax <- function(i) if (i == 1L) "" else i
+
+  frame_of <- function(s, season) {
+    d <- binned[binned$stat == s & binned$season == season, ]
+    rng <- binned[binned$stat == s, c("lo", "width", "top")][1, ]
+    traces <- lapply(seq_along(panels), \(i) {
+      g <- d[d$panel == panels[i], ]
+      share <- 100 * g$games / sum(g$games)
+      list(
+        type = "bar",
+        x = as.list(g$bin + g$width / 2),
+        y = as.list(round(share, 2)),
+        width = as.list(g$width),
+        marker = list(color = unname(colours[panels[i]])),
+        text = as.list(sprintf(
+          "%s, %s<br>%s: %s<br>%s games (%s of the panel's games)",
+          panels[i],
+          season,
+          labels[[s]],
+          game_stat_bin_label(g$bin, g$width, g$top),
+          fmt(g$games),
+          paste0(format(round(share, 1), nsmall = 1), "%")
+        )),
+        hovertemplate = "%{text}<extra></extra>",
+        xaxis = paste0("x", ax(i)),
+        yaxis = paste0("y", ax(i))
+      )
+    })
+    lay <- list()
+    for (i in seq_along(panels)) {
+      lay[[paste0("xaxis", ax(i))]] <- list(
+        range = c(rng$lo, rng$top + rng$width)
+      )
+      lay[[paste0("yaxis", ax(i))]] <- list(autorange = TRUE)
+    }
+    list(name = paste(s, season, sep = "|"), data = traces, layout = lay)
+  }
+  frames <- unlist(
+    lapply(stats, \(s) lapply(seasons, \(season) frame_of(s, season))),
+    recursive = FALSE
+  )
+  start <- frames[[1]]
+
+  layout <- list(
+    title = list(
+      text = if (is.null(title)) {
+        ""
+      } else {
+        paste0(
+          "<b>",
+          title,
+          "</b><br><span style='font-size:15px;color:#4B5563'>",
+          subtitle,
+          "</span>"
+        )
+      },
+      x = 0.01,
+      y = 1 - 20 / height,
+      yref = "container",
+      yanchor = "top",
+      font = list(size = 20)
+    ),
+    font = list(size = 13),
+    margin = list(t = top_px, b = 50, l = 60, r = 30),
+    showlegend = FALSE,
+    bargap = 0.05,
+    plot_bgcolor = "#FFFFFF",
+    annotations = list(),
+    updatemenus = list(list(
+      type = "dropdown",
+      active = 0L,
+      x = 0,
+      y = 1 + 95 / plot_px,
+      xanchor = "left",
+      yanchor = "top",
+      buttons = lapply(stats, \(s) {
+        list(label = labels[[s]], method = "skip", args = list())
+      })
+    )),
+    sliders = list(list(
+      active = 0L,
+      x = 0.32,
+      len = 0.68,
+      y = 1 + 100 / plot_px,
+      yanchor = "top",
+      currentvalue = list(prefix = "Season: ", font = list(size = 15)),
+      pad = list(t = 0, b = 0),
+      steps = lapply(seasons, \(season) {
+        list(label = season, method = "skip", args = list())
+      })
+    ))
+  )
+  for (i in seq_along(panels)) {
+    cc <- (i - 1L) %% ncol
+    rr <- (i - 1L) %/% ncol
+    x0 <- cc * (w + gap_x)
+    y1 <- 1 - rr * (h + gap_y)
+    layout[[paste0("xaxis", ax(i))]] <- c(
+      list(
+        domain = c(x0, x0 + w),
+        anchor = paste0("y", ax(i)),
+        zeroline = FALSE,
+        fixedrange = TRUE
+      ),
+      start$layout[[paste0("xaxis", ax(i))]]
+    )
+    layout[[paste0("yaxis", ax(i))]] <- list(
+      domain = c(max(y1 - h, 0), y1),
+      anchor = paste0("x", ax(i)),
+      ticksuffix = "%",
+      autorange = TRUE,
+      fixedrange = TRUE
+    )
+    layout$annotations[[i]] <- list(
+      text = paste0("<b>", panels[i], "</b>"),
+      x = x0,
+      y = y1,
+      xref = "paper",
+      yref = "paper",
+      xanchor = "left",
+      yanchor = "bottom",
+      showarrow = FALSE,
+      font = list(size = 14)
+    )
+  }
+  fig <- list(
+    data = start$data,
+    layout = layout,
+    frames = frames,
+    config = list(displaylogo = FALSE, responsive = TRUE)
+  )
+  out <- plotly::as_widget(fig)
+  out$height <- height
+  # The dropdown and slider only report; this keeps the stat x season pair
+  # and jumps to its frame.
+  htmlwidgets::onRender(
+    out,
+    "function(el, x, data) {
+      var state = {stat: data.stats[0], season: data.seasons[0]};
+      function go() {
+        Plotly.animate(el, [state.stat + '|' + state.season], {
+          mode: 'immediate',
+          frame: {duration: 0, redraw: true},
+          transition: {duration: 0}
+        });
+      }
+      el.on('plotly_buttonclicked', function(e) {
+        var k = data.keys[e.button.label];
+        if (k) { state.stat = k; go(); }
+      });
+      el.on('plotly_sliderchange', function(e) {
+        state.season = e.step.label; go();
+      });
+    }",
+    data = list(
+      stats = as.list(stats),
+      seasons = as.list(seasons),
+      keys = as.list(stats::setNames(stats, labels))
+    )
+  )
+}
