@@ -1,5 +1,22 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F25): **new card, "How many passes, carries,
+  catches and tackles does a player log in a game?"**: the per-game values
+  of every count stat in regular-season box scores, from 2010 to the last
+  complete season, as data only (no model; zeros and games with no line are
+  not drawn). The thumbnail shows each position group's main stat with its
+  median. The page adds two views with a stat dropdown and a season slider:
+  every stat by position group, and each stat for the group that records it
+  most by FBS conference, with every other school pooled as FCS and below.
+  New in `R/cards_game_stats.R`: `game_stat_catalog()` (the count stats,
+  composites split, with fixed bin widths), `game_stat_values()`,
+  `game_stat_bins()` (one set of bins per stat for every panel and season,
+  with an open top bin), `bin_game_stats()`, `game_stat_bar()`,
+  `game_stat_bin_label()`, `game_stat_conference()` and
+  `game_stat_plotly()`. The glossary gains per-game value. The modelling
+  this prepares for is parked in `plans/stat-distributions-model.md`
+  ([#169](https://github.com/ngiangre/cfb2nfl/issues/169)).
+
 - Site navigation: every navbar tab now has an icon, and the Explore tab is
   replaced by its links (About, Analysis, Data, Explorer, Pipeline) as tabs
   of their own; the old Explore page is removed and its URL redirects to
