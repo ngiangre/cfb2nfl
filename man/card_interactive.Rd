@@ -7,15 +7,17 @@
 card_interactive(p, width_svg = 11, height_svg = 6, ...)
 }
 \arguments{
-\item{p}{The card's ggplot, with \code{ggiraph} interactive layers for hover.}
+\item{p}{The card's ggplot, with \code{ggiraph} interactive layers for hover,
+or a \code{plotly} htmlwidget.}
 
 \item{width_svg, height_svg}{Figure size in inches.}
 
 \item{...}{Passed to \code{\link[ggiraph:girafe]{ggiraph::girafe()}}.}
 }
 \value{
-A \code{girafe} htmlwidget.
+A \code{girafe} htmlwidget, or \code{p} when it is already a \code{plotly} one.
 }
 \description{
-The interactive version of a card's figure
+A figure ggiraph cannot draw (an animation across seasons) is built as a
+\code{plotly} widget and passed through as is.
 }

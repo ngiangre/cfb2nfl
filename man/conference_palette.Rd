@@ -12,6 +12,6 @@ conferences first, as \code{\link[=school_division]{school_division()}} names th
 }
 \description{
 For figures coloured by a school's conference. No conference takes drafted
-green, undrafted purple or quarterback orange; schools outside FBS share
-the pale grey.
+green, undrafted purple or quarterback orange, and none is a grey (dark
+grey is the cards' highlight); schools outside FBS share the pale grey.
 }

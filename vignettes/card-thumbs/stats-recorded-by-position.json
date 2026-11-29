@@ -1,0 +1,23 @@
+{
+  "id": "stats-recorded-by-position",
+  "release": "2026-11-25",
+  "code_hash": "7adab4e2418202a11cf72cf739c9fa5f",
+  "functions": {
+    "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
+    "ending_palette": "85f0e7f0c9562b9bbc535350335a7253",
+    "fmt": "d4c89f195c447af907ba425a860522de",
+    "pct": "3413c026fc8c907293b2fb1d96080440",
+    "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
+    "position_group_levels": "20e3516fb9bf8abbe12f3fd702d9d55f",
+    "reporting_hover": "7e50169db9d9323d82d83c1c78d87fd6",
+    "reporting_outcome_labels": "7202f38cb9e22357880b3c6fdc1f38b0",
+    "reporting_outcome_palette": "400de8b6835ff3237ae74835c8d203b2",
+    "reporting_z_colours": "082568119c2dc01f0c0098b105ad18e2",
+    "seriate_reported_stats": "89df07a7a2eacaac9b2d7c51c6a5b234",
+    "stat_category_order": "7f59d0a511e3d95d91b032f45b35f4e4",
+    "stat_reporting_cells": "051e76094804c6f883ab5b81df0999fe",
+    "stat_reporting_plotly": "1991be6a7b5a3b4dce5d59f7bdb5e925",
+    "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
+    "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
+  }
+}

@@ -343,12 +343,19 @@ card_freshness <- function(
 
 #' The interactive version of a card's figure
 #'
-#' @param p The card's ggplot, with `ggiraph` interactive layers for hover.
+#' A figure ggiraph cannot draw (an animation across seasons) is built as a
+#' `plotly` widget and passed through as is.
+#'
+#' @param p The card's ggplot, with `ggiraph` interactive layers for hover,
+#'   or a `plotly` htmlwidget.
 #' @param width_svg,height_svg Figure size in inches.
 #' @param ... Passed to [ggiraph::girafe()].
-#' @return A `girafe` htmlwidget.
+#' @return A `girafe` htmlwidget, or `p` when it is already a `plotly` one.
 #' @export
 card_interactive <- function(p, width_svg = 11, height_svg = 6, ...) {
+  if (inherits(p, "plotly")) {
+    return(p)
+  }
   rlang::check_installed("ggiraph")
   # The hover and tooltip styling the posts used.
   options <- list(

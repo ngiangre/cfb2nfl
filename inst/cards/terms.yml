@@ -361,3 +361,10 @@ final-college-season:
 draft-round:
   label: Draft round
   definition: "The round of the NFL draft a player was selected in, from round 1 (the earliest picks) to round 7."
+# ---- stat reporting ----
+standard-score:
+  label: Standard score
+  definition: "How many standard deviations a player's value sits above (positive) or below (negative) the average of every player in his position group with that stat in the same season, so players and stats on different scales read alike."
+recorded-stat:
+  label: Recorded stat
+  definition: "A stat the data lists for a player in a season. A blank means no line for that stat, not a zero: the data records a stat category (passing, rushing, defense, and so on) only for players credited with it. Defensive and fumble categories are recorded only from 2016 on; before then a defender has a line only for interceptions or returns, so a group's players with a line are a much smaller set."

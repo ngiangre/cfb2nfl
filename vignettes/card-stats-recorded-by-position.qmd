@@ -1,0 +1,291 @@
+---
+title: "Which stats does the data record for each position, season after season?"
+image: card-thumbs/stats-recorded-by-position.png
+image-alt: "Heatmaps in a three-by-three grid, one per position group, with a column per player in three blocks (drafted, signed undrafted, still playing) and a row per stat, coloured by standard score and blank where no stat is recorded. The stats and groups are ordered so the recorded data steps down as the groups read left to right, top to bottom: quarterbacks fill the passing and rushing rows, running backs, tight ends and receivers the rushing, receiving and return rows, defenders the defensive and interception rows, and special teams the punting and kicking rows at the bottom."
+categories: ["Topic: Career shape", "Position: By position group", "Population: Stat-line seasons", "Figure: Heatmap"]
+status: sketch
+graduated_to: null
+terms: [stat-line, recorded-stat, standard-score, position-group, drafted, signed-undrafted, still-playing]
+followups:
+  - text: "Do drafted players have stat lines in more categories than the players who are not drafted from the same position group?"
+    link: "Question: What matters for going pro"
+---
+
+```{r}
+#| label: setup
+#| output: false
+#| message: false
+#| warning: false
+# Load the project's functions from the checkout (decision 0042) and read the
+# published data bundle, so this code reproduces the figure (decision 0040).
+root <- Sys.getenv("CFB2NFL_ROOT")
+if (!nzchar(root)) {
+  root <- pkgload::pkg_path()
+}
+knitr::opts_knit$set(root.dir = root)
+pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
+library(ggplot2)
+
+con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  file.path(root, "data", "cfb2nfl.duckdb"),
+  read_only = TRUE
+)
+release <- data_release_date()
+# Standard scores, the outcome join, the player draw and the player x stat
+# grid all run in DuckDB; only the drawn players come into R.
+per_outcome <- 10L
+# The outcomes shown, the same in every figure.
+kept_outcomes <- c("drafted", "signed_udfa", "continuing")
+cells <- stat_reporting_cells(
+  con,
+  per_outcome = per_outcome,
+  outcomes = kept_outcomes
+) |>
+  # One stat order for every group, and the groups in the order their data
+  # moves down it.
+  seriate_reported_stats()
+outcome_pal <- reporting_outcome_palette()[levels(cells$outcome)]
+cat_rows <- cells |>
+  summarise(mid = mean(range(rank)), .by = category) |>
+  arrange(mid) |>
+  mutate(category_label = unname(stat_category_order()[category]))
+```
+
+```{r}
+#| label: figure
+#| column: page
+# The thumbnail: the latest season, the groups in reading order.
+thumb_season <- max(cells$season)
+one <- filter(cells, season == thumb_season)
+strip <- distinct(one, group, col, outcome)
+z_cols <- reporting_z_colours()
+
+p <- ggplot(filter(one, !is.na(z)), aes(col, rank)) +
+  geom_tile(aes(fill = pmax(pmin(z, 3), -3))) +
+  geom_tile(
+    data = strip,
+    aes(col, -1.5, colour = outcome),
+    fill = outcome_pal[as.character(strip$outcome)],
+    height = 3,
+    linewidth = 0.02
+  ) +
+  facet_wrap(vars(group), ncol = 3) +
+  scale_fill_gradient2(
+    low = z_cols[1],
+    mid = z_cols[2],
+    high = z_cols[3],
+    limits = c(-3, 3),
+    breaks = c(-3, 0, 3),
+    labels = c("-3", "Average", "+3"),
+    name = "Standard score"
+  ) +
+  scale_colour_manual(
+    values = rep("grey35", length(outcome_pal)) |> setNames(names(outcome_pal)),
+    name = "After the season",
+    guide = guide_legend(
+      override.aes = list(fill = unname(outcome_pal), linewidth = 0.4),
+      ncol = 1
+    )
+  ) +
+  scale_y_reverse(
+    breaks = cat_rows$mid,
+    labels = cat_rows$category_label,
+    expand = expansion(add = 0.5)
+  ) +
+  scale_x_continuous(breaks = NULL, expand = expansion(add = 0.5)) +
+  labs(
+    title = paste(
+      "Stats recorded per player, by position group,",
+      thumb_season
+    ),
+    subtitle = paste(
+      "Up to",
+      per_outcome,
+      "players from each of three outcomes per group (columns), by stat (rows);",
+      "blank means no line"
+    ),
+    x = NULL,
+    y = NULL,
+    caption = card_caption(release)
+  ) +
+  theme_card(base_size = 14) +
+  theme(
+    panel.grid = element_blank(),
+    axis.text.y = element_text(size = rel(0.75)),
+    strip.text = element_text(size = rel(0.75)),
+    legend.position = "right",
+    legend.text = element_text(size = rel(0.7)),
+    legend.title = element_text(size = rel(0.8))
+  )
+
+card_thumbnail(
+  p,
+  "stats-recorded-by-position",
+  release = release,
+  width = 12,
+  height = 7.5
+)
+
+seasons <- range(cells$season)
+# One figure per row of three groups, each with its own slider, so every
+# row's change over the seasons can be watched next to its slider.
+rows <- split(levels(cells$group), ceiling(seq_along(levels(cells$group)) / 3))
+card_interactive(stat_reporting_plotly(
+  cells,
+  title = paste0(
+    "Which stats each position group has recorded, ",
+    seasons[1],
+    " to ",
+    seasons[2]
+  ),
+  subtitle = paste0(
+    "Up to ",
+    per_outcome,
+    " players per group and season from each of three outcomes (column blocks), by stat (rows),<br>",
+    "coloured by standard score within the group; blank means no line.<br>",
+    "Stats and groups are ordered so the data runs from passing down to kicking, over three rows of groups.<br>",
+    "Each row has its own slider: drag it to change season, or press Play to run from the first season.<br>",
+    "The strip above each panel is what happened after the season."
+  ),
+  panels = rows[[1]]
+))
+```
+
+```{r}
+#| label: figure-row-2
+#| column: page
+card_interactive(stat_reporting_plotly(cells, panels = rows[[2]]))
+```
+
+```{r}
+#| label: figure-row-3
+#| column: page
+card_interactive(stat_reporting_plotly(cells, panels = rows[[3]]))
+```
+
+```{r}
+#| label: by-season
+#| column: page
+# Every player (not only the drawn ones) with one of the same three outcomes,
+# counted in DuckDB: players with a line in each stat category, over the
+# players with any line, by season and position.
+lines_sql <- paste0(
+  "WITH lines AS (
+     SELECT DISTINCT ps.season, ps.playerId, ps.position, ps.category
+     FROM player_stats ps
+     JOIN outcomes o ON o.playerId = ps.playerId AND o.season = ps.season
+     WHERE o.status_end_of_season IN (",
+  paste(DBI::dbQuoteString(con, kept_outcomes), collapse = ", "),
+  ")
+   )"
+)
+coverage <- DBI::dbGetQuery(
+  con,
+  paste(
+    lines_sql,
+    "SELECT season, position, category, COUNT(*) AS players
+     FROM lines GROUP BY ALL"
+  )
+) |>
+  mutate(group = position_group(position)) |>
+  filter(group != "Position not recorded") |>
+  summarise(players = sum(players), .by = c(season, group, category))
+group_n <- DBI::dbGetQuery(
+  con,
+  paste(
+    lines_sql,
+    "SELECT season, position, COUNT(DISTINCT playerId) AS n
+     FROM lines GROUP BY ALL"
+  )
+) |>
+  mutate(group = position_group(position)) |>
+  filter(group != "Position not recorded") |>
+  summarise(n = sum(n), .by = c(season, group))
+cov <- coverage |>
+  inner_join(group_n, by = c("season", "group")) |>
+  mutate(
+    share = players / n,
+    # The groups and categories in the order of the figures above.
+    group = factor(group, levels(cells$group)),
+    category = factor(
+      stat_category_order()[category],
+      rev(cat_rows$category_label)
+    ),
+    tip = sprintf(
+      "%s, %d: %s of %s players (%s) have a %s line",
+      group,
+      season,
+      fmt(players),
+      fmt(n),
+      pct(share),
+      tolower(category)
+    )
+  )
+stopifnot(nrow(cov) == nrow(coverage))
+# The first season the data records defensive lines.
+defense_from <- min(cov$season[cov$category == stat_category_order()[["defensive"]]])
+
+# The two coverage figures differ only in the fill and its scale.
+coverage_plot <- function(fill_value, fill_scale, title) {
+  ggplot(cov, aes(season, category, fill = {{ fill_value }})) +
+    ggiraph::geom_tile_interactive(
+      aes(tooltip = tip, data_id = paste(group, season, category)),
+      colour = "white"
+    ) +
+    # Defensive and fumble lines start here: a change in the data.
+    geom_vline(xintercept = defense_from - 0.5, colour = "grey35", linewidth = 0.6) +
+    facet_wrap(vars(group), ncol = 3) +
+    fill_scale +
+    scale_x_continuous(breaks = c(2010, 2016, 2022)) +
+    labs(
+      title = title,
+      subtitle = paste(
+        "Every player with a stat line whose season ended in one of the three outcomes above",
+        "(not only the drawn ones), by season; the line marks", defense_from,
+        "when defensive and fumble lines begin"
+      ),
+      x = "Season",
+      y = NULL,
+      caption = card_caption(release)
+    ) +
+    theme_card(base_size = 14) +
+    theme(panel.grid = element_blank(), legend.position = "right")
+}
+p_share <- coverage_plot(
+  100 * share,
+  scale_fill_gradient(
+    low = "#F3F4F6",
+    high = "#111827",
+    limits = c(0, 100),
+    name = "Players with\na line (%)"
+  ),
+  "Share of each group's players with a line in each stat category"
+)
+card_interactive(p_share, width_svg = 14, height_svg = 9)
+```
+
+```{r}
+#| label: by-season-count
+#| column: page
+p_count <- coverage_plot(
+  players,
+  scale_fill_gradient(
+    low = "#F3F4F6",
+    high = "#111827",
+    labels = scales::label_comma(),
+    name = "Players with\na line"
+  ),
+  "Number of each group's players with a line in each stat category"
+)
+card_interactive(p_count, width_svg = 14, height_svg = 9)
+```
+
+```{r}
+#| label: card-footer
+#| echo: false
+#| output: asis
+cat(card_footer())
+DBI::dbDisconnect(con, shutdown = TRUE)
+```

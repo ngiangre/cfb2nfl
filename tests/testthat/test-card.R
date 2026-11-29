@@ -185,6 +185,12 @@ test_that("card_interactive wraps the same plot in a girafe widget", {
   expect_s3_class(w, "girafe")
 })
 
+test_that("card_interactive passes a plotly widget through", {
+  skip_if_not_installed("plotly")
+  w <- plotly::plot_ly()
+  expect_identical(card_interactive(w), w)
+})
+
 test_that("card_label_wrap breaks long figure titles to fit the thumbnail", {
   skip_if_not_installed("ggplot2")
   p <- ggplot2::ggplot() +
