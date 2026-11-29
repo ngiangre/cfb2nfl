@@ -12,6 +12,11 @@ A named character vector: ending code to label, in plot order.
 \description{
 Reader-facing labels for the career endings
 }
+\examples{
+\dontrun{
+ending_labels()
+}
+}
 \seealso{
 Other outcomes stage:
 \code{\link[=build_outcomes]{build_outcomes()}},
@@ -20,6 +25,7 @@ Other outcomes stage:
 \code{\link[=ending_hazards]{ending_hazards()}},
 \code{\link[=ending_incidence]{ending_incidence()}},
 \code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=min_or_na]{min_or_na()}},
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}},
 \code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}

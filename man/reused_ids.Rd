@@ -13,7 +13,8 @@ reused_ids(roster, max_span = 7L)
 allows at most ~5-6 seasons even with the COVID year and medical hardship).}
 }
 \value{
-A character vector of suspect \code{playerId}s.
+A character vector of \code{playerId}s whose first-to-last roster
+season span exceeds \code{max_span} (empty when none does).
 }
 \description{
 CFBD athlete ids are occasionally \strong{reused across distinct individuals}: the
@@ -22,6 +23,18 @@ e.g. a Cal DB listed 2010-2023. These are almost certainly multiple real
 players sharing a recycled id, not one career (decision 0022). Returns the
 suspect ids so downstream steps can exclude them from the career/model
 population.
+}
+\examples{
+\dontrun{
+roster <- example_roster()
+reused_ids(roster) # no toy career is implausibly long
+# A 2012 roster row on id 101 makes its span 14 seasons: a reused id.
+longer <- dplyr::bind_rows(
+  roster,
+  tibble::tibble(playerId = "101", season = 2012L, team = "Auburn")
+)
+reused_ids(longer)
+}
 }
 \seealso{
 Other features stage:
@@ -45,10 +58,15 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},
 \code{\link[=team_record]{team_record()}},

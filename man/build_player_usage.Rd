@@ -14,7 +14,10 @@ build_player_usage(player_game, roster, games)
 \item{games}{Cleaned games (\code{\link[=clean_games]{clean_games()}}).}
 }
 \value{
-One row per \verb{(playerId, season, team)}.
+A tibble, one row per \verb{(playerId, season, team)} (the roster
+seasons plus any stat-line season off the roster): \code{team_games},
+\code{games_appeared}, the appearance share and the per-game usage proxies
+(\code{pass_att_pg}, \code{rush_car_pg}, \code{rec_pg}, \code{tackles_pg}).
 }
 \description{
 One row per \verb{(playerId, season, team)}. \code{team_games} is the team's games
@@ -33,6 +36,12 @@ stat absent from a game counts as zero for that game.
 (\code{\link[=harmonize_position]{harmonize_position()}}, \code{"roster"} source). \code{on_roster} is \code{FALSE} for a
 player-season that appears only in the game stats; its position and class
 year are then \code{NA}.
+}
+\examples{
+\dontrun{
+usage <- example_target("player_usage")
+usage[usage$season == 2025 & !is.na(usage$games_appeared), ]
+}
 }
 \seealso{
 Other features stage:
@@ -55,10 +64,15 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

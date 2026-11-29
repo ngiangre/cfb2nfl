@@ -10,7 +10,21 @@ mention_pattern <- paste0(
   "(?: (?:Jr\\.?|Sr\\.?|II|III|IV|V)(?![A-Za-z]))?)"
 )
 
-# Lowercase surname with any generational suffix removed.
+#' Lowercase surname of a name
+#'
+#' The last word of a name, lowercased, with a trailing generational
+#' suffix (Jr., Sr., II-V) removed first. Play text names players by
+#' initial and surname ("C.Dandridge Jr."), so [match_play_mentions()]
+#' compares surnames.
+#'
+#' @param x A character vector of names, full or initial-dot-surname.
+#' @return A character vector the length of `x`.
+#' @family features stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' name_surname(c("Cole Dupree", "C.Dandridge Jr.", "J.Marshall"))
+#' }
 name_surname <- function(x) {
   x |>
     stringr::str_remove(" (Jr\\.?|Sr\\.?|II|III|IV|V)$") |>
@@ -35,6 +49,12 @@ name_surname <- function(x) {
 #'   `"Long snapper"`, `"Kick blocked"` or `"Other"`).
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' plays <- example_target("plays")
+#' plays$playText
+#' play_text_mentions(plays)
+#' }
 play_text_mentions <- function(plays) {
   txt <- plays$playText |>
     dplyr::coalesce("") |>
@@ -112,6 +132,14 @@ play_text_mentions <- function(plays) {
 #'   mention does not resolve to exactly one player).
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' plays <- example_target("plays")
+#' mentions <- play_text_mentions(plays)
+#' mentions$gameId <- plays$gameId[match(mentions$id, plays$id)]
+#' directory <- build_play_mention_directory(example_roster(), example_games())
+#' match_play_mentions(mentions, directory, by = "gameId")
+#' }
 match_play_mentions <- function(mentions, directory, by = character()) {
   dir <- directory |>
     dplyr::transmute(
@@ -156,6 +184,10 @@ match_play_mentions <- function(mentions, directory, by = character()) {
 #'   `jersey`, `player`. Players with no jersey are left out.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' build_play_mention_directory(example_roster(), example_games())
+#' }
 build_play_mention_directory <- function(roster, games) {
   sides <- dplyr::bind_rows(
     dplyr::select(games, gameId = "id", "season", team = "homeTeam"),
@@ -196,6 +228,14 @@ build_play_mention_directory <- function(roster, games) {
 #'   and `roles` (comma-separated, in text order).
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' directory <- build_play_mention_directory(example_roster(), example_games())
+#' # Play 40112 has no play-stats rows: its text names the runner and the tackler.
+#' build_play_text_players(
+#'   example_target("plays"), example_target("play_stats"), directory
+#' )
+#' }
 build_play_text_players <- function(plays, play_stats, directory) {
   logged <- dplyr::distinct(
     play_stats,
@@ -220,7 +260,22 @@ build_play_text_players <- function(plays, play_stats, directory) {
     dplyr::select("id", "playerId", "team", "player", "roles")
 }
 
-# Log stat types -> the role labels the text mentions use.
+#' Role label for a play-stats log stat type
+#'
+#' Maps the `/plays/stats` stat types onto the role labels
+#' [play_text_mentions()] gives text mentions ("Rush" and "Pass
+#' Completion" to "Ball carrier or passer", "Tackle" to "Tackle",
+#' ...), so [build_play_involvement()] can combine both sources.
+#'
+#' @param stat_type A character vector of play-stats `statType` values.
+#' @return A character vector of role labels the length of `stat_type`; an
+#'   unlisted type is passed through unchanged.
+#' @family features stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' log_role(c("Rush", "Tackle", "Interception", "Something new"))
+#' }
 log_role <- function(stat_type) {
   dplyr::case_when(
     stat_type %in%
@@ -263,6 +318,16 @@ log_role <- function(stat_type) {
 #'   (`epa_side / n_side`).
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' plays <- example_target("plays")
+#' mentions <- play_text_mentions(plays)
+#' mentions$gameId <- plays$gameId[match(mentions$id, plays$id)]
+#' directory <- build_play_mention_directory(example_roster(), example_games())
+#' matched <- match_play_mentions(mentions, directory, by = "gameId")
+#' inv <- build_play_involvement(plays, example_target("play_stats"), matched)
+#' inv[c("id", "playerId", "source", "side", "epa_side", "share")]
+#' }
 build_play_involvement <- function(plays, play_stats, mentions) {
   plays <- dplyr::filter(plays, !is.na(.data$ppa))
   from_log <- play_stats |>

@@ -17,9 +17,21 @@
 #' @param max_span Maximum plausible span in seasons (default 7; NCAA eligibility
 #'   allows at most ~5-6 seasons even with the COVID year and medical hardship).
 #'
-#' @return A character vector of suspect `playerId`s.
+#' @return A character vector of `playerId`s whose first-to-last roster
+#'   season span exceeds `max_span` (empty when none does).
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' roster <- example_roster()
+#' reused_ids(roster) # no toy career is implausibly long
+#' # A 2012 roster row on id 101 makes its span 14 seasons: a reused id.
+#' longer <- dplyr::bind_rows(
+#'   roster,
+#'   tibble::tibble(playerId = "101", season = 2012L, team = "Auburn")
+#' )
+#' reused_ids(longer)
+#' }
 reused_ids <- function(roster, max_span = 7L) {
   roster |>
     dplyr::group_by(.data$playerId) |>
@@ -47,10 +59,16 @@ reused_ids <- function(roster, max_span = 7L) {
 #' @param max_span Maximum plausible career span in seasons (see
 #'   [reused_ids()]).
 #'
-#' @return One row per `playerId` with `seasons`, `first_season`,
-#'   `last_season`, `gap_seasons`, `teams`, `transfers`.
+#' @return A tibble, one row per `playerId` (reused ids excluded): `seasons`,
+#'   `first_season`, `last_season`, `teams`, `gap_seasons` and `transfers`
+#'   (distinct teams minus one).
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' build_career_summary(example_roster())
+#' # Dupree's two schools count as one transfer.
+#' }
 build_career_summary <- function(roster, max_span = 7L) {
   roster |>
     dplyr::filter(!.data$playerId %in% reused_ids(roster, max_span)) |>
@@ -84,6 +102,11 @@ build_career_summary <- function(roster, max_span = 7L) {
 #' @return One row per `season` × `transfer_direction` with `n_transfers`.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' ps_change <- example_target("ps_change")
+#' transfer_counts(ps_change) # Dupree's 2024 move from Troy to LSU is "up"
+#' }
 transfer_counts <- function(ps_change) {
   ps_change |>
     dplyr::filter(.data$transferred) |>
@@ -102,6 +125,11 @@ transfer_counts <- function(ps_change) {
 #' @return A one-row tibble with `players`, `transferred`, and `share`.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' career <- build_career_summary(example_roster())
+#' transfer_rate(career) # one of four players transferred
+#' }
 transfer_rate <- function(career) {
   career |>
     dplyr::summarise(
@@ -138,6 +166,12 @@ transfer_rate <- function(career) {
 #'   and `fifth_year_career` columns added.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Marcus Lee has no stat line in 2024 but plays on: a redshirt-shaped season.
+#' flagged <- flag_redshirt(example_roster(), example_player_stats())
+#' flagged[flagged$playerId == "102", c("season", "has_stats", "redshirt_season", "redshirt_career")]
+#' }
 flag_redshirt <- function(roster, player_stats) {
   stat_seasons <- player_stats |>
     dplyr::distinct(.data$playerId, .data$season) |>
@@ -174,9 +208,19 @@ flag_redshirt <- function(roster, player_stats) {
 #'
 #' @param player_season Player-season table with `team`, `tier`, `coach_id`.
 #'
-#' @return `player_season` with the change features and prior-season lags added.
+#' @return `player_season` with the same rows, sorted by `playerId` and
+#'   `season`, plus `prev_team`, `prev_tier`, `prev_coach_id`, `transferred`,
+#'   `transfer_direction` (`up`, `lateral`, `down`, `NA` in a first season),
+#'   `hc_changed` and `followed_coach`.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' ps <- example_target("ps_tier") # player-seasons with coach and tier
+#' out <- add_change_features(ps)
+#' cols <- c("playerId", "season", "team", "transferred", "transfer_direction", "hc_changed")
+#' out[out$playerId %in% c("101", "201"), cols]
+#' }
 add_change_features <- function(player_season) {
   player_season |>
     dplyr::arrange(.data$playerId, .data$season) |>
@@ -222,6 +266,18 @@ add_change_features <- function(player_season) {
 #' @return A tibble, one row per `(playerId, season)` in [outcomes_backbone()].
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' mt <- build_model_table(
+#'   example_target("ps_change"),
+#'   example_target("ps_pop"),
+#'   example_target("roster_enrolled"),
+#'   example_target("career"),
+#'   example_target("team_season")
+#' )
+#' # Lee's 2024 roster season has no stat line, so its stat features are NA.
+#' mt[mt$playerId == "102", c("season", "has_stat_line", "team", "tier", "weight")]
+#' }
 build_model_table <- function(ps_change, ps_pop, roster, career, team_season) {
   keys <- outcomes_backbone(ps_pop, roster, career)
   stat <- ps_change |>
@@ -268,6 +324,11 @@ build_model_table <- function(ps_change, ps_pop, roster, career, team_season) {
 #' @return A tibble, one row per `(playerId, season, team)`.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' wide <- build_player_season_stats(example_player_stats())
+#' wide[c("player", "season", "rushing_yds", "rushing_car", "defensive_tot")]
+#' }
 build_player_season_stats <- function(player_stats) {
   player_stats |>
     dplyr::mutate(

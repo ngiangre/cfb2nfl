@@ -22,6 +22,16 @@ draft-eligible season whose following draft is the combine year;
 (no stat line that season, the eligibility clock says not yet, or the
 draft has not happened); \code{unmatched} when the combine row has no athlete id.
 }
+\examples{
+\dontrun{
+linked <- link_combine(
+  example_combine(), example_picks(), example_player_stats(), example_roster(),
+  example_nfl_draft_picks(), reused = "101"
+)
+status <- combine_funnel_status(linked, example_target("outcomes"))
+status[c("player_name", "athlete_id", "funnel_status")]
+}
+}
 \seealso{
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
@@ -43,10 +53,15 @@ Other features stage:
 \code{\link[=build_team_draft]{build_team_draft()}},
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

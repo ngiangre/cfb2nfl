@@ -28,9 +28,22 @@
 #'   `nfl_matched`, `name`).
 #' @param nfl_draft_picks Cleaned nflverse draft picks (`gsis_id`, `position`).
 #' @param reused Athlete ids to exclude (see [reused_ids()]).
-#' @return A tibble, one row per athlete id.
+#' @return A tibble, one row per non-reused college athlete id: the linked
+#'   recruit's position group and `hs_link_method`, the first, last and modal
+#'   college groups and an in-college change flag, and the drafted player's
+#'   nflverse position group.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' path <- build_position_path(
+#'   example_roster(), example_recruiting(), example_target("player_season"),
+#'   example_target("picks_nfl"), example_nfl_draft_picks()
+#' )
+#' # Hollis's recruiting record is someone else's, so no high-school link; Brooks
+#' # is drafted, but his id is on two CFBD picks (2026 and 1985), so no NFL link.
+#' path[c("playerId", "hs_link_method", "hs_group", "college_modal_group", "drafted", "nfl_linked")]
+#' }
 build_position_path <- function(
   roster,
   recruiting,
@@ -217,6 +230,13 @@ build_position_path <- function(
 #'   `n_recruits_universe` (recruit ids in the universe).
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Four non-reused ids; Brooks's pick is not counted because id 101 is on two picks.
+#' build_position_universe_counts(
+#'   example_roster(), example_target("picks_nfl"), recruiting = example_recruiting()
+#' )
+#' }
 build_position_universe_counts <- function(
   roster,
   picks_nfl,

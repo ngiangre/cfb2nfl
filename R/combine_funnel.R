@@ -3,7 +3,20 @@
 # population on athlete id (never name); a combine season is the draft year it
 # precedes. On the fly in the combine post (decision 0041).
 
-# Observed, draft-eligible player-seasons: the funnel's denominator.
+#' Observed, draft-eligible player-seasons
+#'
+#' The combine funnel's denominator: outcome rows that are draft-eligible
+#' and observed (their draft has happened), one per player and draft year.
+#'
+#' @param outcomes The outcomes table ([build_outcomes()]).
+#' @return A tibble, one row per eligible, observed `(playerId, draft_year)`,
+#'   with `season` and `outcome_drafted_d`.
+#' @family features stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' funnel_population(example_target("outcomes"))
+#' }
 funnel_population <- function(outcomes) {
   outcomes |>
     dplyr::filter(.data$draft_eligible, .data$outcome_observed_d) |>
@@ -24,6 +37,15 @@ funnel_population <- function(outcomes) {
 #' @return `combine` with a `funnel_status` column, one row per input row.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' linked <- link_combine(
+#'   example_combine(), example_picks(), example_player_stats(), example_roster(),
+#'   example_nfl_draft_picks(), reused = "101"
+#' )
+#' status <- combine_funnel_status(linked, example_target("outcomes"))
+#' status[c("player_name", "athlete_id", "funnel_status")]
+#' }
 combine_funnel_status <- function(combine, outcomes) {
   keys <- funnel_population(outcomes) |>
     dplyr::distinct(athlete_id = .data$playerId, season = .data$draft_year) |>
@@ -55,6 +77,14 @@ combine_funnel_status <- function(combine, outcomes) {
 #'   one row per eligible outcomes row.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' linked <- link_combine(
+#'   example_combine(), example_picks(), example_player_stats(), example_roster(),
+#'   example_nfl_draft_picks(), reused = "101"
+#' )
+#' build_combine_funnel(linked, example_target("outcomes"))
+#' }
 build_combine_funnel <- function(combine, outcomes) {
   invitees <- combine |>
     dplyr::filter(!is.na(.data$athlete_id)) |>

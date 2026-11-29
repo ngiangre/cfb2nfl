@@ -10,12 +10,21 @@ fit_draft_model(model_table)
 \item{model_table}{The feature table (draft-eligible player-seasons).}
 }
 \value{
-A small \code{cfb_model_stub} summarizing the modeling input.
+A \code{cfb_model_stub} list with \code{n_rows}, \code{n_features}, \code{features}
+(the column names) and \code{draft_rate} (the mean of \code{drafted}); no model is
+fit yet.
 }
 \description{
 A stand-in for the modeling stage: records the shape of the modeling table so
 the pipeline runs end-to-end and the report/site have something to display.
 Replace with the real explanatory + predictive models (VISION §6).
+}
+\examples{
+\dontrun{
+fit <- fit_draft_model(example_target("model_table"))
+fit$n_rows
+fit$draft_rate
+}
 }
 \seealso{
 Other model stage:

@@ -28,7 +28,10 @@ build_position_path(
 \item{reused}{Athlete ids to exclude (see \code{\link[=reused_ids]{reused_ids()}}).}
 }
 \value{
-A tibble, one row per athlete id.
+A tibble, one row per non-reused college athlete id: the linked
+recruit's position group and \code{hs_link_method}, the first, last and modal
+college groups and an in-college change flag, and the drafted player's
+nflverse position group.
 }
 \description{
 One row per college athlete id (decision 0021 recipe), chaining the three
@@ -51,6 +54,17 @@ decision 0022) is not linked.
 \details{
 Reused athlete ids are excluded from the universe (decision 0022).
 }
+\examples{
+\dontrun{
+path <- build_position_path(
+  example_roster(), example_recruiting(), example_target("player_season"),
+  example_target("picks_nfl"), example_nfl_draft_picks()
+)
+# Hollis's recruiting record is someone else's, so no high-school link; Brooks
+# is drafted, but his id is on two CFBD picks (2026 and 1985), so no NFL link.
+path[c("playerId", "hs_link_method", "hs_group", "college_modal_group", "drafted", "nfl_linked")]
+}
+}
 \seealso{
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
@@ -72,10 +86,15 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

@@ -14,8 +14,9 @@ build_career_summary(roster, max_span = 7L)
 \code{\link[=reused_ids]{reused_ids()}}).}
 }
 \value{
-One row per \code{playerId} with \code{seasons}, \code{first_season},
-\code{last_season}, \code{gap_seasons}, \code{teams}, \code{transfers}.
+A tibble, one row per \code{playerId} (reused ids excluded): \code{seasons},
+\code{first_season}, \code{last_season}, \code{teams}, \code{gap_seasons} and \code{transfers}
+(distinct teams minus one).
 }
 \description{
 Collapses the roster player-season grain (question 4 of the Explore plan) to
@@ -27,6 +28,12 @@ backbone so it includes no-stat seasons, unlike \code{player_stats}.
 \details{
 Ids whose roster span exceeds \code{max_span} are excluded: a span that long is
 CFBD id reuse across distinct individuals, not one career (decision 0022).
+}
+\examples{
+\dontrun{
+build_career_summary(example_roster())
+# Dupree's two schools count as one transfer.
+}
 }
 \seealso{
 Other features stage:
@@ -49,10 +56,15 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

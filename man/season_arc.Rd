@@ -27,6 +27,12 @@ first season with any stat line in \code{player_stats}, counted over all stats s
 an index means the same season in every arc. The data starts in 2010, so a
 player who began earlier has index 1 at his first season in the data.
 }
+\examples{
+\dontrun{
+arc <- season_arc(example_player_stats(), "rushing", "YDS")
+arc[c("player", "season", "season_index", "team", "value")]
+}
+}
 \seealso{
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
@@ -49,10 +55,15 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},
 \code{\link[=team_record]{team_record()}},

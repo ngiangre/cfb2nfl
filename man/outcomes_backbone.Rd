@@ -24,6 +24,14 @@ player-season in \code{ps_pop}, plus, given \code{roster}, every roster player-s
 of a player in \code{career} (which already excludes recycled ids, decision
 0022). \code{has_stat_line} marks the seasons from \code{ps_pop}.
 }
+\examples{
+\dontrun{
+ps_pop <- example_target("ps_pop") # stat-line seasons only
+backbone <- outcomes_backbone(ps_pop, example_roster(), example_target("career"))
+# Lee's 2024 roster season joins with has_stat_line = FALSE.
+backbone[backbone$playerId == "102", ]
+}
+}
 \seealso{
 Other outcomes stage:
 \code{\link[=build_outcomes]{build_outcomes()}},
@@ -33,6 +41,7 @@ Other outcomes stage:
 \code{\link[=ending_incidence]{ending_incidence()}},
 \code{\link[=ending_labels]{ending_labels()}},
 \code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=min_or_na]{min_or_na()}},
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
 \code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}
 }

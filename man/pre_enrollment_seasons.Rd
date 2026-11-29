@@ -47,6 +47,17 @@ as Joe Burrow's 2014 at Ohio State, stay undetected. A player with a stat
 line before his class was in college then, so it is the class that is wrong
 (a transfer or junior-college record); none of his seasons are flagged.
 }
+\examples{
+\dontrun{
+# CFBD lists Brooks on the 2022 roster, a year before his 2023 class: a
+# static copy of his later record.
+roster <- example_roster()
+copy <- dplyr::mutate(roster[roster$playerId == "101" & roster$season == 2023, ], season = 2022L)
+roster <- dplyr::bind_rows(copy, roster)
+pre_enrollment_seasons(roster, example_recruiting())
+nrow(roster) - nrow(drop_pre_enrollment(roster, example_recruiting()))
+}
+}
 \seealso{
 Other outcomes stage:
 \code{\link[=build_outcomes]{build_outcomes()}},
@@ -56,6 +67,7 @@ Other outcomes stage:
 \code{\link[=ending_incidence]{ending_incidence()}},
 \code{\link[=ending_labels]{ending_labels()}},
 \code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=min_or_na]{min_or_na()}},
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}}
 }

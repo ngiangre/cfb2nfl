@@ -1,5 +1,16 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Runnable man-page examples (feature F15, issue #165, batch 3): every
+  function in the features, outcomes and model stages now has an example.
+  A new internal `example_target()` runs the toy world through the real
+  pipeline functions, wired as in `_targets.R` and cached for the session,
+  so an example can start from `example_target("ps_change")` or
+  `example_target("outcomes")` without retyping the chain. The toy world
+  gains a 2026 season for its quarterback and a play in CFBD's jersey-style
+  text, so the examples show each career ending (drafted, signed undrafted,
+  eligibility exhausted, still playing and censored), a redshirt-shaped
+  season, a transfer up a tier and a tackler only the play text names.
+
 - Runnable man-page examples (feature F15, issue #165, batch 2): every
   function in the clean and link stages and the shared helpers (seasons,
   release stamp, positions, formatting, themes and palettes) now has an

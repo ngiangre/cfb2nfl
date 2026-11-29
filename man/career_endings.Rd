@@ -27,6 +27,13 @@ season whose outcome is known (0 when none is, which drops them from every
 risk set). The position group is the roster position in the first
 eligible season.
 }
+\examples{
+\dontrun{
+roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+endings <- career_endings(example_target("outcomes"), roster_pos)
+endings
+}
+}
 \seealso{
 Other outcomes stage:
 \code{\link[=build_outcomes]{build_outcomes()}},
@@ -35,6 +42,7 @@ Other outcomes stage:
 \code{\link[=ending_incidence]{ending_incidence()}},
 \code{\link[=ending_labels]{ending_labels()}},
 \code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=min_or_na]{min_or_na()}},
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}},
 \code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}

@@ -17,6 +17,10 @@ game_production_stat_cols <- c("pass_yds", "rush_yds", "rec_yds")
 #'   `opponent_elo_band_levels`.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' opponent_elo_band(c(1250, 1500, 1712, 1815, NA))
+#' }
 opponent_elo_band <- function(elo) {
   band <- dplyr::case_when(
     is.na(elo) ~ "Unrated",
@@ -58,6 +62,12 @@ opponent_elo_band_levels <- c(
 #'   `band_n` (player-games in the group), `residual` (`value - baseline`).
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' pg <- example_target("player_game")
+#' prod <- build_game_production(pg)
+#' prod[c("playerId", "opponent", "opponent_elo_band", "stat", "value", "baseline", "residual")]
+#' }
 build_game_production <- function(player_game) {
   long <- player_game |>
     dplyr::transmute(

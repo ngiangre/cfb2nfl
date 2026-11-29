@@ -75,6 +75,25 @@
 #'   [outcomes_backbone()].
 #' @family outcomes stage
 #' @export
+#' @examples
+#' \dontrun{
+#' outcomes <- build_outcomes(
+#'   example_target("ps_pop"),
+#'   example_target("career"),
+#'   example_recruiting(),
+#'   example_target("picks_nfl"),
+#'   example_nfl_rosters(),
+#'   example_nfl_player_stats(),
+#'   example_nfl_draft_picks(),
+#'   last_complete_draft = 2026L,
+#'   roster = example_target("roster_enrolled"),
+#'   team_season = example_target("team_season")
+#' )
+#' # Each player's latest season: drafted, signed undrafted, eligibility
+#' # exhausted with no NFL, and still playing (censored).
+#' cols <- c("playerId", "season", "draft_year", "draft_eligible", "status_end_of_season")
+#' dplyr::slice_max(outcomes, season, by = playerId)[cols]
+#' }
 build_outcomes <- function(
   ps_pop,
   career,
@@ -679,6 +698,13 @@ build_outcomes <- function(
 #'   player-season, sorted.
 #' @family outcomes stage
 #' @export
+#' @examples
+#' \dontrun{
+#' ps_pop <- example_target("ps_pop") # stat-line seasons only
+#' backbone <- outcomes_backbone(ps_pop, example_roster(), example_target("career"))
+#' # Lee's 2024 roster season joins with has_stat_line = FALSE.
+#' backbone[backbone$playerId == "102", ]
+#' }
 outcomes_backbone <- function(ps_pop, roster = NULL, career = NULL) {
   stat <- dplyr::collect(ps_pop) |>
     dplyr::distinct(.data$playerId, .data$season) |>
@@ -719,6 +745,16 @@ outcomes_backbone <- function(ps_pop, roster = NULL, career = NULL) {
 #'   `roster` without those seasons.
 #' @family outcomes stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # CFBD lists Brooks on the 2022 roster, a year before his 2023 class: a
+#' # static copy of his later record.
+#' roster <- example_roster()
+#' copy <- dplyr::mutate(roster[roster$playerId == "101" & roster$season == 2023, ], season = 2022L)
+#' roster <- dplyr::bind_rows(copy, roster)
+#' pre_enrollment_seasons(roster, example_recruiting())
+#' nrow(roster) - nrow(drop_pre_enrollment(roster, example_recruiting()))
+#' }
 pre_enrollment_seasons <- function(
   roster,
   recruiting,
@@ -762,5 +798,23 @@ drop_pre_enrollment <- function(
   )
 }
 
+#' Minimum or maximum, `NA` for an empty vector
+#'
+#' `min()` and `max()` warn and return `Inf` on an empty vector; these
+#' return an integer `NA` instead, for summaries over groups that can be
+#' empty (a player with no stat season).
+#'
+#' @param x A numeric vector.
+#' @return A single value: the minimum (or maximum) of `x`, or `NA_integer_`
+#'   when `x` is empty.
+#' @family outcomes stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' min_or_na(c(2024L, 2022L))
+#' min_or_na(integer())
+#' max_or_na(c(2024L, 2022L))
+#' }
 min_or_na <- function(x) if (length(x)) min(x) else NA_integer_
+#' @rdname min_or_na
 max_or_na <- function(x) if (length(x)) max(x) else NA_integer_

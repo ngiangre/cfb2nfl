@@ -31,6 +31,19 @@ the roster and \code{team_season}. \code{has_stat_line} marks the difference, so
 model can treat "no stat line" as a category instead of imputing zeros.
 Labels are not joined here: they come from \code{outcomes}, keyed the same way.
 }
+\examples{
+\dontrun{
+mt <- build_model_table(
+  example_target("ps_change"),
+  example_target("ps_pop"),
+  example_target("roster_enrolled"),
+  example_target("career"),
+  example_target("team_season")
+)
+# Lee's 2024 roster season has no stat line, so its stat features are NA.
+mt[mt$playerId == "102", c("season", "has_stat_line", "team", "tier", "weight")]
+}
+}
 \seealso{
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
@@ -52,10 +65,15 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

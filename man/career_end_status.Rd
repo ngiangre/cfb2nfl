@@ -75,6 +75,17 @@ compared against \code{eligibility_seasons} (5). Medical hardship waivers and
 redshirt-year rules are not observable, so "exhausted" can be wrong for an
 athlete who received one.
 }
+\examples{
+\dontrun{
+ends <- career_end_status(
+  example_target("career"),
+  example_target("outcomes"),
+  example_target("picks_nfl"),
+  last_complete_draft = 2026L
+)
+ends[c("playerId", "last_season", "eligibility_remaining", "career_end", "early_stop_proxy")]
+}
+}
 \seealso{
 Other outcomes stage:
 \code{\link[=build_outcomes]{build_outcomes()}},
@@ -83,6 +94,7 @@ Other outcomes stage:
 \code{\link[=ending_incidence]{ending_incidence()}},
 \code{\link[=ending_labels]{ending_labels()}},
 \code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=min_or_na]{min_or_na()}},
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}},
 \code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}

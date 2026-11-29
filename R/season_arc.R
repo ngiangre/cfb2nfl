@@ -33,6 +33,11 @@ season_arc_stat_map <- tibble::tribble(
 #'   larger share of the season), `category`, `statType`, `value`.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' arc <- season_arc(example_player_stats(), "rushing", "YDS")
+#' arc[c("player", "season", "season_index", "team", "value")]
+#' }
 season_arc <- function(player_stats, category, stat_type) {
   career_index <- player_stats |>
     dplyr::distinct(.data$playerId, .data$season) |>
@@ -87,6 +92,11 @@ season_arc <- function(player_stats, category, stat_type) {
 #' @return The stacked [season_arc()] outputs.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' arcs <- build_season_arcs(example_player_stats())
+#' dplyr::count(arcs, category, statType)
+#' }
 build_season_arcs <- function(player_stats, stat_map = season_arc_stat_map) {
   arcs <- lapply(seq_len(nrow(stat_map)), function(i) {
     season_arc(player_stats, stat_map$category[[i]], stat_map$statType[[i]])
