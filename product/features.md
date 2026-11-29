@@ -283,7 +283,7 @@ acceptance criteria.
   findings, all applied)
 - **Tasks:**
 <!-- tasks F25 -->
-- [ ] [#127](https://github.com/ngiangre/cfb2nfl/issues/127) Rework Investigations into a figure wall of cards that graduates ideas to the rest of the site
+- [x] [#127](https://github.com/ngiangre/cfb2nfl/issues/127) Rework Investigations into a figure wall of cards that graduates ideas to the rest of the site
 - [x] [#131](https://github.com/ngiangre/cfb2nfl/issues/131) Shared post helpers, the card theme and card_thumbnail() in R/ (F25)
 - [x] [#132](https://github.com/ngiangre/cfb2nfl/issues/132) Card template, approved tags, questions registry, check_card_style() and the figure wall page (F25)
 - [x] [#133](https://github.com/ngiangre/cfb2nfl/issues/133) Pilot: migrate the draft-outcomes posts to cards and graduate one card (F25)
@@ -309,6 +309,15 @@ acceptance criteria.
 - [x] [PR #155](https://github.com/ngiangre/cfb2nfl/pull/155) feat(cards): career-shape figure cards from four dated posts (F25)
 - [x] [PR #156](https://github.com/ngiangre/cfb2nfl/pull/156) fix(site): Investigations is the figure wall alone; report unclosed card chunks (F25)
 - [x] [PR #157](https://github.com/ngiangre/cfb2nfl/pull/157) fix(site): declare forcats, used by eight cards; test card packages (F25)
+- [x] [PR #158](https://github.com/ngiangre/cfb2nfl/pull/158) docs(product): mark F25 shipped and sync task links (F25)
+- [x] [PR #159](https://github.com/ngiangre/cfb2nfl/pull/159) fix(site): render the card wall tag buttons, not code blocks (F25)
+- [x] [PR #160](https://github.com/ngiangre/cfb2nfl/pull/160) feat(cards): split undrafted signings by position group (F25)
+- [x] [PR #161](https://github.com/ngiangre/cfb2nfl/pull/161) feat(cards): school-by-position cards; conference colours on the undrafted card (F25)
+- [x] [PR #163](https://github.com/ngiangre/cfb2nfl/pull/163) feat(cards): roster paths by season and season EPA leaders cards (F25)
+- [x] [PR #164](https://github.com/ngiangre/cfb2nfl/pull/164) feat(cards): split the study-population flow chart's drafted leaf by round (F25)
+- [x] [PR #166](https://github.com/ngiangre/cfb2nfl/pull/166) feat(cards): discrete-time competing-risks model card for career endings (F25)
+- [x] [PR #167](https://github.com/ngiangre/cfb2nfl/pull/167) feat(cards): animated stats-recorded-by-position card (F25)
+- [ ] [#170](https://github.com/ngiangre/cfb2nfl/issues/170) Card: does winning come before a school's draftees or after them? (F25)
 <!-- /tasks -->
 
 ### F21 · Question status board
@@ -528,6 +537,7 @@ acceptance criteria.
 <!-- tasks F17 -->
 - [x] [#104](https://github.com/ngiangre/cfb2nfl/issues/104) Model population: roster player-seasons, matching outcomes
 - [x] [PR #117](https://github.com/ngiangre/cfb2nfl/pull/117) fix(outcomes): nickname pick links; model table on the roster population (F22, F17)
+- [ ] [#169](https://github.com/ngiangre/cfb2nfl/issues/169) Model per-game stat distributions to estimate career-ending chances and how much the data teaches (F17)
 <!-- /tasks -->
 
 ## C1 · Every number is trustworthy and reproducible
@@ -573,10 +583,46 @@ acceptance criteria.
 
 ### F15 · Technical pages: Data, Pipeline, Reference
 
-- **Goals:** C1 · **Personas:** P2 · **Status:** shipped
-- **Links:** decisions 0006, 0042
+- **Goals:** C1 · **Personas:** P2 · **Status:** in progress (reopened
+  2026-11-29 for #165; the pages themselves shipped earlier)
+- **Links:** decisions 0006, 0042, 0055, 0056
+- **Why:** a P2 reader who clones the repo and runs `devtools::load_all()`
+  should be able to call any function in `R/`, see what it expects and
+  returns, and watch it work on a small input, without reading the source
+  or running the pipeline. On 2026-11-29 only 4 of ~430 functions had an
+  example.
+- **Acceptance criteria** (from #165, delivered in batches by stage):
+  - [x] Decision records for the examples rule (0055) and the code layout
+    and naming (0056), reflected in AGENTS.md.
+  - [x] Every file in `R/` belongs to one layer; misfiled functions moved,
+    outlier names renamed, the Reference page grouped by `@family`.
+  - [x] Unused functions (no caller in `R/`, `_targets.R`, `data-raw/`,
+    `vignettes/`, `.github/`, the app or tests other than their own)
+    removed with their tests and Rd, listed in each PR.
+  - [ ] Shared toy-input helpers (`example_*()`) in `R/`, internal, tested,
+    and each used by more than one example.
+  - [ ] Every function in `R/` has a title, a description, `@param` for
+    every argument and an `@family`; its `@return` names the class and,
+    for a data frame, the grain (one row per ...), the key columns and the
+    row-count change against its input.
+  - [ ] Every function has an example that, after `load_all()` with no
+    `data/`, network or API key, builds a toy input, calls the function and
+    prints the result. Functions that need data, network or a key wrap the
+    call in `if (<guard>)` inside the `\dontrun{}`, with the guard's reason
+    in a comment (decision 0055). `run_examples(run_dontrun = TRUE)`
+    finishes in under 60 s, and the check reports the slowest examples.
+  - [ ] An automated check (a testthat test or CI step) fails when an Rd
+    file has no `\examples` or an example errors.
+  - [ ] Touched code passes `air format --check`; existing tests and
+    contracts pass without edits other than renames (any other test change
+    is listed in the PR as a behaviour change); `document()` and `check()`
+    report 0/0/0; the Reference page renders.
+- **Out of scope:** behaviour changes to any function; new tables;
+  installing the package (decision 0042).
+- **Cost:** 0 CFBD calls, no new tables; decisions 0055 and 0056 (done).
 - **Tasks:**
 <!-- tasks F15 -->
+- [ ] [#165](https://github.com/ngiangre/cfb2nfl/issues/165) refactor(R): remove dead code, tidyverse style, roxygen docs with fast runnable examples (F15)
 <!-- /tasks -->
 
 ## C2 · Stay current within the API budget
