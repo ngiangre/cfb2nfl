@@ -1,0 +1,15 @@
+{
+  "hash": "d947a052f9a0307b8cb3681c82e7fcb7",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Lazy Arrow storage format for targets {.unnumbered}\n\n\n### Description\n\nA <code>targets::tar_format()</code> whose stored value reads back as an\nunmaterialized <code>arrow::open_dataset()</code> handle: nothing is loaded until a\nconsumer collects it (<code>collect_cols()</code>).\n\n\n\n### Usage\n\n<pre><code class='language-R'>format_arrow_lazy()\n</code></pre>\n\n\n### Details\n\n\n<ul>\n<li> A parquet <code>FileSystemDataset</code> (e.g. <code>arrow::open_dataset(plays_file)</code>)\nis stored as a <strong>reference</strong>: its file paths (relative to the project\nwhen inside it) and content hashes, a few hundred bytes. The published\nparquet in <code style=\"white-space: pre;\">data/</code> is then not copied into <code style=\"white-space: pre;\">_targets/objects/</code>. Because\nthe hashes are part of the stored value, a changed file changes the\ntarget's hash and invalidates everything downstream; reading a\nreference whose file changed since the build is an error, not a silent\nread of new data. The referenced files must outlive the target, so\nreference only files a <code>format = \"file\"</code> target tracks.\n\n</li>\n<li> A data frame or Arrow <code>Table</code> is written to the store as parquet.\n\n</li>\n<li> Any other Arrow query or dataset (an <code>arrow_dplyr_query</code>, an in-memory\ndataset) is streamed to parquet with <code>arrow::write_dataset()</code>, without a\n<code>collect()</code>.\n\n</li></ul>\n\nRow order of a lazy query is not guaranteed by Arrow, so consumers that\nneed file order read through <code>collect_cols()</code>.\n\ntargets treats a format with custom code as untrusted: a non-interactive\n<code>tar_read()</code> of one of these targets errors unless <code>TAR_ASK=false</code> is set\n(an interactive session asks once). <code>tar_make()</code> and reads of other\ntargets are unaffected.\n\n\n\n### Value\n\nA custom format string for <code>tar_target(format = )</code>.\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\ntar_target(plays, arrow::open_dataset(plays_file), format = format_arrow_lazy())\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}
