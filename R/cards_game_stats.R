@@ -210,6 +210,21 @@ game_stat_bin_label <- function(bin, width, top) {
   )
 }
 
+#' Where a bin's bar sits on the value axis
+#'
+#' A one-value bin (width 1, or 0.5 for half sacks) is centred on its value,
+#' so a median of 2 lines up with the bar for 2; a wider bin (yards) spans
+#' its range.
+#'
+#' @inheritParams game_stat_bin_label
+#' @return A tibble: bar `xmin`, `xmax` and `centre`.
+#' @export
+game_stat_bar <- function(bin, width) {
+  width <- rep_len(width, length(bin))
+  xmin <- dplyr::if_else(width <= 1, bin - width / 2, bin)
+  tibble::tibble(xmin = xmin, xmax = xmin + width, centre = xmin + width / 2)
+}
+
 #' Conference facet of a team-season
 #'
 #' FBS conferences (tier 2 or 3 in `conference_tiers`) keep their name, the
@@ -238,6 +253,10 @@ game_stat_conference <- function(conference, tier) {
 #'   include "All seasons") and `panel` columns.
 #' @param panels Panel names, in order.
 #' @param colours Named bar colours, one per panel.
+#' @param stat_colours Optional named bar colours, one per stat, used instead
+#'   of `colours` (for panels that all show one stat's position group).
+#' @param stat_labels Optional named dropdown labels, one per stat,
+#'   replacing the [game_stat_catalog()] label.
 #' @param title,subtitle Figure title and subtitle (HTML allowed).
 #' @param ncol Panels per row.
 #' @param panel_px Height of one panel row, in pixels.
@@ -246,7 +265,9 @@ game_stat_conference <- function(conference, tier) {
 game_stat_plotly <- function(
   binned,
   panels,
-  colours,
+  colours = NULL,
+  stat_colours = NULL,
+  stat_labels = NULL,
   title = NULL,
   subtitle = NULL,
   ncol = 3L,
@@ -256,6 +277,9 @@ game_stat_plotly <- function(
   catalog <- game_stat_catalog()
   stats <- catalog$stat[catalog$stat %in% binned$stat]
   labels <- stats::setNames(catalog$label, catalog$stat)[stats]
+  if (!is.null(stat_labels)) {
+    labels[names(stat_labels)] <- stat_labels
+  }
   seasons <- unique(binned$season)
   seasons <- c(
     intersect("All seasons", seasons),
@@ -280,20 +304,28 @@ game_stat_plotly <- function(
       share <- 100 * g$games / sum(g$games)
       list(
         type = "bar",
-        x = as.list(g$bin + g$width / 2),
+        x = as.list(game_stat_bar(g$bin, g$width)$centre),
         y = as.list(round(share, 2)),
-        width = as.list(g$width),
-        marker = list(color = unname(colours[panels[i]])),
-        text = as.list(sprintf(
-          "%s, %s<br>%s: %s<br>%s games (%s of the panel's games)",
+        width = g$width[1],
+        marker = list(
+          color = unname(
+            if (is.null(stat_colours)) colours[panels[i]] else stat_colours[s]
+          )
+        ),
+        # The bar's own values only; the rest of the hover is per trace,
+        # which keeps the page small over hundreds of frames.
+        text = as.list(game_stat_bin_label(g$bin, g$width, g$top)),
+        customdata = as.list(g$games),
+        hovertemplate = paste0(
+          "<b>",
           panels[i],
+          "</b>, ",
           season,
+          "<br>",
           labels[[s]],
-          game_stat_bin_label(g$bin, g$width, g$top),
-          fmt(g$games),
-          paste0(format(round(share, 1), nsmall = 1), "%")
-        )),
-        hovertemplate = "%{text}<extra></extra>",
+          ": %{text}<br>%{customdata:,} games, %{y:.1f}% of the panel's",
+          " games<extra></extra>"
+        ),
         xaxis = paste0("x", ax(i)),
         yaxis = paste0("y", ax(i))
       )
@@ -301,7 +333,9 @@ game_stat_plotly <- function(
     lay <- list()
     for (i in seq_along(panels)) {
       lay[[paste0("xaxis", ax(i))]] <- list(
-        range = c(rng$lo, rng$top + rng$width)
+        range = range(unlist(game_stat_bar(c(rng$lo, rng$top), rng$width)[
+          c("xmin", "xmax")
+        ]))
       )
       lay[[paste0("yaxis", ax(i))]] <- list(autorange = TRUE)
     }

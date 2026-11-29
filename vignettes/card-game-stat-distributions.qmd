@@ -1,0 +1,294 @@
+---
+title: "How many passes, carries, catches and tackles does a player log in a game?"
+image: card-thumbs/game-stat-distributions.png
+image-alt: "Histograms in a two-by-four grid, one per position group, of the per-game value of that group's main stat in regular-season games where it was recorded: quarterback pass attempts, running back carries, receiver and tight end catches, defensive line, linebacker and defensive back total tackles, and special teams field-goal attempts. Each panel marks its median with a dark grey line. Quarterback attempts spread widely, carries and catches pile up at a few per game and thin out to the right, tackles cluster at one to five, and field-goal attempts sit almost all at one or two."
+categories: ["Topic: Games", "Position: By position group", "Population: Stat-line seasons", "Figure: Distribution"]
+status: sketch
+graduated_to: null
+terms: [per-game-value, recorded-stat, position-group, conference, fcs-and-below]
+followups:
+  - text: "What do the games with no line add: how often does each position record nothing, and can a model tell a missed game from a quiet one?"
+    link: "F17"
+---
+
+```{r}
+#| label: setup
+#| output: false
+#| message: false
+#| warning: false
+# Load the project's functions from the checkout (decision 0042) and read the
+# published data bundle, so this code reproduces the figure (decision 0040).
+root <- Sys.getenv("CFB2NFL_ROOT")
+if (!nzchar(root)) {
+  root <- pkgload::pkg_path()
+}
+knitr::opts_knit$set(root.dir = root)
+pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
+library(ggplot2)
+
+con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  file.path(root, "data", "cfb2nfl.duckdb"),
+  read_only = TRUE
+)
+release <- data_release_date()
+# Complete seasons only, so the season being played does not change a shape.
+through <- last_complete_cfb_season()
+# Regular-season box-score lines; recorded zeros and the derived stats
+# (averages, longest, percentages, QBR) stay in the database.
+box_lines <- DBI::dbGetQuery(
+  con,
+  sprintf(
+    "SELECT gameId, season, seasonType, team, conference, playerId,
+            category, statType, stat
+     FROM game_player_stats
+     WHERE seasonType = 'regular' AND season <= %d AND stat <> '0'
+       AND statType NOT IN ('AVG', 'LONG', 'PCT', 'QBR')",
+    through
+  )
+)
+game_values <- game_stat_values(box_lines, through)
+# One position per player, season and team, and each conference's tier.
+roster_pos <- DBI::dbGetQuery(
+  con,
+  "SELECT playerId, season, team, any_value(position) AS position
+   FROM roster GROUP BY ALL"
+)
+tiers <- DBI::dbGetQuery(
+  con,
+  "SELECT season, conference, tier FROM conference_tiers"
+)
+placed <- game_values |>
+  left_join(roster_pos, by = c("playerId", "season", "team")) |>
+  left_join(tiers, by = c("season", "conference")) |>
+  mutate(
+    group = position_group(position),
+    conf_panel = game_stat_conference(conference, tier)
+  )
+stopifnot(nrow(placed) == nrow(game_values))
+n_unplaced <- sum(placed$group == "Position not recorded")
+placed <- placed |>
+  filter(group != "Position not recorded") |>
+  mutate(group = factor(group, position_group_levels()))
+bins <- game_stat_bins(placed)
+stat_label <- with(game_stat_catalog(), setNames(label, stat))
+first_season <- min(placed$season)
+defense_from <- min(placed$season[startsWith(placed$stat, "defensive")])
+```
+
+```{r}
+#| label: figure
+#| column: page
+# Each group's main stat; offensive linemen record almost nothing, so they
+# appear only in the interactive views below.
+main_stats <- tibble::tribble(
+  ~group           , ~stat           , ~short                ,
+  "Quarterback"    , "passing ATT"   , "pass attempts"       ,
+  "Running back"   , "rushing CAR"   , "carries"             ,
+  "Receiver"       , "receiving REC" , "catches"             ,
+  "Tight end"      , "receiving REC" , "catches"             ,
+  "Defensive line" , "defensive TOT" , "total tackles"       ,
+  "Linebacker"     , "defensive TOT" , "total tackles"       ,
+  "Defensive back" , "defensive TOT" , "total tackles"       ,
+  "Special teams"  , "kicking FGA"   , "field-goal attempts"
+) |>
+  mutate(
+    group = factor(group, position_group_levels()),
+    panel_label = paste0(group, ": ", short),
+    panel_label = factor(panel_label, panel_label)
+  )
+main_values <- placed |>
+  inner_join(
+    select(main_stats, group, stat, panel_label),
+    by = c("group", "stat")
+  )
+thumb_bars <- main_values |>
+  bin_game_stats(bins, .by = c("group", "panel_label")) |>
+  mutate(share = games / sum(games), .by = "panel_label")
+thumb_bars <- bind_cols(
+  thumb_bars,
+  game_stat_bar(thumb_bars$bin, thumb_bars$width)
+)
+stopifnot(sum(thumb_bars$games) == nrow(main_values))
+medians <- main_values |>
+  summarise(med = median(value), .by = c("group", "panel_label")) |>
+  left_join(
+    summarise(thumb_bars, y_top = max(share), .by = "panel_label"),
+    by = "panel_label"
+  )
+
+p <- ggplot(thumb_bars) +
+  geom_rect(
+    aes(
+      xmin = xmin,
+      xmax = xmax,
+      ymin = 0,
+      ymax = 100 * share,
+      fill = group
+    ),
+    colour = "white",
+    linewidth = 0.2
+  ) +
+  geom_vline(
+    data = medians,
+    aes(xintercept = med),
+    colour = "#374151",
+    linewidth = 0.9
+  ) +
+  geom_label(
+    data = medians,
+    aes(med, 100 * y_top, label = paste("median", fmt(med))),
+    hjust = -0.08,
+    vjust = 1,
+    size = 4.2,
+    colour = "#111827",
+    fill = "#FFFFFF",
+    label.size = 0
+  ) +
+  facet_wrap(
+    vars(panel_label),
+    ncol = 4,
+    scales = "free",
+    labeller = label_wrap_gen(24)
+  ) +
+  scale_fill_manual(values = position_palette(), guide = "none") +
+  # Whole numbers only: every main stat is a count.
+  scale_x_continuous(
+    breaks = \(lim) {
+      b <- scales::breaks_pretty()(lim)
+      b[b == round(b)]
+    }
+  ) +
+  scale_y_continuous(labels = \(x) paste0(x, "%")) +
+  labs(
+    title = paste0(
+      "Per-game value of each position group's main stat, ",
+      first_season,
+      " to ",
+      through
+    ),
+    subtitle = paste0(
+      "Regular-season games in which the player recorded the stat (tackles from ",
+      defense_from,
+      "); bars are shares of the panel's games, the last bar holds every game at or above it"
+    ),
+    x = "Value in the game",
+    y = "Share of games",
+    caption = card_caption(release, source = "CFBD")
+  ) +
+  theme_card(base_size = 15) +
+  theme(strip.text = element_text(size = rel(0.8)))
+
+card_thumbnail(
+  p,
+  "game-stat-distributions",
+  release = release,
+  width = 13,
+  height = 7
+)
+card_interactive(p, width_svg = 13, height_svg = 7)
+```
+
+```{r}
+#| label: by-group
+#| column: page
+# Every count stat, every group, every season: the pooled bars plus one frame
+# per season, all on the same bins.
+group_binned <- bin_game_stats(placed, bins, .by = c("season", "group"))
+stopifnot(sum(group_binned$games) == nrow(placed))
+group_frames <- bind_rows(
+  group_binned |>
+    summarise(
+      games = sum(games),
+      .by = c("stat", "group", "bin", "lo", "width", "top")
+    ) |>
+    mutate(season = "All seasons"),
+  mutate(group_binned, season = as.character(season))
+) |>
+  mutate(panel = as.character(group))
+game_stat_plotly(
+  group_frames,
+  panels = position_group_levels(),
+  colours = position_palette(),
+  title = "Per-game values of every recorded stat, by position group",
+  subtitle = paste0(
+    "Pick a stat and a season: regular-season games in which the player recorded it, ",
+    first_season,
+    " to ",
+    through,
+    ".<br>Bars are shares of each panel's games; zeros and games with no line are not shown; ",
+    fmt(n_unplaced),
+    " values with no recorded position are left out."
+  )
+)
+```
+
+```{r}
+#| label: by-conference
+#| column: page
+# Each stat for the group that records it most, by FBS conference, with every
+# other school pooled.
+main_group <- placed |>
+  count(stat, group) |>
+  slice_max(n, n = 1, by = "stat", with_ties = FALSE)
+conf_values <- semi_join(placed, main_group, by = c("stat", "group"))
+conf_binned <- bin_game_stats(
+  conf_values,
+  bins,
+  .by = c("season", "conf_panel")
+)
+stopifnot(sum(conf_binned$games) == nrow(conf_values))
+conf_frames <- bind_rows(
+  conf_binned |>
+    summarise(
+      games = sum(games),
+      .by = c("stat", "conf_panel", "bin", "lo", "width", "top")
+    ) |>
+    mutate(season = "All seasons"),
+  mutate(conf_binned, season = as.character(season))
+) |>
+  rename(panel = conf_panel)
+conf_order <- c(
+  "ACC",
+  "Big 12",
+  "Big East",
+  "Big Ten",
+  "Pac-12",
+  "SEC",
+  "American Athletic",
+  "Conference USA",
+  "Mid-American",
+  "Mountain West",
+  "Sun Belt",
+  "Western Athletic",
+  "FBS Independents",
+  "FCS and below"
+)
+stopifnot(all(unique(conf_frames$panel) %in% conf_order))
+main_of <- setNames(as.character(main_group$group), main_group$stat)
+game_stat_plotly(
+  conf_frames,
+  panels = intersect(conf_order, unique(conf_frames$panel)),
+  stat_colours = setNames(position_palette()[main_of], names(main_of)),
+  stat_labels = setNames(
+    paste0(stat_label[names(main_of)], " (", tolower(main_of), ")"),
+    names(main_of)
+  ),
+  ncol = 4L,
+  title = "Per-game values by conference, for the group that records each stat most",
+  subtitle = paste0(
+    "Each FBS conference of the season, every other school pooled as FCS and below; ",
+    "the stat's group is in brackets.<br>",
+    "Bars are shares of each panel's games; a conference that was not in FBS that season is empty."
+  )
+)
+```
+
+```{r}
+#| label: card-footer
+#| echo: false
+#| output: asis
+cat(card_footer())
+DBI::dbDisconnect(con, shutdown = TRUE)
+```

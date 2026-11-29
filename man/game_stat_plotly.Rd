@@ -7,7 +7,9 @@
 game_stat_plotly(
   binned,
   panels,
-  colours,
+  colours = NULL,
+  stat_colours = NULL,
+  stat_labels = NULL,
   title = NULL,
   subtitle = NULL,
   ncol = 3L,
@@ -21,6 +23,12 @@ include "All seasons") and \code{panel} columns.}
 \item{panels}{Panel names, in order.}
 
 \item{colours}{Named bar colours, one per panel.}
+
+\item{stat_colours}{Optional named bar colours, one per stat, used instead
+of \code{colours} (for panels that all show one stat's position group).}
+
+\item{stat_labels}{Optional named dropdown labels, one per stat,
+replacing the \code{\link[=game_stat_catalog]{game_stat_catalog()}} label.}
 
 \item{title, subtitle}{Figure title and subtitle (HTML allowed).}
 

@@ -99,6 +99,13 @@ test_that("bin labels name ranges and the open top bin", {
   )
 })
 
+test_that("one-value bars centre on their value, wider bars span their range", {
+  b <- game_stat_bar(c(2, 1.5, 10), c(1, 0.5, 10))
+  expect_equal(b$centre, c(2, 1.5, 15))
+  expect_equal(b$xmin, c(1.5, 1.25, 10))
+  expect_equal(b$xmax, c(2.5, 1.75, 20))
+})
+
 test_that("FBS conferences keep their name and everything else pools", {
   expect_equal(
     game_stat_conference(

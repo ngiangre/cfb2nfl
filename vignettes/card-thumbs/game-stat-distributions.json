@@ -1,0 +1,25 @@
+{
+  "id": "game-stat-distributions",
+  "release": "2026-11-29",
+  "code_hash": "3dd798e15553d40bf30959d1797aaaf7",
+  "functions": {
+    "bin_game_stats": "148bc7e48258d8ad3898a761784b8e58",
+    "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
+    "collect_cols": "fbf3ae47e9dedf7174f6235fccf5c6b7",
+    "fmt": "d4c89f195c447af907ba425a860522de",
+    "game_stat_bar": "0ad6dbdc16da246f4664669c9d6f2a50",
+    "game_stat_bin_label": "492dfd55041a60eb986c5fb3ef5064f4",
+    "game_stat_bins": "1047b4366dc2964d12ca932bae356b23",
+    "game_stat_catalog": "c3302436a9845e95f3b197943a505f1f",
+    "game_stat_conference": "dde5405d044ae1a53c5a29322b458ee5",
+    "game_stat_plotly": "00a5c9f7e9f9de98b5c345ac9d246e5d",
+    "game_stat_values": "52dc7185bb51ec9868594377e34a0d67",
+    "is_lazy_arrow": "3a719137171fd7e1ff64eb60e4e0feea",
+    "last_complete_cfb_season": "f279fba0ac2a12d60dd7965db5dd1f30",
+    "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
+    "position_group_levels": "20e3516fb9bf8abbe12f3fd702d9d55f",
+    "position_palette": "11141b2b531ab5b7f31d6c196fcc46be",
+    "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
+    "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
+  }
+}
