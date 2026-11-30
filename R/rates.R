@@ -151,3 +151,51 @@ shrink_odds_ratio <- function(a, b, c, d, conf_level = 0.95) {
     pooled = exp(mu)
   )
 }
+
+#' Difference between two shares, with Newcombe's interval
+#'
+#' `x1 / n1 - x2 / n2` (say, the share of NFL-bound players with no
+#' postseason statistics minus the share of the rest), with the hybrid score
+#' interval built from each share's [wilson()] interval (Newcombe's method
+#' 10), which stays sensible for small groups and shares near 0 or 1.
+#'
+#' @param x1,n1 Successes and trials in the first group.
+#' @param x2,n2 Successes and trials in the second group.
+#' @param z Normal quantile (1.96 for a 95% interval).
+#' @return A tibble, one row per pair: `difference`, `lo`, `hi`; all `NA`
+#'   where either group has no trials.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' # 30 of 100 drafted players against 20 of 100 others: 10 points more.
+#' share_difference(x1 = 30, n1 = 100, x2 = 20, n2 = 100)
+#' }
+share_difference <- function(x1, n1, x2, n2, z = 1.96) {
+  stopifnot(length(unique(lengths(list(x1, n1, x2, n2)))) == 1L)
+  rows <- Map(
+    function(x1, n1, x2, n2) {
+      if (anyNA(c(x1, n1, x2, n2)) || n1 == 0 || n2 == 0) {
+        return(tibble::tibble(
+          difference = NA_real_,
+          lo = NA_real_,
+          hi = NA_real_
+        ))
+      }
+      p1 <- x1 / n1
+      p2 <- x2 / n2
+      w1 <- wilson(x1, n1, z)
+      w2 <- wilson(x2, n2, z)
+      tibble::tibble(
+        difference = p1 - p2,
+        lo = p1 - p2 - sqrt((p1 - w1[["lo"]])^2 + (w2[["hi"]] - p2)^2),
+        hi = p1 - p2 + sqrt((w1[["hi"]] - p1)^2 + (p2 - w2[["lo"]])^2)
+      )
+    },
+    x1,
+    n1,
+    x2,
+    n2
+  )
+  dplyr::bind_rows(rows)
+}

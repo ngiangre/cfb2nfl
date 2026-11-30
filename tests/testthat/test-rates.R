@@ -76,3 +76,26 @@ test_that("shrink_odds_ratio gives every table the pooled value when they agree"
   expect_equal(out$shrunk, c(1, 1))
   expect_equal(out$pooled, c(1, 1))
 })
+
+test_that("share_difference gives the difference with Newcombe's interval", {
+  out <- share_difference(
+    x1 = c(30, 5),
+    n1 = c(100, 10),
+    x2 = c(20, 5),
+    n2 = c(100, 10)
+  )
+  expect_equal(out$difference, c(0.1, 0))
+  # Newcombe's hybrid score interval from the two Wilson intervals.
+  w1 <- wilson(30, 100)
+  w2 <- wilson(20, 100)
+  expect_equal(
+    out$lo[1],
+    0.1 - sqrt((0.3 - w1[["lo"]])^2 + (w2[["hi"]] - 0.2)^2)
+  )
+  expect_equal(
+    out$hi[1],
+    0.1 + sqrt((w1[["hi"]] - 0.3)^2 + (0.2 - w2[["lo"]])^2)
+  )
+  expect_true(out$lo[2] < 0 && out$hi[2] > 0)
+  expect_true(all(is.na(share_difference(1, 0, 1, 2))))
+})

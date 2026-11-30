@@ -37,6 +37,7 @@ shrink_odds_ratio(a = c(2, 20, 15), b = c(0, 30, 25), c = c(8, 60, 50), d = c(10
 Other model stage:
 \code{\link[=fit_draft_model]{fit_draft_model()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
+\code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_rate]{shrink_rate()}}
 }
 \concept{model stage}

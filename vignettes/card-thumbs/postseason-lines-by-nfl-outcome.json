@@ -1,7 +1,7 @@
 {
   "id": "postseason-lines-by-nfl-outcome",
   "release": "2026-11-25",
-  "code_hash": "1942c59d47c2b11bfc2acccd204f7c91",
+  "code_hash": "8550e59e18875e367908801e5576f3e2",
   "functions": {
     "add_position_group": "1da282ac9bc54c33518bf49d6a53a8d8",
     "and_join": "dc55c6fdab7332bc4a191891c4e6c3e5",
@@ -20,6 +20,8 @@
     "playoff_teams": "c0b960e9835eebbb2ecb0ce6a0e35e8b",
     "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
     "position_group_levels": "20e3516fb9bf8abbe12f3fd702d9d55f",
+    "position_palette": "11141b2b531ab5b7f31d6c196fcc46be",
+    "share_difference": "016521bb526109b3df0f3d3aa205ebe8",
     "shrink_odds_ratio": "f8c4d0dab97f7552190ec8effee4fb57",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",

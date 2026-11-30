@@ -11,13 +11,13 @@
   comparisons (drafted against not; drafted or signed undrafted against
   neither) come pooled and season by season, with odds ratios and Fisher's
   exact tests, plus by conference (Holm-adjusted) and by school (odds ratios
-  shrunk toward the all-school value). By position group, the opt-out
-  era reverses the gap for running backs, receivers and defenders (drafted
-  players now go without postseason statistics more often than the rest at
-  non-playoff bowls), while drafted quarterbacks and tight ends still play.
+  shrunk toward the all-school value). The main figure plots the gap
+  between NFL-bound players and the rest season by season, for all
+  positions and each position group: at non-playoff bowls it closes from
+  2020, and running backs, receivers and defenders go above zero.
   New helpers `covered_postseason_games()`,
-  `playoff_teams()`, `build_postseason_lines()`, `fit_odds_ratio()` and
-  `shrink_odds_ratio()`, and eight glossary terms.
+  `playoff_teams()`, `build_postseason_lines()`, `fit_odds_ratio()`,
+  `shrink_odds_ratio()` and `share_difference()`, and seven glossary terms.
 
 - Runnable man-page examples, complete (feature F15, issue #165, batch 6):
   the card helpers (the per-game stat card's eight helpers included) and the
