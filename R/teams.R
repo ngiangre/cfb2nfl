@@ -3,67 +3,6 @@
 # draft (decision 0033); rates divide by players whose college career ended
 # at that team, so offensive linemen (who have almost no stat lines) count.
 
-#' Position-group labels, in display order
-#'
-#' @return A character vector of the nine reader-facing position groups.
-#' @export
-position_group_levels <- function() {
-  c(
-    "Quarterback",
-    "Running back",
-    "Receiver",
-    "Tight end",
-    "Offensive line",
-    "Defensive line",
-    "Linebacker",
-    "Defensive back",
-    "Special teams"
-  )
-}
-
-#' Map roster position codes to reader-facing position groups
-#'
-#' One map shared by every post and table, so numerators and denominators
-#' group positions identically. Unknown codes (`?`, `ATH`, `NA`, anything
-#' new) become "Position not recorded" rather than being dropped.
-#'
-#' @param position Character vector of CFBD roster position codes.
-#' @return Character vector of group labels (see [position_group_levels()]).
-#' @export
-position_group <- function(position) {
-  map <- c(
-    QB = "Quarterback",
-    RB = "Running back",
-    FB = "Running back",
-    WR = "Receiver",
-    TE = "Tight end",
-    T = "Offensive line",
-    G = "Offensive line",
-    C = "Offensive line",
-    OL = "Offensive line",
-    OT = "Offensive line",
-    DL = "Defensive line",
-    DE = "Defensive line",
-    DT = "Defensive line",
-    NT = "Defensive line",
-    EDGE = "Defensive line",
-    LB = "Linebacker",
-    ILB = "Linebacker",
-    OLB = "Linebacker",
-    DB = "Defensive back",
-    S = "Defensive back",
-    CB = "Defensive back",
-    PK = "Special teams",
-    P = "Special teams",
-    LS = "Special teams",
-    PR = "Special teams",
-    KR = "Special teams"
-  )
-  out <- unname(map[position])
-  out[is.na(out)] <- "Position not recorded"
-  out
-}
-
 # Most frequent non-NA value (ties broken alphabetically), for the one
 # team-season listed under two conferences in games.
 mode_chr <- function(x) {
@@ -86,6 +25,7 @@ mode_chr <- function(x) {
 #' @param games Cleaned games ([clean_games()]).
 #' @return One row per `(season, team)`: `conference`, `classification`,
 #'   `games_played`, `wins`, `losses`, `ties`, `win_pct`.
+#' @family features stage
 #' @export
 team_record <- function(games) {
   side <- function(team, conf, class, pf, pa) {
@@ -152,6 +92,7 @@ team_record <- function(games) {
 #' @param coaches Cleaned coaches.
 #' @return One row per `(team, season)`. `conference_filled` is TRUE where the
 #'   conference came from the team's nearest season with games.
+#' @family features stage
 #' @export
 build_team_season <- function(roster, games, tiers, player_season, coaches) {
   tier_levels <- conference_tier_levels()
@@ -286,8 +227,9 @@ build_team_season <- function(roster, games, tiers, player_season, coaches) {
 #' @return One row per player: `playerId`, `team`, `last_season`,
 #'   `first_season`, `seasons`, `position`, `position_group`, `draft_class`,
 #'   `drafted`, `draft_round`, `udfa`, `eligible`.
+#' @family features stage
 #' @export
-exit_cohort <- function(
+build_exit_cohort <- function(
   roster,
   picks,
   udfa_ids,
@@ -355,13 +297,14 @@ exit_cohort <- function(
 
 #' Draft output per team, final college season, and position group
 #'
-#' Aggregates [exit_cohort()] to the team whose roster the player left, in
+#' Aggregates [build_exit_cohort()] to the team whose roster the player left, in
 #' the season they left it, with that season's conference and tier from
 #' [build_team_season()]. Rates are `n_drafted / n_eligible`.
 #'
-#' @param cohort Output of [exit_cohort()].
+#' @param cohort Output of [build_exit_cohort()].
 #' @param team_season Output of [build_team_season()].
 #' @return One row per `(team, season, position_group)`.
+#' @family features stage
 #' @export
 build_team_draft <- function(cohort, team_season) {
   cohort |>

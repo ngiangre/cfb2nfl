@@ -2,49 +2,6 @@
 # measurables and draft outcome, with the position group the Players tab
 # knows them by. The position crosswalk is shared with the combine post (#64).
 
-#' Map combine position codes to reader-facing position groups
-#'
-#' The combine (nflverse, Pro Football Reference codes) labels positions its
-#' own way (`OT`, `OG`, `EDGE`, `OLB`, `SAF`, ...). This maps them onto the
-#' same groups as [position_group()], so combine and CFBD views group
-#' positions identically. Unknown codes become "Position not recorded".
-#'
-#' @param pos Character vector of combine `pos` codes.
-#' @return Character vector of group labels (see [position_group_levels()]).
-#' @export
-combine_position_group <- function(pos) {
-  map <- c(
-    QB = "Quarterback",
-    RB = "Running back",
-    FB = "Running back",
-    WR = "Receiver",
-    TE = "Tight end",
-    OT = "Offensive line",
-    OG = "Offensive line",
-    G = "Offensive line",
-    C = "Offensive line",
-    OL = "Offensive line",
-    DE = "Defensive line",
-    DT = "Defensive line",
-    DL = "Defensive line",
-    EDGE = "Defensive line",
-    LB = "Linebacker",
-    ILB = "Linebacker",
-    OLB = "Linebacker",
-    CB = "Defensive back",
-    S = "Defensive back",
-    SAF = "Defensive back",
-    DB = "Defensive back",
-    "CB/WR" = "Defensive back",
-    K = "Special teams",
-    P = "Special teams",
-    LS = "Special teams"
-  )
-  out <- unname(map[pos])
-  out[is.na(out)] <- "Position not recorded"
-  out
-}
-
 #' Explorer combine position groups
 #'
 #' The Combine tab's position groups with their hash codes: the Players tab's
@@ -52,6 +9,7 @@ combine_position_group <- function(pos) {
 #' stats.
 #'
 #' @return A tibble: `pos` (code), `group` (label), in display order.
+#' @family explorer assets
 #' @export
 explorer_combine_groups <- function() {
   players <- dplyr::distinct(explorer_positions(), .data$pos, .data$group)
@@ -68,6 +26,7 @@ explorer_combine_groups <- function() {
 #' The axes the 3D scatter can use, first three the defaults.
 #'
 #' @return A tibble: `key` (column), `label`, `unit`.
+#' @family explorer assets
 #' @export
 explorer_combine_measures <- function() {
   tibble::tibble(
@@ -105,6 +64,7 @@ explorer_combine_measures <- function() {
 #' agent who made an NFL roster, spanned by `rookie_season`/`last_season`.
 #'
 #' @return A tibble: `outcome` (code), `label`.
+#' @family explorer assets
 #' @export
 explorer_combine_outcome_levels <- function() {
   tibble::tibble(
@@ -143,6 +103,7 @@ explorer_combine_outcome_levels <- function() {
 #'   drafted".
 #' @return A tibble, one row per input row. `players_jersey` is the last
 #'   stat season's college jersey number (display only).
+#' @family explorer assets
 #' @export
 build_explorer_combine <- function(
   combine,
@@ -298,6 +259,7 @@ build_explorer_combine <- function(
 #' @param explorer_combine Output of [build_explorer_combine()].
 #' @param dir Output directory.
 #' @return The written path.
+#' @family explorer assets
 #' @export
 write_explorer_combine <- function(
   explorer_combine,

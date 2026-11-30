@@ -319,7 +319,7 @@ test_that("splice_seasons re-dedupes recruiting to one row per athlete", {
     path,
     "hs_class",
     2026L,
-    dedupe = dedupe_recruiting
+    dedupe = clean_recruiting_duplicates
   )
   expect_equal(nrow(out), 2L)
   expect_equal(out$rating[out$playerId == "a"], 0.90)

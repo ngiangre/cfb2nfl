@@ -4,6 +4,7 @@
 #' See `?golem::get_golem_options` for more details.
 #' @inheritParams shiny::shinyApp
 #'
+#' @family app modules
 #' @export
 #' @importFrom shiny shinyApp
 run_app <- function(

@@ -12,6 +12,7 @@
 #' @param base_size Base font size in points (default 16 for accessibility).
 #' @param base_family Base font family (default "").
 #' @return A ggplot2 theme object.
+#' @family shared helpers
 #' @export
 theme_cfb2nfl <- function(base_size = 16, base_family = "") {
   rlang::check_installed("ggplot2")
@@ -40,18 +41,6 @@ theme_cfb2nfl <- function(base_size = 16, base_family = "") {
     )
 }
 
-#' Shared ggplot2 theme (retained alias)
-#'
-#' Backward-compatible alias that delegates to [theme_cfb2nfl()] so existing
-#' figures pick up the accessible-font standard. Prefer [theme_cfb2nfl()] in
-#' new code.
-#'
-#' @return A ggplot2 theme object.
-#' @export
-viz_theme <- function() {
-  theme_cfb2nfl()
-}
-
 #' Team brand-color values for a discrete color/fill scale
 #'
 #' Builds a named vector (team -> hex) from the cleaned team dimension
@@ -62,6 +51,7 @@ viz_theme <- function() {
 #'
 #' @param teams Cleaned team dimension with `team` and `color` columns.
 #' @return A named character vector mapping team name to hex color.
+#' @family shared helpers
 #' @export
 team_color_values <- function(teams) {
   teams |>
@@ -84,6 +74,7 @@ team_color_values <- function(teams) {
 #' @param na.value Fill for teams without a brand color (default neutral grey).
 #' @param ... Passed to [ggplot2::scale_fill_manual()].
 #' @return A ggplot2 scale.
+#' @family shared helpers
 #' @export
 scale_fill_team <- function(teams, na.value = "#6b7280", ...) {
   rlang::check_installed("ggplot2")
@@ -102,6 +93,7 @@ scale_fill_team <- function(teams, na.value = "#6b7280", ...) {
 #' @param na.value Colour for teams without a brand color (default neutral grey).
 #' @param ... Passed to [ggplot2::scale_colour_manual()].
 #' @return A ggplot2 scale.
+#' @family shared helpers
 #' @export
 scale_color_team <- function(teams, na.value = "#6b7280", ...) {
   rlang::check_installed("ggplot2")
@@ -117,6 +109,7 @@ scale_color_team <- function(teams, na.value = "#6b7280", ...) {
 #' @param release The data release date ([data_release_date()]).
 #' @param source Who the data comes from.
 #' @return One string for `labs(caption = )`.
+#' @family shared helpers
 #' @export
 card_caption <- function(release, source = "CFBD, nflverse") {
   paste0("Data: ", source, " | data release ", format(release, "%Y-%m-%d"))
@@ -130,6 +123,7 @@ card_caption <- function(release, source = "CFBD, nflverse") {
 #'
 #' @param base_size Base font size in points.
 #' @return A ggplot2 theme object.
+#' @family shared helpers
 #' @export
 theme_card <- function(base_size = 20) {
   theme_cfb2nfl(base_size = base_size) +
@@ -153,6 +147,7 @@ theme_card <- function(base_size = 20) {
 #'
 #' @return A named character vector, group to hex colour, in
 #'   [position_group_levels()] order.
+#' @family shared helpers
 #' @export
 position_palette <- function() {
   c(
@@ -172,6 +167,7 @@ position_palette <- function() {
 #'
 #' @param ... Passed to [ggplot2::scale_colour_manual()].
 #' @return A ggplot2 scale using [position_palette()].
+#' @family shared helpers
 #' @export
 scale_colour_position <- function(...) {
   rlang::check_installed("ggplot2")

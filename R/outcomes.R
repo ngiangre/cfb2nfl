@@ -50,7 +50,7 @@
 #' @param ps_pop Stat-line population (the `ps_pop` target: player-seasons
 #'   with a stat line, reused ids excluded). Must carry `playerId`, `player`,
 #'   `season`; `team` enables the name + school pick fallback.
-#' @param career Per-player career summary from [career_summary()] (roster
+#' @param career Per-player career summary from [build_career_summary()] (roster
 #'   backbone; used for the last observed college season).
 #' @param recruiting Cleaned recruiting ratings (see [clean_recruiting()]).
 #' @param picks_nfl CFBD picks bridged to nflverse ([link_nfl_draft()]).
@@ -73,6 +73,7 @@
 #'
 #' @return A tibble, one row per `(playerId, season)` in
 #'   [outcomes_backbone()].
+#' @family outcomes stage
 #' @export
 build_outcomes <- function(
   ps_pop,
@@ -672,10 +673,11 @@ build_outcomes <- function(
 #' @param ps_pop Stat-line population (the `ps_pop` target).
 #' @param roster Optional cleaned roster ([clean_roster()]); `NULL` keeps the
 #'   stat-line population alone.
-#' @param career Career summary ([career_summary()]); required with `roster`.
+#' @param career Career summary ([build_career_summary()]); required with `roster`.
 #'
 #' @return A tibble of `playerId`, `season`, `has_stat_line`, one row per
 #'   player-season, sorted.
+#' @family outcomes stage
 #' @export
 outcomes_backbone <- function(ps_pop, roster = NULL, career = NULL) {
   stat <- dplyr::collect(ps_pop) |>
@@ -715,6 +717,7 @@ outcomes_backbone <- function(ps_pop, roster = NULL, career = NULL) {
 #' @return `pre_enrollment_seasons()`: a tibble of `playerId`, `season`,
 #'   `hs_class`, one row per flagged roster season. `drop_pre_enrollment()`:
 #'   `roster` without those seasons.
+#' @family outcomes stage
 #' @export
 pre_enrollment_seasons <- function(
   roster,

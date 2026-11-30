@@ -1,5 +1,5 @@
 # Career endings: how each college career stopped (issue #51, part 1). Built on
-# the fly at the career grain from `career_summary()` and `outcomes`; not a
+# the fly at the career grain from `build_career_summary()` and `outcomes`; not a
 # pipeline target or DuckDB table until an investigation uses it (decision
 # 0041). The
 # early-stop category is a PROXY for an injury-shaped exit: CFBD has no injury
@@ -26,7 +26,7 @@ career_end_levels <- c(
 
 #' Classify how each college career ended
 #'
-#' One row per career from [career_summary()], with a single `career_end`
+#' One row per career from [build_career_summary()], with a single `career_end`
 #' category. This is a **proxy**: an early stop is a career that ended while
 #' eligibility remained, with no NFL entry and no transfer, and is only
 #' *injury-shaped*. Injury, academics, a walk-on quitting, and a
@@ -60,7 +60,7 @@ career_end_levels <- c(
 #' redshirt-year rules are not observable, so "exhausted" can be wrong for an
 #' athlete who received one.
 #'
-#' @param career Per-player career summary (see [career_summary()]): `playerId`,
+#' @param career Per-player career summary (see [build_career_summary()]): `playerId`,
 #'   `first_season`, `last_season`, `seasons`, `transfers`, `gap_seasons`.
 #' @param outcomes Person-period outcome table (see [build_outcomes()]):
 #'   `playerId`, `outcome_signed_udfa_d`. Players absent from it are outside the
@@ -77,6 +77,7 @@ career_end_levels <- c(
 #'   `clock_start_observed`, `in_model_population`, `drafted`, `signed_udfa`,
 #'   `right_censored`, `career_end` (see `career_end_levels`), and
 #'   `early_stop_proxy` (TRUE only for `career_end == "early_stop"`).
+#' @family outcomes stage
 #' @export
 career_end_status <- function(
   career,

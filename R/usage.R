@@ -19,6 +19,7 @@
 #' @param games Cleaned games ([clean_games()]).
 #' @return One row per `(gameId, team)`: `season`, `week`, `seasonType`,
 #'   `gameId`, `team`.
+#' @family features stage
 #' @export
 team_game_schedule <- function(games) {
   done <- games |>
@@ -79,6 +80,7 @@ player_season_universe <- function(player_game, roster) {
 #' @param games Cleaned games ([clean_games()]).
 #' @return One row per `(playerId, season, team, gameId)`: `week`,
 #'   `seasonType` and `appeared` (logical).
+#' @family features stage
 #' @export
 player_appearance_sequence <- function(player_game, roster, games) {
   universe <- player_season_universe(player_game, roster)
@@ -133,6 +135,7 @@ player_appearance_sequence <- function(player_game, roster, games) {
 #' @param roster Cleaned roster ([clean_roster()]).
 #' @param games Cleaned games ([clean_games()]).
 #' @return One row per `(playerId, season, team)`.
+#' @family features stage
 #' @export
 build_player_usage <- function(player_game, roster, games) {
   seq <- player_appearance_sequence(player_game, roster, games)

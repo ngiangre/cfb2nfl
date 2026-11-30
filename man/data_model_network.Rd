@@ -37,3 +37,8 @@ the join key. Both the graph and the tooltips are generated from the files in
 data_model_network()
 }
 }
+\seealso{
+Other app modules:
+\code{\link[=run_app]{run_app()}}
+}
+\concept{app modules}

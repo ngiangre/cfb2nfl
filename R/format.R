@@ -6,6 +6,7 @@
 #' @param x Numbers (or numeric strings).
 #' @param digits Digits after the decimal point.
 #' @return A character vector, e.g. `"1,234"`.
+#' @family shared helpers
 #' @export
 fmt <- function(x, digits = 0) {
   formatC(as.numeric(x), big.mark = ",", format = "f", digits = digits)
@@ -16,6 +17,7 @@ fmt <- function(x, digits = 0) {
 #' @param x Shares in `[0, 1]`.
 #' @param digits Digits after the decimal point.
 #' @return A character vector, e.g. `"12.3%"`.
+#' @family shared helpers
 #' @export
 pct <- function(x, digits = 1) {
   sprintf("%.*f%%", digits, 100 * x)
@@ -31,6 +33,7 @@ pct <- function(x, digits = 1) {
 #' @param n Trials.
 #' @param z Normal quantile (1.96 for a 95% interval).
 #' @return A named numeric vector `c(lo, hi)`.
+#' @family shared helpers
 #' @export
 wilson <- function(x, n, z = 1.96) {
   p <- x / n
@@ -44,6 +47,7 @@ wilson <- function(x, n, z = 1.96) {
 #'
 #' @param x A character vector.
 #' @return One string, e.g. `"a, b and c"`.
+#' @family shared helpers
 #' @export
 and_join <- function(x) {
   sub(", ([^,]*)$", " and \\1", paste(x, collapse = ", "))

@@ -9,6 +9,7 @@
 #' @param title Article title (followed through redirects).
 #'
 #' @return A list with `title`, `missing` (logical), and `text` (character).
+#' @family developer tools
 #' @keywords internal
 wiki_extract <- function(title) {
   rlang::check_installed("httr2", reason = "to query the Wikipedia API.")
@@ -46,6 +47,7 @@ wiki_extract <- function(title) {
 #'   the subject filter.
 #'
 #' @return An integer star rating in 1:5, or `NA_integer_`.
+#' @family developer tools
 #' @keywords internal
 wiki_parse_star <- function(text, surname = NULL) {
   ctx_re <- "recruit|prospect|rivals|247|espn|composite|consensus|rated|ranked|signee"
@@ -98,6 +100,7 @@ wiki_parse_star <- function(text, surname = NULL) {
 #' @param text Article plain text.
 #'
 #' @return A sorted integer vector of distinct 2000s/2010s/2020s years.
+#' @family developer tools
 #' @keywords internal
 wiki_parse_years <- function(text) {
   y <- regmatches(text, gregexpr("\\b20[0-2][0-9]\\b", text))[[1]]
@@ -127,6 +130,7 @@ wiki_parse_years <- function(text) {
 #'   `matched_year`, `wiki_stars`, `db_stars`, `agree`, `verdict`. The number of
 #'   candidates examined is attached as attribute `"n_examined"`.
 #' @importFrom rlang %||%
+#' @family developer tools
 #' @export
 verify_wikipedia_ratings <- function(
   seed,

@@ -10,6 +10,7 @@
 #'
 #' @param outcomes The `outcomes` table.
 #' @return `outcomes` filtered to the risk set.
+#' @family card helpers
 #' @export
 eligible_risk_set <- function(outcomes) {
   outcomes |>
@@ -27,6 +28,7 @@ eligible_risk_set <- function(outcomes) {
 #' @param risk The risk set ([eligible_risk_set()]).
 #' @return One row per outcome: `outcome`, `events`, `at_risk`, `share` and
 #'   its Wilson interval `lo`/`hi`.
+#' @family card helpers
 #' @export
 outcome_ledger <- function(risk) {
   events <- c(
@@ -57,6 +59,7 @@ outcome_ledger <- function(risk) {
 #'
 #' @param ledger [outcome_ledger()] output.
 #' @return A ggplot with `ggiraph` tooltips.
+#' @family card helpers
 #' @export
 plot_outcome_ledger <- function(ledger) {
   rlang::check_installed(c("ggplot2", "ggiraph"))
@@ -115,6 +118,7 @@ plot_outcome_ledger <- function(ledger) {
 #' athlete id, never on name (recruiting ids collide, decision 0013).
 #'
 #' @return A named character vector, name to athlete id.
+#' @family card helpers
 #' @export
 running_cast <- function() {
   c(
@@ -124,25 +128,4 @@ running_cast <- function() {
     "Shane Buechele" = "4039034",
     "Kyle Allen" = "559681"
   )
-}
-
-#' Attach each eligible season's position group
-#'
-#' Joins the roster position listed for the player in that season (one row
-#' per player-season: a mid-season move repeats the same position) and maps
-#' it to its group with [position_group()].
-#'
-#' @param risk The risk set ([eligible_risk_set()]).
-#' @param roster The `roster` table (`playerId`, `season`, `position`).
-#' @return `risk` with `position` and `group`; no rows added or dropped.
-#' @export
-add_position_group <- function(risk, roster) {
-  pos <- roster |>
-    dplyr::distinct(.data$playerId, .data$season, .data$position) |>
-    dplyr::distinct(.data$playerId, .data$season, .keep_all = TRUE)
-  out <- risk |>
-    dplyr::left_join(pos, by = c("playerId", "season")) |>
-    dplyr::mutate(group = position_group(.data$position))
-  stopifnot(nrow(out) == nrow(risk))
-  out
 }

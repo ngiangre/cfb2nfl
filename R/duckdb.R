@@ -9,48 +9,6 @@
 # (grain + key read from the dictionaries at build time, so the manifest can
 # never silently drift from inst/dict) (decision 0027).
 
-#' Pivot long stats into a wide player-season stat table
-#'
-#' Reshapes the long `player_stats` (one row per player-season-category-
-#' statType-stat) into a wide table, one row per `(playerId, season, team)` with
-#' one numeric column per `(category, statType)` pair, named
-#' `<category>_<statType>` (lowercased, non-alphanumerics to `_`). Values are
-#' summed over duplicate pairs and coerced to double; pairs a player-season
-#' never logged are `NA`. Built on the fly where an investigation needs wide
-#' stats; it is not bundled into the DuckDB asset (decisions 0026, 0041).
-#'
-#' @param player_stats Cleaned long stats from [clean_player_stats()].
-#'
-#' @return A tibble, one row per `(playerId, season, team)`.
-#' @export
-build_player_season_stats <- function(player_stats) {
-  player_stats |>
-    dplyr::mutate(
-      # One column per (category, statType); statType repeats across categories
-      # (TD in passing AND rushing), so the category must be in the name.
-      stat_col = tolower(gsub(
-        "[^A-Za-z0-9]+",
-        "_",
-        paste(.data$category, .data$statType)
-      )),
-      stat_value = suppressWarnings(as.numeric(.data$stat))
-    ) |>
-    tidyr::pivot_wider(
-      id_cols = c(
-        "playerId",
-        "player",
-        "season",
-        "team",
-        "conference",
-        "position"
-      ),
-      names_from = "stat_col",
-      values_from = "stat_value",
-      values_fn = sum,
-      values_fill = NA_real_
-    )
-}
-
 #' Bundle cleaned tables into a queryable DuckDB database
 #'
 #' Writes each supplied data frame as a table in a single DuckDB database file,
@@ -75,6 +33,7 @@ build_player_season_stats <- function(player_stats) {
 #'
 #' @return `db_path`, invisibly (so the target can track it with
 #'   `format = "file"`).
+#' @family data assets
 #' @export
 build_duckdb <- function(
   tables,
@@ -179,6 +138,7 @@ write_duckdb_table <- function(con, name, x) {
 #'   the installed package's copy; override for tests).
 #'
 #' @return A tibble, one row per table.
+#' @family data assets
 #' @export
 schema_manifest <- function(
   table_names,
@@ -219,6 +179,7 @@ schema_manifest <- function(
 #' @param as_of Reference date (default today; override for tests).
 #'
 #' @return A one-row tibble.
+#' @family data assets
 #' @export
 build_meta <- function(as_of = Sys.Date()) {
   # Compute before the tibble() data mask: inside it, `as_of` would resolve to
@@ -232,44 +193,4 @@ build_meta <- function(as_of = Sys.Date()) {
     last_complete_cfb_season = complete_cfb,
     last_complete_nfl_draft = complete_draft
   )
-}
-
-#' Last complete college football season as of a date
-#'
-#' A season (Aug–Jan) is treated as complete once the data refresh date is past
-#' March 1 of the following year (post-bowl buffer). Used by the `_meta` table
-#' so out-of-time logic can stop at a defensible boundary instead of the raw
-#' max season (which may be in progress).
-#'
-#' @param as_of Reference date.
-#'
-#' @return Integer season year.
-#' @export
-last_complete_cfb_season <- function(as_of = Sys.Date()) {
-  year <- as.integer(format(as_of, "%Y"))
-  if (as_of >= as.Date(sprintf("%d-03-01", year))) {
-    year - 1L
-  } else {
-    year - 2L
-  }
-}
-
-#' Last complete NFL draft as of a date
-#'
-#' The NFL draft is held in late April, so the draft of year Y (the one after
-#' college season Y - 1) is complete from May 1 of Y. Callers compare the
-#' result to a draft year. Entry-year NFL labels for that class (rookie
-#' roster, rookie games) are partial until its first NFL season ends.
-#'
-#' @param as_of Reference date.
-#'
-#' @return Integer draft year.
-#' @export
-last_complete_nfl_draft <- function(as_of = Sys.Date()) {
-  year <- as.integer(format(as_of, "%Y"))
-  if (as_of >= as.Date(sprintf("%d-05-01", year))) {
-    year
-  } else {
-    year - 1L
-  }
 }

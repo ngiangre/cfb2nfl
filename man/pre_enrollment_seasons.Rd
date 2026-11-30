@@ -47,3 +47,16 @@ as Joe Burrow's 2014 at Ohio State, stay undetected. A player with a stat
 line before his class was in college then, so it is the class that is wrong
 (a transfer or junior-college record); none of his seasons are flagged.
 }
+\seealso{
+Other outcomes stage:
+\code{\link[=build_outcomes]{build_outcomes()}},
+\code{\link[=career_end_status]{career_end_status()}},
+\code{\link[=career_endings]{career_endings()}},
+\code{\link[=ending_hazards]{ending_hazards()}},
+\code{\link[=ending_incidence]{ending_incidence()}},
+\code{\link[=ending_labels]{ending_labels()}},
+\code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
+\code{\link[=outcomes_backbone]{outcomes_backbone()}}
+}
+\concept{outcomes stage}

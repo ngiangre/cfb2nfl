@@ -31,6 +31,7 @@ season_arc_stat_map <- tibble::tribble(
 #' @return One row per `(playerId, season)` with the stat line, with columns
 #'   `playerId`, `player`, `season`, `season_index`, `team` (the team with the
 #'   larger share of the season), `category`, `statType`, `value`.
+#' @family features stage
 #' @export
 season_arc <- function(player_stats, category, stat_type) {
   career_index <- player_stats |>
@@ -84,6 +85,7 @@ season_arc <- function(player_stats, category, stat_type) {
 #' @param player_stats Cleaned long player stats.
 #' @param stat_map A table with `category` and `statType` columns.
 #' @return The stacked [season_arc()] outputs.
+#' @family features stage
 #' @export
 build_season_arcs <- function(player_stats, stat_map = season_arc_stat_map) {
   arcs <- lapply(seq_len(nrow(stat_map)), function(i) {

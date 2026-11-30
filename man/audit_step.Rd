@@ -44,3 +44,12 @@ counts, rows dropped, key coverage, join coverage, total and per-column NA
 cells, a schema hash, the governing contract's pass/fail, timestamp, and git
 SHA. Row-bind the records from every step into the pipeline's audit target.
 }
+\seealso{
+Other audit:
+\code{\link{audit_metrics}},
+\code{\link[=current_git_sha]{current_git_sha()}},
+\code{\link[=schema_hash]{schema_hash()}},
+\code{\link[=slim_audit_log]{slim_audit_log()}},
+\code{\link[=update_schema_history]{update_schema_history()}}
+}
+\concept{audit}

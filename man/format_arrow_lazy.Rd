@@ -44,3 +44,11 @@ targets are unaffected.
 tar_target(plays, arrow::open_dataset(plays_file), format = format_arrow_lazy())
 }
 }
+\seealso{
+Other data assets:
+\code{\link[=build_duckdb]{build_duckdb()}},
+\code{\link[=build_meta]{build_meta()}},
+\code{\link{lazy_arrow}},
+\code{\link[=schema_manifest]{schema_manifest()}}
+}
+\concept{data assets}

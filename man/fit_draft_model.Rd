@@ -17,3 +17,8 @@ A stand-in for the modeling stage: records the shape of the modeling table so
 the pipeline runs end-to-end and the report/site have something to display.
 Replace with the real explanatory + predictive models (VISION §6).
 }
+\seealso{
+Other model stage:
+\code{\link[=shrink_rate]{shrink_rate()}}
+}
+\concept{model stage}

@@ -9,6 +9,7 @@
 #'
 #' @param endings Output of [career_endings()].
 #' @return `endings` with `group` a factor and a `recruited` column.
+#' @family card helpers
 #' @export
 label_endings <- function(endings) {
   endings |>
@@ -31,6 +32,7 @@ label_endings <- function(endings) {
 #' routes carry the colour, the endings without the NFL stay pale grey.
 #'
 #' @return A named character vector, ending label to hex colour.
+#' @family card helpers
 #' @export
 ending_palette <- function() {
   c(
@@ -51,6 +53,7 @@ ending_palette <- function() {
 #' @param by Grouping column, or `NULL` for everyone together.
 #' @return [ending_incidence()] rows for states `drafted`, `signed_udfa` and
 #'   `nfl`, with a reader-facing `route` factor.
+#' @family card helpers
 #' @export
 route_incidence <- function(endings, by = "group") {
   route_lab <- c(
@@ -81,6 +84,7 @@ route_incidence <- function(endings, by = "group") {
 #' @param horizon The eligible season the cards compare at.
 #' @param min_risk Fewest players at risk for a group to be shown.
 #' @return Character vector of group names.
+#' @family card helpers
 #' @export
 thin_position_groups <- function(ci, horizon, min_risk = 30) {
   ci |>
@@ -97,6 +101,7 @@ thin_position_groups <- function(ci, horizon, min_risk = 30) {
 #' in greys.
 #'
 #' @return A named character vector, leaf label to hex colour, in stack order.
+#' @family card helpers
 #' @export
 leaf_palette <- function() {
   rounds <- grDevices::colorRampPalette(c("#0A4A37", "#1B9E77", "#B8E6D6"))(7)
@@ -128,6 +133,7 @@ leaf_palette <- function() {
 #' @inheritParams career_endings
 #' @return One row per player in `outcomes`: `playerId`, `final_season`,
 #'   `group` (factor), `leaf` (factor, [leaf_palette()] order) and `round`.
+#' @family card helpers
 #' @export
 population_leaves <- function(outcomes, roster_pos) {
   final <- outcomes |>

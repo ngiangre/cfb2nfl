@@ -32,3 +32,16 @@ shares of \code{\link[=ending_incidence]{ending_incidence()}}; with a single int
 chance for every season. A \code{by} covariate adds one main effect per group,
 the same shift in each ending's log odds in every season.
 }
+\seealso{
+Other outcomes stage:
+\code{\link[=build_outcomes]{build_outcomes()}},
+\code{\link[=career_end_status]{career_end_status()}},
+\code{\link[=career_endings]{career_endings()}},
+\code{\link[=ending_hazards]{ending_hazards()}},
+\code{\link[=ending_incidence]{ending_incidence()}},
+\code{\link[=ending_labels]{ending_labels()}},
+\code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
+\code{\link[=outcomes_backbone]{outcomes_backbone()}},
+\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}
+}
+\concept{outcomes stage}

@@ -41,7 +41,7 @@ subjects <- tibble::tribble(
 )
 # One row per player-season on the college roster or the NFL roster, with a
 # draft status checked against the draft records.
-spine <- player_trajectory(
+spine <- build_player_trajectory(
   subjects,
   roster = tbl(con, "roster"),
   nfl_rosters = tbl(con, "nfl_rosters"),

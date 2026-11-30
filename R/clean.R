@@ -12,6 +12,7 @@
 #' @param picks Raw picks tibble from [ingest_picks()].
 #'
 #' @return A cleaned picks tibble with a string `playerId` key.
+#' @family clean stage
 #' @export
 clean_picks <- function(picks) {
   picks |>
@@ -33,6 +34,7 @@ clean_picks <- function(picks) {
 #' @param player_stats Raw long stats tibble from [ingest_player_stats()].
 #'
 #' @return A cleaned long player-season stats tibble.
+#' @family clean stage
 #' @export
 clean_player_stats <- function(player_stats) {
   player_stats |>
@@ -50,6 +52,7 @@ clean_player_stats <- function(player_stats) {
 #' @param coaches Raw coaches tibble from [ingest_coaches()].
 #'
 #' @return A cleaned tibble, one row per head-coach-season.
+#' @family clean stage
 #' @export
 clean_coaches <- function(coaches) {
   coaches |>
@@ -86,6 +89,7 @@ clean_coaches <- function(coaches) {
 #'
 #' @return A cleaned tibble, one row per `team`, with colors, logo URLs and
 #'   home-venue location.
+#' @family clean stage
 #' @export
 clean_teams <- function(teams) {
   teams |>
@@ -128,6 +132,7 @@ clean_teams <- function(teams) {
 #' @param roster Raw roster tibble from [ingest_roster()].
 #'
 #' @return A cleaned roster tibble keyed by string `playerId` and `season`.
+#' @family clean stage
 #' @export
 clean_roster <- function(roster) {
   roster |>
@@ -197,6 +202,7 @@ clean_roster <- function(roster) {
 #' @param recruiting Raw recruiting tibble from [ingest_recruiting()].
 #'
 #' @return A cleaned tibble, one row per recruited athlete, keyed by `playerId`.
+#' @family clean stage
 #' @export
 clean_recruiting <- function(recruiting) {
   recruiting |>
@@ -211,7 +217,7 @@ clean_recruiting <- function(recruiting) {
       recruit_position = .data$position,
       committed_to = .data$committedTo
     ) |>
-    dedupe_recruiting()
+    clean_recruiting_duplicates()
 }
 
 #' Keep one recruiting record per athlete
@@ -225,8 +231,9 @@ clean_recruiting <- function(recruiting) {
 #'
 #' @param recruiting Cleaned recruiting rows (possibly several per athlete).
 #' @return One row per `playerId`.
+#' @family clean stage
 #' @keywords internal
-dedupe_recruiting <- function(recruiting) {
+clean_recruiting_duplicates <- function(recruiting) {
   recruiting |>
     dplyr::arrange(
       .data$playerId,
@@ -254,6 +261,7 @@ dedupe_recruiting <- function(recruiting) {
 #'
 #' @return A cleaned tibble, one row per draft pick (unique on
 #'   `season`/`round`/`pick`).
+#' @family clean stage
 #' @export
 clean_nfl_draft_picks <- function(nfl_draft_picks) {
   nfl_draft_picks |>
@@ -301,6 +309,7 @@ clean_nfl_draft_picks <- function(nfl_draft_picks) {
 #' [contract_combine()] to enforce the same ranges (the roster weight/height
 #' precedent, decision 0009). Units: inches, pounds, seconds, repetitions.
 #'
+#' @family clean stage
 #' @keywords internal
 combine_ranges <- list(
   height = c(60, 85),
@@ -327,6 +336,7 @@ combine_ranges <- list(
 #'
 #' @return A cleaned tibble, one row per combine invitee (unique on
 #'   `season`/`player_name`/`school`/`pos`).
+#' @family clean stage
 #' @export
 clean_combine <- function(combine) {
   in_range <- function(x, col) {
@@ -385,6 +395,7 @@ clean_combine <- function(combine) {
 #' @param nfl_rosters Raw tibble from [ingest_nfl_rosters()].
 #'
 #' @return A cleaned tibble keyed by `gsis_id` and `season`.
+#' @family clean stage
 #' @export
 clean_nfl_rosters <- function(nfl_rosters) {
   # nflverse rosters are weekly; a traded player's jersey can change
@@ -459,6 +470,7 @@ clean_nfl_rosters <- function(nfl_rosters) {
 #' @param x A data frame.
 #' @param dataset Dictionary name, e.g. `"nfl_pbp"`.
 #' @return A tibble with the dictionary's columns and types.
+#' @family clean stage
 #' @keywords internal
 conform_to_dict <- function(x, dataset) {
   dict <- yaml::read_yaml(app_sys("dict", paste0(dataset, ".yml")))
@@ -491,6 +503,7 @@ conform_to_dict <- function(x, dataset) {
 #'
 #' @param nfl_pbp Raw tibble from [ingest_nfl_pbp()].
 #' @return A tibble, one row per play.
+#' @family clean stage
 #' @export
 clean_nfl_pbp <- function(nfl_pbp) {
   conform_to_dict(nfl_pbp, "nfl_pbp") |>
@@ -505,6 +518,7 @@ clean_nfl_pbp <- function(nfl_pbp) {
 #'
 #' @param nfl_participation Raw tibble from [ingest_nfl_participation()].
 #' @return A tibble, one row per play.
+#' @family clean stage
 #' @export
 clean_nfl_participation <- function(nfl_participation) {
   x <- tibble::as_tibble(nfl_participation %||% tibble::tibble())
@@ -520,6 +534,7 @@ clean_nfl_participation <- function(nfl_participation) {
 #'
 #' @param nfl_snap_counts Raw tibble from [ingest_nfl_snap_counts()].
 #' @return A tibble, one row per player-game.
+#' @family clean stage
 #' @export
 clean_nfl_snap_counts <- function(nfl_snap_counts) {
   conform_to_dict(nfl_snap_counts, "nfl_snap_counts") |>
@@ -536,6 +551,7 @@ clean_nfl_snap_counts <- function(nfl_snap_counts) {
 #'
 #' @param nfl_rosters_weekly Raw tibble from [ingest_nfl_rosters_weekly()].
 #' @return A tibble, one row per player-team-week.
+#' @family clean stage
 #' @export
 clean_nfl_rosters_weekly <- function(nfl_rosters_weekly) {
   x <- tibble::as_tibble(nfl_rosters_weekly %||% tibble::tibble())
@@ -564,6 +580,7 @@ clean_nfl_rosters_weekly <- function(nfl_rosters_weekly) {
 #' @param nfl_player_stats Raw weekly tibble from [ingest_nfl_player_stats()].
 #'
 #' @return A cleaned tibble keyed by `gsis_id` and `season`.
+#' @family clean stage
 #' @export
 clean_nfl_player_stats <- function(nfl_player_stats) {
   nfl_player_stats |>
@@ -623,9 +640,10 @@ clean_nfl_player_stats <- function(nfl_player_stats) {
 #' the parquet schema matches inst/dict/games.yml. `stat`-like columns are not
 #' present here; Elo, win probability, and excitement remain double.
 #'
-#' @param games Raw games tibble from [ingest_games()].
+#' @param games Raw games tibble from [ingest_games_chunk()] (one chunk per season and season type, row-bound by the pipeline).
 #'
 #' @return A cleaned games tibble, one row per game, keyed by integer `id`.
+#' @family clean stage
 #' @export
 clean_games <- function(games) {
   games |>
@@ -669,9 +687,10 @@ clean_games <- function(games) {
 #' `player_stats`, whose values also arrive as strings from CFBD).
 #'
 #' @param game_team_stats Raw flattened team game stats from
-#'   [ingest_game_team_stats()].
+#'   [ingest_game_team_stats_chunk()] (row-bound across weeks).
 #'
 #' @return A cleaned tibble, one row per team-game-category-stat.
+#' @family clean stage
 #' @export
 clean_game_team_stats <- function(game_team_stats) {
   game_team_stats |>
@@ -696,9 +715,10 @@ clean_game_team_stats <- function(game_team_stats) {
 #' (the shared namespace, decision 0003) from the flatten step.
 #'
 #' @param game_player_stats Raw flattened player game stats from
-#'   [ingest_game_player_stats()].
+#'   [ingest_game_player_stats_chunk()] (row-bound across weeks).
 #'
 #' @return A cleaned tibble, one row per player-game-category-statType-stat.
+#' @family clean stage
 #' @export
 clean_game_player_stats <- function(game_player_stats) {
   game_player_stats |>
@@ -730,6 +750,7 @@ clean_game_player_stats <- function(game_player_stats) {
 #' @param x A data frame or `NULL`.
 #' @param cols Column names the cleaner reads.
 #' @return A tibble carrying every column in `cols`.
+#' @family clean stage
 #' @keywords internal
 with_cols <- function(x, cols) {
   x <- tibble::as_tibble(x %||% tibble::tibble())
@@ -747,6 +768,7 @@ with_cols <- function(x, cols) {
 #'
 #' @param play_types Raw tibble from [ingest_play_types()].
 #' @return A tibble, one row per play type, keyed by integer `id`.
+#' @family clean stage
 #' @export
 clean_play_types <- function(play_types) {
   play_types |>
@@ -763,6 +785,7 @@ clean_play_types <- function(play_types) {
 #'
 #' @param play_stat_types Raw tibble from [ingest_play_stat_types()].
 #' @return A tibble, one row per play-stat type, keyed by integer `id`.
+#' @family clean stage
 #' @export
 clean_play_stat_types <- function(play_stat_types) {
   play_stat_types |>
@@ -791,6 +814,7 @@ clean_play_stat_types <- function(play_stat_types) {
 #' @param plays Raw plays from [ingest_plays_chunk()] (bound across weeks).
 #' @param play_types Cleaned play-type dimension ([clean_play_types()]).
 #' @return A tibble, one row per play, keyed by `id`.
+#' @family clean stage
 #' @export
 clean_plays <- function(plays, play_types) {
   cols <- c(
@@ -878,6 +902,7 @@ clean_plays <- function(plays, play_types) {
 #' @param play_stat_types Cleaned dimension ([clean_play_stat_types()]).
 #' @return A tibble, one row per athlete-play-stat, keyed by
 #'   `(playId, athleteId, statTypeId)`.
+#' @family clean stage
 #' @export
 clean_play_stats <- function(play_stats, play_stat_types) {
   cols <- c(
@@ -929,69 +954,4 @@ clean_play_stats <- function(play_stats, play_stat_types) {
       statType = as.character(.data$statType),
       stat = as.double(.data$stat)
     )
-}
-
-#' Build the published play-stats table
-#'
-#' Play stats grow game by game (decision 0045), so the pulled games replace
-#' exactly their own rows in the published table and every other game is kept
-#' as published. A game the pull returned nothing for keeps its published
-#' rows, so an empty response can never delete good data. For re-pulled
-#' games, the number of rows that changed is reported, and appended to the
-#' file named by `CFB2NFL_REVISION_LOG` when set: the measure of how often
-#' CFBD revises a game after the fact (decision 0045; temporary, removed once
-#' the rate is known). Before any pull exists, the empty typed table is
-#' written.
-#'
-#' @param raw Raw play stats for the pulled games, or `NULL` (nothing pulled).
-#' @param play_stat_types Cleaned dimension ([clean_play_stat_types()]).
-#' @param path The published parquet.
-#' @return The play-stats table to publish.
-#' @keywords internal
-assemble_play_stats <- function(raw, play_stat_types, path) {
-  old <- if (file.exists(path)) {
-    arrow::read_parquet(path)
-  } else {
-    clean_play_stats(NULL, play_stat_types)
-  }
-  if (is.null(raw) || !nrow(raw)) {
-    return(old)
-  }
-  fresh <- clean_play_stats(raw, play_stat_types)
-  if (!setequal(names(fresh), names(old))) {
-    cli::cli_abort(c(
-      "Fresh play stats do not match the published columns in {.path {path}}.",
-      "i" = "A schema change needs every pulled season re-pulled."
-    ))
-  }
-  pulled <- unique(fresh$gameId)
-  repulled <- intersect(pulled, old$gameId)
-  if (length(repulled)) {
-    before <- old[old$gameId %in% repulled, names(fresh)]
-    after <- fresh[fresh$gameId %in% repulled, ]
-    added <- dplyr::setdiff(after, before)
-    dropped <- dplyr::setdiff(before, after)
-    changed <- nrow(added) + nrow(dropped)
-    games_changed <- length(union(added$gameId, dropped$gameId))
-    cli::cli_inform(
-      "Re-pulled {length(repulled)} game{?s}: {changed} play-stat row{?s} changed in {games_changed} game{?s}."
-    )
-    log <- Sys.getenv("CFB2NFL_REVISION_LOG")
-    if (nzchar(log)) {
-      by_type <- dplyr::count(dplyr::bind_rows(added, dropped), .data$statType)
-      cat(
-        format(Sys.Date()),
-        length(repulled),
-        games_changed,
-        nrow(before),
-        changed,
-        paste(by_type$statType, by_type$n, sep = ":", collapse = ";"),
-        sep = "\t",
-        file = log,
-        append = TRUE
-      )
-      cat("\n", file = log, append = TRUE)
-    }
-  }
-  dplyr::bind_rows(old[!old$gameId %in% pulled, ], fresh[, names(old)])
 }

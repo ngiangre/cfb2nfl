@@ -59,6 +59,7 @@ classify_absence <- function(appeared, streak = 3L, min_gap = 2L) {
 #'   that has a box score: `box_games` (those games), `games_appeared`,
 #'   `observable` (the player had a regular run to interrupt), `absence_shape`
 #'   (`none`, `returned`, `season_ending`, `not_observable`) and `gap_games`.
+#' @family features stage
 #' @export
 absence_runs <- function(seq, streak = 3L, min_gap = 2L) {
   ordered <- seq |>
@@ -129,6 +130,7 @@ absence_runs <- function(seq, streak = 3L, min_gap = 2L) {
 #' @return A tibble: `position_group`, `usage_column` (a `player_game` column),
 #'   `usage_label` (reader-facing), `floor` (per-game mean in the first half
 #'   that makes the player a regular user).
+#' @family features stage
 #' @export
 usage_signal_map <- function() {
   tibble::tribble(
@@ -165,6 +167,7 @@ usage_signal_map <- function() {
 #'   [usage_signal_map()] with any games: `position_group`, `usage_label`,
 #'   `games_appeared`, `first_half`, `second_half` (per-game means),
 #'   `observable` and `declined`.
+#' @family features stage
 #' @export
 usage_decline <- function(player_game, positions, min_games = 6L, ratio = 0.5) {
   map <- usage_signal_map()

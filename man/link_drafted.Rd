@@ -37,3 +37,20 @@ collapsed to \strong{one pick per \code{playerId}} (most recent, a guard against
 future intra-window collision), so the join is strictly 1:1 on \code{playerId},
 adds no rows, and marks \code{drafted} only for a plausible in-window pick.
 }
+\seealso{
+Other link stage:
+\code{\link[=build_player_season]{build_player_season()}},
+\code{\link[=build_player_trajectory]{build_player_trajectory()}},
+\code{\link[=link_coaches]{link_coaches()}},
+\code{\link[=link_coaches_picks]{link_coaches_picks()}},
+\code{\link[=link_combine]{link_combine()}},
+\code{\link[=link_nfl_draft]{link_nfl_draft()}},
+\code{\link[=link_recruiting]{link_recruiting()}},
+\code{\link[=link_school_key]{link_school_key()}},
+\code{\link[=link_tiers]{link_tiers()}},
+\code{\link[=name_variant]{name_variant()}},
+\code{\link[=normalize_name]{normalize_name()}},
+\code{\link[=recruit_link_method]{recruit_link_method()}},
+\code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}
+}
+\concept{link stage}

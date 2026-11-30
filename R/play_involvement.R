@@ -33,6 +33,7 @@ name_surname <- function(x) {
 #'   `"Pass breakup"`, `"Interception"`, `"Fumble"`, `"Fumble forced"`,
 #'   `"Fumble recovered"`, `"Penalty"`, `"Kicker or punter"`, `"Holder"`,
 #'   `"Long snapper"`, `"Kick blocked"` or `"Other"`).
+#' @family features stage
 #' @export
 play_text_mentions <- function(plays) {
   txt <- plays$playText |>
@@ -105,10 +106,11 @@ play_text_mentions <- function(plays) {
 #'   `jersey`, `player` (full name), plus any `by` columns.
 #' @param by Extra columns, in both `mentions` and `directory`, that narrow
 #'   the search, e.g. `"gameId"` with a directory of each game's two rosters
-#'   from [play_mention_directory()]. The default searches the whole
+#'   from [build_play_mention_directory()]. The default searches the whole
 #'   directory, so it should hold only the game's two teams.
 #' @return `mentions` with `playerId` and `team` added (both `NA` when the
 #'   mention does not resolve to exactly one player).
+#' @family features stage
 #' @export
 match_play_mentions <- function(mentions, directory, by = character()) {
   dir <- directory |>
@@ -152,8 +154,9 @@ match_play_mentions <- function(mentions, directory, by = character()) {
 #' @param games Games with `id`, `season`, `homeTeam` and `awayTeam`.
 #' @return One row per game and roster player: `gameId`, `playerId`, `team`,
 #'   `jersey`, `player`. Players with no jersey are left out.
+#' @family features stage
 #' @export
-play_mention_directory <- function(roster, games) {
+build_play_mention_directory <- function(roster, games) {
   sides <- dplyr::bind_rows(
     dplyr::select(games, gameId = "id", "season", team = "homeTeam"),
     dplyr::select(games, gameId = "id", "season", team = "awayTeam")
@@ -188,11 +191,12 @@ play_mention_directory <- function(roster, games) {
 #'
 #' @param plays Data frame with `id`, `gameId` and `playText`.
 #' @param play_stats Play-stats log rows with `playId` and `athleteId`.
-#' @param directory Output of [play_mention_directory()].
+#' @param directory Output of [build_play_mention_directory()].
 #' @return One row per `(id, playerId)`: `team`, `player` (the roster name)
 #'   and `roles` (comma-separated, in text order).
+#' @family features stage
 #' @export
-play_text_players <- function(plays, play_stats, directory) {
+build_play_text_players <- function(plays, play_stats, directory) {
   logged <- dplyr::distinct(
     play_stats,
     id = .data$playId,
@@ -257,6 +261,7 @@ log_role <- function(stat_type) {
 #'   `"Defense"`), `epa_side` (the play's EPA from the player's side),
 #'   `n_side` (players named on that side of the play) and `share`
 #'   (`epa_side / n_side`).
+#' @family features stage
 #' @export
 build_play_involvement <- function(plays, play_stats, mentions) {
   plays <- dplyr::filter(plays, !is.na(.data$ppa))

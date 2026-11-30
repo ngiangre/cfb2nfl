@@ -92,8 +92,8 @@ mk_team_raw <- function() {
   )
 }
 
-test_that("flatten_game_player_stats produces one row per athlete-category-statType", {
-  flat <- flatten_game_player_stats(mk_game_raw(), 2023L, 5L, "regular")
+test_that("ingest_flatten_game_player_stats produces one row per athlete-category-statType", {
+  flat <- ingest_flatten_game_player_stats(mk_game_raw(), 2023L, 5L, "regular")
   # 1 passing stat + 2 rushing stats + 1 passing stat = 4 rows.
   expect_equal(nrow(flat), 4L)
   expect_setequal(unique(flat$category), c("passing", "rushing"))
@@ -107,7 +107,7 @@ test_that("flatten_game_player_stats produces one row per athlete-category-statT
   expect_true(all(flat$team[flat$playerId == "4426688"] == "Alabama"))
 })
 
-test_that("flatten_game_player_stats keeps every athlete in a stat type", {
+test_that("ingest_flatten_game_player_stats keeps every athlete in a stat type", {
   # A box score lists many players per stat type (every tackler under
   # defensive TOT); all of them must survive, not just the first.
   raw <- mk_game_raw()
@@ -116,7 +116,7 @@ test_that("flatten_game_player_stats keeps every athlete in a stat type", {
     name = c("QB One", "RB One", "RB Two"),
     stat = c("5", "12", "3")
   )
-  flat <- flatten_game_player_stats(raw, 2023L, 5L, "regular")
+  flat <- ingest_flatten_game_player_stats(raw, 2023L, 5L, "regular")
   car <- flat[flat$category == "rushing" & flat$statType == "CAR", ]
   expect_equal(nrow(car), 3L)
   expect_equal(car$playerId, c("4426688", "4426700", "4426701"))
@@ -125,8 +125,8 @@ test_that("flatten_game_player_stats keeps every athlete in a stat type", {
   expect_true(all(car$team == "Alabama"))
 })
 
-test_that("flatten_game_team_stats produces one row per team-category-stat", {
-  flat <- flatten_game_team_stats(mk_team_raw(), 2023L, 5L, "regular")
+test_that("ingest_flatten_game_team_stats produces one row per team-category-stat", {
+  flat <- ingest_flatten_game_team_stats(mk_team_raw(), 2023L, 5L, "regular")
   expect_equal(nrow(flat), 4L)
   expect_setequal(flat$team, c("Holy Cross", "Harvard"))
   expect_equal(nrow(dplyr::distinct(flat, gameId, team, category)), 4L)
@@ -134,10 +134,10 @@ test_that("flatten_game_team_stats produces one row per team-category-stat", {
 
 test_that("clean_game_player_stats / clean_game_team_stats coerce key types", {
   p <- clean_game_player_stats(
-    flatten_game_player_stats(mk_game_raw(), 2023L, 5L, "regular")
+    ingest_flatten_game_player_stats(mk_game_raw(), 2023L, 5L, "regular")
   )
   t <- clean_game_team_stats(
-    flatten_game_team_stats(mk_team_raw(), 2023L, 5L, "regular")
+    ingest_flatten_game_team_stats(mk_team_raw(), 2023L, 5L, "regular")
   )
   expect_type(p$playerId, "character")
   expect_type(p$gameId, "integer")
@@ -166,14 +166,14 @@ test_that("game contracts pass well-formed tables and catch bad keys", {
   )))
 
   p <- clean_game_player_stats(
-    flatten_game_player_stats(mk_game_raw(), 2023L, 5L, "regular")
+    ingest_flatten_game_player_stats(mk_game_raw(), 2023L, 5L, "regular")
   )
   expect_true(
     pointblank::all_passed(contract_game_player_stats(p, stop_on_fail = FALSE))
   )
 
   t <- clean_game_team_stats(
-    flatten_game_team_stats(mk_team_raw(), 2023L, 5L, "regular")
+    ingest_flatten_game_team_stats(mk_team_raw(), 2023L, 5L, "regular")
   )
   expect_true(
     pointblank::all_passed(contract_game_team_stats(t, stop_on_fail = FALSE))
@@ -325,7 +325,7 @@ test_that("ingest_game_player_stats_chunk flattens one /games/players call", {
 test_that("contract_game_player_stats gates a lazy table like an in-memory one", {
   skip_if_not_installed("arrow")
   p <- clean_game_player_stats(
-    flatten_game_player_stats(mk_game_raw(), 2023L, 5L, "regular")
+    ingest_flatten_game_player_stats(mk_game_raw(), 2023L, 5L, "regular")
   )
   expect_true(pointblank::all_passed(
     contract_game_player_stats(as_lazy(p), stop_on_fail = FALSE)

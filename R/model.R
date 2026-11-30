@@ -11,6 +11,7 @@
 #' @param model_table The feature table (draft-eligible player-seasons).
 #'
 #' @return A small `cfb_model_stub` summarizing the modeling input.
+#' @family model stage
 #' @export
 fit_draft_model <- function(model_table) {
   cli::cli_inform(

@@ -18,7 +18,41 @@ A flat tibble, one row per team-game-category-stat.
 }
 \description{
 One \verb{/games/teams} call for a single season/week/season-type, flattened via
-\code{\link[=flatten_game_team_stats]{flatten_game_team_stats()}} — the week-level branch target in \verb{_targets.R}
+\code{\link[=ingest_flatten_game_team_stats]{ingest_flatten_game_team_stats()}} — the week-level branch target in \verb{_targets.R}
 maps over this (decision 0029).
 }
+\seealso{
+Other ingest stage:
+\code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_get]{cfbd_get()}},
+\code{\link[=cfbd_log_call]{cfbd_log_call()}},
+\code{\link[=cfbd_request]{cfbd_request()}},
+\code{\link[=ingest_coaches]{ingest_coaches()}},
+\code{\link[=ingest_combine]{ingest_combine()}},
+\code{\link[=ingest_flatten_game_player_stats]{ingest_flatten_game_player_stats()}},
+\code{\link[=ingest_flatten_game_team_stats]{ingest_flatten_game_team_stats()}},
+\code{\link[=ingest_flatten_plays]{ingest_flatten_plays()}},
+\code{\link[=ingest_game_player_stats_chunk]{ingest_game_player_stats_chunk()}},
+\code{\link[=ingest_games_chunk]{ingest_games_chunk()}},
+\code{\link[=ingest_nfl_draft_picks]{ingest_nfl_draft_picks()}},
+\code{\link[=ingest_nfl_participation]{ingest_nfl_participation()}},
+\code{\link[=ingest_nfl_pbp]{ingest_nfl_pbp()}},
+\code{\link[=ingest_nfl_player_stats]{ingest_nfl_player_stats()}},
+\code{\link[=ingest_nfl_players]{ingest_nfl_players()}},
+\code{\link[=ingest_nfl_rosters]{ingest_nfl_rosters()}},
+\code{\link[=ingest_nfl_rosters_weekly]{ingest_nfl_rosters_weekly()}},
+\code{\link[=ingest_nfl_snap_counts]{ingest_nfl_snap_counts()}},
+\code{\link[=ingest_picks]{ingest_picks()}},
+\code{\link[=ingest_play_stat_types]{ingest_play_stat_types()}},
+\code{\link[=ingest_play_stats_chunk]{ingest_play_stats_chunk()}},
+\code{\link[=ingest_play_types]{ingest_play_types()}},
+\code{\link[=ingest_player_stats]{ingest_player_stats()}},
+\code{\link[=ingest_plays_chunk]{ingest_plays_chunk()}},
+\code{\link[=ingest_recruiting]{ingest_recruiting()}},
+\code{\link[=ingest_roster]{ingest_roster()}},
+\code{\link[=ingest_teams]{ingest_teams()}},
+\code{\link[=nfl_published_seasons]{nfl_published_seasons()}},
+\code{\link[=unnest_clock]{unnest_clock()}}
+}
+\concept{ingest stage}
 \keyword{internal}

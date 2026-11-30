@@ -159,7 +159,7 @@ test_that("build_team_season unions games and roster team-seasons", {
   expect_equal(ts$n_roster[ts$team == "Montana"], 0L)
 })
 
-test_that("exit_cohort credits the last pre-draft roster team", {
+test_that("build_exit_cohort credits the last pre-draft roster team", {
   roster <- tibble::tibble(
     playerId = c("1", "1", "1", "2", "2", "3", "4", "4", "4", "5", "5"),
     season = c(
@@ -207,7 +207,7 @@ test_that("exit_cohort credits the last pre-draft roster team", {
     year = c(2020L, 2021L, 2020L),
     round = c(1L, 2L, 3L)
   )
-  out <- exit_cohort(
+  out <- build_exit_cohort(
     roster,
     picks,
     udfa_ids = "4",
@@ -238,14 +238,14 @@ test_that("exit_cohort credits the last pre-draft roster team", {
   expect_false(anyDuplicated(out$playerId) > 0)
 })
 
-test_that("exit_cohort drops reused ids", {
+test_that("build_exit_cohort drops reused ids", {
   roster <- tibble::tibble(
     playerId = "9",
     season = 2015L,
     team = "A",
     position = "QB"
   )
-  out <- exit_cohort(
+  out <- build_exit_cohort(
     roster,
     picks = tibble::tibble(
       playerId = character(),
@@ -288,7 +288,7 @@ test_that("build_team_draft aggregates exits by team, final season, position", {
   expect_equal(sum(td$n_exits), nrow(cohort))
 })
 
-test_that("exit_cohort ignores picks outside the draft window (id reuse)", {
+test_that("build_exit_cohort ignores picks outside the draft window (id reuse)", {
   roster <- tibble::tibble(
     playerId = "7",
     season = 2015:2017,
@@ -300,7 +300,7 @@ test_that("exit_cohort ignores picks outside the draft window (id reuse)", {
     year = c(1983L, 2018L),
     round = c(5L, 1L)
   )
-  out <- exit_cohort(
+  out <- build_exit_cohort(
     roster,
     picks,
     udfa_ids = character(),

@@ -20,6 +20,7 @@ goal_label_map <- c(
 #'
 #' @param text Character vector (issue bodies, comments); `NA` is ignored.
 #' @return Sorted unique feature ids, e.g. `c("F04", "F21")`.
+#' @family developer tools
 #' @keywords internal
 feature_ids_in <- function(text) {
   lines <- unlist(strsplit(text[!is.na(text)], "\r?\n"))
@@ -32,6 +33,7 @@ feature_ids_in <- function(text) {
 #'
 #' @param goals A Goals value such as `"G1, C2"`.
 #' @return The labels (`"goal:G1"`, `"constraint:budget"`, ...).
+#' @family developer tools
 #' @keywords internal
 goal_labels <- function(goals) {
   ids <- trimws(strsplit(goals, ",")[[1]])
@@ -46,6 +48,7 @@ goal_labels <- function(goals) {
 #'
 #' @param lines Lines of `product/features.md`.
 #' @return A tibble with `feature` and `goals`, in card order.
+#' @family developer tools
 #' @keywords internal
 feature_goals <- function(lines) {
   heads <- grep("^### F[0-9]{2,} ", lines)
@@ -73,6 +76,7 @@ feature_goals <- function(lines) {
 #' @param closed Whether the issue is closed (ticks the box).
 #' @param is_pr Whether it is a pull request rather than an issue.
 #' @return Markdown checklist lines (vectorised over the arguments).
+#' @family developer tools
 #' @keywords internal
 task_line <- function(number, title, url, closed, is_pr) {
   sprintf(
@@ -94,6 +98,7 @@ task_line <- function(number, title, url, closed, is_pr) {
 #' @param lines Lines of `product/features.md`.
 #' @param tasks Named list: feature id -> checklist lines.
 #' @return The new lines.
+#' @family developer tools
 #' @keywords internal
 splice_tasks <- function(lines, tasks) {
   opens <- grep("^<!-- tasks F[0-9]{2,} -->$", lines)
@@ -129,6 +134,7 @@ splice_tasks <- function(lines, tasks) {
 #' @param write Write the file (`FALSE` previews the result).
 #' @return Invisibly, a tibble with one row per issue-feature link:
 #'   `number`, `title`, `feature`, `closed`, `missing_labels`.
+#' @family developer tools
 #' @keywords internal
 sync_feature_tasks <- function(
   path = "product/features.md",

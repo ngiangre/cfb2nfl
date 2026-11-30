@@ -19,4 +19,18 @@ Blocks run from \verb{<!-- tasks Fnn -->} to the next \verb{<!-- /tasks -->}. A
 feature with no tasks gets an empty block; text outside the markers is
 left as is.
 }
+\seealso{
+Other developer tools:
+\code{\link[=feature_goals]{feature_goals()}},
+\code{\link[=feature_ids_in]{feature_ids_in()}},
+\code{\link[=goal_labels]{goal_labels()}},
+\code{\link[=player_dossier]{player_dossier()}},
+\code{\link[=sync_feature_tasks]{sync_feature_tasks()}},
+\code{\link[=task_line]{task_line()}},
+\code{\link[=verify_wikipedia_ratings]{verify_wikipedia_ratings()}},
+\code{\link[=wiki_extract]{wiki_extract()}},
+\code{\link[=wiki_parse_star]{wiki_parse_star()}},
+\code{\link[=wiki_parse_years]{wiki_parse_years()}}
+}
+\concept{developer tools}
 \keyword{internal}

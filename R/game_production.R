@@ -15,6 +15,7 @@ game_production_stat_cols <- c("pass_yds", "rush_yds", "rec_yds")
 #' @param elo Numeric pregame Elo of the opponent (`NA` when unrated).
 #' @return A character vector of band labels, ordered as
 #'   `opponent_elo_band_levels`.
+#' @family features stage
 #' @export
 opponent_elo_band <- function(elo) {
   band <- dplyr::case_when(
@@ -55,6 +56,7 @@ opponent_elo_band_levels <- c(
 #'   `season`, `week`, `team`, `opponent`, `opponent_elo_band`, `stat` (the
 #'   `player_game` column name), `value`, `baseline` (mean in the group),
 #'   `band_n` (player-games in the group), `residual` (`value - baseline`).
+#' @family features stage
 #' @export
 build_game_production <- function(player_game) {
   long <- player_game |>

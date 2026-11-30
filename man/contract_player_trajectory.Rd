@@ -7,7 +7,7 @@
 contract_player_trajectory(spine, stop_on_fail = TRUE)
 }
 \arguments{
-\item{spine}{Trajectory spine (see \code{\link[=player_trajectory]{player_trajectory()}}).}
+\item{spine}{Trajectory spine (see \code{\link[=build_player_trajectory]{build_player_trajectory()}}).}
 
 \item{stop_on_fail}{Abort on failure (default \code{TRUE})?}
 }
@@ -15,9 +15,72 @@ contract_player_trajectory(spine, stop_on_fail = TRUE)
 The interrogated pointblank agent, invisibly.
 }
 \description{
-Guards \code{\link[=player_trajectory]{player_trajectory()}} output: every spine row must carry a resolved
+Guards \code{\link[=build_player_trajectory]{build_player_trajectory()}} output: every spine row must carry a resolved
 player (\code{who}), \code{team}, and \code{stage} — a null in any of these means a subject
 id failed to join to a name or a roster row, which would silently break the
 timeline figure and its caption. \code{stage} is also constrained to the two
 expected values, and \code{drafted} must be a complete logical.
 }
+\seealso{
+Other contracts:
+\code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=contract_career_end]{contract_career_end()}},
+\code{\link[=contract_career_summary]{contract_career_summary()}},
+\code{\link[=contract_change_features]{contract_change_features()}},
+\code{\link[=contract_coach_link]{contract_coach_link()}},
+\code{\link[=contract_coaches]{contract_coaches()}},
+\code{\link[=contract_coaches_picks]{contract_coaches_picks()}},
+\code{\link[=contract_combine]{contract_combine()}},
+\code{\link[=contract_conference_tiers]{contract_conference_tiers()}},
+\code{\link[=contract_drafted]{contract_drafted()}},
+\code{\link[=contract_explorer_careers]{contract_explorer_careers()}},
+\code{\link[=contract_explorer_combine]{contract_explorer_combine()}},
+\code{\link[=contract_explorer_players]{contract_explorer_players()}},
+\code{\link[=contract_explorer_plays]{contract_explorer_plays()}},
+\code{\link[=contract_explorer_plays_files]{contract_explorer_plays_files()}},
+\code{\link[=contract_explorer_shell]{contract_explorer_shell()}},
+\code{\link[=contract_explorer_team_games]{contract_explorer_team_games()}},
+\code{\link[=contract_explorer_text_players]{contract_explorer_text_players()}},
+\code{\link[=contract_game_player_stats]{contract_game_player_stats()}},
+\code{\link[=contract_game_production]{contract_game_production()}},
+\code{\link[=contract_game_team_stats]{contract_game_team_stats()}},
+\code{\link[=contract_games]{contract_games()}},
+\code{\link[=contract_model_table]{contract_model_table()}},
+\code{\link[=contract_nfl_bridge]{contract_nfl_bridge()}},
+\code{\link[=contract_nfl_draft_picks]{contract_nfl_draft_picks()}},
+\code{\link[=contract_nfl_link]{contract_nfl_link()}},
+\code{\link[=contract_nfl_participation]{contract_nfl_participation()}},
+\code{\link[=contract_nfl_pbp]{contract_nfl_pbp()}},
+\code{\link[=contract_nfl_player_stats]{contract_nfl_player_stats()}},
+\code{\link[=contract_nfl_rosters]{contract_nfl_rosters()}},
+\code{\link[=contract_nfl_rosters_weekly]{contract_nfl_rosters_weekly()}},
+\code{\link[=contract_nfl_snap_counts]{contract_nfl_snap_counts()}},
+\code{\link[=contract_outcomes]{contract_outcomes()}},
+\code{\link[=contract_picks]{contract_picks()}},
+\code{\link[=contract_play_dimension]{contract_play_dimension()}},
+\code{\link[=contract_play_stats]{contract_play_stats()}},
+\code{\link[=contract_player_game]{contract_player_game()}},
+\code{\link[=contract_player_season]{contract_player_season()}},
+\code{\link[=contract_player_season_stats]{contract_player_season_stats()}},
+\code{\link[=contract_player_stats]{contract_player_stats()}},
+\code{\link[=contract_player_usage]{contract_player_usage()}},
+\code{\link[=contract_plays]{contract_plays()}},
+\code{\link[=contract_position_mapping]{contract_position_mapping()}},
+\code{\link[=contract_position_path]{contract_position_path()}},
+\code{\link[=contract_recruit_link]{contract_recruit_link()}},
+\code{\link[=contract_recruiting]{contract_recruiting()}},
+\code{\link[=contract_redshirt]{contract_redshirt()}},
+\code{\link[=contract_reused_filter]{contract_reused_filter()}},
+\code{\link[=contract_roster]{contract_roster()}},
+\code{\link[=contract_season_arc]{contract_season_arc()}},
+\code{\link[=contract_season_coverage]{contract_season_coverage()}},
+\code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}},
+\code{\link[=contract_team_draft]{contract_team_draft()}},
+\code{\link[=contract_team_season]{contract_team_season()}},
+\code{\link[=contract_teams]{contract_teams()}},
+\code{\link[=contract_tier_link]{contract_tier_link()}},
+\code{\link[=enforce_contract]{enforce_contract()}},
+\code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=required_seasons]{required_seasons()}}
+}
+\concept{contracts}

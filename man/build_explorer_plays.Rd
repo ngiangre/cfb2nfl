@@ -29,7 +29,7 @@ tab at the right position and shows the player's position code. A player
 without one gets no \code{pos} or \code{position}.}
 
 \item{text_players}{Optional players named only in the play text, from
-\code{\link[=play_text_players]{play_text_players()}}. They follow the log's players in the play's
+\code{\link[=build_play_text_players]{build_play_text_players()}}. They follow the log's players in the play's
 array, with their text roles as \code{stat} and \code{text = TRUE} (the log's
 players carry \code{text = FALSE}), so the page can mark them.}
 }
@@ -58,3 +58,42 @@ The last play's score is not always the final score (the play-by-play is
 truncated or stale in about 4\% of games), so the final score comes from
 \code{\link[=build_explorer_team_games]{build_explorer_team_games()}}.
 }
+\seealso{
+Other explorer assets:
+\code{\link[=build_explorer_careers]{build_explorer_careers()}},
+\code{\link[=build_explorer_combine]{build_explorer_combine()}},
+\code{\link[=build_explorer_draft]{build_explorer_draft()}},
+\code{\link[=build_explorer_meta]{build_explorer_meta()}},
+\code{\link[=build_explorer_player_outcomes]{build_explorer_player_outcomes()}},
+\code{\link[=build_explorer_player_seasons]{build_explorer_player_seasons()}},
+\code{\link[=build_explorer_team_games]{build_explorer_team_games()}},
+\code{\link[=build_explorer_team_season]{build_explorer_team_season()}},
+\code{\link[=build_explorer_teams]{build_explorer_teams()}},
+\code{\link[=build_explorer_transfers]{build_explorer_transfers()}},
+\code{\link[=draft_position_code]{draft_position_code()}},
+\code{\link[=draft_position_group]{draft_position_group()}},
+\code{\link[=explorer_combine_groups]{explorer_combine_groups()}},
+\code{\link[=explorer_combine_measures]{explorer_combine_measures()}},
+\code{\link[=explorer_combine_outcome_levels]{explorer_combine_outcome_levels()}},
+\code{\link[=explorer_default_season]{explorer_default_season()}},
+\code{\link[=explorer_elapsed]{explorer_elapsed()}},
+\code{\link[=explorer_elo_expectation]{explorer_elo_expectation()}},
+\code{\link[=explorer_game_sides]{explorer_game_sides()}},
+\code{\link[=explorer_json]{explorer_json()}},
+\code{\link[=explorer_json_gzip_bytes]{explorer_json_gzip_bytes()}},
+\code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}},
+\code{\link[=explorer_player_groups]{explorer_player_groups()}},
+\code{\link[=explorer_player_url]{explorer_player_url()}},
+\code{\link[=explorer_plays_shard]{explorer_plays_shard()}},
+\code{\link[=explorer_positions]{explorer_positions()}},
+\code{\link[=explorer_sources]{explorer_sources()}},
+\code{\link[=explorer_tier_at]{explorer_tier_at()}},
+\code{\link[=explorer_turnover_types]{explorer_turnover_types()}},
+\code{\link[=write_explorer_assets]{write_explorer_assets()}},
+\code{\link[=write_explorer_careers]{write_explorer_careers()}},
+\code{\link[=write_explorer_combine]{write_explorer_combine()}},
+\code{\link[=write_explorer_players]{write_explorer_players()}},
+\code{\link[=write_explorer_plays]{write_explorer_plays()}},
+\code{\link[=write_explorer_team_games]{write_explorer_team_games()}}
+}
+\concept{explorer assets}

@@ -212,6 +212,7 @@ figure_text <- function(
 #'   from `root` if not given (reused across cards by [check_cards_style()]).
 #' @return A tibble with one row per violation: `file`, `line` (`NA` for
 #'   whole-file rules), `rule`, `severity` and `message`.
+#' @family card helpers
 #' @keywords internal
 check_card_style <- function(
   path,
@@ -480,6 +481,7 @@ check_card_style <- function(
 #' @param root The checkout root.
 #' @param release The current data release date, or `NULL`.
 #' @return The bound violations tibble.
+#' @family card helpers
 #' @keywords internal
 check_cards_style <- function(root = card_root(), release = NULL) {
   cards <- list.files(
@@ -539,6 +541,7 @@ check_cards_style <- function(root = card_root(), release = NULL) {
 #' @param question The card's question (its title).
 #' @param root The checkout root.
 #' @return The new card's path, invisibly.
+#' @family card helpers
 #' @export
 new_card <- function(
   id,
@@ -577,6 +580,7 @@ new_card <- function(
 #' @param card Path to the card (defaults to the card being rendered).
 #' @param root The checkout root.
 #' @return One markdown string.
+#' @family card helpers
 #' @export
 card_footer <- function(card = card_source(root = root), root = card_root()) {
   meta <- qmd_front_matter(readLines(card, warn = FALSE))$meta

@@ -11,6 +11,7 @@
 #' transfer from; "Position not recorded" covers blanks and CFBD's `?`.
 #'
 #' @return A character vector of the eleven group labels.
+#' @family shared helpers
 #' @export
 harmonized_position_levels <- function() {
   c(
@@ -31,6 +32,7 @@ harmonized_position_levels <- function() {
 #' Feeds whose position vocabularies are harmonized
 #'
 #' @return The five source names accepted by [harmonize_position()].
+#' @family shared helpers
 #' @export
 position_sources <- function() {
   c("recruiting", "roster", "picks", "nfl_draft", "nfl_roster")
@@ -136,6 +138,7 @@ position_code_map <- function() {
 #' @param source One of [position_sources()].
 #' @return Character vector of harmonized group labels (see
 #'   [harmonized_position_levels()]); `NA` only for unmapped raw values.
+#' @family shared helpers
 #' @export
 harmonize_position <- function(position, source) {
   source <- match.arg(source, position_sources())
@@ -154,6 +157,7 @@ harmonize_position <- function(position, source) {
 #' @param position Character vector of raw position codes from one feed.
 #' @param source One of [position_sources()].
 #' @return Character vector of unmapped raw values (empty when complete).
+#' @family shared helpers
 #' @export
 unmapped_positions <- function(position, source) {
   source <- match.arg(source, position_sources())
@@ -161,392 +165,131 @@ unmapped_positions <- function(position, source) {
   raw[is.na(harmonize_position(raw, source))]
 }
 
-#' Build the per-player position path (HS -> college -> NFL)
+#' Position-group labels, in display order
 #'
-#' One row per college athlete id (decision 0021 recipe), chaining the three
-#' harmonized positions:
-#' - **HS** is taken from the id-joined recruit only when a guard passes
-#'   ([recruit_link_method()], decisions 0013 and 0036): exact name agreement,
-#'   or a name variant plus a school + class year match, or (when no college
-#'   name is on file) the school + class year match alone. The college name is
-#'   the stat-line name where one exists, else the draft-listed name.
-#'   `hs_link_method` records which guard passed.
-#' - **College** groups come from the roster position in each season, ignoring
-#'   blanks. The first, last, and modal (most seasons, then most recent) groups
-#'   are kept, plus a flag for any in-college change of group.
-#' - **NFL** is the nflverse draft position of the slot-linked pick
-#'   (decision 0014). A player with more than one CFBD pick (id reuse,
-#'   decision 0022) is not linked.
-#'
-#' Reused athlete ids are excluded from the universe (decision 0022).
-#'
-#' @param roster Cleaned roster (`playerId`, `season`, `team`, `position`).
-#' @param recruiting Cleaned recruiting table (one row per `playerId`).
-#' @param player_season Player-season backbone; supplies the college name.
-#' @param picks_nfl Output of [link_nfl_draft()] (`playerId`, `gsis_id`,
-#'   `nfl_matched`, `name`).
-#' @param nfl_draft_picks Cleaned nflverse draft picks (`gsis_id`, `position`).
-#' @param reused Athlete ids to exclude (see [reused_ids()]).
-#' @return A tibble, one row per athlete id.
+#' @return A character vector of the nine reader-facing position groups.
+#' @family shared helpers
 #' @export
-build_position_path <- function(
-  roster,
-  recruiting,
-  player_season,
-  picks_nfl,
-  nfl_draft_picks,
-  reused = character()
-) {
-  universe <- roster |>
-    dplyr::filter(!is.na(.data$playerId), !.data$playerId %in% reused) |>
-    dplyr::distinct(.data$playerId)
-
-  names_tbl <- dplyr::bind_rows(
-    player_season |>
-      dplyr::transmute(playerId = .data$playerId, player = .data$player),
-    picks_nfl |>
-      dplyr::filter(!is.na(.data$playerId)) |>
-      dplyr::transmute(playerId = .data$playerId, player = .data$name)
-  ) |>
-    dplyr::filter(!is.na(.data$player)) |>
-    dplyr::distinct(.data$playerId, .keep_all = TRUE)
-
-  # HS: the guard decides which id-joined recruit row is trusted (decision
-  # 0036 extends 0013's name guard with school + class year); the position is
-  # read from that same recruit only when a guard passes.
-  early <- roster |>
-    dplyr::semi_join(universe, by = "playerId") |>
-    dplyr::group_by(.data$playerId) |>
-    dplyr::summarise(
-      first_season = min(.data$season),
-      early_teams = list(unique(.data$team[
-        .data$season <= min(.data$season) + 1L
-      ])),
-      .groups = "drop"
-    )
-  hs <- universe |>
-    dplyr::inner_join(recruiting, by = "playerId") |>
-    dplyr::left_join(names_tbl, by = "playerId") |>
-    dplyr::left_join(early, by = "playerId") |>
-    dplyr::mutate(
-      hs_link_method = recruit_link_method(
-        .data$player,
-        .data$recruit_name,
-        .data$committed_to,
-        .data$hs_class,
-        .data$first_season,
-        .data$early_teams
-      ),
-      hs_linked = !is.na(.data$hs_link_method),
-      hs_class = dplyr::if_else(.data$hs_linked, .data$hs_class, NA_integer_),
-      hs_group = dplyr::if_else(
-        .data$hs_linked,
-        harmonize_position(.data$recruit_position, "recruiting"),
-        NA_character_
-      )
-    ) |>
-    dplyr::select(
-      "playerId",
-      "hs_linked",
-      "hs_link_method",
-      "hs_class",
-      "hs_group"
-    )
-
-  # College: recorded roster positions only, one row per player-season-group.
-  college_obs <- roster |>
-    dplyr::semi_join(universe, by = "playerId") |>
-    dplyr::transmute(
-      playerId = .data$playerId,
-      season = .data$season,
-      group = harmonize_position(.data$position, "roster")
-    ) |>
-    dplyr::filter(.data$group != "Position not recorded") |>
-    dplyr::distinct() |>
-    dplyr::arrange(.data$playerId, .data$season, .data$group)
-
-  first_grp <- college_obs |>
-    dplyr::distinct(.data$playerId, .keep_all = TRUE) |>
-    dplyr::select("playerId", college_first_group = "group")
-  last_grp <- college_obs |>
-    dplyr::arrange(.data$playerId, dplyr::desc(.data$season), .data$group) |>
-    dplyr::distinct(.data$playerId, .keep_all = TRUE) |>
-    dplyr::select("playerId", college_last_group = "group")
-  modal_grp <- college_obs |>
-    dplyr::group_by(.data$playerId, .data$group) |>
-    dplyr::summarise(
-      n_seasons = dplyr::n_distinct(.data$season),
-      last_season = max(.data$season),
-      .groups = "drop"
-    ) |>
-    dplyr::arrange(
-      .data$playerId,
-      dplyr::desc(.data$n_seasons),
-      dplyr::desc(.data$last_season)
-    ) |>
-    dplyr::distinct(.data$playerId, .keep_all = TRUE) |>
-    dplyr::select("playerId", college_modal_group = "group")
-  college <- college_obs |>
-    dplyr::group_by(.data$playerId) |>
-    dplyr::summarise(
-      college_seasons = dplyr::n_distinct(.data$season),
-      college_groups = dplyr::n_distinct(.data$group),
-      .groups = "drop"
-    ) |>
-    dplyr::left_join(first_grp, by = "playerId") |>
-    dplyr::left_join(last_grp, by = "playerId") |>
-    dplyr::left_join(modal_grp, by = "playerId")
-
-  # NFL: one CFBD pick per id, slot-linked, then the nflverse draft position.
-  # Null gsis ids are dropped from the lookup: dplyr matches NA to NA by
-  # default, which would fan a null-id pick out to every null-id draftee.
-  nfl_pos <- nfl_draft_picks |>
-    dplyr::filter(!is.na(.data$gsis_id)) |>
-    dplyr::transmute(gsis_id = .data$gsis_id, nfl_position = .data$position)
-  nfl <- picks_nfl |>
-    dplyr::filter(
-      !is.na(.data$playerId),
-      .data$playerId %in% universe$playerId
-    ) |>
-    dplyr::group_by(.data$playerId) |>
-    dplyr::summarise(
-      n_picks = dplyr::n(),
-      gsis_id = dplyr::first(.data$gsis_id),
-      nfl_matched = dplyr::first(.data$nfl_matched),
-      .groups = "drop"
-    ) |>
-    dplyr::mutate(
-      drafted = TRUE,
-      nfl_linked = .data$n_picks == 1L &
-        dplyr::coalesce(.data$nfl_matched, FALSE)
-    ) |>
-    dplyr::left_join(nfl_pos, by = "gsis_id") |>
-    dplyr::mutate(
-      nfl_group = dplyr::if_else(
-        .data$nfl_linked,
-        harmonize_position(.data$nfl_position, "nfl_draft"),
-        NA_character_
-      )
-    ) |>
-    dplyr::select("playerId", "drafted", "nfl_linked", "nfl_group")
-
-  universe |>
-    dplyr::left_join(hs, by = "playerId") |>
-    dplyr::left_join(college, by = "playerId") |>
-    dplyr::left_join(nfl, by = "playerId") |>
-    dplyr::mutate(
-      hs_linked = dplyr::coalesce(.data$hs_linked, FALSE),
-      college_seasons = dplyr::coalesce(.data$college_seasons, 0L),
-      college_groups = dplyr::coalesce(.data$college_groups, 0L),
-      college_changed = .data$college_groups > 1L,
-      drafted = dplyr::coalesce(.data$drafted, FALSE),
-      nfl_linked = dplyr::coalesce(.data$nfl_linked, FALSE)
-    ) |>
-    dplyr::select(
-      "playerId",
-      "hs_linked",
-      "hs_link_method",
-      "hs_class",
-      "hs_group",
-      "college_seasons",
-      "college_groups",
-      "college_first_group",
-      "college_last_group",
-      "college_modal_group",
-      "college_changed",
-      "drafted",
-      "nfl_linked",
-      "nfl_group"
-    )
+position_group_levels <- function() {
+  c(
+    "Quarterback",
+    "Running back",
+    "Receiver",
+    "Tight end",
+    "Offensive line",
+    "Defensive line",
+    "Linebacker",
+    "Defensive back",
+    "Special teams"
+  )
 }
 
-#' Contract: every observed raw position is mapped (issue #49)
+#' Map roster position codes to reader-facing position groups
 #'
-#' Each feed's distinct raw position values must all be listed in the shared
-#' harmonization map (see [unmapped_positions()]). A new code in any feed
-#' fails here rather than silently dropping out of the position groups.
+#' One map shared by every post and table, so numerators and denominators
+#' group positions identically. Unknown codes (`?`, `ATH`, `NA`, anything
+#' new) become "Position not recorded" rather than being dropped.
 #'
-#' @param feeds Named list of raw position vectors, names from
-#'   [position_sources()].
-#' @param stop_on_fail Abort on failure.
-#' @return The pointblank agent, invisibly.
+#' @param position Character vector of CFBD roster position codes.
+#' @return Character vector of group labels (see [position_group_levels()]).
+#' @family shared helpers
 #' @export
-contract_position_mapping <- function(feeds, stop_on_fail = TRUE) {
-  rlang::check_installed("pointblank")
-  n_unmapped <- vapply(
-    names(feeds),
-    function(s) length(unmapped_positions(feeds[[s]], s)),
-    integer(1)
+position_group <- function(position) {
+  map <- c(
+    QB = "Quarterback",
+    RB = "Running back",
+    FB = "Running back",
+    WR = "Receiver",
+    TE = "Tight end",
+    T = "Offensive line",
+    G = "Offensive line",
+    C = "Offensive line",
+    OL = "Offensive line",
+    OT = "Offensive line",
+    DL = "Defensive line",
+    DE = "Defensive line",
+    DT = "Defensive line",
+    NT = "Defensive line",
+    EDGE = "Defensive line",
+    LB = "Linebacker",
+    ILB = "Linebacker",
+    OLB = "Linebacker",
+    DB = "Defensive back",
+    S = "Defensive back",
+    CB = "Defensive back",
+    PK = "Special teams",
+    P = "Special teams",
+    LS = "Special teams",
+    PR = "Special teams",
+    KR = "Special teams"
   )
-  tbl <- tibble::tibble(
-    source = names(feeds),
-    n_unmapped = as.integer(n_unmapped)
-  )
-  agent <- pointblank::create_agent(tbl, label = "position_mapping") |>
-    pointblank::col_vals_equal("n_unmapped", 0L) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "position_mapping", stop_on_fail)
+  out <- unname(map[position])
+  out[is.na(out)] <- "Position not recorded"
+  out
 }
 
-#' Contract: the per-player position path (issue #49)
+#' Attach each eligible season's position group
 #'
-#' Checks the derived `position_path` table: one row per non-reused college
-#' athlete id (row count equals the roster universe, so no silent row loss),
-#' harmonized groups drawn from the shared levels, the link flags agree with
-#' the group they gate (an HS group only when the name guard passed; an NFL
-#' group only for a slot-linked draftee), the change flag matches the group
-#' count, and slot-link coverage of CFBD draftees meets a floor.
+#' Joins the roster position listed for the player in that season (one row
+#' per player-season: a mid-season move repeats the same position) and maps
+#' it to its group with [position_group()].
 #'
-#' @param position_path The derived table from [build_position_path()].
-#' @param n_universe Expected row count: non-reused roster athlete ids.
-#' @param n_picks_universe CFBD draft picks (2010+) whose id is in the
-#'   universe and unique among picks.
-#' @param min_nfl_coverage Floor on the slot-linked share of those picks
-#'   (decision 0014 measured 99.7% in its spike; the 2010+ linked share is
-#'   about 98.9%).
-#' @param n_recruits_universe Recruit records whose id is in the universe;
-#'   `NULL` skips the HS coverage check.
-#' @param min_hs_coverage Floor on the linked share of those recruits
-#'   (decision 0036 measured about 98%).
-#' @param stop_on_fail Abort on failure.
-#' @return The pointblank agent, invisibly.
+#' @param risk The risk set ([eligible_risk_set()]).
+#' @param roster The `roster` table (`playerId`, `season`, `position`).
+#' @return `risk` with `position` and `group`; no rows added or dropped.
+#' @family shared helpers
 #' @export
-contract_position_path <- function(
-  position_path,
-  n_universe,
-  n_picks_universe,
-  min_nfl_coverage = 0.97,
-  n_recruits_universe = NULL,
-  min_hs_coverage = 0.95,
-  stop_on_fail = TRUE
-) {
-  rlang::check_installed("pointblank")
-  levels <- harmonized_position_levels()
-  n_nfl <- sum(position_path$nfl_linked, na.rm = TRUE)
-  nfl_coverage <- if (n_picks_universe > 0) n_nfl / n_picks_universe else 1
-  n_hs <- sum(position_path$hs_linked, na.rm = TRUE)
-  hs_coverage <- if (is.null(n_recruits_universe) || n_recruits_universe == 0) {
-    1
-  } else {
-    n_hs / n_recruits_universe
-  }
-  agent <- pointblank::create_agent(position_path, label = "position_path") |>
-    pointblank::col_exists(c(
-      "playerId",
-      "hs_linked",
-      "hs_link_method",
-      "hs_class",
-      "hs_group",
-      "college_seasons",
-      "college_groups",
-      "college_first_group",
-      "college_last_group",
-      "college_modal_group",
-      "college_changed",
-      "drafted",
-      "nfl_linked",
-      "nfl_group"
-    )) |>
-    pointblank::col_vals_not_null(pointblank::vars(playerId)) |>
-    pointblank::rows_distinct(pointblank::vars(playerId)) |>
-    # Row floor and row count: an empty table must not pass vacuously, and
-    # every universe id must be present (no silent row loss).
-    pointblank::col_vals_gt(
-      "n",
-      0L,
-      preconditions = function(x) tibble::tibble(n = nrow(x))
-    ) |>
-    pointblank::col_vals_equal(
-      "n",
-      as.integer(n_universe),
-      preconditions = function(x) tibble::tibble(n = nrow(x))
-    ) |>
-    # Group columns are NA when a stage is unlinked or unrecorded; every
-    # non-NA value must be a shared level (pointblank's col_vals_in_set() would
-    # fail the NAs, so count the off-level values instead).
-    pointblank::col_vals_equal(
-      "n_off_level",
-      0L,
-      preconditions = function(x) {
-        off <- function(v) sum(!is.na(v) & !v %in% levels)
-        tibble::tibble(
-          n_off_level = off(x$hs_group) +
-            off(x$college_first_group) +
-            off(x$college_last_group) +
-            off(x$college_modal_group) +
-            off(x$nfl_group)
-        )
-      }
-    ) |>
-    pointblank::col_vals_expr(rlang::expr(!hs_linked | !is.na(hs_group))) |>
-    pointblank::col_vals_expr(rlang::expr(hs_linked | is.na(hs_group))) |>
-    pointblank::col_vals_expr(
-      rlang::expr(hs_linked == !is.na(hs_link_method))
-    ) |>
-    pointblank::col_vals_in_set(
-      "hs_link_method",
-      c("name", "name_variant", "school_year"),
-      preconditions = function(x) dplyr::filter(x, !is.na(.data$hs_link_method))
-    ) |>
-    pointblank::col_vals_expr(
-      rlang::expr(!nfl_linked | (drafted & !is.na(nfl_group)))
-    ) |>
-    pointblank::col_vals_expr(
-      rlang::expr(college_changed == (college_groups > 1L))
-    ) |>
-    pointblank::col_vals_gte(
-      "nfl_coverage",
-      min_nfl_coverage,
-      preconditions = function(x) {
-        tibble::tibble(nfl_coverage = .env$nfl_coverage)
-      }
-    ) |>
-    pointblank::col_vals_gte(
-      "hs_coverage",
-      min_hs_coverage,
-      preconditions = function(x) {
-        tibble::tibble(hs_coverage = .env$hs_coverage)
-      }
-    ) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "position_path", stop_on_fail)
+add_position_group <- function(risk, roster) {
+  pos <- roster |>
+    dplyr::distinct(.data$playerId, .data$season, .data$position) |>
+    dplyr::distinct(.data$playerId, .data$season, .keep_all = TRUE)
+  out <- risk |>
+    dplyr::left_join(pos, by = c("playerId", "season")) |>
+    dplyr::mutate(group = position_group(.data$position))
+  stopifnot(nrow(out) == nrow(risk))
+  out
 }
 
-#' Expected sizes for the position-path contract
+#' Map combine position codes to reader-facing position groups
 #'
-#' The universe is the non-reused roster athlete ids. The coverage denominator
-#' is 2010+ draft picks whose id is in that universe and is not shared by
-#' another pick (an id shared by two picks is not slot-linked, decision 0022).
+#' The combine (nflverse, Pro Football Reference codes) labels positions its
+#' own way (`OT`, `OG`, `EDGE`, `OLB`, `SAF`, ...). This maps them onto the
+#' same groups as [position_group()], so combine and CFBD views group
+#' positions identically. Unknown codes become "Position not recorded".
 #'
-#' @param roster Cleaned roster.
-#' @param picks_nfl Output of [link_nfl_draft()].
-#' @param reused Reused athlete ids (see [reused_ids()]).
-#' @param recruiting Cleaned recruiting table; `NULL` leaves
-#'   `n_recruits_universe` as `NULL`.
-#' @return A list with `n_universe`, `n_picks_universe`, and
-#'   `n_recruits_universe` (recruit ids in the universe).
+#' @param pos Character vector of combine `pos` codes.
+#' @return Character vector of group labels (see [position_group_levels()]).
+#' @family shared helpers
 #' @export
-position_universe_counts <- function(
-  roster,
-  picks_nfl,
-  reused = character(),
-  recruiting = NULL
-) {
-  ids <- unique(roster$playerId[
-    !is.na(roster$playerId) & !roster$playerId %in% reused
-  ])
-  shared <- picks_nfl$playerId[
-    !is.na(picks_nfl$playerId) & duplicated(picks_nfl$playerId)
-  ]
-  in_universe <- !is.na(picks_nfl$playerId) &
-    picks_nfl$playerId %in% ids &
-    !picks_nfl$playerId %in% shared &
-    picks_nfl$year >= 2010L
-  list(
-    n_universe = length(ids),
-    n_picks_universe = sum(in_universe),
-    n_recruits_universe = if (!is.null(recruiting)) {
-      sum(unique(recruiting$playerId) %in% ids)
-    }
+combine_position_group <- function(pos) {
+  map <- c(
+    QB = "Quarterback",
+    RB = "Running back",
+    FB = "Running back",
+    WR = "Receiver",
+    TE = "Tight end",
+    OT = "Offensive line",
+    OG = "Offensive line",
+    G = "Offensive line",
+    C = "Offensive line",
+    OL = "Offensive line",
+    DE = "Defensive line",
+    DT = "Defensive line",
+    DL = "Defensive line",
+    EDGE = "Defensive line",
+    LB = "Linebacker",
+    ILB = "Linebacker",
+    OLB = "Linebacker",
+    CB = "Defensive back",
+    S = "Defensive back",
+    SAF = "Defensive back",
+    DB = "Defensive back",
+    "CB/WR" = "Defensive back",
+    K = "Special teams",
+    P = "Special teams",
+    LS = "Special teams"
   )
+  out <- unname(map[pos])
+  out[is.na(out)] <- "Position not recorded"
+  out
 }

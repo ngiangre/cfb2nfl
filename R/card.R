@@ -5,55 +5,6 @@
 # when a thumbnail no longer matches its card's code or the R/ functions it
 # calls (file times are useless: a fresh checkout resets them).
 
-#' Record the date of the downloaded data release
-#'
-#' Run after downloading `data-latest` (`data-raw/pull-data.R`, the
-#' `site.yaml` download step). The DuckDB's own `_meta` timestamp cannot be
-#' used: every fresh `tar_make()` rebuilds the bundle and restamps it, so it
-#' would date the build, not the release.
-#'
-#' @param dest The data directory the release was downloaded into.
-#' @param repo,tag The release to read the asset timestamp from.
-#' @return The stamp path, invisibly.
-#' @export
-record_release_date <- function(
-  dest = "data",
-  repo = "ngiangre/cfb2nfl",
-  tag = "data-latest"
-) {
-  assets <- piggyback::pb_list(repo = repo, tag = tag)
-  ts <- assets$timestamp[assets$file_name == "cfb2nfl.duckdb"]
-  write_release_stamp(ts[[1]], dest)
-}
-
-#' @rdname record_release_date
-#' @param time The release asset's upload time.
-#' @export
-write_release_stamp <- function(time, dest = "data") {
-  path <- file.path(dest, ".release-date")
-  writeLines(format(as.Date(time, tz = "UTC"), "%Y-%m-%d"), path)
-  invisible(path)
-}
-
-#' The data release date
-#'
-#' The date of the `data-latest` release the local data came from, read from
-#' the stamp [record_release_date()] writes on download.
-#'
-#' @param dir The data directory.
-#' @return A `Date`.
-#' @export
-data_release_date <- function(dir = file.path(card_root(), "data")) {
-  path <- file.path(dir, ".release-date")
-  if (!file.exists(path)) {
-    cli::cli_abort(c(
-      "No data release stamp at {.path {path}}.",
-      "i" = "Download the release with {.file data-raw/pull-data.R}, which records its date."
-    ))
-  }
-  as.Date(readLines(path, n = 1, warn = FALSE))
-}
-
 #' Where a card lives in the checkout
 #'
 #' altdoc renders a copy of each vignette under `_quarto/`, which git
@@ -64,6 +15,7 @@ data_release_date <- function(dir = file.path(card_root(), "data")) {
 #' @param root The checkout root.
 #' @return `card_root()`: the checkout root. `card_source()`: the card's
 #'   path under `vignettes/`. `card_thumb_dir()`: the thumbnail directory.
+#' @family card helpers
 #' @export
 card_root <- function() {
   root <- Sys.getenv("CFB2NFL_ROOT")
@@ -92,6 +44,7 @@ card_thumb_dir <- function(root = card_root()) {
 #'
 #' @param card Path to a `card-<id>.qmd`.
 #' @return A character vector of code lines.
+#' @family card helpers
 #' @export
 card_code <- function(card) {
   lines <- readLines(card, warn = FALSE)
@@ -178,6 +131,7 @@ card_machinery <- c(
 #' @param root The checkout root.
 #' @param index The parsed `R/` functions (built from `root` if not given).
 #' @return A sorted character vector of function names.
+#' @family card helpers
 #' @export
 card_functions <- function(
   card,
@@ -219,6 +173,7 @@ card_hashes <- function(
 #' @param p A ggplot.
 #' @param title_width,subtitle_width Characters per line.
 #' @return `p` with wrapped labels.
+#' @family card helpers
 #' @export
 card_label_wrap <- function(p, title_width = 40, subtitle_width = 55) {
   wrap <- function(x, width) {
@@ -251,6 +206,7 @@ card_label_wrap <- function(p, title_width = 40, subtitle_width = 55) {
 #' @param width,height Size in inches.
 #' @param dpi Resolution.
 #' @return The PNG path, invisibly.
+#' @family card helpers
 #' @export
 card_thumbnail <- function(
   p,
@@ -307,6 +263,7 @@ card_thumbnail <- function(
 #' @return A list: `status` (`"fresh"`, `"missing"`, `"stale_code"`,
 #'   `"stale_r"` or `"stale_data"`) and `changed` (the functions that
 #'   changed, for `"stale_r"`).
+#' @family card helpers
 #' @export
 card_freshness <- function(
   card,
@@ -351,6 +308,7 @@ card_freshness <- function(
 #' @param width_svg,height_svg Figure size in inches.
 #' @param ... Passed to [ggiraph::girafe()].
 #' @return A `girafe` htmlwidget, or `p` when it is already a `plotly` one.
+#' @family card helpers
 #' @export
 card_interactive <- function(p, width_svg = 11, height_svg = 6, ...) {
   if (inherits(p, "plotly")) {

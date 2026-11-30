@@ -32,6 +32,7 @@
 #' targets are unaffected.
 #'
 #' @return A custom format string for `tar_target(format = )`.
+#' @family data assets
 #' @export
 #' @examples
 #' \dontrun{
@@ -122,6 +123,7 @@ format_arrow_lazy <- function() {
 #' @return `is_lazy_arrow()`: a logical; `collect_cols()`: a tibble (or `x`);
 #'   `distinct_values()`: a vector; `n_rows()`: an integer.
 #' @name lazy_arrow
+#' @family data assets
 #' @export
 is_lazy_arrow <- function(x) {
   inherits(x, c("Dataset", "arrow_dplyr_query", "ArrowTabular"))

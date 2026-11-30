@@ -410,23 +410,6 @@ test_that("contract_model_table checks the roster grain and the weight range", {
   ))
 })
 
-test_that("contract_roster_weight asserts row preservation and range", {
-  skip_if_not_installed("pointblank")
-  ps_change <- tibble::tibble(
-    playerId = c("1", "2"),
-    season = 2020L,
-    team = "IU"
-  )
-  good <- ps_change |> dplyr::mutate(weight = c(210L, NA_integer_))
-  expect_true(pointblank::all_passed(
-    contract_roster_weight(good, ps_change, stop_on_fail = FALSE)
-  ))
-  bad <- good |> dplyr::mutate(weight = c(23L, NA_integer_))
-  expect_false(pointblank::all_passed(
-    contract_roster_weight(bad, ps_change, stop_on_fail = FALSE)
-  ))
-})
-
 test_that("contract_recruit_link asserts the name guard leaves no HS values", {
   skip_if_not_installed("pointblank")
   player_season <- tibble::tibble(

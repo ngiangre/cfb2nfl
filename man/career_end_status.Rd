@@ -14,7 +14,7 @@ career_end_status(
 )
 }
 \arguments{
-\item{career}{Per-player career summary (see \code{\link[=career_summary]{career_summary()}}): \code{playerId},
+\item{career}{Per-player career summary (see \code{\link[=build_career_summary]{build_career_summary()}}): \code{playerId},
 \code{first_season}, \code{last_season}, \code{seasons}, \code{transfers}, \code{gap_seasons}.}
 
 \item{outcomes}{Person-period outcome table (see \code{\link[=build_outcomes]{build_outcomes()}}):
@@ -39,7 +39,7 @@ One row per \code{playerId} with \code{seasons}, \code{first_season}, \code{last
 \code{early_stop_proxy} (TRUE only for \code{career_end == "early_stop"}).
 }
 \description{
-One row per career from \code{\link[=career_summary]{career_summary()}}, with a single \code{career_end}
+One row per career from \code{\link[=build_career_summary]{build_career_summary()}}, with a single \code{career_end}
 category. This is a \strong{proxy}: an early stop is a career that ended while
 eligibility remained, with no NFL entry and no transfer, and is only
 \emph{injury-shaped}. Injury, academics, a walk-on quitting, and a
@@ -75,3 +75,16 @@ compared against \code{eligibility_seasons} (5). Medical hardship waivers and
 redshirt-year rules are not observable, so "exhausted" can be wrong for an
 athlete who received one.
 }
+\seealso{
+Other outcomes stage:
+\code{\link[=build_outcomes]{build_outcomes()}},
+\code{\link[=career_endings]{career_endings()}},
+\code{\link[=ending_hazards]{ending_hazards()}},
+\code{\link[=ending_incidence]{ending_incidence()}},
+\code{\link[=ending_labels]{ending_labels()}},
+\code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
+\code{\link[=outcomes_backbone]{outcomes_backbone()}},
+\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}
+}
+\concept{outcomes stage}

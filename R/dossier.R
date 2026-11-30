@@ -35,7 +35,7 @@
 #' @param nfl_rosters,nfl_player_stats Cleaned nflverse tables (longevity source).
 #' @param teams Optional cleaned `teams` dimension (display metadata); if
 #'   supplied, the team `mascot` is attached to the identity block.
-#' @param career Optional per-player career summary ([career_summary()],
+#' @param career Optional per-player career summary ([build_career_summary()],
 #'   decision 0021). If supplied (alone or with `roster_flags`), a `career`
 #'   section is attached.
 #' @param roster_flags Optional roster backbone with eligibility flags
@@ -48,6 +48,7 @@
 #'   optionally `career` (one row: span, gaps, transfers, eligibility flags)
 #'   and `season_flags` (per-season `has_stats` / `redshirt_season`), and
 #'   `provenance`.
+#' @family developer tools
 #' @export
 player_dossier <- function(
   id,
@@ -252,7 +253,7 @@ player_dossier <- function(
     provenance_sections <- c(provenance_sections, "career")
     provenance_sources <- c(
       provenance_sources,
-      "career_summary(roster) + flag_redshirt(roster, player_stats)"
+      "build_career_summary(roster) + flag_redshirt(roster, player_stats)"
     )
     provenance_notes <- c(
       provenance_notes,
@@ -316,6 +317,7 @@ fmt_value <- function(v) {
   out
 }
 
+#' @family developer tools
 #' @export
 print.cfb_dossier <- function(x, ...) {
   id <- x$identity

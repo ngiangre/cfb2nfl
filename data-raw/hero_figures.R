@@ -82,7 +82,7 @@ slots <- open_dataset("data/picks.parquet") |>
   arrange(draft_year, draft_pick)
 stopifnot(nrow(slots) == 10, !anyNA(slots$gsis_id))
 
-spine <- player_trajectory(
+spine <- build_player_trajectory(
   slots |> select(who, cfb_athlete_id, gsis_id),
   roster = open_dataset("data/roster.parquet"),
   nfl_rosters = open_dataset("data/nfl_rosters.parquet"),

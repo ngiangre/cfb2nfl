@@ -151,7 +151,7 @@ test_that("match_play_mentions searches only the rows sharing the by columns", {
   expect_true(all(is.na(match_play_mentions(m, dir)$playerId)))
 })
 
-test_that("play_mention_directory lists each game's two rosters by name", {
+test_that("build_play_mention_directory lists each game's two rosters by name", {
   roster <- tibble::tibble(
     playerId = c("a1", "a1", "b1", "c1", "b2"),
     season = c(2025L, 2026L, 2026L, 2026L, 2026L),
@@ -166,21 +166,21 @@ test_that("play_mention_directory lists each game's two rosters by name", {
     homeTeam = "A",
     awayTeam = "B"
   )
-  d <- play_mention_directory(roster, games)
+  d <- build_play_mention_directory(roster, games)
   # only 2026 A and B players, and the jerseyless one is dropped
   expect_equal(sort(d$playerId), c("a1", "b1"))
   expect_equal(d$player[d$playerId == "b1"], "Bo Baker")
   expect_equal(unique(d$gameId), 10L)
 })
 
-test_that("play_text_players adds resolved players the log leaves out", {
+test_that("build_play_text_players adds resolved players the log leaves out", {
   plays <- involvement_plays() |> dplyr::mutate(gameId = 1L)
   dir <- involvement_directory() |> dplyr::mutate(gameId = 1L)
   log <- tibble::tibble(
     playId = c("1", "2", "2"),
     athleteId = c("p3", "p14", "p81")
   )
-  tp <- play_text_players(plays, log, dir)
+  tp <- build_play_text_players(plays, log, dir)
   # the log already names the ball carriers and the target
   expect_equal(
     tp$playerId[order(tp$id, tp$playerId)],
@@ -198,7 +198,7 @@ test_that("contract_explorer_text_players passes, and catches repeats of the log
   plays <- involvement_plays() |> dplyr::mutate(gameId = 1L)
   dir <- involvement_directory() |> dplyr::mutate(gameId = 1L)
   log <- tibble::tibble(playId = "1", athleteId = "p3")
-  tp <- play_text_players(plays, log, dir)
+  tp <- build_play_text_players(plays, log, dir)
   expect_true(pointblank::all_passed(
     contract_explorer_text_players(tp, plays, log, stop_on_fail = FALSE)
   ))

@@ -20,6 +20,7 @@
 #'
 #' @return A tibble with columns `category`, `statType`, `phase`, `label`,
 #'   `kind`, `description`.
+#' @family clean stage
 #' @export
 #'
 #' @examples
@@ -49,6 +50,7 @@ stat_taxonomy <- function() {
 #' @param taxonomy The taxonomy lookup; defaults to [stat_taxonomy()].
 #'
 #' @return `stats` with `phase`, `label`, and `kind` attached. Same row count.
+#' @family clean stage
 #' @export
 label_stats <- function(stats, taxonomy = stat_taxonomy()) {
   stats |>

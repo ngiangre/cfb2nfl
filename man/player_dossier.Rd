@@ -37,7 +37,7 @@ player_dossier(
 \item{teams}{Optional cleaned \code{teams} dimension (display metadata); if
 supplied, the team \code{mascot} is attached to the identity block.}
 
-\item{career}{Optional per-player career summary (\code{\link[=career_summary]{career_summary()}},
+\item{career}{Optional per-player career summary (\code{\link[=build_career_summary]{build_career_summary()}},
 decision 0021). If supplied (alone or with \code{roster_flags}), a \code{career}
 section is attached.}
 
@@ -76,3 +76,17 @@ unrated player stays "unrated" rather than imputed.
 undrafted-signed — and is an outcome/label kept off the model path.
 }
 }
+\seealso{
+Other developer tools:
+\code{\link[=feature_goals]{feature_goals()}},
+\code{\link[=feature_ids_in]{feature_ids_in()}},
+\code{\link[=goal_labels]{goal_labels()}},
+\code{\link[=splice_tasks]{splice_tasks()}},
+\code{\link[=sync_feature_tasks]{sync_feature_tasks()}},
+\code{\link[=task_line]{task_line()}},
+\code{\link[=verify_wikipedia_ratings]{verify_wikipedia_ratings()}},
+\code{\link[=wiki_extract]{wiki_extract()}},
+\code{\link[=wiki_parse_star]{wiki_parse_star()}},
+\code{\link[=wiki_parse_years]{wiki_parse_years()}}
+}
+\concept{developer tools}

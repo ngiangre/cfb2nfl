@@ -60,18 +60,27 @@ test_that("clean_combine nulls a draft slot from a different year", {
   expect_equal(out$pfr_id, c(NA, "EdwaMi01"))
 })
 
-test_that("school_key reconciles PFR and CFBD school spellings", {
-  expect_equal(school_key("Boston Col."), school_key("Boston College"))
-  expect_equal(school_key("Ohio St."), school_key("Ohio State"))
-  expect_equal(school_key("Miami (FL)"), school_key("Miami"))
-  expect_equal(school_key("Mississippi"), school_key("Ole Miss"))
-  expect_equal(school_key("San Jose State"), school_key("San José State"))
-  expect_equal(school_key("Hawaii"), school_key("Hawai'i"))
-  expect_equal(school_key("Citadel"), school_key("The Citadel"))
-  expect_equal(school_key("East. Michigan"), school_key("Eastern Michigan"))
-  expect_false(school_key("Miami (FL)") == school_key("Miami (OH)"))
-  expect_false(school_key("Michigan") == school_key("Michigan State"))
-  expect_true(is.na(school_key(NA_character_)))
+test_that("link_school_key reconciles PFR and CFBD school spellings", {
+  expect_equal(
+    link_school_key("Boston Col."),
+    link_school_key("Boston College")
+  )
+  expect_equal(link_school_key("Ohio St."), link_school_key("Ohio State"))
+  expect_equal(link_school_key("Miami (FL)"), link_school_key("Miami"))
+  expect_equal(link_school_key("Mississippi"), link_school_key("Ole Miss"))
+  expect_equal(
+    link_school_key("San Jose State"),
+    link_school_key("San José State")
+  )
+  expect_equal(link_school_key("Hawaii"), link_school_key("Hawai'i"))
+  expect_equal(link_school_key("Citadel"), link_school_key("The Citadel"))
+  expect_equal(
+    link_school_key("East. Michigan"),
+    link_school_key("Eastern Michigan")
+  )
+  expect_false(link_school_key("Miami (FL)") == link_school_key("Miami (OH)"))
+  expect_false(link_school_key("Michigan") == link_school_key("Michigan State"))
+  expect_true(is.na(link_school_key(NA_character_)))
 })
 
 # A small CFBD world: ids 1-3 have careers, id 9 is a dead pick id.
