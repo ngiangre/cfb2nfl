@@ -373,7 +373,7 @@ per-game-value:
   definition: "The value of one stat for one player in one regular-season game, from that game's box score. Only recorded, non-zero values are counted: a game with no line is left out, and no line does not mean the player did not play. Every player at the position counts, starters and backups alike. Defensive and fumble stats are recorded from 2016 on, and games between two schools outside FBS from 2021 on (before then, only those schools' games against FBS teams)."
 # ---- postseason lines ----
 bowl-population:
-  label: Final season with a possible postseason line
+  label: Final season that could have postseason statistics
   definition: "A draft-eligible final college season of a player with a regular-season box-score line, at a team that played at least one covered postseason game that season. Before 2016 the box score has no defensive lines, so only players with a passing, rushing or receiving line are counted then."
 covered-postseason-game:
   label: Covered postseason game
@@ -386,10 +386,13 @@ playoff-team:
   definition: "A team that played in the College Football Playoff (from the 2014 season) or, before it, in the BCS national championship game, that era's one-game playoff. Every other team with a covered postseason game is postseason non-playoff: it played a bowl outside the playoff."
 odds-ratio:
   label: Odds ratio
-  definition: "The odds that an NFL-bound player has no postseason line divided by the same odds for the other players: 1 means no difference, below 1 the NFL-bound players lack a line less often. Its interval and p-value come from Fisher's exact test."
+  definition: "The odds that an NFL-bound player has no postseason statistics divided by the same odds for the other players: 1 means no difference, below 1 the NFL-bound players go without less often. Its interval and p-value come from Fisher's exact test."
 holm-adjusted:
   label: Holm-adjusted p-value
   definition: "A p-value raised to allow for testing every conference at once, so that one small value among many tests is not read as a finding by chance."
 shrunk-odds-ratio:
   label: Shrunk odds ratio
   definition: "A school's odds ratio pulled toward the all-school value in proportion to how few players it rests on (empirical Bayes), so a school with a handful of NFL-bound players cannot stand out by chance."
+share-difference-interval:
+  label: 95% band for a difference
+  definition: "The range the true difference between two shares of players plausibly occupies, combining each group's Wilson interval (Newcombe's method); a difference whose band crosses zero could be no difference at all."

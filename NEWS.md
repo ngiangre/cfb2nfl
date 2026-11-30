@@ -17,7 +17,7 @@
   2020, and running backs, receivers and defenders go above zero.
   New helpers `covered_postseason_games()`,
   `playoff_teams()`, `build_postseason_lines()`, `fit_odds_ratio()`,
-  `shrink_odds_ratio()` and `share_difference()`, and seven glossary terms.
+  `shrink_odds_ratio()` and `share_difference()`, and eight glossary terms.
 
 - Runnable man-page examples, complete (feature F15, issue #165, batch 6):
   the card helpers (the per-game stat card's eight helpers included) and the
