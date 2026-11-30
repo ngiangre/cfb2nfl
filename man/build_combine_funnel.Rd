@@ -24,8 +24,12 @@ placed and are not counted here (see \code{\link[=combine_funnel_status]{combine
 \examples{
 \dontrun{
 linked <- link_combine(
-  example_combine(), example_picks(), example_player_stats(), example_roster(),
-  example_nfl_draft_picks(), reused = "101"
+  example_combine(),
+  example_picks(),
+  example_player_stats(),
+  example_roster(),
+  example_nfl_draft_picks(),
+  reused = "101"
 )
 build_combine_funnel(linked, example_target("outcomes"))
 }

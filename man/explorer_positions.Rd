@@ -22,7 +22,10 @@ least \code{min_value}), so a backup with two attempts doesn't sit at the top.
 \examples{
 \dontrun{
 pos <- explorer_positions()
-pos[pos$group == "Running back", c("key", "label", "format", "min_stat_type", "min_value")]
+pos[
+  pos$group == "Running back",
+  c("key", "label", "format", "min_stat_type", "min_value")
+]
 }
 }
 \seealso{

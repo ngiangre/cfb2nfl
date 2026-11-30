@@ -120,7 +120,13 @@ outcomes <- build_outcomes(
 )
 # Each player's latest season: drafted, signed undrafted, eligibility
 # exhausted with no NFL, and still playing (censored).
-cols <- c("playerId", "season", "draft_year", "draft_eligible", "status_end_of_season")
+cols <- c(
+  "playerId",
+  "season",
+  "draft_year",
+  "draft_eligible",
+  "status_end_of_season"
+)
 dplyr::slice_max(outcomes, season, by = playerId)[cols]
 }
 }

@@ -40,9 +40,30 @@ seasons known exactly for the picks linked to nflverse, transfer arrivals
 summing to \code{\link[=transfer_counts]{transfer_counts()}}, and \code{careers.json} under \code{max_gzip_bytes}
 (it loads whole when the tab opens).
 }
+\examples{
+\dontrun{
+careers <- example_target("explorer_careers")
+path <- write_explorer_careers(careers, dir = tempfile())
+check <- function(...) {
+  contract_explorer_careers(
+    careers,
+    example_target("picks_nfl"),
+    example_target("ps_change"),
+    2022L,
+    path,
+    ...,
+    stop_on_fail = FALSE
+  )
+}
+pointblank::all_passed(check())
+# A 10-byte cap stands in for an asset too large for the page.
+pointblank::all_passed(check(max_gzip_bytes = 10L))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -100,6 +121,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

@@ -21,11 +21,18 @@ Conforms to \code{inst/dict/nfl_snap_counts.yml} and drops rows with no
 \examples{
 \dontrun{
 snaps <- tibble::tibble(
-  game_id = "2026_01_KC_LAC", season = 2026L,
-  pfr_player_id = c("BrooAv00", NA), player = c("Avery Brooks", "Unknown"),
+  game_id = "2026_01_KC_LAC",
+  season = 2026L,
+  pfr_player_id = c("BrooAv00", NA),
+  player = c("Avery Brooks", "Unknown"),
   offense_snaps = c(31, 4)
 )
-clean_nfl_snap_counts(snaps)[c("game_id", "pfr_player_id", "player", "offense_snaps")]
+clean_nfl_snap_counts(snaps)[c(
+  "game_id",
+  "pfr_player_id",
+  "player",
+  "offense_snaps"
+)]
 }
 }
 \seealso{

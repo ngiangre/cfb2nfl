@@ -170,7 +170,10 @@ transfer_rate <- function(career) {
 #' \dontrun{
 #' # Marcus Lee has no stat line in 2024 but plays on: a redshirt-shaped season.
 #' flagged <- flag_redshirt(example_roster(), example_player_stats())
-#' flagged[flagged$playerId == "102", c("season", "has_stats", "redshirt_season", "redshirt_career")]
+#' flagged[
+#'   flagged$playerId == "102",
+#'   c("season", "has_stats", "redshirt_season", "redshirt_career")
+#' ]
 #' }
 flag_redshirt <- function(roster, player_stats) {
   stat_seasons <- player_stats |>
@@ -218,7 +221,14 @@ flag_redshirt <- function(roster, player_stats) {
 #' \dontrun{
 #' ps <- example_target("ps_tier") # player-seasons with coach and tier
 #' out <- add_change_features(ps)
-#' cols <- c("playerId", "season", "team", "transferred", "transfer_direction", "hc_changed")
+#' cols <- c(
+#'   "playerId",
+#'   "season",
+#'   "team",
+#'   "transferred",
+#'   "transfer_direction",
+#'   "hc_changed"
+#' )
 #' out[out$playerId %in% c("101", "201"), cols]
 #' }
 add_change_features <- function(player_season) {

@@ -19,9 +19,21 @@ Asserts the roster table (\code{\link[=clean_nfl_rosters]{clean_nfl_rosters()}})
 \code{gsis_id} × \code{season} (the basis for the roster-seasons longevity measure),
 with the season inside the window and weight in a plausible NFL range.
 }
+\examples{
+\dontrun{
+rosters <- example_nfl_rosters()
+pointblank::all_passed(contract_nfl_rosters(rosters, stop_on_fail = FALSE))
+# A repeated player-season breaks the (gsis_id, season) key.
+pointblank::all_passed(contract_nfl_rosters(
+  rbind(rosters, rosters[1, ]),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -79,6 +91,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

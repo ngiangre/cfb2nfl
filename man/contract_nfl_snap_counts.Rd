@@ -18,9 +18,21 @@ The interrogated pointblank agent, invisibly.
 One row per \verb{(game_id, pfr_player_id)}, seasons inside the play-level NFL
 window, non-negative snaps and snap shares between 0 and 1.
 }
+\examples{
+\dontrun{
+snaps <- example_nfl_snap_counts()
+pointblank::all_passed(contract_nfl_snap_counts(snaps, stop_on_fail = FALSE))
+# A repeated player-game breaks the key.
+pointblank::all_passed(contract_nfl_snap_counts(
+  rbind(snaps, snaps[1, ]),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -78,6 +90,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

@@ -41,7 +41,10 @@ certified.
 \dontrun{
 # Marcus Lee has no stat line in 2024 but plays on: a redshirt-shaped season.
 flagged <- flag_redshirt(example_roster(), example_player_stats())
-flagged[flagged$playerId == "102", c("season", "has_stats", "redshirt_season", "redshirt_career")]
+flagged[
+  flagged$playerId == "102",
+  c("season", "has_stats", "redshirt_season", "redshirt_career")
+]
 }
 }
 \seealso{

@@ -25,7 +25,13 @@ table is deduped to one row per player-season defensively.
 \examples{
 \dontrun{
 raw <- example_nfl_rosters_raw() # Brooks appears in two weekly rows
-clean_nfl_rosters(raw)[c("gsis_id", "season", "player_name", "nfl_team", "jersey_number")]
+clean_nfl_rosters(raw)[c(
+  "gsis_id",
+  "season",
+  "player_name",
+  "nfl_team",
+  "jersey_number"
+)]
 }
 }
 \seealso{

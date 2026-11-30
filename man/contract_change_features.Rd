@@ -26,9 +26,27 @@ when a coach record is missing on either side (the comparison is then
 unknowable, not FALSE) — the contract compares both sides \code{NA}-coalesced
 to \code{FALSE} so the flag always agrees with its definition.
 }
+\examples{
+\dontrun{
+ps_change <- example_target("ps_change")
+ps_pop <- example_target("ps_pop")
+pointblank::all_passed(contract_change_features(
+  ps_change,
+  ps_pop,
+  stop_on_fail = FALSE
+))
+# A lost row means the change features dropped a player-season.
+pointblank::all_passed(contract_change_features(
+  ps_change[-1, ],
+  ps_pop,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_coach_link]{contract_coach_link()}},
@@ -86,6 +104,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

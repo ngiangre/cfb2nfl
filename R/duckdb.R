@@ -43,9 +43,14 @@
 #' \dontrun{
 #' # Two toy tables bundled into a throwaway database.
 #' tiers <- tibble::tibble(
-#'   season = 2024L, conference = c("SEC", "Sun Belt"), tier = c(3L, 2L)
+#'   season = 2024L,
+#'   conference = c("SEC", "Sun Belt"),
+#'   tier = c(3L, 2L)
 #' )
-#' teams <- tibble::tibble(team = c("Georgia", "Troy"), conference = c("SEC", "Sun Belt"))
+#' teams <- tibble::tibble(
+#'   team = c("Georgia", "Troy"),
+#'   conference = c("SEC", "Sun Belt")
+#' )
 #' db <- build_duckdb(
 #'   list(conference_tiers = tiers, teams = teams),
 #'   db_path = tempfile(fileext = ".duckdb")

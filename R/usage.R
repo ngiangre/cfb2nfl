@@ -60,7 +60,10 @@ team_game_schedule <- function(games) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' universe <- player_season_universe(example_target("player_game"), example_roster())
+#' universe <- player_season_universe(
+#'   example_target("player_game"),
+#'   example_roster()
+#' )
 #' nrow(universe) # the 14 roster seasons; the stat lines add none
 #' }
 player_season_universe <- function(player_game, roster) {
@@ -103,7 +106,9 @@ player_season_universe <- function(player_game, roster) {
 #' @examples
 #' \dontrun{
 #' seq <- player_appearance_sequence(
-#'   example_target("player_game"), example_roster(), example_games()
+#'   example_target("player_game"),
+#'   example_roster(),
+#'   example_games()
 #' )
 #' # Brooks has a line against LSU but none against Troy a week later.
 #' seq[seq$playerId == "101" & seq$season == 2025, c("gameId", "week", "appeared")]

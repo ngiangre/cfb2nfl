@@ -21,9 +21,21 @@ multiple teams within a season, so the team is part of the key), and
 \code{class_year} is a plausible eligibility class (1-5 or NA — \code{clean_roster()}
 coerces CFBD's year-valued contamination to NA, decision 0009 precedent).
 }
+\examples{
+\dontrun{
+roster <- example_roster()
+pointblank::all_passed(contract_roster(roster, stop_on_fail = FALSE))
+# An eligibility class of 7 is impossible.
+pointblank::all_passed(contract_roster(
+  dplyr::mutate(roster, class_year = 7L),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -81,6 +93,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

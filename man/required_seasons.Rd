@@ -21,9 +21,21 @@ A named list of integer season vectors.
 (\code{\link[=refresh_season_for]{refresh_season_for()}}): the last completed season for college data, the
 current season's signed class for recruiting.
 }
+\examples{
+\dontrun{
+# Every season before each source's current one: on 2026-11-29 that is
+# through 2025 for college data and recruiting alike.
+str(required_seasons(
+  c("roster", "recruiting"),
+  min_season = 2022L,
+  date = as.Date("2026-11-29")
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -81,7 +93,8 @@ Other contracts:
 \code{\link[=contract_teams]{contract_teams()}},
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
-\code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}}
+\code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}}
 }
 \concept{contracts}
 \keyword{internal}

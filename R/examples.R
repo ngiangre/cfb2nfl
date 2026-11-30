@@ -219,8 +219,10 @@ example_play_stats_raw <- function() {
 #' * `example_recruiting()`: [clean_recruiting()], one row per recruit id.
 #' * `example_picks()`: [clean_picks()], CFBD draft picks (2: Brooks in 2026,
 #'   and the 1985 draftee who shares his id).
-#' * `example_games()`: [clean_games()], the three toy games (two in 2025, the 2026 opener).
-#' * `example_nfl_draft_picks()`, `example_nfl_rosters()`,
+#' * `example_games()`: [clean_games()], the three toy games (two in 2025, the 2026 opener, LSU at Alabama).
+#' * `example_nfl_draft_picks()`, `example_nfl_rosters()`, `example_nfl_players()`,
+#'   `example_nfl_rosters_weekly()`, `example_nfl_snap_counts()`, `example_nfl_pbp()`,
+#'   `example_nfl_participation()`,
 #'   `example_nfl_player_stats()`, `example_combine()`: the nflverse tables.
 #'
 #' @return A tibble at the grain named above.
@@ -278,6 +280,71 @@ example_nfl_players <- function() {
     rookie_season = 2026L,
     last_season = 2026L
   )
+}
+
+#' @rdname example_roster
+example_nfl_rosters_weekly <- function() {
+  clean_nfl_rosters_weekly(tibble::tibble(
+    season = 2026L,
+    week = c(1L, 2L, 1L, 2L),
+    team = c("KC", "KC", "NO", "NO"),
+    gsis_id = c("00-0099101", "00-0099101", "00-0099201", "00-0099201"),
+    pfr_id = c("BrooAv00", "BrooAv00", "DuprCo00", "DuprCo00"),
+    full_name = c("Avery Brooks", "Avery Brooks", "Cole Dupree", "Cole Dupree"),
+    position = c("RB", "RB", "LB", "LB"),
+    # Dupree starts on the practice squad and is promoted in week 2.
+    status = c("ACT", "ACT", "DEV", "ACT")
+  ))
+}
+
+#' @rdname example_roster
+example_nfl_snap_counts <- function() {
+  clean_nfl_snap_counts(tibble::tibble(
+    game_id = c("2026_01_KC_LAC", "2026_02_KC_DEN", "2026_02_NO_ATL"),
+    season = 2026L,
+    week = c(1L, 2L, 2L),
+    game_type = "REG",
+    pfr_player_id = c("BrooAv00", "BrooAv00", "DuprCo00"),
+    player = c("Avery Brooks", "Avery Brooks", "Cole Dupree"),
+    position = c("RB", "RB", "LB"),
+    team = c("KC", "KC", "NO"),
+    offense_snaps = c(31, 38, 0),
+    offense_pct = c(0.52, 0.61, 0),
+    defense_snaps = c(0, 0, 14),
+    defense_pct = c(0, 0, 0.21),
+    st_snaps = c(4, 6, 18),
+    st_pct = c(0.15, 0.22, 0.64)
+  ))
+}
+
+#' @rdname example_roster
+example_nfl_pbp <- function() {
+  clean_nfl_pbp(tibble::tibble(
+    game_id = "2026_01_KC_LAC",
+    play_id = c(55, 76, 98),
+    season = 2026L,
+    week = 1L,
+    season_type = "REG",
+    posteam = "KC",
+    defteam = "LAC",
+    play_type = c("run", "pass", "run"),
+    rusher_player_id = c("00-0099101", NA, "00-0099101"),
+    yards_gained = c(6, 11, -1),
+    epa = c(0.42, 0.88, -0.61),
+    success = c(1, 1, 0)
+  ))
+}
+
+#' @rdname example_roster
+example_nfl_participation <- function() {
+  clean_nfl_participation(tibble::tibble(
+    nflverse_game_id = "2026_01_KC_LAC",
+    play_id = c(55, 76, 98),
+    possession_team = "KC",
+    offense_players = "00-0099101;00-0091111;00-0091112",
+    defense_players = "00-0092221;00-0092222",
+    offense_personnel = "1 RB, 1 TE, 3 WR"
+  ))
 }
 
 #' Toy raw source tables
@@ -514,6 +581,9 @@ example_recruiting_raw <- function() {
 example_picks_raw <- function() {
   tibble::tibble(
     collegeAthleteId = c(101L, 101L),
+    collegeId = c(333L, 2L),
+    nflTeamId = c(12L, 2L),
+    nflAthleteId = c(4430101L, 3101987L),
     collegeTeam = c("Alabama", "Auburn"),
     collegeConference = "SEC",
     nflTeam = c("Kansas City", "Buffalo"),
@@ -525,7 +595,15 @@ example_picks_raw <- function() {
     position = c("Running Back", "Linebacker"),
     height = c(71L, 74L),
     weight = c(215L, 230L),
-    preDraftRanking = c(52L, NA)
+    preDraftRanking = c(52L, NA),
+    preDraftPositionRanking = c(4L, NA),
+    preDraftGrade = c(78L, NA),
+    hometownInfo_city = c("Mobile", "Opelika"),
+    hometownInfo_state = "AL",
+    hometownInfo_country = "USA",
+    hometownInfo_latitude = c(30.695, 32.645),
+    hometownInfo_longitude = c(-88.040, -85.378),
+    hometownInfo_countyFips = c("01097", "01081")
   )
 }
 
@@ -544,7 +622,7 @@ example_games_raw <- function() {
     startTimeTBD = FALSE,
     completed = TRUE,
     neutralSite = FALSE,
-    conferenceGame = c(TRUE, FALSE, FALSE),
+    conferenceGame = c(TRUE, FALSE, TRUE),
     attendance = c(102321, 21004, 100077),
     venueId = c(3958L, 3929L, 3657L),
     venue_name = c(
@@ -559,16 +637,16 @@ example_games_raw <- function() {
     homePoints = c(24L, 17L, 31L),
     homePregameElo = c(1712, 1468, 1790),
     homePostgameElo = c(1698, 1450, 1796),
-    homePostgameWinProbability = c(0.41, 0.22, 0.88),
-    awayId = c(333L, 333L, 2653L),
-    awayTeam = c("Alabama", "Alabama", "Troy"),
+    homePostgameWinProbability = c(0.41, 0.22, 0.71),
+    awayId = c(333L, 333L, 99L),
+    awayTeam = c("Alabama", "Alabama", "LSU"),
     awayClassification = "fbs",
-    awayConference = c("SEC", "SEC", "Sun Belt"),
-    awayPoints = c(27L, 38L, 10L),
-    awayPregameElo = c(1801, 1815, 1445),
-    awayPostgameElo = c(1815, 1833, 1439),
-    awayPostgameWinProbability = c(0.59, 0.78, 0.12),
-    excitementIndex = c(6.1, 2.4, 1.8),
+    awayConference = "SEC",
+    awayPoints = c(27L, 38L, 20L),
+    awayPregameElo = c(1801, 1815, 1702),
+    awayPostgameElo = c(1815, 1833, 1694),
+    awayPostgameWinProbability = c(0.59, 0.78, 0.29),
+    excitementIndex = c(6.1, 2.4, 4.9),
     notes = NA_character_
   )
 }
@@ -950,7 +1028,12 @@ example_target_defs <- c(
 #' \dontrun{
 #' names(example_target_defs)
 #' example_target("career")
-#' example_target("outcomes")[c("playerId", "season", "draft_year", "outcome_drafted_d")]
+#' example_target("outcomes")[c(
+#'   "playerId",
+#'   "season",
+#'   "draft_year",
+#'   "outcome_drafted_d"
+#' )]
 #' }
 example_target <- function(name) {
   if (!name %in% names(example_target_defs)) {

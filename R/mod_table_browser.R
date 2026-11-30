@@ -155,10 +155,14 @@ filter_clause <- function(col, type, term) {
 #' @examples
 #' \dontrun{
 #' sql <- dt_sql(
-#'   '"roster"', c('"playerId"', '"season"', '"team"'),
+#'   '"roster"',
+#'   c('"playerId"', '"season"', '"team"'),
 #'   types = c("character", "integer", "character"),
-#'   search = "troy", col_search = c("", "2023 ... 2025", ""),
-#'   order_col = 2L, order_dir = "desc", length = 10L
+#'   search = "troy",
+#'   col_search = c("", "2023 ... 2025", ""),
+#'   order_col = 2L,
+#'   order_dir = "desc",
+#'   length = 10L
 #' )
 #' cat(sql$page_sql)
 #' }
@@ -232,7 +236,12 @@ dt_sql <- function(
 #' \dontrun{
 #' # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
 #' d <- app_data(example_duckdb())
-#' handler <- dt_ajax_handler(d$con, "roster", c("playerId", "team"), c("character", "character"))
+#' handler <- dt_ajax_handler(
+#'   d$con,
+#'   "roster",
+#'   c("playerId", "team"),
+#'   c("character", "character")
+#' )
 #' # The first two rows matching "Troy", as DT asks for them.
 #' req <- list(
 #'   REQUEST_METHOD = "GET",
@@ -321,7 +330,10 @@ dt_ajax_handler <- function(con, table, cols, types) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' header_html("weight", list(description = "Listed weight in pounds", type = "int32"))
+#' header_html(
+#'   "weight",
+#'   list(description = "Listed weight in pounds", type = "int32")
+#' )
 #' header_html("scratch", NULL)
 #' }
 header_html <- function(col, col_dict) {
@@ -360,7 +372,12 @@ header_html <- function(col, col_dict) {
 #' mod_table_browser_ui("tbl_roster")
 #' shiny::testServer(
 #'   mod_table_browser_server,
-#'   args = list(con = d$con, table = "roster", dict = d$dict, n_rows = d$n_rows[["roster"]]),
+#'   args = list(
+#'     con = d$con,
+#'     table = "roster",
+#'     dict = d$dict,
+#'     n_rows = d$n_rows[["roster"]]
+#'   ),
 #'   print(output$subtitle)
 #' )
 #' }

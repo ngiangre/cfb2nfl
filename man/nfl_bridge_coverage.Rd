@@ -32,9 +32,20 @@ distinct players with an NFL entry (\code{outcome_nfl_entry_d}) on a row with
 \code{draft_year >= nfl_play_min_season}; those with no \code{gsis_id} are counted
 separately, since they cannot join any NFL table.
 }
+\examples{
+\dontrun{
+nfl_bridge_coverage(
+  example_target("outcomes"),
+  example_nfl_rosters_weekly(),
+  example_nfl_snap_counts(),
+  example_nfl_players()
+)
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -92,6 +103,7 @@ Other contracts:
 \code{\link[=contract_teams]{contract_teams()}},
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

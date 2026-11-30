@@ -35,9 +35,28 @@ picks carry ids, at \code{min_drafted_rate}; undrafted invitees from 2011 on,
 when their final season is in the CFBD window, at \code{min_undrafted_rate}),
 and the slot \code{pfr_id} cross-check disagreeing on at most 1\% of drafted rows.
 }
+\examples{
+\dontrun{
+combine <- example_target("combine_linked")
+# The undrafted-link floor (60\%) is sized for real classes; the toy has two
+# undrafted invitees, one deliberately unmatched.
+pointblank::all_passed(contract_combine(
+  combine,
+  min_undrafted_rate = 0.5,
+  stop_on_fail = FALSE
+))
+# A repeated invitee breaks the key.
+pointblank::all_passed(contract_combine(
+  rbind(combine, combine[1, ]),
+  min_undrafted_rate = 0.5,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -95,6 +114,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

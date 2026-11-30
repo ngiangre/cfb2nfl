@@ -52,7 +52,10 @@ subjects <- tibble::tibble(
   gsis_id = c("00-0099101", "00-0099201")
 )
 spine <- build_player_trajectory(
-  subjects, example_roster(), example_nfl_rosters(), example_nfl_draft_picks()
+  subjects,
+  example_roster(),
+  example_nfl_rosters(),
+  example_nfl_draft_picks()
 )
 spine[c("who", "season", "team", "stage", "drafted", "draft_overall")]
 }

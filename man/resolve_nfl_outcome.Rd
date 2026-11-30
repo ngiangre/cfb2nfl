@@ -53,7 +53,9 @@ stats <- example_nfl_player_stats()
 cols <- c("nfl_status", "nfl_match_method", "gsis_id", "draft_overall")
 # Drafted: bridged by draft slot.
 brooks <- tibble::tibble(
-  playerId = "101", player = "Avery Brooks", last_college_season = 2025L
+  playerId = "101",
+  player = "Avery Brooks",
+  last_college_season = 2025L
 )
 resolve_nfl_outcome(brooks, picks_nfl, rosters, stats)[cols]
 # Undrafted: matched to an NFL roster by name.

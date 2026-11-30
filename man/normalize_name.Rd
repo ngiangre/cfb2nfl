@@ -20,7 +20,12 @@ defeat a name-agreement check. Base R only (no new pipeline dependency).
 }
 \examples{
 \dontrun{
-normalize_name(c("T.J. Watt", "D'Andre Swift", "Will Anderson Jr.", "Jaxon Smith-Njigba"))
+normalize_name(c(
+  "T.J. Watt",
+  "D'Andre Swift",
+  "Will Anderson Jr.",
+  "Jaxon Smith-Njigba"
+))
 }
 }
 \seealso{

@@ -19,9 +19,21 @@ Asserts the bridge/career table (\code{\link[=clean_nfl_draft_picks]{clean_nfl_d
 the draft slot (\code{season}/\code{round}/\code{pick}) — the join key to CFBD picks — with
 the season inside the nflverse window and career counts non-negative.
 }
+\examples{
+\dontrun{
+picks <- example_nfl_draft_picks()
+pointblank::all_passed(contract_nfl_draft_picks(picks, stop_on_fail = FALSE))
+# A repeated draft slot breaks the key.
+pointblank::all_passed(contract_nfl_draft_picks(
+  rbind(picks, picks[1, ]),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -79,6 +91,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

@@ -36,7 +36,13 @@ box-score line all look the same.
 # someone on the team appears, so each side has a teammate who always plays.
 games <- tibble::tibble(gameId = 401:408, week = 1:8, seasonType = "regular")
 player <- function(id, team, appeared) {
-  tibble::tibble(playerId = id, season = 2025L, team = team, games, appeared = appeared)
+  tibble::tibble(
+    playerId = id,
+    season = 2025L,
+    team = team,
+    games,
+    appeared = appeared
+  )
 }
 seq <- dplyr::bind_rows(
   # Brooks misses weeks 5 and 6, then returns.
@@ -46,7 +52,13 @@ seq <- dplyr::bind_rows(
   player("201", "LSU", c(rep(TRUE, 5), rep(FALSE, 3))),
   player("202", "LSU", rep(TRUE, 8))
 )
-absence_runs(seq)[c("playerId", "box_games", "games_appeared", "absence_shape", "gap_games")]
+absence_runs(seq)[c(
+  "playerId",
+  "box_games",
+  "games_appeared",
+  "absence_shape",
+  "gap_games"
+)]
 }
 }
 \seealso{

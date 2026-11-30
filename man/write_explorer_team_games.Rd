@@ -19,7 +19,10 @@ Write the per-season team-games JSON files
 }
 \examples{
 \dontrun{
-paths <- write_explorer_team_games(example_target("explorer_team_games"), dir = tempfile())
+paths <- write_explorer_team_games(
+  example_target("explorer_team_games"),
+  dir = tempfile()
+)
 basename(paths)
 }
 }

@@ -22,10 +22,16 @@ the others, then conforms to \code{inst/dict/nfl_participation.yml}.
 \examples{
 \dontrun{
 part <- tibble::tibble(
-  nflverse_game_id = "2026_01_KC_LAC", play_id = c(55, 76),
+  nflverse_game_id = "2026_01_KC_LAC",
+  play_id = c(55, 76),
   offense_players = "00-0099101;00-0091111"
 )
-clean_nfl_participation(part)[c("nflverse_game_id", "play_id", "season", "offense_players")]
+clean_nfl_participation(part)[c(
+  "nflverse_game_id",
+  "play_id",
+  "season",
+  "offense_players"
+)]
 }
 }
 \seealso{

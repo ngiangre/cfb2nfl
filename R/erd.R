@@ -71,7 +71,8 @@ erd_asset <- function(rel) {
 #' @examples
 #' \dontrun{
 #' lines <- c(
-#'   "```mermaid", "erDiagram",
+#'   "```mermaid",
+#'   "erDiagram",
 #'   "  roster ||--o{ player_stats : \"playerId, season\"",
 #'   "  picks }o..o| roster : \"name-guarded\"",
 #'   "```"
@@ -203,7 +204,12 @@ erd_key_namespace <- function(label, dashes) {
 #' \dontrun{
 #' # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
 #' d <- app_data(example_duckdb())
-#' net <- erd_network(d$dict, d$tables, click_input = "erd-click", n_rows = d$n_rows)
+#' net <- erd_network(
+#'   d$dict,
+#'   d$tables,
+#'   click_input = "erd-click",
+#'   n_rows = d$n_rows
+#' )
 #' class(net)
 #' }
 erd_network <- function(

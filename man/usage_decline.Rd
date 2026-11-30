@@ -38,13 +38,26 @@ through an injury look the same.
 \dontrun{
 # Eight games for a running back whose carries fall off in the second half.
 pg <- tibble::tibble(
-  playerId = "101", season = 2025L, team = "Alabama", gameId = 401:408,
-  week = 1:8, seasonType = "regular", rush_car = c(18, 20, 17, 19, 6, 5, 4, 7)
+  playerId = "101",
+  season = 2025L,
+  team = "Alabama",
+  gameId = 401:408,
+  week = 1:8,
+  seasonType = "regular",
+  rush_car = c(18, 20, 17, 19, 6, 5, 4, 7)
 )
 positions <- tibble::tibble(
-  playerId = "101", season = 2025L, team = "Alabama", position_group = "Running back"
+  playerId = "101",
+  season = 2025L,
+  team = "Alabama",
+  position_group = "Running back"
 )
-usage_decline(pg, positions)[c("usage_label", "first_half", "second_half", "declined")]
+usage_decline(pg, positions)[c(
+  "usage_label",
+  "first_half",
+  "second_half",
+  "declined"
+)]
 }
 }
 \seealso{

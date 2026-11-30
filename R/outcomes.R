@@ -91,7 +91,13 @@
 #' )
 #' # Each player's latest season: drafted, signed undrafted, eligibility
 #' # exhausted with no NFL, and still playing (censored).
-#' cols <- c("playerId", "season", "draft_year", "draft_eligible", "status_end_of_season")
+#' cols <- c(
+#'   "playerId",
+#'   "season",
+#'   "draft_year",
+#'   "draft_eligible",
+#'   "status_end_of_season"
+#' )
 #' dplyr::slice_max(outcomes, season, by = playerId)[cols]
 #' }
 build_outcomes <- function(
@@ -701,7 +707,11 @@ build_outcomes <- function(
 #' @examples
 #' \dontrun{
 #' ps_pop <- example_target("ps_pop") # stat-line seasons only
-#' backbone <- outcomes_backbone(ps_pop, example_roster(), example_target("career"))
+#' backbone <- outcomes_backbone(
+#'   ps_pop,
+#'   example_roster(),
+#'   example_target("career")
+#' )
 #' # Lee's 2024 roster season joins with has_stat_line = FALSE.
 #' backbone[backbone$playerId == "102", ]
 #' }
@@ -750,7 +760,10 @@ outcomes_backbone <- function(ps_pop, roster = NULL, career = NULL) {
 #' # CFBD lists Brooks on the 2022 roster, a year before his 2023 class: a
 #' # static copy of his later record.
 #' roster <- example_roster()
-#' copy <- dplyr::mutate(roster[roster$playerId == "101" & roster$season == 2023, ], season = 2022L)
+#' copy <- dplyr::mutate(
+#'   roster[roster$playerId == "101" & roster$season == 2023, ],
+#'   season = 2022L
+#' )
 #' roster <- dplyr::bind_rows(copy, roster)
 #' pre_enrollment_seasons(roster, example_recruiting())
 #' nrow(roster) - nrow(drop_pre_enrollment(roster, example_recruiting()))

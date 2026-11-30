@@ -33,7 +33,13 @@ the join this table feeds must be name-guarded — see \code{\link[=link_recruit
 \examples{
 \dontrun{
 raw <- example_recruiting_raw() # Pat Quinn has no athlete id
-clean_recruiting(raw)[c("playerId", "recruit_name", "hs_class", "stars", "rating")]
+clean_recruiting(raw)[c(
+  "playerId",
+  "recruit_name",
+  "hs_class",
+  "stars",
+  "rating"
+)]
 }
 }
 \seealso{

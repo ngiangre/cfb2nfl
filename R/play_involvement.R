@@ -233,7 +233,9 @@ build_play_mention_directory <- function(roster, games) {
 #' directory <- build_play_mention_directory(example_roster(), example_games())
 #' # Play 40112 has no play-stats rows: its text names the runner and the tackler.
 #' build_play_text_players(
-#'   example_target("plays"), example_target("play_stats"), directory
+#'   example_target("plays"),
+#'   example_target("play_stats"),
+#'   directory
 #' )
 #' }
 build_play_text_players <- function(plays, play_stats, directory) {

@@ -33,7 +33,10 @@ never appear in player stats) fall back to tier 1 when the team is not FBS.
 \examples{
 \dontrun{
 ts <- example_target("team_season")
-ts[ts$season == 2025, c("team", "season", "conference", "tier_label", "wins", "losses")]
+ts[
+  ts$season == 2025,
+  c("team", "season", "conference", "tier_label", "wins", "losses")
+]
 }
 }
 \seealso{

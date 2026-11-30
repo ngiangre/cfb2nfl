@@ -21,7 +21,12 @@ Coerces keys/counts to integer; \code{stat} stays string (same convention as
 }
 \examples{
 \dontrun{
-flat <- ingest_flatten_game_team_stats(example_game_teams_raw(), 2025L, 10L, "regular")
+flat <- ingest_flatten_game_team_stats(
+  example_game_teams_raw(),
+  2025L,
+  10L,
+  "regular"
+)
 clean_game_team_stats(flat)[c("gameId", "team", "category", "stat")]
 }
 }

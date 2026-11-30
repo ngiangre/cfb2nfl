@@ -44,6 +44,28 @@ counts, rows dropped, key coverage, join coverage, total and per-column NA
 cells, a schema hash, the governing contract's pass/fail, timestamp, and git
 SHA. Row-bind the records from every step into the pipeline's audit target.
 }
+\examples{
+\dontrun{
+ps <- example_target("player_season")
+ps_coach <- example_target("ps_coach")
+row <- audit_step(
+  ps_coach,
+  "link_coaches",
+  "link",
+  input = ps,
+  keys = c("playerId", "season", "team"),
+  contract_passed = TRUE
+)
+row[c(
+  "step",
+  "n_rows_in",
+  "n_rows_out",
+  "rows_delta",
+  "pct_keys_matched",
+  "contract_passed"
+)]
+}
+}
 \seealso{
 Other audit:
 \code{\link{audit_metrics}},

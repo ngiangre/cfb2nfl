@@ -32,7 +32,14 @@ Requires the tier and coach columns already attached
 \dontrun{
 ps <- example_target("ps_tier") # player-seasons with coach and tier
 out <- add_change_features(ps)
-cols <- c("playerId", "season", "team", "transferred", "transfer_direction", "hc_changed")
+cols <- c(
+  "playerId",
+  "season",
+  "team",
+  "transferred",
+  "transfer_direction",
+  "hc_changed"
+)
 out[out$playerId \%in\% c("101", "201"), cols]
 }
 }

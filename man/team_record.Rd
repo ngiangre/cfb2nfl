@@ -22,7 +22,14 @@ a win in \code{win_pct}.
 }
 \examples{
 \dontrun{
-team_record(example_games())[c("season", "team", "games_played", "wins", "losses", "win_pct")]
+team_record(example_games())[c(
+  "season",
+  "team",
+  "games_played",
+  "wins",
+  "losses",
+  "win_pct"
+)]
 }
 }
 \seealso{

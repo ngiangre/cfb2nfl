@@ -25,7 +25,14 @@ phase-aware figure. Unmatched pairs get \code{NA} phase/label — the pipeline's
 \examples{
 \dontrun{
 stats <- example_player_stats()
-label_stats(stats)[c("player", "season", "category", "statType", "phase", "label")]
+label_stats(stats)[c(
+  "player",
+  "season",
+  "category",
+  "statType",
+  "phase",
+  "label"
+)]
 }
 }
 \seealso{

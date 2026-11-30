@@ -25,9 +25,29 @@ score; cumulative PPA is never missing; and at least 99.9\% of plays have an
 elapsed time (the rest have a missing clock). Plays whose period the cleaner
 nulled (CFBD period 0, 37 plays in 2010-2013) are kept with no elapsed time.
 }
+\examples{
+\dontrun{
+ep <- example_target("explorer_plays")
+plays <- example_target("plays")
+pointblank::all_passed(contract_explorer_plays(
+  ep,
+  plays,
+  example_games(),
+  stop_on_fail = FALSE
+))
+# A repeated play breaks the key.
+pointblank::all_passed(contract_explorer_plays(
+  rbind(ep, ep[1, ]),
+  plays,
+  example_games(),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -85,6 +105,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

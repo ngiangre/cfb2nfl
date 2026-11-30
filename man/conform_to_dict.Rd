@@ -29,8 +29,10 @@ regenerating the dictionary (\code{data-raw/make-nfl-dicts.R}).
 \dontrun{
 # Two of the snap-count columns, plus one the dictionary does not list.
 snaps <- tibble::tibble(
-  game_id = "2026_01_KC_LAC", pfr_player_id = "BrooAv00",
-  offense_snaps = 31, scratch = TRUE
+  game_id = "2026_01_KC_LAC",
+  pfr_player_id = "BrooAv00",
+  offense_snaps = 31,
+  scratch = TRUE
 )
 out <- conform_to_dict(snaps, "nfl_snap_counts")
 out[c("game_id", "pfr_player_id", "offense_snaps", "defense_snaps")]

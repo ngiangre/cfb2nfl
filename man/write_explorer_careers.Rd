@@ -20,7 +20,10 @@ The written path.
 }
 \examples{
 \dontrun{
-path <- write_explorer_careers(example_target("explorer_careers"), dir = tempfile())
+path <- write_explorer_careers(
+  example_target("explorer_careers"),
+  dir = tempfile()
+)
 basename(path)
 }
 }

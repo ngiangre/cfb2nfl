@@ -20,9 +20,21 @@ Explore plan's career-length bounds: 1-7 seasons on a roster (CFBD
 rosters cover 2010-2026, so a longer span implies duplicate identities),
 and no negative gaps or transfers.
 }
+\examples{
+\dontrun{
+career <- example_target("career")
+pointblank::all_passed(contract_career_summary(career, stop_on_fail = FALSE))
+# A player with two career rows fails.
+pointblank::all_passed(contract_career_summary(
+  rbind(career, career[1, ]),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
 \code{\link[=contract_coach_link]{contract_coach_link()}},
@@ -80,6 +92,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

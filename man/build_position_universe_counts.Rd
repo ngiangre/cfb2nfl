@@ -34,7 +34,9 @@ another pick (an id shared by two picks is not slot-linked, decision 0022).
 \dontrun{
 # Four non-reused ids; Brooks's pick is not counted because id 101 is on two picks.
 build_position_universe_counts(
-  example_roster(), example_target("picks_nfl"), recruiting = example_recruiting()
+  example_roster(),
+  example_target("picks_nfl"),
+  recruiting = example_recruiting()
 )
 }
 }

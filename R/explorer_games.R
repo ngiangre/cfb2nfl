@@ -37,7 +37,16 @@ explorer_elo_expectation <- function(elo, opp_elo) {
 #' @examples
 #' \dontrun{
 #' tg <- example_target("explorer_team_games")
-#' tg[c("team_id", "game_id", "week", "opp_name", "points", "opp_points", "result", "has_plays")]
+#' tg[c(
+#'   "team_id",
+#'   "game_id",
+#'   "week",
+#'   "opp_name",
+#'   "points",
+#'   "opp_points",
+#'   "result",
+#'   "has_plays"
+#' )]
 #' }
 build_explorer_team_games <- function(games, team_season, play_game_ids) {
   done <- dplyr::filter(
@@ -147,7 +156,9 @@ explorer_turnover_types <- function() {
 #' \dontrun{
 #' # 14:31 left in the first quarter is 29 s in; 0:00 left in the fourth is 3,600 s.
 #' explorer_elapsed(
-#'   period = c(1L, 4L), clock_minutes = c(14L, 0L), clock_seconds = c(31L, 0L),
+#'   period = c(1L, 4L),
+#'   clock_minutes = c(14L, 0L),
+#'   clock_seconds = c(31L, 0L),
 #'   overtime_position = 0
 #' )
 #' # Overtime has no clock: plays are spread by their position in the period.
@@ -206,7 +217,14 @@ explorer_elapsed <- function(
 #' @examples
 #' \dontrun{
 #' plays <- example_target("explorer_plays")
-#' plays[c("play_id", "game_id", "elapsed", "offense_id", "home_cum_ppa", "play_type")]
+#' plays[c(
+#'   "play_id",
+#'   "game_id",
+#'   "elapsed",
+#'   "offense_id",
+#'   "home_cum_ppa",
+#'   "play_type"
+#' )]
 #' # Each play carries its players: the log's, then those only the text names.
 #' plays$players[[3]]
 #' }
@@ -451,7 +469,10 @@ json_rows <- function(df) {
 #' @export
 #' @examples
 #' \dontrun{
-#' paths <- write_explorer_team_games(example_target("explorer_team_games"), dir = tempfile())
+#' paths <- write_explorer_team_games(
+#'   example_target("explorer_team_games"),
+#'   dir = tempfile()
+#' )
 #' basename(paths)
 #' }
 write_explorer_team_games <- function(

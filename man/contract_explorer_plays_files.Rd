@@ -30,9 +30,28 @@ no other files, and no shard above \code{max_bytes} (each is fetched whole by
 the page). A missing shard would blank the timeline; a stray file would be
 served as if it were a shard.
 }
+\examples{
+\dontrun{
+ep <- example_target("explorer_plays")
+dir <- write_explorer_plays(ep, dir = tempfile())
+pointblank::all_passed(contract_explorer_plays_files(
+  dir,
+  ep,
+  stop_on_fail = FALSE
+))
+# A 10-byte cap stands in for a shard too large for the page.
+pointblank::all_passed(contract_explorer_plays_files(
+  dir,
+  ep,
+  max_bytes = 10,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -90,6 +109,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

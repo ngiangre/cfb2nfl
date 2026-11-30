@@ -40,9 +40,34 @@ FBS team-season from 2022 on (coverage is ~100\% there); \code{meta} agrees with
 the games and names only documented tables; and the gzipped first view fits
 the budget (decision 0046).
 }
+\examples{
+\dontrun{
+teams <- example_target("explorer_teams")
+ts <- example_target("explorer_team_season")
+meta <- example_target("explorer_meta")
+# The page opens on Texas, which the toy world does not have: open on Alabama.
+meta$default_team <- 333L
+pointblank::all_passed(contract_explorer_shell(
+  teams,
+  ts,
+  meta,
+  example_games(),
+  stop_on_fail = FALSE
+))
+# A repeated team-season breaks the key.
+pointblank::all_passed(contract_explorer_shell(
+  teams,
+  rbind(ts, ts[1, ]),
+  meta,
+  example_games(),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -100,6 +125,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

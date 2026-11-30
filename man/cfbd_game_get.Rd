@@ -24,7 +24,11 @@ load with 429/503 under sustained bursts (decision 0028).
 \dontrun{
 # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
 if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
-  cfbd_game_get("/games", list(year = 2025, week = 10))[c("id", "homeTeam", "awayTeam")]
+  cfbd_game_get("/games", list(year = 2025, week = 10))[c(
+    "id",
+    "homeTeam",
+    "awayTeam"
+  )]
 }
 }
 }

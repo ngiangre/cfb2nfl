@@ -23,9 +23,23 @@ yardage value in \code{player_game}. Every opponent Elo band is one of the
 declared bands (\code{"Unrated"} included, never dropped), and every residual is
 a finite number.
 }
+\examples{
+\dontrun{
+pg <- example_target("player_game")
+prod <- build_game_production(pg)
+pointblank::all_passed(contract_game_production(prod, pg, stop_on_fail = FALSE))
+# A repeated player-game-stat row breaks the key.
+pointblank::all_passed(contract_game_production(
+  rbind(prod, prod[1, ]),
+  pg,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -83,6 +97,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

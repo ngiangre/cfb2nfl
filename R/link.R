@@ -173,7 +173,12 @@ link_drafted <- function(player_season, picks, draft_window = 2010:2027) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' normalize_name(c("T.J. Watt", "D'Andre Swift", "Will Anderson Jr.", "Jaxon Smith-Njigba"))
+#' normalize_name(c(
+#'   "T.J. Watt",
+#'   "D'Andre Swift",
+#'   "Will Anderson Jr.",
+#'   "Jaxon Smith-Njigba"
+#' ))
 #' }
 normalize_name <- function(x) {
   x <- tolower(x)
@@ -315,7 +320,12 @@ nickname_of <- function(x, y) {
 #' \dontrun{
 #' recruit_link_method(
 #'   player = c("Avery Brooks", "Chris Bispham", NA, "Drew Hollis"),
-#'   recruit_name = c("Avery Brooks", "Christopher Bispham", "Pat Quinn", "Jordan Hollins"),
+#'   recruit_name = c(
+#'     "Avery Brooks",
+#'     "Christopher Bispham",
+#'     "Pat Quinn",
+#'     "Jordan Hollins"
+#'   ),
 #'   committed_to = c("Alabama", "Rice", "Troy", "Troy"),
 #'   hs_class = c(2023L, 2021L, 2022L, 2022L),
 #'   first_season = c(2023L, 2021L, 2022L, 2022L),
@@ -464,7 +474,10 @@ link_recruiting <- function(player_season, recruiting) {
 #'   gsis_id = c("00-0099101", "00-0099201")
 #' )
 #' spine <- build_player_trajectory(
-#'   subjects, example_roster(), example_nfl_rosters(), example_nfl_draft_picks()
+#'   subjects,
+#'   example_roster(),
+#'   example_nfl_rosters(),
+#'   example_nfl_draft_picks()
 #' )
 #' spine[c("who", "season", "team", "stage", "drafted", "draft_overall")]
 #' }
@@ -575,7 +588,9 @@ build_player_trajectory <- function(
 #' cols <- c("nfl_status", "nfl_match_method", "gsis_id", "draft_overall")
 #' # Drafted: bridged by draft slot.
 #' brooks <- tibble::tibble(
-#'   playerId = "101", player = "Avery Brooks", last_college_season = 2025L
+#'   playerId = "101",
+#'   player = "Avery Brooks",
+#'   last_college_season = 2025L
 #' )
 #' resolve_nfl_outcome(brooks, picks_nfl, rosters, stats)[cols]
 #' # Undrafted: matched to an NFL roster by name.
@@ -875,9 +890,19 @@ link_nfl_draft <- function(picks, nfl_draft_picks) {
 #' roster <- example_roster()
 #' coaches <- example_coaches()
 #' # Credit for the finished product: the coach of Brooks's final season.
-#' link_coaches_picks(picks, roster, coaches, rule = "last")[c("year", "name", "season", "coach_name")]
+#' link_coaches_picks(picks, roster, coaches, rule = "last")[c(
+#'   "year",
+#'   "name",
+#'   "season",
+#'   "coach_name"
+#' )]
 #' # Everyone he played under.
-#' link_coaches_picks(picks, roster, coaches, rule = "any")[c("year", "name", "season", "coach_name")]
+#' link_coaches_picks(picks, roster, coaches, rule = "any")[c(
+#'   "year",
+#'   "name",
+#'   "season",
+#'   "coach_name"
+#' )]
 #' }
 link_coaches_picks <- function(
   picks,

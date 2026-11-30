@@ -83,7 +83,13 @@ ends <- career_end_status(
   example_target("picks_nfl"),
   last_complete_draft = 2026L
 )
-ends[c("playerId", "last_season", "eligibility_remaining", "career_end", "early_stop_proxy")]
+ends[c(
+  "playerId",
+  "last_season",
+  "eligibility_remaining",
+  "career_end",
+  "early_stop_proxy"
+)]
 }
 }
 \seealso{

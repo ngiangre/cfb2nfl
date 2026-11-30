@@ -15,7 +15,12 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' draft_position_group(c("Running Back", "Outside Linebacker", "Long Snapper", "Athlete"))
+#' draft_position_group(c(
+#'   "Running Back",
+#'   "Outside Linebacker",
+#'   "Long Snapper",
+#'   "Athlete"
+#' ))
 #' }
 draft_position_group <- function(position) {
   map <- c(
@@ -224,7 +229,10 @@ build_explorer_draft <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' build_explorer_transfers(example_target("ps_change"), example_target("explorer_teams"))
+#' build_explorer_transfers(
+#'   example_target("ps_change"),
+#'   example_target("explorer_teams")
+#' )
 #' }
 build_explorer_transfers <- function(ps_change, teams) {
   ps_change |>
@@ -290,7 +298,10 @@ build_explorer_careers <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' path <- write_explorer_careers(example_target("explorer_careers"), dir = tempfile())
+#' path <- write_explorer_careers(
+#'   example_target("explorer_careers"),
+#'   dir = tempfile()
+#' )
 #' basename(path)
 #' }
 write_explorer_careers <- function(

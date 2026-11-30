@@ -24,9 +24,24 @@ normalizes to: \code{down} 0 to 4 (0 on kickoffs and
 other non-scrimmage plays), \code{yardsToGoal} 0 to 100, \code{period} 1 or more
 (overtimes run past 4).
 }
+\examples{
+\dontrun{
+plays <- example_target("plays") # one week's /plays pull: week 10 of 2025
+games <- example_games()
+pointblank::all_passed(contract_plays(
+  plays,
+  games[games$week == 10, ],
+  stop_on_fail = FALSE
+))
+# The full schedule has Alabama at Troy in week 11, never pulled: a hole the
+# row counts cannot see.
+pointblank::all_passed(contract_plays(plays, games, stop_on_fail = FALSE))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -84,6 +99,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

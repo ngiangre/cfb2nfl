@@ -25,7 +25,12 @@ built with \code{last_complete_draft = 2026}, so they do not move with the date.
 \dontrun{
 names(example_target_defs)
 example_target("career")
-example_target("outcomes")[c("playerId", "season", "draft_year", "outcome_drafted_d")]
+example_target("outcomes")[c(
+  "playerId",
+  "season",
+  "draft_year",
+  "outcome_drafted_d"
+)]
 }
 }
 \seealso{

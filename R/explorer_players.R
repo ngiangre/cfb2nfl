@@ -20,7 +20,10 @@
 #' @examples
 #' \dontrun{
 #' pos <- explorer_positions()
-#' pos[pos$group == "Running back", c("key", "label", "format", "min_stat_type", "min_value")]
+#' pos[
+#'   pos$group == "Running back",
+#'   c("key", "label", "format", "min_stat_type", "min_value")
+#' ]
 #' }
 explorer_positions <- function() {
   tibble::tribble(
@@ -542,7 +545,10 @@ build_explorer_player_seasons <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' paths <- write_explorer_players(example_target("explorer_player_seasons"), dir = tempfile())
+#' paths <- write_explorer_players(
+#'   example_target("explorer_player_seasons"),
+#'   dir = tempfile()
+#' )
 #' basename(paths)
 #' }
 write_explorer_players <- function(

@@ -29,7 +29,12 @@ JSON shape DataTables' server-side mode expects.
 \dontrun{
 # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
 d <- app_data(example_duckdb())
-handler <- dt_ajax_handler(d$con, "roster", c("playerId", "team"), c("character", "character"))
+handler <- dt_ajax_handler(
+  d$con,
+  "roster",
+  c("playerId", "team"),
+  c("character", "character")
+)
 # The first two rows matching "Troy", as DT asks for them.
 req <- list(
   REQUEST_METHOD = "GET",

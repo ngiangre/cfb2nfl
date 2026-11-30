@@ -1,5 +1,17 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Runnable man-page examples (feature F15, issue #165, batch 5): every data
+  contract and audit helper now has an example. Each contract example runs
+  the check on its toy input, which passes, then on a broken copy that it
+  catches: a repeated key, a lost row, a missing value or an oversized
+  asset. Where a contract's floor is sized for the real data (the combine's
+  undrafted-link rate, the position path's high-school coverage), the
+  example says so and passes the floor explicitly. `contract_plays()` shows
+  the hole it exists to catch: a week on the schedule that was never pulled.
+  The toy world gains CFBD's full draft-pick columns and the play-level NFL
+  tables (weekly rosters, snap counts, play-by-play, participation). Every
+  example's code is now formatted with air, like the package code.
+
 - Runnable man-page examples (feature F15, issue #165, batch 4): every
   function in the explorer assets and the app now has an example. The
   explorer builders run on the toy pipeline (`example_target()` gains the

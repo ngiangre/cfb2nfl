@@ -61,7 +61,14 @@ stat_taxonomy <- function() {
 #' @examples
 #' \dontrun{
 #' stats <- example_player_stats()
-#' label_stats(stats)[c("player", "season", "category", "statType", "phase", "label")]
+#' label_stats(stats)[c(
+#'   "player",
+#'   "season",
+#'   "category",
+#'   "statType",
+#'   "phase",
+#'   "label"
+#' )]
 #' }
 label_stats <- function(stats, taxonomy = stat_taxonomy()) {
   stats |>

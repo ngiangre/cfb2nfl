@@ -45,9 +45,41 @@ the group they gate (an HS group only when the name guard passed; an NFL
 group only for a slot-linked draftee), the change flag matches the group
 count, and slot-link coverage of CFBD draftees meets a floor.
 }
+\examples{
+\dontrun{
+picks_nfl <- example_target("picks_nfl")
+path <- build_position_path(
+  example_roster(),
+  example_recruiting(),
+  example_target("player_season"),
+  picks_nfl,
+  example_nfl_draft_picks()
+)
+counts <- build_position_universe_counts(
+  example_roster(),
+  picks_nfl,
+  recruiting = example_recruiting()
+)
+# The 95\% high-school floor is sized for real data; the toy's one recruiting
+# id collision is a quarter of its recruits.
+check <- function(path, ...) {
+  contract_position_path(
+    path,
+    counts$n_universe,
+    counts$n_picks_universe,
+    n_recruits_universe = counts$n_recruits_universe,
+    ...,
+    stop_on_fail = FALSE
+  )
+}
+pointblank::all_passed(check(path, min_hs_coverage = 0.75))
+pointblank::all_passed(check(path))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -105,6 +137,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

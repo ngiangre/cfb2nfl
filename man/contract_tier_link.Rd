@@ -21,9 +21,27 @@ Asserts \code{\link[=link_tiers]{link_tiers()}} preserved the backbone row count
 valid season-aware tier to every row (coverage of the lookup itself is
 guaranteed by \code{\link[=contract_conference_tiers]{contract_conference_tiers()}}).
 }
+\examples{
+\dontrun{
+ps_tier <- example_target("ps_tier")
+ps_coach <- example_target("ps_coach")
+pointblank::all_passed(contract_tier_link(
+  ps_tier,
+  ps_coach,
+  stop_on_fail = FALSE
+))
+# A conference-season the lookup missed leaves a tier NA.
+pointblank::all_passed(contract_tier_link(
+  dplyr::mutate(ps_tier, tier = replace(tier, 1, NA)),
+  ps_coach,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -81,6 +99,7 @@ Other contracts:
 \code{\link[=contract_teams]{contract_teams()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

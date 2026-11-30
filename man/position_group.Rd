@@ -20,7 +20,8 @@ new) become "Position not recorded" rather than being dropped.
 \examples{
 \dontrun{
 roster <- example_roster()
-dplyr::distinct(roster, position) |> dplyr::mutate(group = position_group(position))
+dplyr::distinct(roster, position) |>
+  dplyr::mutate(group = position_group(position))
 position_group(c("EDGE", "ATH", NA))
 }
 }

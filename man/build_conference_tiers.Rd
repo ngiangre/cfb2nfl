@@ -31,7 +31,10 @@ team-level override in the transfer-direction feature step, not here.
 \dontrun{
 build_conference_tiers(example_player_stats())
 # Realignment: the Pac-12 stops being a Power conference in 2024.
-build_conference_tiers(tibble::tibble(season = c(2023L, 2024L), conference = "Pac-12"))
+build_conference_tiers(tibble::tibble(
+  season = c(2023L, 2024L),
+  conference = "Pac-12"
+))
 }
 }
 \seealso{

@@ -31,9 +31,27 @@ Home-venue coordinates must fall inside the United States bounding box
 program must carry them so a map never silently drops one. Lower divisions
 are often missing a venue and are not held to coverage.
 }
+\examples{
+\dontrun{
+teams <- example_teams()
+ps <- example_target("player_season")
+vapply(
+  contract_teams(teams, ps, stop_on_fail = FALSE),
+  pointblank::all_passed,
+  logical(1)
+)
+# Dropping Troy leaves its players' team without display metadata.
+vapply(
+  contract_teams(teams[teams$team != "Troy", ], ps, stop_on_fail = FALSE),
+  pointblank::all_passed,
+  logical(1)
+)
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -91,6 +109,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

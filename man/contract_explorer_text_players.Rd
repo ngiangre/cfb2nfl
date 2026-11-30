@@ -28,9 +28,30 @@ Guards \code{\link[=build_play_text_players]{build_play_text_players()}} output:
 row resolved to a named player on a real play, and none the play-stats log
 already names on that play (those would be shown twice).
 }
+\examples{
+\dontrun{
+tp <- example_target("explorer_text_players")
+plays <- example_target("plays")
+play_stats <- example_target("play_stats")
+pointblank::all_passed(contract_explorer_text_players(
+  tp,
+  plays,
+  play_stats,
+  stop_on_fail = FALSE
+))
+# A repeated play-player chip fails.
+pointblank::all_passed(contract_explorer_text_players(
+  rbind(tp, tp[1, ]),
+  plays,
+  play_stats,
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -88,6 +109,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

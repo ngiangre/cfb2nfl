@@ -19,9 +19,21 @@ Guards \code{\link[=build_team_season]{build_team_season()}}: one row per \verb{
 adds up, \code{win_pct} in 0 to 1 (NA exactly when no games), non-negative counts, and a tier on every FBS
 team-season (an untiered FBS conference means the tier lookup is stale).
 }
+\examples{
+\dontrun{
+ts <- example_target("team_season")
+pointblank::all_passed(contract_team_season(ts, stop_on_fail = FALSE))
+# A repeated team-season breaks the key.
+pointblank::all_passed(contract_team_season(
+  rbind(ts, ts[1, ]),
+  stop_on_fail = FALSE
+))
+}
+}
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
+\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
@@ -79,6 +91,7 @@ Other contracts:
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

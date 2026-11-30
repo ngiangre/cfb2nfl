@@ -12,6 +12,11 @@ The short HEAD SHA, or \code{NA} if unavailable.
 \description{
 Best-effort current git SHA
 }
+\examples{
+\dontrun{
+current_git_sha() # NA outside a git checkout
+}
+}
 \seealso{
 Other audit:
 \code{\link{audit_metrics}},

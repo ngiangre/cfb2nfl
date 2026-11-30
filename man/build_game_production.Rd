@@ -33,7 +33,15 @@ keeps its own group's baseline and no join can fan out or drop rows.
 \dontrun{
 pg <- example_target("player_game")
 prod <- build_game_production(pg)
-prod[c("playerId", "opponent", "opponent_elo_band", "stat", "value", "baseline", "residual")]
+prod[c(
+  "playerId",
+  "opponent",
+  "opponent_elo_band",
+  "stat",
+  "value",
+  "baseline",
+  "residual"
+)]
 }
 }
 \seealso{

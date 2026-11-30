@@ -28,7 +28,13 @@ typed table that is published until the first per-game pull.
 \dontrun{
 raw <- unnest_clock(example_play_stats_raw())
 types <- clean_play_stat_types(example_play_stat_types_raw())
-clean_play_stats(raw, types)[c("playId", "athleteId", "statType", "statTypeId", "stat")]
+clean_play_stats(raw, types)[c(
+  "playId",
+  "athleteId",
+  "statType",
+  "statTypeId",
+  "stat"
+)]
 nrow(clean_play_stats(NULL, types)) # the empty, typed table
 }
 }

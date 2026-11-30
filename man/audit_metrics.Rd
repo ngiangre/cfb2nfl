@@ -3,19 +3,45 @@
 \name{audit_metrics}
 \alias{audit_metrics}
 \alias{key_coverage}
+\alias{na_profile}
+\alias{na_counts}
 \title{Key-combo survival and NA profile for one step}
 \usage{
 key_coverage(input, output, keys)
+
+na_profile(data)
+
+na_counts(data)
 }
 \arguments{
 \item{input, output}{Data frames; \code{keys} must exist in both for coverage.}
 
 \item{keys}{Character vector of key columns.}
+
+\item{data}{A data frame, or a lazy Arrow table (\link{lazy_arrow}).}
+}
+\value{
+\code{key_coverage()}: a list with \code{pct_keys_matched} (share of the
+input's distinct key combinations still in the output, \code{NA} for an empty
+input) and \code{keys_dropped} (how many are gone). \code{na_profile()}: a tibble,
+one row per column with any \code{NA}, with \code{col}, \code{n_na} and \code{na_rate}, most
+missing first. \code{na_counts()}: an integer vector of \code{NA} counts, one per
+column (a lazy table is read one column at a time, counting \code{NaN} too).
 }
 \description{
 Helpers behind \code{\link[=audit_step]{audit_step()}}: how many input key combinations survive into
 the output (join/filter coverage, distinct from fan-out), and a per-column
 NA profile so sparsity is attributable to columns, not just counted in bulk.
+}
+\examples{
+\dontrun{
+roster <- example_roster()
+# Filtering out Troy drops the Troy player-season-team keys.
+kept <- roster[roster$team != "Troy", ]
+key_coverage(roster, kept, c("playerId", "season", "team"))
+na_profile(roster)
+na_counts(roster[c("playerId", "weight")])
+}
 }
 \seealso{
 Other audit:

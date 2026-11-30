@@ -32,7 +32,12 @@ node id to a (namespaced) Shiny input.
 \dontrun{
 # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
 d <- app_data(example_duckdb())
-net <- erd_network(d$dict, d$tables, click_input = "erd-click", n_rows = d$n_rows)
+net <- erd_network(
+  d$dict,
+  d$tables,
+  click_input = "erd-click",
+  n_rows = d$n_rows
+)
 class(net)
 }
 }

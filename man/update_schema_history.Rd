@@ -20,6 +20,17 @@ detectable between runs (audit-hygiene workstream D). The CSV lives in
 \verb{data/} (gitignored) and is carried across CI refreshes as a \code{data-latest}
 release asset, since refresh checkouts start empty.
 }
+\examples{
+\dontrun{
+log <- audit_step(example_roster(), "clean_roster", "clean")
+path <- tempfile(fileext = ".csv")
+update_schema_history(log, path)
+# Writing the same run again adds nothing; the next day's run appends.
+nrow(update_schema_history(log, path))
+tomorrow <- dplyr::mutate(log, timestamp = timestamp + 86400)
+update_schema_history(tomorrow, path)[c("step", "schema_hash", "timestamp")]
+}
+}
 \seealso{
 Other audit:
 \code{\link{audit_metrics}},
