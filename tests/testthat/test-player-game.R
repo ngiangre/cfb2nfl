@@ -211,3 +211,173 @@ test_that("build_player_game and its contract take a lazy game_player_stats", {
     contract_player_game(pg[-1, ], lazy, games_fixture(), stop_on_fail = FALSE)
   ))
 })
+
+# Two teams' 2020 seasons. Alpha plays a bowl (game 9) with six defenders on
+# the box score; Beta plays one with only two, so Beta's bowl is not covered.
+postseason_fixture <- function() {
+  line <- function(playerId, gameId, team, seasonType, tackles = NA, rec = NA) {
+    tibble::tibble(
+      playerId = playerId,
+      gameId = gameId,
+      season = 2020L,
+      seasonType = seasonType,
+      team = team,
+      team_conference = if (team == "Alpha") "SEC" else "MAC",
+      pass_att = NA_real_,
+      rush_car = NA_real_,
+      rec = as.numeric(rec),
+      tackles = as.numeric(tackles)
+    )
+  }
+  dplyr::bind_rows(
+    # a1 (drafted) and a2 (not) play the regular season; only a2 plays the bowl.
+    line("a1", 1L, "Alpha", "regular", rec = 5),
+    line("a2", 1L, "Alpha", "regular", tackles = 3),
+    line("a2", 9L, "Alpha", "postseason", tackles = 2),
+    purrr::map(paste0("d", 1:5), \(id) line(id, 9L, "Alpha", "postseason", 1)),
+    # b1 has a line in Beta's thin bowl, which does not count.
+    line("b1", 2L, "Beta", "regular", rec = 2),
+    line("b1", 8L, "Beta", "postseason", rec = 1),
+    line("b2", 8L, "Beta", "postseason", tackles = 4),
+    line("b3", 8L, "Beta", "postseason", tackles = 4)
+  )
+}
+
+postseason_outcomes_fixture <- function() {
+  tibble::tibble(
+    playerId = c("a1", "a2", "b1", "x1"),
+    season = 2020L,
+    last_season = 2020L,
+    draft_eligible = TRUE,
+    outcome_observed_d = 1L,
+    outcome_drafted_d = c(TRUE, FALSE, FALSE, TRUE),
+    outcome_nfl_entry_d = c(TRUE, TRUE, FALSE, TRUE)
+  )
+}
+
+test_that("build_postseason_lines reads final seasons of teams with a covered bowl", {
+  out <- build_postseason_lines(
+    postseason_fixture(),
+    postseason_outcomes_fixture()
+  )
+  expect_setequal(out$playerId, c("a1", "a2"))
+  expect_equal(out$post_line[order(out$playerId)], c(FALSE, TRUE))
+  expect_equal(out$drafted[order(out$playerId)], c(TRUE, FALSE))
+  expect_equal(out$nfl_entry[order(out$playerId)], c(TRUE, TRUE))
+  expect_equal(unique(out$conference), "SEC")
+  # Beta's bowl counts once its thin defensive box score is accepted.
+  loose <- build_postseason_lines(
+    postseason_fixture(),
+    postseason_outcomes_fixture(),
+    min_defenders = 2L
+  )
+  expect_true(loose$post_line[loose$playerId == "b1"])
+})
+
+test_that("build_postseason_lines keeps only draft-eligible, observed final seasons", {
+  oc <- postseason_outcomes_fixture()
+  oc$last_season[oc$playerId == "a1"] <- 2021L
+  oc$draft_eligible[oc$playerId == "a2"] <- FALSE
+  out <- build_postseason_lines(postseason_fixture(), oc)
+  expect_equal(nrow(out), 0L)
+  oc <- postseason_outcomes_fixture()
+  oc$outcome_observed_d[oc$playerId == "a1"] <- 0L
+  expect_equal(
+    build_postseason_lines(postseason_fixture(), oc)$playerId,
+    "a2"
+  )
+})
+
+test_that("build_postseason_lines reads only offensive lines before defense_from", {
+  # Before the defensive box score, a2's tackles-only season is not a line
+  # the bowl could repeat, and the bowl needs no defenders to count.
+  out <- build_postseason_lines(
+    postseason_fixture(),
+    postseason_outcomes_fixture(),
+    defense_from = 2021L
+  )
+  expect_setequal(out$playerId, c("a1", "b1"))
+  expect_true(out$post_line[out$playerId == "b1"])
+})
+
+test_that("build_postseason_lines counts a player once, at his main team", {
+  pg <- dplyr::bind_rows(
+    postseason_fixture(),
+    dplyr::mutate(
+      dplyr::filter(postseason_fixture(), playerId == "a1"),
+      team = "Gamma",
+      gameId = 5L,
+      team_conference = "ACC"
+    ),
+    dplyr::mutate(
+      dplyr::filter(postseason_fixture(), playerId == "a1"),
+      gameId = 6L
+    )
+  )
+  out <- build_postseason_lines(pg, postseason_outcomes_fixture())
+  expect_equal(sum(out$playerId == "a1"), 1L)
+  expect_equal(out$team[out$playerId == "a1"], "Alpha")
+  expect_equal(out$regular_games[out$playerId == "a1"], 2L)
+})
+
+test_that("covered_postseason_games needs enough defenders from defense_from", {
+  out <- covered_postseason_games(postseason_fixture())
+  expect_equal(nrow(out), 2L)
+  expect_equal(out$defenders[out$team == "Alpha"], 6L)
+  expect_equal(out$covered[order(out$team)], c(TRUE, FALSE))
+  early <- covered_postseason_games(postseason_fixture(), defense_from = 2021L)
+  expect_true(all(early$covered))
+})
+
+# A four-team playoff in 2020: semifinals A-B and C-D, final A-C; E and F
+# meet in an ordinary bowl, and two FCS teams play later than everyone.
+title_games_fixture <- function() {
+  tibble::tibble(
+    season = 2020L,
+    seasonType = "postseason",
+    startDate = c(
+      "2021-01-01T20:00:00.000Z",
+      "2021-01-01T23:00:00.000Z",
+      "2020-12-30T18:00:00.000Z",
+      "2021-01-11T01:00:00.000Z",
+      "2021-01-20T18:00:00.000Z"
+    ),
+    homeTeam = c("A", "C", "E", "A", "G"),
+    awayTeam = c("B", "D", "F", "C", "H"),
+    homeClassification = c(rep("fbs", 4), "fcs"),
+    awayClassification = c(rep("fbs", 4), "fcs")
+  )
+}
+
+test_that("playoff_teams walks back from the title game through the bracket", {
+  out <- playoff_teams(title_games_fixture())
+  expect_setequal(out$team, c("A", "B", "C", "D"))
+  expect_equal(unique(out$season), 2020L)
+  # A title game alone (the BCS era) gives its two teams.
+  bcs <- playoff_teams(title_games_fixture()[c(3, 4), ])
+  expect_setequal(bcs$team, c("A", "C"))
+})
+
+test_that("build_postseason_lines marks players whose team made the playoff", {
+  games <- tibble::tibble(
+    season = 2020L,
+    seasonType = "postseason",
+    startDate = c("2020-12-30T18:00:00.000Z", "2021-01-11T01:00:00.000Z"),
+    homeTeam = c("Beta", "Alpha"),
+    awayTeam = c("Delta", "Gamma"),
+    homeClassification = "fbs",
+    awayClassification = "fbs"
+  )
+  out <- build_postseason_lines(
+    postseason_fixture(),
+    postseason_outcomes_fixture(),
+    games = games
+  )
+  expect_true(all(out$playoff))
+  expect_true(all(is.na(
+    build_postseason_lines(
+      postseason_fixture(),
+      postseason_outcomes_fixture()
+    )$playoff
+  )))
+})

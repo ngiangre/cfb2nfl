@@ -60,7 +60,19 @@ Data facts that the model must handle:
   are **outcome-correlated**: draft-bound players opt out of bowls (since
   about 2016). Drop bowl games, or model them separately, or the zero
   leaks the draft decision. About 51 postseason games a season from 2021
-  (bowls and CFP; FCS playoffs mostly missing).
+  (bowls and CFP; FCS playoffs mostly missing). Measured in
+  `card-postseason-lines-by-nfl-outcome` (#172): among final-season players
+  whose team played a covered bowl, drafted players had no postseason line
+  far less often than the rest through 2019 (odds ratio about 0.2 to 0.4),
+  and from 2020 about as often (0.7 to 1.2). The convergence is a
+  non-playoff-bowl effect: playoff teams' drafted players almost always
+  have postseason statistics (about 12% without, against 47%), so split
+  playoff from non-playoff games (`playoff_teams()`). So a missing bowl line means
+  "regular" before 2020 and "maybe opted out for the draft" after: the
+  zero's meaning shifts with season and with the outcome. Some bowls also
+  have a regular box score but no defensive one (2022 especially), so
+  postseason zeros for defenders need the same coverage guard the card uses
+  (`build_postseason_lines()`, at least six defensive lines per team-game).
 - About half the 51 stat types are derived (`AVG`, `LONG`, `PCT`, `QBR`) or
   composite strings (`C/ATT`, `FG`, `XP` as "30/37"). Model the ~25 count
   primitives and derive the ratios.
