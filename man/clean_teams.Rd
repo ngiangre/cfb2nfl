@@ -10,8 +10,9 @@ clean_teams(teams)
 \item{teams}{Raw teams tibble from \code{\link[=ingest_teams]{ingest_teams()}} (already flat).}
 }
 \value{
-A cleaned tibble, one row per \code{team}, with colors, logo URLs and
-home-venue location.
+A tibble, one row per program keyed by \code{team} (the CFBD school
+name), with ids, colors, logo URLs and home-venue location. Fewer rows
+than \code{teams} when it repeats a school.
 }
 \description{
 Standardizes the \verb{/teams} dimension for a \strong{name join} on \code{team} (= CFBD
@@ -24,6 +25,13 @@ logo, dropping the phantom. Logo URLs were flattened at ingest; a handful of
 small programs carry no logo and are left \code{NA} (placeholder at display time).
 The home-venue \code{latitude}/\code{longitude} place a program on a map; nearly every
 FBS and FCS program has one, most lower-division and phantom rows do not.
+}
+\examples{
+\dontrun{
+raw <- example_teams_raw() # Troy appears twice: once as a phantom row
+raw[c("school", "classification", "logo_light")]
+clean_teams(raw)[c("team", "classification", "color", "latitude")]
+}
 }
 \seealso{
 Other clean stage:

@@ -10,12 +10,21 @@ clean_picks(picks)
 \item{picks}{Raw picks tibble from \code{\link[=ingest_picks]{ingest_picks()}}.}
 }
 \value{
-A cleaned picks tibble with a string \code{playerId} key.
+\code{picks} with the same rows plus \code{playerId} (text; \code{NA} where
+\code{collegeAthleteId} is missing) and \code{drafted = TRUE}. Grain: one row per
+pick, key \code{year}, \code{round}, \code{pick}; \code{playerId} is not unique (ids are
+reused across eras, decision 0022).
 }
 \description{
 Coerces the (int) \code{collegeAthleteId} to a string \code{playerId} so picks join
 directly to \code{player_stats.playerId} / \code{roster.id} (decision 0003). Retains
 the original id for QA.
+}
+\examples{
+\dontrun{
+raw <- example_picks_raw()
+clean_picks(raw)[c("collegeAthleteId", "playerId", "year", "name", "drafted")]
+}
 }
 \seealso{
 Other clean stage:

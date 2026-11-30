@@ -10,11 +10,20 @@ clean_coaches(coaches)
 \item{coaches}{Raw coaches tibble from \code{\link[=ingest_coaches]{ingest_coaches()}}.}
 }
 \value{
-A cleaned tibble, one row per head-coach-season.
+A tibble, one row per head-coach-season (same rows as \code{coaches}),
+with \code{coach_id}, \code{coach_name}, \code{school}, \code{conference}, \code{season} and the
+record and SP+ columns. Join key \verb{(school, season)}, not unique when a
+school changed coaches mid-season.
 }
 \description{
 Renames the unnested \verb{seasons_*} columns to a tidy head-coach-season schema
 and builds the \verb{(school, season)} key used to join coaches to player-seasons.
+}
+\examples{
+\dontrun{
+coaches <- clean_coaches(example_coaches_raw())
+dplyr::filter(coaches, school == "Alabama")
+}
 }
 \seealso{
 Other clean stage:

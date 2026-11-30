@@ -11,9 +11,17 @@
 #'
 #' @param picks Raw picks tibble from [ingest_picks()].
 #'
-#' @return A cleaned picks tibble with a string `playerId` key.
+#' @return `picks` with the same rows plus `playerId` (text; `NA` where
+#'   `collegeAthleteId` is missing) and `drafted = TRUE`. Grain: one row per
+#'   pick, key `year`, `round`, `pick`; `playerId` is not unique (ids are
+#'   reused across eras, decision 0022).
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' raw <- example_picks_raw()
+#' clean_picks(raw)[c("collegeAthleteId", "playerId", "year", "name", "drafted")]
+#' }
 clean_picks <- function(picks) {
   picks |>
     dplyr::mutate(
@@ -33,9 +41,15 @@ clean_picks <- function(picks) {
 #'
 #' @param player_stats Raw long stats tibble from [ingest_player_stats()].
 #'
-#' @return A cleaned long player-season stats tibble.
+#' @return `player_stats` with the same rows, `playerId` as text and `season`
+#'   as integer. Long grain: one row per player-season-category-statType.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' stats <- clean_player_stats(example_player_stats_raw())
+#' dplyr::filter(stats, playerId == "201")
+#' }
 clean_player_stats <- function(player_stats) {
   player_stats |>
     dplyr::mutate(
@@ -51,9 +65,17 @@ clean_player_stats <- function(player_stats) {
 #'
 #' @param coaches Raw coaches tibble from [ingest_coaches()].
 #'
-#' @return A cleaned tibble, one row per head-coach-season.
+#' @return A tibble, one row per head-coach-season (same rows as `coaches`),
+#'   with `coach_id`, `coach_name`, `school`, `conference`, `season` and the
+#'   record and SP+ columns. Join key `(school, season)`, not unique when a
+#'   school changed coaches mid-season.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' coaches <- clean_coaches(example_coaches_raw())
+#' dplyr::filter(coaches, school == "Alabama")
+#' }
 clean_coaches <- function(coaches) {
   coaches |>
     dplyr::transmute(
@@ -87,10 +109,17 @@ clean_coaches <- function(coaches) {
 #'
 #' @param teams Raw teams tibble from [ingest_teams()] (already flat).
 #'
-#' @return A cleaned tibble, one row per `team`, with colors, logo URLs and
-#'   home-venue location.
+#' @return A tibble, one row per program keyed by `team` (the CFBD school
+#'   name), with ids, colors, logo URLs and home-venue location. Fewer rows
+#'   than `teams` when it repeats a school.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' raw <- example_teams_raw() # Troy appears twice: once as a phantom row
+#' raw[c("school", "classification", "logo_light")]
+#' clean_teams(raw)[c("team", "classification", "color", "latitude")]
+#' }
 clean_teams <- function(teams) {
   teams |>
     # Prefer the real program (non-NA classification), then the row with a logo.
@@ -131,9 +160,19 @@ clean_teams <- function(teams) {
 #'
 #' @param roster Raw roster tibble from [ingest_roster()].
 #'
-#' @return A cleaned roster tibble keyed by string `playerId` and `season`.
+#' @return A tibble, one row per player-season (same rows as `roster`), keyed
+#'   by text `playerId` and integer `season`, with names, `team`, `position`,
+#'   physicals, `jersey`, `class_year` and hometown. Out-of-range weight,
+#'   height, jersey and class year become `NA`.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' raw <- example_roster_raw()
+#' roster <- clean_roster(raw)
+#' # Marcus Lee's placeholder weight of 0 becomes NA.
+#' roster[roster$playerId == "102", c("playerId", "season", "team", "weight")]
+#' }
 clean_roster <- function(roster) {
   roster |>
     dplyr::mutate(playerId = as.character(.data$id)) |>
@@ -201,9 +240,18 @@ clean_roster <- function(roster) {
 #'
 #' @param recruiting Raw recruiting tibble from [ingest_recruiting()].
 #'
-#' @return A cleaned tibble, one row per recruited athlete, keyed by `playerId`.
+#' @return A tibble, one row per recruited athlete id (`playerId`, text),
+#'   with `recruit_name`, `hs_class`, `stars`, `rating`, `national_rank`,
+#'   `recruit_position` and `committed_to`. Recruits with no athlete id are
+#'   dropped, and repeats of an id keep one record
+#'   ([clean_recruiting_duplicates()]).
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' raw <- example_recruiting_raw() # Pat Quinn has no athlete id
+#' clean_recruiting(raw)[c("playerId", "recruit_name", "hs_class", "stars", "rating")]
+#' }
 clean_recruiting <- function(recruiting) {
   recruiting |>
     dplyr::filter(!is.na(.data$athleteId)) |>
@@ -230,9 +278,21 @@ clean_recruiting <- function(recruiting) {
 #' table had already discarded; a full refresh resolves it.
 #'
 #' @param recruiting Cleaned recruiting rows (possibly several per athlete).
-#' @return One row per `playerId`.
+#' @return `recruiting` reduced to one row per `playerId` (the highest
+#'   `rating`, then `stars`, then latest class), sorted by `playerId`.
 #' @family clean stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' recruits <- tibble::tibble(
+#'   playerId = c("101", "101", "102"),
+#'   hs_class = c(2022L, 2023L, 2024L),
+#'   stars = c(3L, 4L, 5L),
+#'   rating = c(0.8600, 0.9512, 0.9875)
+#' )
+#' # Brooks was re-rated as a 2023 four-star: that record is kept.
+#' clean_recruiting_duplicates(recruits)
+#' }
 clean_recruiting_duplicates <- function(recruiting) {
   recruiting |>
     dplyr::arrange(
@@ -259,10 +319,17 @@ clean_recruiting_duplicates <- function(recruiting) {
 #'
 #' @param nfl_draft_picks Raw tibble from [ingest_nfl_draft_picks()].
 #'
-#' @return A cleaned tibble, one row per draft pick (unique on
-#'   `season`/`round`/`pick`).
+#' @return A tibble, one row per NFL draft pick (unique on `season`, `round`,
+#'   `pick`), with the link keys (`gsis_id`, `pfr_player_id`, `cfb_player_id`),
+#'   the PFR career summary and career box-score totals, typed as in
+#'   `inst/dict/nfl_draft_picks.yml`.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' picks <- clean_nfl_draft_picks(example_nfl_draft_picks_raw())
+#' picks[c("season", "round", "pick", "gsis_id", "pfr_player_name", "games")]
+#' }
 clean_nfl_draft_picks <- function(nfl_draft_picks) {
   nfl_draft_picks |>
     dplyr::transmute(
@@ -311,6 +378,11 @@ clean_nfl_draft_picks <- function(nfl_draft_picks) {
 #'
 #' @family clean stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' combine_ranges$forty
+#' names(combine_ranges)
+#' }
 combine_ranges <- list(
   height = c(60, 85),
   weight = c(100, 500),
@@ -334,10 +406,21 @@ combine_ranges <- list(
 #'
 #' @param combine Raw tibble from [ingest_combine()].
 #'
-#' @return A cleaned tibble, one row per combine invitee (unique on
-#'   `season`/`player_name`/`school`/`pos`).
+#' @return A tibble, one row per combine invitee (same rows as `combine`,
+#'   unique on `season`, `player_name`, `school`, `pos`), with height in
+#'   inches, typed drills (out-of-range values `NA`, see [combine_ranges]), the
+#'   draft slot and `pfr_id` (both nulled when they belong to another year's
+#'   namesake) and `cfb_id`.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' raw <- example_combine_raw()
+#' raw[c("player_name", "ht", "forty", "draft_year")]
+#' # Height to inches; an impossible 3.2 s forty and a namesake's 2019
+#' # draft slot become NA.
+#' clean_combine(raw)[c("player_name", "height", "forty", "draft_year", "pfr_id")]
+#' }
 clean_combine <- function(combine) {
   in_range <- function(x, col) {
     r <- combine_ranges[[col]]
@@ -394,9 +477,18 @@ clean_combine <- function(combine) {
 #'
 #' @param nfl_rosters Raw tibble from [ingest_nfl_rosters()].
 #'
-#' @return A cleaned tibble keyed by `gsis_id` and `season`.
+#' @return A tibble, one row per player-season (key `gsis_id`, `season`;
+#'   fewer rows than the weekly input), with `player_name`, `nfl_team`,
+#'   `position`, `status`, experience, physicals (implausible weights `NA`),
+#'   `college`, the season's most common `jersey_number` and `rookie_year`.
+#'   Rows with no `gsis_id` are dropped.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' raw <- example_nfl_rosters_raw() # Brooks appears in two weekly rows
+#' clean_nfl_rosters(raw)[c("gsis_id", "season", "player_name", "nfl_team", "jersey_number")]
+#' }
 clean_nfl_rosters <- function(nfl_rosters) {
   # nflverse rosters are weekly; a traded player's jersey can change
   # mid-season. The season-level value is the most common non-NA week value,
@@ -469,9 +561,21 @@ clean_nfl_rosters <- function(nfl_rosters) {
 #'
 #' @param x A data frame.
 #' @param dataset Dictionary name, e.g. `"nfl_pbp"`.
-#' @return A tibble with the dictionary's columns and types.
+#' @return A tibble with the same rows as `x` and exactly the dictionary's
+#'   columns, in its order and types: missing columns become typed `NA`,
+#'   unlisted columns are dropped with a message.
 #' @family clean stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Two of the snap-count columns, plus one the dictionary does not list.
+#' snaps <- tibble::tibble(
+#'   game_id = "2026_01_KC_LAC", pfr_player_id = "BrooAv00",
+#'   offense_snaps = 31, scratch = TRUE
+#' )
+#' out <- conform_to_dict(snaps, "nfl_snap_counts")
+#' out[c("game_id", "pfr_player_id", "offense_snaps", "defense_snaps")]
+#' }
 conform_to_dict <- function(x, dataset) {
   dict <- yaml::read_yaml(app_sys("dict", paste0(dataset, ".yml")))
   cols <- vapply(dict$columns, \(col) col$name, character(1))
@@ -502,9 +606,19 @@ conform_to_dict <- function(x, dataset) {
 #' one row per `(game_id, play_id)`.
 #'
 #' @param nfl_pbp Raw tibble from [ingest_nfl_pbp()].
-#' @return A tibble, one row per play.
+#' @return A tibble, one row per NFL play (unique on `game_id`, `play_id`),
+#'   with the columns and types of `inst/dict/nfl_pbp.yml`.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' pbp <- tibble::tibble(
+#'   game_id = "2026_01_KC_LAC", play_id = c(55, 55, 76),
+#'   season = 2026L, rusher_player_id = "00-0099101", epa = c(0.42, 0.42, -0.3)
+#' )
+#' # The repeated play is kept once.
+#' clean_nfl_pbp(pbp)[c("game_id", "play_id", "rusher_player_id", "epa")]
+#' }
 clean_nfl_pbp <- function(nfl_pbp) {
   conform_to_dict(nfl_pbp, "nfl_pbp") |>
     dplyr::distinct(.data$game_id, .data$play_id, .keep_all = TRUE)
@@ -517,9 +631,19 @@ clean_nfl_pbp <- function(nfl_pbp) {
 #' the others, then conforms to `inst/dict/nfl_participation.yml`.
 #'
 #' @param nfl_participation Raw tibble from [ingest_nfl_participation()].
-#' @return A tibble, one row per play.
+#' @return A tibble, one row per NFL play (unique on `nflverse_game_id`,
+#'   `play_id`), with `season` added and the columns and types of
+#'   `inst/dict/nfl_participation.yml`.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' part <- tibble::tibble(
+#'   nflverse_game_id = "2026_01_KC_LAC", play_id = c(55, 76),
+#'   offense_players = "00-0099101;00-0091111"
+#' )
+#' clean_nfl_participation(part)[c("nflverse_game_id", "play_id", "season", "offense_players")]
+#' }
 clean_nfl_participation <- function(nfl_participation) {
   x <- tibble::as_tibble(nfl_participation %||% tibble::tibble())
   x$season <- as.integer(substr(x$nflverse_game_id, 1, 4))
@@ -533,9 +657,20 @@ clean_nfl_participation <- function(nfl_participation) {
 #' `pfr_player_id` (they cannot be tied to a player).
 #'
 #' @param nfl_snap_counts Raw tibble from [ingest_nfl_snap_counts()].
-#' @return A tibble, one row per player-game.
+#' @return A tibble, one row per player-game (unique on `game_id`,
+#'   `pfr_player_id`), with the columns and types of
+#'   `inst/dict/nfl_snap_counts.yml`; rows with no `pfr_player_id` are dropped.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' snaps <- tibble::tibble(
+#'   game_id = "2026_01_KC_LAC", season = 2026L,
+#'   pfr_player_id = c("BrooAv00", NA), player = c("Avery Brooks", "Unknown"),
+#'   offense_snaps = c(31, 4)
+#' )
+#' clean_nfl_snap_counts(snaps)[c("game_id", "pfr_player_id", "player", "offense_snaps")]
+#' }
 clean_nfl_snap_counts <- function(nfl_snap_counts) {
   conform_to_dict(nfl_snap_counts, "nfl_snap_counts") |>
     dplyr::filter(!is.na(.data$pfr_player_id)) |>
@@ -550,9 +685,23 @@ clean_nfl_snap_counts <- function(nfl_snap_counts) {
 #' each team in the week of the move.
 #'
 #' @param nfl_rosters_weekly Raw tibble from [ingest_nfl_rosters_weekly()].
-#' @return A tibble, one row per player-team-week.
+#' @return A tibble, one row per player-team-week (unique on `season`,
+#'   `week`, `team`, `gsis_id`), with the columns and types of
+#'   `inst/dict/nfl_rosters_weekly.yml`; rows with a missing or empty `gsis_id`
+#'   are dropped.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' weekly <- tibble::tibble(
+#'   season = 2026L, week = c(1L, 2L, 2L), team = c("NO", "NO", "NO"),
+#'   gsis_id = c("00-0099201", "00-0099201", ""),
+#'   full_name = c("Cole Dupree", "Cole Dupree", "Unsigned"),
+#'   status = c("DEV", "ACT", "CUT")
+#' )
+#' # Dupree moves from the practice squad to the active roster in week 2.
+#' clean_nfl_rosters_weekly(weekly)[c("season", "week", "team", "gsis_id", "status")]
+#' }
 clean_nfl_rosters_weekly <- function(nfl_rosters_weekly) {
   x <- tibble::as_tibble(nfl_rosters_weekly %||% tibble::tibble())
   if ("gsis_id" %in% names(x)) {
@@ -579,9 +728,17 @@ clean_nfl_rosters_weekly <- function(nfl_rosters_weekly) {
 #'
 #' @param nfl_player_stats Raw weekly tibble from [ingest_nfl_player_stats()].
 #'
-#' @return A cleaned tibble keyed by `gsis_id` and `season`.
+#' @return A tibble, one row per player-season (key `gsis_id`, `season`;
+#'   regular season only, so fewer rows than the weekly input), with
+#'   `player_name`, `games` (weeks with a stat line) and season totals named as
+#'   in [clean_nfl_draft_picks()].
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' weekly <- example_nfl_player_stats_raw() # three regular-season weeks
+#' clean_nfl_player_stats(weekly)[c("gsis_id", "season", "games", "rush_atts", "rush_yards")]
+#' }
 clean_nfl_player_stats <- function(nfl_player_stats) {
   nfl_player_stats |>
     dplyr::filter(.data$season_type == "REG", !is.na(.data$player_id)) |>
@@ -642,9 +799,17 @@ clean_nfl_player_stats <- function(nfl_player_stats) {
 #'
 #' @param games Raw games tibble from [ingest_games_chunk()] (one chunk per season and season type, row-bound by the pipeline).
 #'
-#' @return A cleaned games tibble, one row per game, keyed by integer `id`.
+#' @return A tibble, one row per game (same rows as `games`), keyed by
+#'   integer `id`, with season and week, kickoff, venue, both teams' ids,
+#'   conferences, points and Elo, and win probability, typed as in
+#'   `inst/dict/games.yml`.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' games <- clean_games(example_games_raw())
+#' games[c("id", "week", "homeTeam", "homePoints", "awayTeam", "awayPoints")]
+#' }
 clean_games <- function(games) {
   games |>
     dplyr::transmute(
@@ -689,9 +854,16 @@ clean_games <- function(games) {
 #' @param game_team_stats Raw flattened team game stats from
 #'   [ingest_game_team_stats_chunk()] (row-bound across weeks).
 #'
-#' @return A cleaned tibble, one row per team-game-category-stat.
+#' @return A tibble, one row per team-game-category (same rows as the input),
+#'   with integer `gameId`, `season`, `week`, `teamId` and `points`, and `stat`
+#'   kept as text.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' flat <- ingest_flatten_game_team_stats(example_game_teams_raw(), 2025L, 10L, "regular")
+#' clean_game_team_stats(flat)[c("gameId", "team", "category", "stat")]
+#' }
 clean_game_team_stats <- function(game_team_stats) {
   game_team_stats |>
     dplyr::transmute(
@@ -717,9 +889,16 @@ clean_game_team_stats <- function(game_team_stats) {
 #' @param game_player_stats Raw flattened player game stats from
 #'   [ingest_game_player_stats_chunk()] (row-bound across weeks).
 #'
-#' @return A cleaned tibble, one row per player-game-category-statType-stat.
+#' @return A tibble, one row per player-game-category-statType (same rows as
+#'   the input), with integer keys, text `playerId` (the shared athlete
+#'   namespace) and `stat` kept as text.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' flat <- ingest_flatten_game_player_stats(example_game_players_raw(), 2025L, 10L, "regular")
+#' clean_game_player_stats(flat)[c("gameId", "playerId", "player", "statType", "stat")]
+#' }
 clean_game_player_stats <- function(game_player_stats) {
   game_player_stats |>
     dplyr::transmute(
@@ -749,9 +928,15 @@ clean_game_player_stats <- function(game_player_stats) {
 #'
 #' @param x A data frame or `NULL`.
 #' @param cols Column names the cleaner reads.
-#' @return A tibble carrying every column in `cols`.
+#' @return A tibble with the rows of `x` (none for `NULL`) and every column
+#'   in `cols`; added columns are all `NA`.
 #' @family clean stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' with_cols(tibble::tibble(id = 1:2), c("id", "wallclock"))
+#' with_cols(NULL, c("id", "name"))
+#' }
 with_cols <- function(x, cols) {
   x <- tibble::as_tibble(x %||% tibble::tibble())
   for (col in setdiff(cols, names(x))) {
@@ -767,9 +952,14 @@ with_cols <- function(x, cols) {
 #' those plays' `playTypeId`.
 #'
 #' @param play_types Raw tibble from [ingest_play_types()].
-#' @return A tibble, one row per play type, keyed by integer `id`.
+#' @return A tibble, one row per play type sorted by integer `id`, with
+#'   `text` and `abbreviation`.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' clean_play_types(example_play_types_raw())
+#' }
 clean_play_types <- function(play_types) {
   play_types |>
     with_cols(c("id", "text", "abbreviation")) |>
@@ -784,9 +974,14 @@ clean_play_types <- function(play_types) {
 #' Clean the play-stat-type dimension
 #'
 #' @param play_stat_types Raw tibble from [ingest_play_stat_types()].
-#' @return A tibble, one row per play-stat type, keyed by integer `id`.
+#' @return A tibble, one row per play-stat type sorted by integer `id`, with
+#'   `name`.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' clean_play_stat_types(example_play_stat_types_raw())
+#' }
 clean_play_stat_types <- function(play_stat_types) {
   play_stat_types |>
     with_cols(c("id", "name")) |>
@@ -813,9 +1008,17 @@ clean_play_stat_types <- function(play_stat_types) {
 #'
 #' @param plays Raw plays from [ingest_plays_chunk()] (bound across weeks).
 #' @param play_types Cleaned play-type dimension ([clean_play_types()]).
-#' @return A tibble, one row per play, keyed by `id`.
+#' @return A tibble, one row per play (same rows as `plays`), keyed by text
+#'   `id`, typed as in `inst/dict/plays.yml`, with `playTypeId` looked up from
+#'   `play_types` and impossible situational values set to `NA`.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' raw <- ingest_flatten_plays(example_plays_raw(), 2025L, 10L, "regular")
+#' plays <- clean_plays(raw, clean_play_types(example_play_types_raw()))
+#' plays[c("id", "gameId", "down", "playType", "playTypeId", "ppa")]
+#' }
 clean_plays <- function(plays, play_types) {
   cols <- c(
     "id",
@@ -900,10 +1103,18 @@ clean_plays <- function(plays, play_types) {
 #' @param play_stats Raw play stats from [ingest_play_stats_chunk()], or
 #'   `NULL`.
 #' @param play_stat_types Cleaned dimension ([clean_play_stat_types()]).
-#' @return A tibble, one row per athlete-play-stat, keyed by
-#'   `(playId, athleteId, statTypeId)`.
+#' @return A tibble, one row per athlete-play-stat (same rows as
+#'   `play_stats`, none for `NULL`), keyed by `playId`, `athleteId` and
+#'   `statTypeId`, typed as in `inst/dict/play_stats.yml`.
 #' @family clean stage
 #' @export
+#' @examples
+#' \dontrun{
+#' raw <- unnest_clock(example_play_stats_raw())
+#' types <- clean_play_stat_types(example_play_stat_types_raw())
+#' clean_play_stats(raw, types)[c("playId", "athleteId", "statType", "statTypeId", "stat")]
+#' nrow(clean_play_stats(NULL, types)) # the empty, typed table
+#' }
 clean_play_stats <- function(play_stats, play_stat_types) {
   cols <- c(
     "gameId",

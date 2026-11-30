@@ -10,11 +10,22 @@ clean_nfl_pbp(nfl_pbp)
 \item{nfl_pbp}{Raw tibble from \code{\link[=ingest_nfl_pbp]{ingest_nfl_pbp()}}.}
 }
 \value{
-A tibble, one row per play.
+A tibble, one row per NFL play (unique on \code{game_id}, \code{play_id}),
+with the columns and types of \code{inst/dict/nfl_pbp.yml}.
 }
 \description{
 Conforms the pull to \code{inst/dict/nfl_pbp.yml} (\code{\link[=conform_to_dict]{conform_to_dict()}}) and keeps
 one row per \verb{(game_id, play_id)}.
+}
+\examples{
+\dontrun{
+pbp <- tibble::tibble(
+  game_id = "2026_01_KC_LAC", play_id = c(55, 55, 76),
+  season = 2026L, rusher_player_id = "00-0099101", epa = c(0.42, 0.42, -0.3)
+)
+# The repeated play is kept once.
+clean_nfl_pbp(pbp)[c("game_id", "play_id", "rusher_player_id", "epa")]
+}
 }
 \seealso{
 Other clean stage:

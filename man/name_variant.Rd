@@ -29,6 +29,16 @@ With \code{initials = FALSE} a shared first initial is not enough (Donovan and
 Devon Smith are two people); a common nickname then counts instead ("Mo" /
 "Maurice"). \code{\link[=build_outcomes]{build_outcomes()}} uses that stricter form for draft picks.
 }
+\examples{
+\dontrun{
+name_variant("Chris Bispham", "Christopher Bispham")
+name_variant("Justin Evans-Jenkins", "Justin Evans")
+# A shared initial is enough by default, not with initials = FALSE.
+name_variant("Donovan Smith", "Devon Smith")
+name_variant("Donovan Smith", "Devon Smith", initials = FALSE)
+name_variant("Mo Hurst", "Maurice Hurst", initials = FALSE)
+}
+}
 \seealso{
 Other link stage:
 \code{\link[=build_player_season]{build_player_season()}},
@@ -41,6 +51,7 @@ Other link stage:
 \code{\link[=link_recruiting]{link_recruiting()}},
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}

@@ -7,7 +7,8 @@
 conference_tier_levels()
 }
 \value{
-A named integer vector mapping tier label to level.
+A named integer vector: \verb{FCS and below} = 1, \verb{Group of 5} = 2,
+\code{Power} = 3.
 }
 \description{
 The ordinal tiers used to classify a program's competitive level when
@@ -15,7 +16,9 @@ measuring transfer \emph{direction} (decision 0003). Higher is stronger, so a
 move from a smaller level to a larger one is "up".
 }
 \examples{
-\dontrun{conference_tier_levels()}
+\dontrun{
+conference_tier_levels()
+}
 }
 \seealso{
 Other clean stage:

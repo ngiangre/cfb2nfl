@@ -10,7 +10,8 @@ last_complete_cfb_season(as_of = Sys.Date())
 \item{as_of}{Reference date.}
 }
 \value{
-Integer season year.
+A single integer: the latest college season whose bowls are over
+by \code{as_of} (last year's from March 1, otherwise the one before).
 }
 \description{
 A season (Aug–Jan) is treated as complete once the data refresh date is past
@@ -18,7 +19,16 @@ March 1 of the following year (post-bowl buffer). Used by the \verb{_meta} table
 so out-of-time logic can stop at a defensible boundary instead of the raw
 max season (which may be in progress).
 }
+\examples{
+\dontrun{
+# Until March 1 the 2025 season is still settling, so 2024 is the last complete.
+last_complete_cfb_season(as.Date("2026-02-15"))
+last_complete_cfb_season(as.Date("2026-03-01"))
+}
+}
 \seealso{
+\code{\link[=build_meta]{build_meta()}}, which records it in the DuckDB \verb{_meta} table.
+
 Other shared helpers:
 \code{\link[=add_position_group]{add_position_group()}},
 \code{\link[=and_join]{and_join()}},
@@ -30,11 +40,14 @@ Other shared helpers:
 \code{\link[=example_game_players_raw]{example_game_players_raw()}},
 \code{\link[=example_game_teams_raw]{example_game_teams_raw()}},
 \code{\link[=example_plays_raw]{example_plays_raw()}},
+\code{\link[=example_roster]{example_roster()}},
+\code{\link[=example_roster_raw]{example_roster_raw()}},
 \code{\link[=fmt]{fmt()}},
 \code{\link[=harmonize_position]{harmonize_position()}},
 \code{\link[=harmonized_position_levels]{harmonized_position_levels()}},
 \code{\link[=last_complete_nfl_draft]{last_complete_nfl_draft()}},
 \code{\link[=pct]{pct()}},
+\code{\link[=position_code_map]{position_code_map()}},
 \code{\link[=position_group]{position_group()}},
 \code{\link[=position_group_levels]{position_group_levels()}},
 \code{\link[=position_palette]{position_palette()}},

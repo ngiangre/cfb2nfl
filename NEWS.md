@@ -1,5 +1,17 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Runnable man-page examples (feature F15, issue #165, batch 2): every
+  function in the clean and link stages and the shared helpers (seasons,
+  release stamp, positions, formatting, themes and palettes) now has an
+  example and a `@return` that names its grain and keys. `R/examples.R`
+  gains a toy world of four players at four schools, 2022 to 2026, with
+  every source table raw and cleaned (`example_roster()`,
+  `example_picks_raw()`, ...). It is built to show the cases the code
+  guards against: a reused athlete id on a 1985 pick, a recruiting id that
+  belongs to someone else, a transfer from a Group of 5 school to a Power
+  school, an undrafted signing and a combine row carrying a namesake's draft
+  slot.
+
 - Runnable man-page examples (feature F15, issue #165, batch 1): every
   function in the refresh, ingest and data-asset layers now has an example
   that runs after `devtools::load_all()` with no `data/`, network or API key.

@@ -10,12 +10,18 @@ normalize_name(x)
 \item{x}{Character vector of names.}
 }
 \value{
-A normalized character vector.
+A character vector the length of \code{x}: lowercase, no punctuation,
+single spaces, trailing Jr./Sr./II-V removed (\code{NA} stays \code{NA}).
 }
 \description{
 Lowercases, strips punctuation, collapses whitespace, and removes a trailing
 generational suffix (Jr./Sr./II-V) so benign formatting differences don't
 defeat a name-agreement check. Base R only (no new pipeline dependency).
+}
+\examples{
+\dontrun{
+normalize_name(c("T.J. Watt", "D'Andre Swift", "Will Anderson Jr.", "Jaxon Smith-Njigba"))
+}
 }
 \seealso{
 Other link stage:
@@ -30,6 +36,7 @@ Other link stage:
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=name_variant]{name_variant()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}
 }

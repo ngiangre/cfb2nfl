@@ -10,11 +10,18 @@ clean_player_stats(player_stats)
 \item{player_stats}{Raw long stats tibble from \code{\link[=ingest_player_stats]{ingest_player_stats()}}.}
 }
 \value{
-A cleaned long player-season stats tibble.
+\code{player_stats} with the same rows, \code{playerId} as text and \code{season}
+as integer. Long grain: one row per player-season-category-statType.
 }
 \description{
 Ensures key column types on the long player-season stats. Stays long; the
 pivot to position-relevant features happens in the features stage.
+}
+\examples{
+\dontrun{
+stats <- clean_player_stats(example_player_stats_raw())
+dplyr::filter(stats, playerId == "201")
+}
 }
 \seealso{
 Other clean stage:

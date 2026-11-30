@@ -13,8 +13,9 @@ clean_play_stats(play_stats, play_stat_types)
 \item{play_stat_types}{Cleaned dimension (\code{\link[=clean_play_stat_types]{clean_play_stat_types()}}).}
 }
 \value{
-A tibble, one row per athlete-play-stat, keyed by
-\verb{(playId, athleteId, statTypeId)}.
+A tibble, one row per athlete-play-stat (same rows as
+\code{play_stats}, none for \code{NULL}), keyed by \code{playId}, \code{athleteId} and
+\code{statTypeId}, typed as in \code{inst/dict/play_stats.yml}.
 }
 \description{
 Types every column to the schema in inst/dict/play_stats.yml. \code{athleteId}
@@ -22,6 +23,14 @@ is the shared CFBD athlete id (a string, like \code{roster$playerId}).
 \verb{/plays/stats} names the stat type only by text, so \code{statTypeId} is looked
 up from the dimension. \code{NULL} (no season pulled yet) gives the empty,
 typed table that is published until the first per-game pull.
+}
+\examples{
+\dontrun{
+raw <- unnest_clock(example_play_stats_raw())
+types <- clean_play_stat_types(example_play_stat_types_raw())
+clean_play_stats(raw, types)[c("playId", "athleteId", "statType", "statTypeId", "stat")]
+nrow(clean_play_stats(NULL, types)) # the empty, typed table
+}
 }
 \seealso{
 Other clean stage:

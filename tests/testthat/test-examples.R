@@ -5,8 +5,6 @@
 
 # Layers whose examples land in a later batch of issue #165; shrinks to empty.
 pending_layers <- c(
-  "clean stage",
-  "link stage",
   "features stage",
   "outcomes stage",
   "model stage",
@@ -15,7 +13,6 @@ pending_layers <- c(
   "explorer assets",
   "card helpers",
   "app modules",
-  "shared helpers",
   "developer tools"
 )
 
@@ -70,13 +67,11 @@ undocumented_pending <- c(
   "na_counts",
   "na_profile",
   "name_surname",
-  "nickname_of",
   "no_violations",
   "parse_erd_mermaid",
   "paste_hometown",
   "player_season_universe",
   "plays_cover_played_weeks",
-  "position_code_map",
   "print.cfb_dossier",
   "qmd_front_matter",
   "querychat_setup",
@@ -182,6 +177,13 @@ test_that("every man page outside the pending layers is fully documented", {
     }
     if (rd_usage_has_call(rd) && !has("value")) {
       problems <- c(problems, paste0(page, ": no @return"))
+    }
+    wide <- sum(nchar(rd_example_code(rd)) > 100)
+    if (wide) {
+      problems <- c(
+        problems,
+        paste0(page, ": ", wide, " example line(s) over 100 characters")
+      )
     }
     undocumented <- setdiff(rd_usage_args(rd), rd_argument_names(rd))
     if (length(undocumented)) {

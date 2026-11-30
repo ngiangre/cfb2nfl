@@ -10,12 +10,18 @@ clean_play_types(play_types)
 \item{play_types}{Raw tibble from \code{\link[=ingest_play_types]{ingest_play_types()}}.}
 }
 \value{
-A tibble, one row per play type, keyed by integer \code{id}.
+A tibble, one row per play type sorted by integer \code{id}, with
+\code{text} and \code{abbreviation}.
 }
 \description{
 Keeps CFBD's \code{Uncategorized} (999) and \code{placeholder} (70) rows: they are
 part of the vocabulary plays are tagged with, so dropping them would orphan
 those plays' \code{playTypeId}.
+}
+\examples{
+\dontrun{
+clean_play_types(example_play_types_raw())
+}
 }
 \seealso{
 Other clean stage:

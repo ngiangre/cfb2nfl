@@ -10,12 +10,21 @@ clean_games(games)
 \item{games}{Raw games tibble from \code{\link[=ingest_games_chunk]{ingest_games_chunk()}} (one chunk per season and season type, row-bound by the pipeline).}
 }
 \value{
-A cleaned games tibble, one row per game, keyed by integer \code{id}.
+A tibble, one row per game (same rows as \code{games}), keyed by
+integer \code{id}, with season and week, kickoff, venue, both teams' ids,
+conferences, points and Elo, and win probability, typed as in
+\code{inst/dict/games.yml}.
 }
 \description{
 Coerces period/identifier columns to integer and flag columns to logical so
 the parquet schema matches inst/dict/games.yml. \code{stat}-like columns are not
 present here; Elo, win probability, and excitement remain double.
+}
+\examples{
+\dontrun{
+games <- clean_games(example_games_raw())
+games[c("id", "week", "homeTeam", "homePoints", "awayTeam", "awayPoints")]
+}
 }
 \seealso{
 Other clean stage:

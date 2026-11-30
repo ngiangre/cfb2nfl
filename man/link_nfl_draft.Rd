@@ -37,6 +37,13 @@ Longevity note (decision 0014): \code{nfl_to} (last active NFL season) and
 \code{nfl_games} are \strong{right-censored} for recent draft classes still active —
 treat them as "≥" outcomes, not completed careers.
 }
+\examples{
+\dontrun{
+out <- link_nfl_draft(example_picks(), example_nfl_draft_picks())
+# The 2026 pick matches its nflverse slot and name; the 1985 pick has no slot.
+out[c("year", "overall", "name", "gsis_id", "nfl_games", "nfl_matched")]
+}
+}
 \seealso{
 Other link stage:
 \code{\link[=build_player_season]{build_player_season()}},
@@ -49,6 +56,7 @@ Other link stage:
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=name_variant]{name_variant()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}

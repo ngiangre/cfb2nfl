@@ -10,8 +10,10 @@ clean_nfl_draft_picks(nfl_draft_picks)
 \item{nfl_draft_picks}{Raw tibble from \code{\link[=ingest_nfl_draft_picks]{ingest_nfl_draft_picks()}}.}
 }
 \value{
-A cleaned tibble, one row per draft pick (unique on
-\code{season}/\code{round}/\code{pick}).
+A tibble, one row per NFL draft pick (unique on \code{season}, \code{round},
+\code{pick}), with the link keys (\code{gsis_id}, \code{pfr_player_id}, \code{cfb_player_id}),
+the PFR career summary and career box-score totals, typed as in
+\code{inst/dict/nfl_draft_picks.yml}.
 }
 \description{
 Standardizes the nflverse draft table to a curated, stable schema: the link
@@ -22,6 +24,12 @@ box-score totals). The source \code{car_av} is dropped — it arrives all-\code{
 our window (decision 0014). Stat column names are aligned with
 \code{\link[=clean_nfl_player_stats]{clean_nfl_player_stats()}} so the career and per-season tables share a
 vocabulary.
+}
+\examples{
+\dontrun{
+picks <- clean_nfl_draft_picks(example_nfl_draft_picks_raw())
+picks[c("season", "round", "pick", "gsis_id", "pfr_player_name", "games")]
+}
 }
 \seealso{
 Other clean stage:

@@ -44,6 +44,19 @@ The source tables may be lazy \code{arrow} Datasets (the published
 either and \code{collect()}s at the end. This encapsulates the data pull a blog
 post would otherwise inline (decision 0015).
 }
+\examples{
+\dontrun{
+subjects <- tibble::tibble(
+  who = c("Avery Brooks", "Cole Dupree"),
+  cfb_athlete_id = c("101", "201"),
+  gsis_id = c("00-0099101", "00-0099201")
+)
+spine <- build_player_trajectory(
+  subjects, example_roster(), example_nfl_rosters(), example_nfl_draft_picks()
+)
+spine[c("who", "season", "team", "stage", "drafted", "draft_overall")]
+}
+}
 \seealso{
 Other link stage:
 \code{\link[=build_player_season]{build_player_season()}},
@@ -56,6 +69,7 @@ Other link stage:
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=name_variant]{name_variant()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}

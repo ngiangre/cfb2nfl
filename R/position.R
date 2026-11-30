@@ -13,6 +13,10 @@
 #' @return A character vector of the eleven group labels.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' harmonized_position_levels()
+#' }
 harmonized_position_levels <- function() {
   c(
     "Quarterback",
@@ -34,13 +38,30 @@ harmonized_position_levels <- function() {
 #' @return The five source names accepted by [harmonize_position()].
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' position_sources()
+#' }
 position_sources <- function() {
   c("recruiting", "roster", "picks", "nfl_draft", "nfl_roster")
 }
 
-# Raw code (or long-form name) -> harmonized group. Built from every value
-# observed in the five feeds (see `unmapped_positions()`); a new raw value
-# that is not listed here is reported by the contract, never silently grouped.
+#' Raw position code to harmonized group
+#'
+#' Every raw value observed in the five position feeds (recruiting, CFBD
+#' roster and picks, nflverse draft picks and rosters) mapped to one of
+#' [harmonized_position_levels()]. A new raw value that is not listed is
+#' reported by [unmapped_positions()] and the position contract, never
+#' silently grouped.
+#' @return A named character vector: raw code (or long-form name) to group
+#'   label.
+#' @family shared helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' map <- position_code_map()
+#' map[c("EDGE", "IOL", "Cornerback", "ATH")]
+#' }
 position_code_map <- function() {
   quarterback <- c("QB", "PRO", "DUAL", "Quarterback")
   running_back <- c("RB", "FB", "APB", "Running Back", "Fullback")
@@ -140,6 +161,11 @@ position_code_map <- function() {
 #'   [harmonized_position_levels()]); `NA` only for unmapped raw values.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' harmonize_position(c("QB", "OLB", "ATH", NA, "XYZ"), "recruiting")
+#' harmonize_position(c("Running Back", "Linebacker"), "picks")
+#' }
 harmonize_position <- function(position, source) {
   source <- match.arg(source, position_sources())
   map <- position_code_map()
@@ -156,9 +182,14 @@ harmonize_position <- function(position, source) {
 #'
 #' @param position Character vector of raw position codes from one feed.
 #' @param source One of [position_sources()].
-#' @return Character vector of unmapped raw values (empty when complete).
+#' @return A character vector of the distinct non-blank raw values in
+#'   `position` that the map does not cover (empty when all are mapped).
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' unmapped_positions(c("QB", "WR", "WILDCAT", NA), "roster")
+#' }
 unmapped_positions <- function(position, source) {
   source <- match.arg(source, position_sources())
   raw <- unique(stats::na.omit(as.character(position)))
@@ -170,6 +201,10 @@ unmapped_positions <- function(position, source) {
 #' @return A character vector of the nine reader-facing position groups.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' position_group_levels()
+#' }
 position_group_levels <- function() {
   c(
     "Quarterback",
@@ -194,6 +229,12 @@ position_group_levels <- function() {
 #' @return Character vector of group labels (see [position_group_levels()]).
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' roster <- example_roster()
+#' dplyr::distinct(roster, position) |> dplyr::mutate(group = position_group(position))
+#' position_group(c("EDGE", "ATH", NA))
+#' }
 position_group <- function(position) {
   map <- c(
     QB = "Quarterback",
@@ -239,6 +280,12 @@ position_group <- function(position) {
 #' @return `risk` with `position` and `group`; no rows added or dropped.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' # Two eligible seasons, as from eligible_risk_set().
+#' risk <- tibble::tibble(playerId = c("101", "201"), season = 2025L)
+#' add_position_group(risk, example_roster())
+#' }
 add_position_group <- function(risk, roster) {
   pos <- roster |>
     dplyr::distinct(.data$playerId, .data$season, .data$position) |>
@@ -261,6 +308,12 @@ add_position_group <- function(risk, roster) {
 #' @return Character vector of group labels (see [position_group_levels()]).
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' cmb <- example_combine()
+#' tibble::tibble(pos = cmb$pos, group = combine_position_group(cmb$pos))
+#' combine_position_group(c("SAF", "OG", "CB/WR"))
+#' }
 combine_position_group <- function(pos) {
   map <- c(
     QB = "Quarterback",

@@ -12,12 +12,23 @@ link_tiers(player_season, tiers)
 \item{tiers}{Conference-tier lookup (\code{data/conference_tiers.parquet}).}
 }
 \value{
-\code{player_season} with \code{tier} and \code{tier_label} attached.
+\code{player_season} with the same rows plus \code{tier} (integer, 3 Power /
+2 Group of 5 / 1 FCS and below) and \code{tier_label}; \code{NA} for a
+conference-season the lookup lacks.
 }
 \description{
 Left-joins the \verb{(season, conference) -> tier} lookup (decision 0003). Coverage
 is guaranteed by \code{\link[=contract_conference_tiers]{contract_conference_tiers()}}; run that contract in the
 pipeline so unmapped conferences fail fast rather than silently \code{NA}.
+}
+\examples{
+\dontrun{
+stats <- example_player_stats()
+tiers <- build_conference_tiers(stats)
+out <- link_tiers(build_player_season(stats), tiers)
+# Dupree moves from a Group of 5 school to a Power school in 2024.
+out[out$playerId == "201", c("season", "team", "conference", "tier_label")]
+}
 }
 \seealso{
 Other link stage:
@@ -31,6 +42,7 @@ Other link stage:
 \code{\link[=link_recruiting]{link_recruiting()}},
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=name_variant]{name_variant()}},
+\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}

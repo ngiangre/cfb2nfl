@@ -10,10 +10,16 @@ clean_play_stat_types(play_stat_types)
 \item{play_stat_types}{Raw tibble from \code{\link[=ingest_play_stat_types]{ingest_play_stat_types()}}.}
 }
 \value{
-A tibble, one row per play-stat type, keyed by integer \code{id}.
+A tibble, one row per play-stat type sorted by integer \code{id}, with
+\code{name}.
 }
 \description{
 Clean the play-stat-type dimension
+}
+\examples{
+\dontrun{
+clean_play_stat_types(example_play_stat_types_raw())
+}
 }
 \seealso{
 Other clean stage:

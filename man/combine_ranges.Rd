@@ -11,6 +11,12 @@ Bounds used by \code{\link[=clean_combine]{clean_combine()}} to coerce data-entr
 \code{\link[=contract_combine]{contract_combine()}} to enforce the same ranges (the roster weight/height
 precedent, decision 0009). Units: inches, pounds, seconds, repetitions.
 }
+\examples{
+\dontrun{
+combine_ranges$forty
+names(combine_ranges)
+}
+}
 \seealso{
 Other clean stage:
 \code{\link[=build_conference_tiers]{build_conference_tiers()}},

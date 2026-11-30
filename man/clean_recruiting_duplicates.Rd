@@ -10,7 +10,8 @@ clean_recruiting_duplicates(recruiting)
 \item{recruiting}{Cleaned recruiting rows (possibly several per athlete).}
 }
 \value{
-One row per \code{playerId}.
+\code{recruiting} reduced to one row per \code{playerId} (the highest
+\code{rating}, then \code{stars}, then latest class), sorted by \code{playerId}.
 }
 \description{
 The highest \code{rating}, then \code{stars}, then most recent class wins. Shared by
@@ -19,6 +20,18 @@ splicing a refreshed class into the published table (\code{\link[=splice_seasons
 A splice only sees each athlete's previously kept record, so it can differ
 from a full re-clean when a refreshed record drops below one the published
 table had already discarded; a full refresh resolves it.
+}
+\examples{
+\dontrun{
+recruits <- tibble::tibble(
+  playerId = c("101", "101", "102"),
+  hs_class = c(2022L, 2023L, 2024L),
+  stars = c(3L, 4L, 5L),
+  rating = c(0.8600, 0.9512, 0.9875)
+)
+# Brooks was re-rated as a 2023 four-star: that record is kept.
+clean_recruiting_duplicates(recruits)
+}
 }
 \seealso{
 Other clean stage:

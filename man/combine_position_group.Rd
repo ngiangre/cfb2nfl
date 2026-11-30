@@ -18,6 +18,13 @@ own way (\code{OT}, \code{OG}, \code{EDGE}, \code{OLB}, \code{SAF}, ...). This m
 same groups as \code{\link[=position_group]{position_group()}}, so combine and CFBD views group
 positions identically. Unknown codes become "Position not recorded".
 }
+\examples{
+\dontrun{
+cmb <- example_combine()
+tibble::tibble(pos = cmb$pos, group = combine_position_group(cmb$pos))
+combine_position_group(c("SAF", "OG", "CB/WR"))
+}
+}
 \seealso{
 Other shared helpers:
 \code{\link[=add_position_group]{add_position_group()}},
@@ -29,12 +36,15 @@ Other shared helpers:
 \code{\link[=example_game_players_raw]{example_game_players_raw()}},
 \code{\link[=example_game_teams_raw]{example_game_teams_raw()}},
 \code{\link[=example_plays_raw]{example_plays_raw()}},
+\code{\link[=example_roster]{example_roster()}},
+\code{\link[=example_roster_raw]{example_roster_raw()}},
 \code{\link[=fmt]{fmt()}},
 \code{\link[=harmonize_position]{harmonize_position()}},
 \code{\link[=harmonized_position_levels]{harmonized_position_levels()}},
 \code{\link[=last_complete_cfb_season]{last_complete_cfb_season()}},
 \code{\link[=last_complete_nfl_draft]{last_complete_nfl_draft()}},
 \code{\link[=pct]{pct()}},
+\code{\link[=position_code_map]{position_code_map()}},
 \code{\link[=position_group]{position_group()}},
 \code{\link[=position_group_levels]{position_group_levels()}},
 \code{\link[=position_palette]{position_palette()}},

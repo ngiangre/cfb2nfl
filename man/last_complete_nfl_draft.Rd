@@ -10,13 +10,20 @@ last_complete_nfl_draft(as_of = Sys.Date())
 \item{as_of}{Reference date.}
 }
 \value{
-Integer draft year.
+A single integer: the latest draft year held by \code{as_of} (this year
+from May 1, otherwise last year).
 }
 \description{
 The NFL draft is held in late April, so the draft of year Y (the one after
 college season Y - 1) is complete from May 1 of Y. Callers compare the
 result to a draft year. Entry-year NFL labels for that class (rookie
 roster, rookie games) are partial until its first NFL season ends.
+}
+\examples{
+\dontrun{
+last_complete_nfl_draft(as.Date("2026-04-30"))
+last_complete_nfl_draft(as.Date("2026-05-01"))
+}
 }
 \seealso{
 Other shared helpers:
@@ -30,11 +37,14 @@ Other shared helpers:
 \code{\link[=example_game_players_raw]{example_game_players_raw()}},
 \code{\link[=example_game_teams_raw]{example_game_teams_raw()}},
 \code{\link[=example_plays_raw]{example_plays_raw()}},
+\code{\link[=example_roster]{example_roster()}},
+\code{\link[=example_roster_raw]{example_roster_raw()}},
 \code{\link[=fmt]{fmt()}},
 \code{\link[=harmonize_position]{harmonize_position()}},
 \code{\link[=harmonized_position_levels]{harmonized_position_levels()}},
 \code{\link[=last_complete_cfb_season]{last_complete_cfb_season()}},
 \code{\link[=pct]{pct()}},
+\code{\link[=position_code_map]{position_code_map()}},
 \code{\link[=position_group]{position_group()}},
 \code{\link[=position_group_levels]{position_group_levels()}},
 \code{\link[=position_palette]{position_palette()}},

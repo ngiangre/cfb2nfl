@@ -10,7 +10,10 @@ clean_roster(roster)
 \item{roster}{Raw roster tibble from \code{\link[=ingest_roster]{ingest_roster()}}.}
 }
 \value{
-A cleaned roster tibble keyed by string \code{playerId} and \code{season}.
+A tibble, one row per player-season (same rows as \code{roster}), keyed
+by text \code{playerId} and integer \code{season}, with names, \code{team}, \code{position},
+physicals, \code{jersey}, \code{class_year} and hometown. Out-of-range weight,
+height, jersey and class year become \code{NA}.
 }
 \description{
 Standardizes roster physicals to the athlete-id key. Column names may vary by
@@ -21,6 +24,14 @@ A listed \code{weight} outside the plausible 100-500 lb range is an impossible
 value — \code{0} is a missing-data placeholder in \verb{/roster}, and other out-of-range
 entries (e.g. \code{23}) are data-entry errors — so all are coerced to \code{NA}
 (decision 0009 Outcome; matches the roster contract's 100-500 lb range).
+}
+\examples{
+\dontrun{
+raw <- example_roster_raw()
+roster <- clean_roster(raw)
+# Marcus Lee's placeholder weight of 0 becomes NA.
+roster[roster$playerId == "102", c("playerId", "season", "team", "weight")]
+}
 }
 \seealso{
 Other clean stage:

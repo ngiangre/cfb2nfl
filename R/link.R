@@ -11,9 +11,19 @@
 #'
 #' @param player_stats Cleaned long stats from [clean_player_stats()].
 #'
-#' @return A tibble, one row per `(playerId, season, team)`.
+#' @return A tibble, one row per `(playerId, season, team)` with `player`,
+#'   `conference` and `position`: the long stats collapsed (far fewer rows than
+#'   `player_stats`).
+#' @seealso [link_coaches()], [link_tiers()], [link_drafted()] and
+#'   [link_recruiting()], which attach context to it.
 #' @family link stage
 #' @export
+#' @examples
+#' \dontrun{
+#' stats <- example_player_stats() # long: one row per stat
+#' nrow(stats)
+#' build_player_season(stats)
+#' }
 build_player_season <- function(player_stats) {
   player_stats |>
     dplyr::distinct(
@@ -35,9 +45,19 @@ build_player_season <- function(player_stats) {
 #' @param player_season Player-season backbone from [build_player_season()].
 #' @param coaches Cleaned coaches from [clean_coaches()].
 #'
-#' @return `player_season` with coach columns attached.
+#' @return `player_season` with `coach_id`, `coach_name` and the coach-season
+#'   record and SP+ columns attached. One row per input row and coach, so a
+#'   season with two head coaches yields two rows (`NA` coach columns where
+#'   none is recorded).
 #' @family link stage
 #' @export
+#' @examples
+#' \dontrun{
+#' ps <- build_player_season(example_player_stats())
+#' out <- link_coaches(ps, example_coaches())
+#' # Brooks played for Saban in 2023 and for DeBoer after.
+#' out[out$playerId == "101", c("season", "team", "coach_name", "wins")]
+#' }
 link_coaches <- function(player_season, coaches) {
   player_season |>
     dplyr::left_join(
@@ -59,9 +79,19 @@ link_coaches <- function(player_season, coaches) {
 #' @param player_season Player-season table with `season` and `conference`.
 #' @param tiers Conference-tier lookup (`data/conference_tiers.parquet`).
 #'
-#' @return `player_season` with `tier` and `tier_label` attached.
+#' @return `player_season` with the same rows plus `tier` (integer, 3 Power /
+#'   2 Group of 5 / 1 FCS and below) and `tier_label`; `NA` for a
+#'   conference-season the lookup lacks.
 #' @family link stage
 #' @export
+#' @examples
+#' \dontrun{
+#' stats <- example_player_stats()
+#' tiers <- build_conference_tiers(stats)
+#' out <- link_tiers(build_player_season(stats), tiers)
+#' # Dupree moves from a Group of 5 school to a Power school in 2024.
+#' out[out$playerId == "201", c("season", "team", "conference", "tier_label")]
+#' }
 link_tiers <- function(player_season, tiers) {
   player_season |>
     dplyr::left_join(
@@ -98,6 +128,16 @@ link_tiers <- function(player_season, tiers) {
 #'   `draft_overall`. Same row count as `player_season`.
 #' @family link stage
 #' @export
+#' @examples
+#' \dontrun{
+#' ps <- build_player_season(example_player_stats())
+#' picks <- example_picks() # id 101 is on a 2026 pick and a 1985 pick
+#' out <- link_drafted(ps, picks)
+#' # Only the in-window 2026 pick attaches; rows are unchanged.
+#' c(nrow(ps), nrow(out))
+#' cols <- c("playerId", "season", "drafted", "draft_year", "draft_overall")
+#' out[out$playerId %in% c("101", "102"), cols]
+#' }
 link_drafted <- function(player_season, picks, draft_window = 2010:2027) {
   draft_lookup <- picks |>
     dplyr::filter(
@@ -127,9 +167,14 @@ link_drafted <- function(player_season, picks, draft_window = 2010:2027) {
 #'
 #' @param x Character vector of names.
 #'
-#' @return A normalized character vector.
+#' @return A character vector the length of `x`: lowercase, no punctuation,
+#'   single spaces, trailing Jr./Sr./II-V removed (`NA` stays `NA`).
 #' @family link stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' normalize_name(c("T.J. Watt", "D'Andre Swift", "Will Anderson Jr.", "Jaxon Smith-Njigba"))
+#' }
 normalize_name <- function(x) {
   x <- tolower(x)
   # Drop periods/apostrophes so "T.J." matches "TJ" and "D'Andre" matches "DAndre".
@@ -161,6 +206,15 @@ normalize_name <- function(x) {
 #' @return A logical vector; `NA` where either name is missing.
 #' @family link stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' name_variant("Chris Bispham", "Christopher Bispham")
+#' name_variant("Justin Evans-Jenkins", "Justin Evans")
+#' # A shared initial is enough by default, not with initials = FALSE.
+#' name_variant("Donovan Smith", "Devon Smith")
+#' name_variant("Donovan Smith", "Devon Smith", initials = FALSE)
+#' name_variant("Mo Hurst", "Maurice Hurst", initials = FALSE)
+#' }
 name_variant <- function(a, b, initials = TRUE) {
   compatible <- function(x, y, max_dist) {
     x == y ||
@@ -210,6 +264,22 @@ nickname_pairs <- c(
   jack = "john",
   hank = "henry"
 )
+#' Is one first name a common nickname of the other?
+#'
+#' Looks both ways up `nickname_pairs`, the nicknames that are neither a
+#' prefix nor a small edit of the given name ("Mo" / "Maurice", "Bob" /
+#' "Robert"). Used by [name_variant()].
+#'
+#' @param x,y Single normalized first names ([normalize_name()]).
+#' @return A single logical.
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' nickname_of("bob", "robert")
+#' nickname_of("robert", "bob")
+#' nickname_of("rob", "robert")
+#' }
 nickname_of <- function(x, y) {
   any(nickname_pairs[x] %in% y, nickname_pairs[y] %in% x)
 }
@@ -241,6 +311,17 @@ nickname_of <- function(x, y) {
 #' @return A character vector of link methods, `NA` where not linked.
 #' @family link stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' recruit_link_method(
+#'   player = c("Avery Brooks", "Chris Bispham", NA, "Drew Hollis"),
+#'   recruit_name = c("Avery Brooks", "Christopher Bispham", "Pat Quinn", "Jordan Hollins"),
+#'   committed_to = c("Alabama", "Rice", "Troy", "Troy"),
+#'   hs_class = c(2023L, 2021L, 2022L, 2022L),
+#'   first_season = c(2023L, 2021L, 2022L, 2022L),
+#'   early_teams = list("Alabama", "Rice", "Troy", "Troy")
+#' )
+#' }
 recruit_link_method <- function(
   player,
   recruit_name,
@@ -295,6 +376,13 @@ recruit_link_method <- function(
 #'   `player_season`.
 #' @family link stage
 #' @export
+#' @examples
+#' \dontrun{
+#' ps <- build_player_season(example_player_stats())
+#' out <- link_recruiting(ps, example_recruiting())
+#' # Id 301's recruit is Jordan Hollins, not Drew Hollis: no rating attaches.
+#' dplyr::distinct(out, playerId, player, recruit_matched, hs_stars, hs_rating)
+#' }
 link_recruiting <- function(player_season, recruiting) {
   player_season |>
     dplyr::left_join(recruiting, by = "playerId") |>
@@ -368,6 +456,18 @@ link_recruiting <- function(player_season, recruiting) {
 #'   (`NA` for undrafted players), arranged by `who` then `season`.
 #' @family link stage
 #' @export
+#' @examples
+#' \dontrun{
+#' subjects <- tibble::tibble(
+#'   who = c("Avery Brooks", "Cole Dupree"),
+#'   cfb_athlete_id = c("101", "201"),
+#'   gsis_id = c("00-0099101", "00-0099201")
+#' )
+#' spine <- build_player_trajectory(
+#'   subjects, example_roster(), example_nfl_rosters(), example_nfl_draft_picks()
+#' )
+#' spine[c("who", "season", "team", "stage", "drafted", "draft_overall")]
+#' }
 build_player_trajectory <- function(
   subjects,
   roster,
@@ -467,6 +567,21 @@ build_player_trajectory <- function(
 #'   human `note`.
 #' @family link stage
 #' @export
+#' @examples
+#' \dontrun{
+#' picks_nfl <- link_nfl_draft(example_picks(), example_nfl_draft_picks())
+#' rosters <- example_nfl_rosters()
+#' stats <- example_nfl_player_stats()
+#' cols <- c("nfl_status", "nfl_match_method", "gsis_id", "draft_overall")
+#' # Drafted: bridged by draft slot.
+#' brooks <- tibble::tibble(
+#'   playerId = "101", player = "Avery Brooks", last_college_season = 2025L
+#' )
+#' resolve_nfl_outcome(brooks, picks_nfl, rosters, stats)[cols]
+#' # Undrafted: matched to an NFL roster by name.
+#' dupree <- tibble::tibble(playerId = "201", player = "Cole Dupree")
+#' resolve_nfl_outcome(dupree, picks_nfl, rosters, stats)[cols]
+#' }
 resolve_nfl_outcome <- function(
   subject,
   picks_nfl,
@@ -680,6 +795,12 @@ resolve_nfl_outcome <- function(
 #'   as `picks`.
 #' @family link stage
 #' @export
+#' @examples
+#' \dontrun{
+#' out <- link_nfl_draft(example_picks(), example_nfl_draft_picks())
+#' # The 2026 pick matches its nflverse slot and name; the 1985 pick has no slot.
+#' out[c("year", "overall", "name", "gsis_id", "nfl_games", "nfl_matched")]
+#' }
 link_nfl_draft <- function(picks, nfl_draft_picks) {
   lookup <- nfl_draft_picks |>
     dplyr::transmute(
@@ -748,6 +869,16 @@ link_nfl_draft <- function(picks, nfl_draft_picks) {
 #'   `team`, `season` (the crediting roster season), and coach columns.
 #' @family link stage
 #' @export
+#' @examples
+#' \dontrun{
+#' picks <- example_picks()
+#' roster <- example_roster()
+#' coaches <- example_coaches()
+#' # Credit for the finished product: the coach of Brooks's final season.
+#' link_coaches_picks(picks, roster, coaches, rule = "last")[c("year", "name", "season", "coach_name")]
+#' # Everyone he played under.
+#' link_coaches_picks(picks, roster, coaches, rule = "any")[c("year", "name", "season", "coach_name")]
+#' }
 link_coaches_picks <- function(
   picks,
   roster,

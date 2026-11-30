@@ -10,13 +10,28 @@ clean_nfl_rosters_weekly(nfl_rosters_weekly)
 \item{nfl_rosters_weekly}{Raw tibble from \code{\link[=ingest_nfl_rosters_weekly]{ingest_nfl_rosters_weekly()}}.}
 }
 \value{
-A tibble, one row per player-team-week.
+A tibble, one row per player-team-week (unique on \code{season},
+\code{week}, \code{team}, \code{gsis_id}), with the columns and types of
+\code{inst/dict/nfl_rosters_weekly.yml}; rows with a missing or empty \code{gsis_id}
+are dropped.
 }
 \description{
 Drops rows with no \code{gsis_id} (missing or empty: unlinkable), conforms to
 \code{inst/dict/nfl_rosters_weekly.yml}, and keeps one row per
 \verb{(season, week, team, gsis_id)}. A player who changes teams keeps a row for
 each team in the week of the move.
+}
+\examples{
+\dontrun{
+weekly <- tibble::tibble(
+  season = 2026L, week = c(1L, 2L, 2L), team = c("NO", "NO", "NO"),
+  gsis_id = c("00-0099201", "00-0099201", ""),
+  full_name = c("Cole Dupree", "Cole Dupree", "Unsigned"),
+  status = c("DEV", "ACT", "CUT")
+)
+# Dupree moves from the practice squad to the active roster in week 2.
+clean_nfl_rosters_weekly(weekly)[c("season", "week", "team", "gsis_id", "status")]
+}
 }
 \seealso{
 Other clean stage:

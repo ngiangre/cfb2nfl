@@ -11,9 +11,21 @@
 #'
 #' @param dest The data directory the release was downloaded into.
 #' @param repo,tag The release to read the asset timestamp from.
-#' @return The stamp path, invisibly.
+#' @return `record_release_date()` and `write_release_stamp()`: the stamp
+#'   file path (`<dest>/.release-date`), invisibly. The file holds the release
+#'   date as `YYYY-MM-DD`.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' # Writing a stamp needs no network.
+#' dest <- tempfile()
+#' dir.create(dest)
+#' stamp <- write_release_stamp(as.POSIXct("2026-11-29 06:12:00", tz = "UTC"), dest)
+#' readLines(stamp)
+#' # Reading the release's timestamp from GitHub needs a network and a token.
+#' if (interactive()) record_release_date(dest)
+#' }
 record_release_date <- function(
   dest = "data",
   repo = "ngiangre/cfb2nfl",
@@ -39,9 +51,17 @@ write_release_stamp <- function(time, dest = "data") {
 #' the stamp [record_release_date()] writes on download.
 #'
 #' @param dir The data directory.
-#' @return A `Date`.
+#' @return A single `Date`, read from `<dir>/.release-date`. Errors when the
+#'   stamp is missing (download the release first).
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' dest <- tempfile()
+#' dir.create(dest)
+#' write_release_stamp(as.Date("2026-11-29"), dest)
+#' data_release_date(dest)
+#' }
 data_release_date <- function(dir = file.path(card_root(), "data")) {
   path <- file.path(dir, ".release-date")
   if (!file.exists(path)) {

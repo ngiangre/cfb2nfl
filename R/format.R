@@ -8,6 +8,11 @@
 #' @return A character vector, e.g. `"1,234"`.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' fmt(c(1234, 1234567))
+#' fmt(0.4567, digits = 2)
+#' }
 fmt <- function(x, digits = 0) {
   formatC(as.numeric(x), big.mark = ",", format = "f", digits = digits)
 }
@@ -19,6 +24,11 @@ fmt <- function(x, digits = 0) {
 #' @return A character vector, e.g. `"12.3%"`.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' pct(c(0.0412, 0.5))
+#' pct(0.0412, digits = 0)
+#' }
 pct <- function(x, digits = 1) {
   sprintf("%.*f%%", digits, 100 * x)
 }
@@ -35,6 +45,13 @@ pct <- function(x, digits = 1) {
 #' @return A named numeric vector `c(lo, hi)`.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' # 12 drafted of 40 eligible players: 30%, plausibly 18% to 45%.
+#' wilson(12, 40)
+#' # Stays inside [0, 1] at the edges.
+#' wilson(0, 15)
+#' }
 wilson <- function(x, n, z = 1.96) {
   p <- x / n
   d <- 1 + z^2 / n
@@ -49,6 +66,11 @@ wilson <- function(x, n, z = 1.96) {
 #' @return One string, e.g. `"a, b and c"`.
 #' @family shared helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' and_join(c("Alabama", "LSU", "Troy"))
+#' and_join(c("Alabama", "LSU"))
+#' }
 and_join <- function(x) {
   sub(", ([^,]*)$", " and \\1", paste(x, collapse = ", "))
 }

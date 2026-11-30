@@ -12,11 +12,17 @@ unmapped_positions(position, source)
 \item{source}{One of \code{\link[=position_sources]{position_sources()}}.}
 }
 \value{
-Character vector of unmapped raw values (empty when complete).
+A character vector of the distinct non-blank raw values in
+\code{position} that the map does not cover (empty when all are mapped).
 }
 \description{
 The mapping-completeness check: every distinct non-blank raw value in each
 feed must be listed in the code map.
+}
+\examples{
+\dontrun{
+unmapped_positions(c("QB", "WR", "WILDCAT", NA), "roster")
+}
 }
 \seealso{
 Other shared helpers:
@@ -30,12 +36,15 @@ Other shared helpers:
 \code{\link[=example_game_players_raw]{example_game_players_raw()}},
 \code{\link[=example_game_teams_raw]{example_game_teams_raw()}},
 \code{\link[=example_plays_raw]{example_plays_raw()}},
+\code{\link[=example_roster]{example_roster()}},
+\code{\link[=example_roster_raw]{example_roster_raw()}},
 \code{\link[=fmt]{fmt()}},
 \code{\link[=harmonize_position]{harmonize_position()}},
 \code{\link[=harmonized_position_levels]{harmonized_position_levels()}},
 \code{\link[=last_complete_cfb_season]{last_complete_cfb_season()}},
 \code{\link[=last_complete_nfl_draft]{last_complete_nfl_draft()}},
 \code{\link[=pct]{pct()}},
+\code{\link[=position_code_map]{position_code_map()}},
 \code{\link[=position_group]{position_group()}},
 \code{\link[=position_group_levels]{position_group_levels()}},
 \code{\link[=position_palette]{position_palette()}},
