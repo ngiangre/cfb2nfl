@@ -9,7 +9,9 @@
 #' outcome flags read as "did not happen".
 #'
 #' @param outcomes The `outcomes` table.
-#' @return `outcomes` filtered to the risk set.
+#' @return `outcomes` filtered to its draft-eligible rows with an observed
+#'   outcome (fewer rows, same columns): one row per eligible player-season
+#'   (key `playerId`, `season`).
 #' @family card helpers
 #' @export
 #' @examples

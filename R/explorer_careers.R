@@ -224,7 +224,9 @@ build_explorer_draft <- function(
 #' @param ps_change Player-season change features (see
 #'   [add_change_features()]).
 #' @param teams Output of [build_explorer_teams()].
-#' @return A tibble: `season`, `team_id`, `team`, `direction`, `n`.
+#' @return A tibble, one row per arriving team, season and transfer direction
+#'   (key `season`, `team`, `direction`): `team_id` (`NA` for a team outside
+#'   the Explorer), `team` and `n`, the transfers in.
 #' @family explorer assets
 #' @export
 #' @examples

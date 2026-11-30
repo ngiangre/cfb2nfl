@@ -13,7 +13,9 @@ build_explorer_transfers(ps_change, teams)
 \item{teams}{Output of \code{\link[=build_explorer_teams]{build_explorer_teams()}}.}
 }
 \value{
-A tibble: \code{season}, \code{team_id}, \code{team}, \code{direction}, \code{n}.
+A tibble, one row per arriving team, season and transfer direction
+(key \code{season}, \code{team}, \code{direction}): \code{team_id} (\code{NA} for a team outside
+the Explorer), \code{team} and \code{n}, the transfers in.
 }
 \description{
 Transfers counted at the school the player moved to: one row per team,

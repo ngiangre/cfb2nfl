@@ -8,8 +8,8 @@ test_that("the toy /games responses flatten to one row per stat", {
     10L,
     "regular"
   )
-  expect_equal(nrow(players), 3L)
-  expect_setequal(players$playerId, c("101", "201"))
+  expect_equal(nrow(players), 5L)
+  expect_setequal(players$playerId, c("101", "102", "201"))
   teams <- ingest_flatten_game_team_stats(
     example_game_teams_raw(),
     2025L,
@@ -101,4 +101,29 @@ test_that("the toy card project's card passes all but the thumbnail rule", {
   card <- file.path(root, "vignettes", "card-toy-share.qmd")
   expect_equal(check_card_style(card, root = root)$rule, "thumbnail")
   expect_equal(card_functions(card, root = root), "toy_share")
+})
+
+test_that("the remaining toy tables keep their documented keys", {
+  key_unique <- function(x, key) anyDuplicated(x[key]) == 0L
+  expect_true(key_unique(example_coaches(), c("coach_id", "season")))
+  expect_equal(nrow(example_coaches()), 12L)
+  expect_true(key_unique(example_games(), "id"))
+  expect_setequal(example_games()$season, c(2025L, 2026L))
+  stats <- example_nfl_player_stats()
+  expect_true(key_unique(stats, c("gsis_id", "season")))
+  expect_equal(stats$games, 3L)
+  expect_true(key_unique(
+    example_nfl_rosters_weekly(),
+    c("season", "week", "team", "gsis_id")
+  ))
+  expect_true(key_unique(
+    example_nfl_snap_counts(),
+    c("game_id", "pfr_player_id")
+  ))
+  expect_true(key_unique(example_nfl_pbp(), c("game_id", "play_id")))
+  expect_true(key_unique(
+    example_nfl_participation(),
+    c("nflverse_game_id", "play_id")
+  ))
+  expect_equal(nrow(example_nfl_pbp()), 3L)
 })

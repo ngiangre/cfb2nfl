@@ -20,6 +20,13 @@ floored to the \code{\link[=game_stat_catalog]{game_stat_catalog()}} width (with
 last bin is open, from the 99.5th percentile rounded up to the width, so
 a few implausible games (100 carries) do not stretch the axis.
 }
+\examples{
+\dontrun{
+gps <- example_target("game_player_stats")
+values <- game_stat_values(gps, through = 2025L)
+game_stat_bins(values)
+}
+}
 \seealso{
 Other card helpers:
 \code{\link[=absence_summary]{absence_summary()}},

@@ -148,8 +148,15 @@ test_that("every example runs without error, offline and without data", {
 })
 
 test_that("every function in R/ has a man page", {
-  r_dir <- test_path("..", "..", "R")
-  skip_if_not(dir.exists(r_dir), "R/ sources are not available")
+  # Under R CMD check the tests run from cfb2nfl.Rcheck/, which keeps the
+  # unpacked sources in 00_pkg_src/.
+  root <- test_path("..", "..")
+  r_dir <- c(
+    file.path(root, "R"),
+    file.path(root, "00_pkg_src", "cfb2nfl", "R")
+  )
+  r_dir <- r_dir[dir.exists(r_dir)][1]
+  skip_if(is.na(r_dir), "R/ sources are not available")
   defined <- unlist(lapply(
     list.files(r_dir, "[.]R$", full.names = TRUE),
     function(file) {

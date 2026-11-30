@@ -18,6 +18,12 @@ percentages and QBR are left out because they are computed from the
 counts. Yards are binned 10 or 25 wide, sacks and tackles for loss (which
 come in halves) 0.5, every other count 1.
 }
+\examples{
+\dontrun{
+cat <- game_stat_catalog()
+cat[cat$category \%in\% c("rushing", "defensive"), c("stat", "label", "width")]
+}
+}
 \seealso{
 Other card helpers:
 \code{\link[=absence_summary]{absence_summary()}},

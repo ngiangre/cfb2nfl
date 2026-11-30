@@ -14,8 +14,10 @@ flag_redshirt(roster, player_stats)
 \code{playerId}, \code{season}.}
 }
 \value{
-\code{roster} with \code{has_stats}, \code{redshirt_season}, \code{redshirt_career},
-and \code{fifth_year_career} columns added.
+\code{roster} with the same rows (one per player-season) plus
+\code{has_stats}, \code{redshirt_season} (no stat line, and a later season follows),
+\code{redshirt_career} (any such season) and \code{fifth_year_career} (ever listed
+at class year 5).
 }
 \description{
 Formalizes the Explore plan's redshirt definition (question 12) with two

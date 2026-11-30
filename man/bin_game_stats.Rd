@@ -21,6 +21,15 @@ up to the rows of \code{values}.
 \description{
 Count values into the fixed bins
 }
+\examples{
+\dontrun{
+gps <- example_target("game_player_stats")
+values <- game_stat_values(gps, through = 2025L)
+binned <- bin_game_stats(values, game_stat_bins(values), .by = "team")
+binned
+sum(binned$games) == nrow(values) # every value lands in one bin
+}
+}
 \seealso{
 Other card helpers:
 \code{\link[=absence_summary]{absence_summary()}},

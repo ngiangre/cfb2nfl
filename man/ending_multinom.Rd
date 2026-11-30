@@ -15,11 +15,12 @@ intercept per ending (\code{FALSE}).}
 \item{by}{Covariate column added as a main effect, or \code{NULL} for none.}
 }
 \value{
-A tibble: the \code{by} column, \code{time}, \code{state} (an ending code or
-\code{"playing"}), \code{chance} (fitted share of players still playing going into
-\code{time} who end that way in it), \code{cumulative} (share of all players whose
-career has ended that way by \code{time}; for \code{"playing"}, still playing after
-it) and \code{n_risk}. The fit is attached as the \code{"fit"} attribute.
+A tibble, one row per \code{by} value, \code{time} and \code{state} (an ending
+code or \code{"playing"}): \code{chance} (fitted share of players still playing
+going into \code{time} who end that way in it), \code{cumulative} (share of all
+players whose career has ended that way by \code{time}; for \code{"playing"}, still
+playing after it) and \code{n_risk}. The fitted \code{nnet::multinom} model is
+attached as the \code{"fit"} attribute.
 }
 \description{
 Expands \code{\link[=career_endings]{career_endings()}} into one row per player per eligible season

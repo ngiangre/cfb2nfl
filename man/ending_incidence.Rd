@@ -12,10 +12,11 @@ ending_incidence(endings, by = "group")
 \item{by}{Grouping column, or \code{NULL} for everyone together.}
 }
 \value{
-A tibble: the \code{by} column, \code{time} (0 to the last season with
-players at risk), \code{state} (an \code{\link[=ending_labels]{ending_labels()}} code or \code{"playing"}),
-\code{estimate}, \code{lower}, \code{upper} and \code{n_risk} (players still playing going
-into that season, the same on every state's row).
+A tibble, one row per \code{by} value, \code{time} and \code{state} (time 0 to
+the last season with players at risk; \code{state} an \code{\link[=ending_labels]{ending_labels()}} code or
+\code{"playing"}), with the cumulative \code{estimate}, its interval \code{lower} and
+\code{upper}, and \code{n_risk} (players still playing going into that season, the
+same on every state's row).
 }
 \description{
 The Aalen-Johansen estimate (via \code{\link[survival:survfit]{survival::survfit()}} with a multi-state

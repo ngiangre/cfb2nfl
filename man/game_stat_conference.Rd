@@ -20,6 +20,14 @@ Pac-10 under its later name Pac-12 (the glossary does not count the
 rename as a change); everything else, and conferences with no tier,
 pools as "FCS and below".
 }
+\examples{
+\dontrun{
+game_stat_conference(
+  c("SEC", "Pac-10", "Sun Belt", "Big Sky"),
+  tier = c(3L, 3L, 2L, 1L)
+)
+}
+}
 \seealso{
 Other card helpers:
 \code{\link[=absence_summary]{absence_summary()}},

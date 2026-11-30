@@ -63,8 +63,9 @@ ending_palette <- function() {
 #'
 #' @param endings Output of [career_endings()].
 #' @param by Grouping column, or `NULL` for everyone together.
-#' @return [ending_incidence()] rows for states `drafted`, `signed_udfa` and
-#'   `nfl`, with a reader-facing `route` factor.
+#' @return A tibble, one row per `by` value, `time` and route: the
+#'   [ending_incidence()] rows for `drafted`, `signed_udfa` and `nfl` (either
+#'   route), with a reader-facing `route` factor.
 #' @family card helpers
 #' @export
 #' @examples

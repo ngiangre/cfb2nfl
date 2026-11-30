@@ -75,7 +75,7 @@ examples with the package installed for the site build (reverses decision
 
 ## Outcome / what we learned
 
-2026-11-29, after the six documentation batches of #165: all 431 man pages
+2026-11-29, after the six documentation batches of #165: all 439 man pages
 carry an example, and `tests/testthat/test-examples.R` runs them in about
 28 s. The checker is a testthat test rather than `run_examples()`, so it
 runs every page in one session, reports the slowest, and also catches what
@@ -93,4 +93,6 @@ runs every page in one session, reports the slowest, and also catches what
 - Writing examples surfaced two existing defects, not fixed here: a
   contract that ignores its own failures with `stop_on_fail = FALSE`
   (`contract_coaches_picks()`), and `player_dossier()` warning when given
-  `career` without `roster_flags`.
+  `career` without `roster_flags`, and `game_stat_values()` failing on a box
+  score with no composite stat (`C/ATT`, `FG`, `XP`), which real data always
+  has.

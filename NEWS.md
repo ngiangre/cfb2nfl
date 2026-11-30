@@ -1,8 +1,9 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
 - Runnable man-page examples, complete (feature F15, issue #165, batch 6):
-  the card helpers and developer tools have examples too, so every one of
-  the 431 man pages now has one, and every function in `R/` has a page.
+  the card helpers (the per-game stat card's eight helpers included) and the
+  developer tools have examples too, so every one of
+  the 439 man pages now has one, and every function in `R/` has a page.
   The card machinery runs on a toy project (`example_card_project()`), so
   its examples show a thumbnail going from missing to fresh to stale when
   the function it draws with changes. The game-flow builders read the toy

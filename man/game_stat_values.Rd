@@ -22,6 +22,13 @@ counts, derived stats dropped, and only recorded, non-zero values kept:
 a recorded zero (a defender with tackles but no pass defended) is not
 drawn, and neither is a game with no line. Negative yards are kept.
 }
+\examples{
+\dontrun{
+gps <- example_target("game_player_stats")
+values <- game_stat_values(gps, through = 2025L)
+values
+}
+}
 \seealso{
 Other card helpers:
 \code{\link[=absence_summary]{absence_summary()}},

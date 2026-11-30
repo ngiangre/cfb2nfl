@@ -20,6 +20,11 @@ ones, "450 or more" for the last.
 \description{
 Reader-facing label of a bin
 }
+\examples{
+\dontrun{
+game_stat_bin_label(bin = c(3, 0, 450), width = c(1, 10, 10), top = 450)
+}
+}
 \seealso{
 Other card helpers:
 \code{\link[=absence_summary]{absence_summary()}},

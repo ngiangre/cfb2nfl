@@ -46,6 +46,23 @@ the dropdown and the slider both jump to the frame of the current pair
 panel's games, so panels of different sizes compare; each frame resets
 the x range to the stat's bins.
 }
+\examples{
+\dontrun{
+gps <- example_target("game_player_stats")
+values <- game_stat_values(gps, through = 2025L)
+binned <- bin_game_stats(values, game_stat_bins(values), .by = "team")
+binned$season <- "All seasons"
+binned$panel <- binned$team
+fig <- game_stat_plotly(
+  binned,
+  panels = c("Alabama", "LSU"),
+  colours = team_color_values(example_teams())[c("Alabama", "LSU")],
+  title = "Toy box score",
+  subtitle = "One game"
+)
+class(fig)
+}
+}
 \seealso{
 Other card helpers:
 \code{\link[=absence_summary]{absence_summary()}},

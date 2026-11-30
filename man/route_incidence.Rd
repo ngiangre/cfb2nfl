@@ -12,8 +12,9 @@ route_incidence(endings, by = "group")
 \item{by}{Grouping column, or \code{NULL} for everyone together.}
 }
 \value{
-\code{\link[=ending_incidence]{ending_incidence()}} rows for states \code{drafted}, \code{signed_udfa} and
-\code{nfl}, with a reader-facing \code{route} factor.
+A tibble, one row per \code{by} value, \code{time} and route: the
+\code{\link[=ending_incidence]{ending_incidence()}} rows for \code{drafted}, \code{signed_udfa} and \code{nfl} (either
+route), with a reader-facing \code{route} factor.
 }
 \description{
 \code{\link[=ending_incidence]{ending_incidence()}} for drafted and signed undrafted, plus "either NFL

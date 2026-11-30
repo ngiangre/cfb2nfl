@@ -10,7 +10,9 @@ eligible_risk_set(outcomes)
 \item{outcomes}{The \code{outcomes} table.}
 }
 \value{
-\code{outcomes} filtered to the risk set.
+\code{outcomes} filtered to its draft-eligible rows with an observed
+outcome (fewer rows, same columns): one row per eligible player-season
+(key \code{playerId}, \code{season}).
 }
 \description{
 The risk set of the draft-outcome cards: every draft-eligible roster

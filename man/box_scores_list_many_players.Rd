@@ -2,7 +2,7 @@
 % Please edit documentation in R/contracts.R
 \name{box_scores_list_many_players}
 \alias{box_scores_list_many_players}
-\title{Do the box scores list more than one player per team-game?}
+\title{Do the box scores list more than one rusher per team-game?}
 \usage{
 box_scores_list_many_players(x, min_team_games = 100L)
 }
@@ -12,29 +12,27 @@ box_scores_list_many_players(x, min_team_games = 100L)
 \item{min_team_games}{Team-games needed before the check applies.}
 }
 \value{
-A single logical.
+A single logical: \code{TRUE} when fewer than \code{min_team_games}
+team-games have carries, or when at least half of them list two or more
+rushers.
 }
 \description{
-A truncated \verb{/games/players} pull can return one player per stat type
-(the flatten bug fixed in decision 0029). Over teams with at least
-\code{min_team_games} games, the box scores must list several players per
-team-game.
+A truncated \verb{/games/players} pull keeps one athlete per stat type (the
+flatten bug fixed in decision 0029), so every team-game shows a single
+ball carrier. At least half the team-games with carries must list more
+than one rusher; the check applies once there are \code{min_team_games}.
 }
 \examples{
 \dontrun{
 gps <- example_target("game_player_stats")
-# The toy box score lists one player per team: the shape of a truncated pull.
+# Alabama's toy box score has one ball carrier: the shape of a truncated pull.
 box_scores_list_many_players(gps, min_team_games = 1L)
-# With a second Alabama player in the same game, it lists several.
-more <- dplyr::bind_rows(
-  gps,
-  dplyr::mutate(gps[gps$team == "Alabama", ], playerId = "102")
+# Lee also carries the ball: two rushers, as an untruncated pull lists.
+lee <- dplyr::mutate(
+  gps[gps$playerId == "101" & gps$statType == "CAR", ],
+  playerId = "102", player = "Marcus Lee", stat = "6"
 )
-more <- dplyr::bind_rows(
-  more,
-  dplyr::mutate(gps[gps$team == "LSU", ], playerId = "202")
-)
-box_scores_list_many_players(more, min_team_games = 1L)
+box_scores_list_many_players(dplyr::bind_rows(gps, lee), min_team_games = 1L)
 }
 }
 \seealso{

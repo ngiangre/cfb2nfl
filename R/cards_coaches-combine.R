@@ -12,7 +12,10 @@
 #' @param picks,roster,coaches The `picks`, `roster` and `coaches` tables.
 #' @param rule `"last"` (last school) or `"any"` (every season).
 #' @param min_year First draft class kept.
-#' @return A tibble of [link_coaches_picks()] columns plus `group`.
+#' @return A tibble, one row per draft pick and head coach credited under
+#'   `rule` (key `year`, `overall`, `coach_id`; picks before `min_year`
+#'   dropped): the [link_coaches_picks()] columns plus the pick's position
+#'   `group`.
 #' @family card helpers
 #' @export
 #' @examples

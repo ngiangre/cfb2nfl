@@ -35,10 +35,12 @@ ending_labels <- function() {
 #'
 #' @param outcomes The `outcomes` table (see [build_outcomes()]).
 #' @param roster_pos One row per `(playerId, season)` with `position`.
-#' @return A tibble: `playerId`, `player`, `group`, `hs_year_imputed`,
-#'   `time` (integer), `ending` (an [ending_labels()] code or `"censored"`),
-#'   `round` (draft round, `NA` unless drafted) and `missed_season` (the
-#'   career has a mid-career `left_data` row).
+#' @return A tibble, one row per career (key `playerId`) of the
+#'   draft-eligible players in `outcomes`: `player`, `group`,
+#'   `hs_year_imputed`, `time` (eligible seasons played, integer), `ending` (an
+#'   [ending_labels()] code or `"censored"`), `round` (draft round, `NA` unless
+#'   drafted) and `missed_season` (the career has a mid-career `left_data`
+#'   row).
 #' @family outcomes stage
 #' @export
 #' @examples
@@ -115,8 +117,9 @@ career_endings <- function(outcomes, roster_pos) {
 #' runs late). They enter no risk set, so the ending curves leave them out.
 #'
 #' @inheritParams career_endings
-#' @return A tibble: `playerId`, `player`, `group`, `route` (`"drafted"` or
-#'   `"signed_udfa"`).
+#' @return A tibble, one row per player who reached the NFL before any
+#'   draft-eligible season (key `playerId`): `player`, `group` and `route`
+#'   (`"drafted"` or `"signed_udfa"`). Zero rows when there is none.
 #' @family outcomes stage
 #' @export
 #' @examples
@@ -168,10 +171,11 @@ never_eligible_entrants <- function(outcomes, roster_pos) {
 #'
 #' @param endings Output of [career_endings()].
 #' @param by Grouping column, or `NULL` for everyone together.
-#' @return A tibble: the `by` column, `time` (0 to the last season with
-#'   players at risk), `state` (an [ending_labels()] code or `"playing"`),
-#'   `estimate`, `lower`, `upper` and `n_risk` (players still playing going
-#'   into that season, the same on every state's row).
+#' @return A tibble, one row per `by` value, `time` and `state` (time 0 to
+#'   the last season with players at risk; `state` an [ending_labels()] code or
+#'   `"playing"`), with the cumulative `estimate`, its interval `lower` and
+#'   `upper`, and `n_risk` (players still playing going into that season, the
+#'   same on every state's row).
 #' @family outcomes stage
 #' @export
 #' @examples
@@ -253,8 +257,10 @@ ending_incidence <- function(endings, by = "group") {
 #' that season.
 #'
 #' @inheritParams ending_incidence
-#' @return A tibble: the `by` column, `time`, `ending`, `at_risk`, `events`,
-#'   `hazard`, and its 95% Wilson interval `lower` and `upper`.
+#' @return A tibble, one row per `by` value, eligible season `time` and
+#'   `ending`: `at_risk` (players playing going into it), `events` (careers
+#'   ending that way in it), `hazard` (`events / at_risk`) and its 95% Wilson
+#'   interval `lower` and `upper`.
 #' @family outcomes stage
 #' @export
 #' @examples
@@ -320,11 +326,12 @@ ending_hazards <- function(endings, by = "group") {
 #' @param season_terms Fit one term per eligible season (`TRUE`) or a single
 #'   intercept per ending (`FALSE`).
 #' @param by Covariate column added as a main effect, or `NULL` for none.
-#' @return A tibble: the `by` column, `time`, `state` (an ending code or
-#'   `"playing"`), `chance` (fitted share of players still playing going into
-#'   `time` who end that way in it), `cumulative` (share of all players whose
-#'   career has ended that way by `time`; for `"playing"`, still playing after
-#'   it) and `n_risk`. The fit is attached as the `"fit"` attribute.
+#' @return A tibble, one row per `by` value, `time` and `state` (an ending
+#'   code or `"playing"`): `chance` (fitted share of players still playing
+#'   going into `time` who end that way in it), `cumulative` (share of all
+#'   players whose career has ended that way by `time`; for `"playing"`, still
+#'   playing after it) and `n_risk`. The fitted `nnet::multinom` model is
+#'   attached as the `"fit"` attribute.
 #' @family outcomes stage
 #' @export
 #' @examples

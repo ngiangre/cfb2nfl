@@ -20,7 +20,10 @@ coach_draftee_links(
 \item{min_year}{First draft class kept.}
 }
 \value{
-A tibble of \code{\link[=link_coaches_picks]{link_coaches_picks()}} columns plus \code{group}.
+A tibble, one row per draft pick and head coach credited under
+\code{rule} (key \code{year}, \code{overall}, \code{coach_id}; picks before \code{min_year}
+dropped): the \code{\link[=link_coaches_picks]{link_coaches_picks()}} columns plus the pick's position
+\code{group}.
 }
 \description{
 One row per draftee-coach pair from \code{\link[=link_coaches_picks]{link_coaches_picks()}}, with the

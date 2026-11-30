@@ -2,8 +2,8 @@
 # like the real CFBD responses and cleaned tables, so an example can show what
 # leads up to its input without data/, a network or an API key. They describe
 # one small, consistent world: LSU hosts Alabama in week 10 of 2025 (game
-# 401), with Alabama running back Avery Brooks (athlete 101) and LSU
-# linebacker Cole Dupree (athlete 201).
+# 401), with Alabama running back Avery Brooks (athlete 101), Alabama
+# quarterback Marcus Lee (102) and LSU linebacker Cole Dupree (201).
 
 #' Toy CFBD `/games/players` response
 #'
@@ -36,11 +36,17 @@ example_game_players_raw <- function() {
     )
   }
   alabama <- tibble::tibble(
-    name = "rushing",
-    types = list(dplyr::bind_rows(
-      stat_type("CAR", athletes(101L, "Avery Brooks", "18")),
-      stat_type("YDS", athletes(101L, "Avery Brooks", "112"))
-    ))
+    name = c("passing", "rushing"),
+    types = list(
+      dplyr::bind_rows(
+        stat_type("C/ATT", athletes(102L, "Marcus Lee", "18/27")),
+        stat_type("YDS", athletes(102L, "Marcus Lee", "231"))
+      ),
+      dplyr::bind_rows(
+        stat_type("CAR", athletes(101L, "Avery Brooks", "18")),
+        stat_type("YDS", athletes(101L, "Avery Brooks", "112"))
+      )
+    )
   )
   lsu <- tibble::tibble(
     name = "defensive",

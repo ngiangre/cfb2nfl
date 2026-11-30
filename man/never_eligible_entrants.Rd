@@ -12,8 +12,9 @@ never_eligible_entrants(outcomes, roster_pos)
 \item{roster_pos}{One row per \verb{(playerId, season)} with \code{position}.}
 }
 \value{
-A tibble: \code{playerId}, \code{player}, \code{group}, \code{route} (\code{"drafted"} or
-\code{"signed_udfa"}).
+A tibble, one row per player who reached the NFL before any
+draft-eligible season (key \code{playerId}): \code{player}, \code{group} and \code{route}
+(\code{"drafted"} or \code{"signed_udfa"}). Zero rows when there is none.
 }
 \description{
 Players who were drafted or signed before their first draft-eligible

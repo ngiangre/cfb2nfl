@@ -16,6 +16,11 @@
 #'   key), reader-facing `label`, and bin `width`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' cat <- game_stat_catalog()
+#' cat[cat$category %in% c("rushing", "defensive"), c("stat", "label", "width")]
+#' }
 game_stat_catalog <- function() {
   tibble::tribble(
     ~category       , ~stat_type , ~label                            , ~width ,
@@ -76,6 +81,12 @@ game_stat_catalog <- function() {
 #'   `stat` (see [game_stat_catalog()]) and numeric `value`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' gps <- example_target("game_player_stats")
+#' values <- game_stat_values(gps, through = 2025L)
+#' values
+#' }
 game_stat_values <- function(gps, through) {
   cols <- c(
     "gameId",
@@ -146,6 +157,12 @@ game_stat_values <- function(gps, through) {
 #'   start of the open last bin).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' gps <- example_target("game_player_stats")
+#' values <- game_stat_values(gps, through = 2025L)
+#' game_stat_bins(values)
+#' }
 game_stat_bins <- function(values) {
   values |>
     dplyr::inner_join(
@@ -173,6 +190,14 @@ game_stat_bins <- function(values) {
 #'   up to the rows of `values`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' gps <- example_target("game_player_stats")
+#' values <- game_stat_values(gps, through = 2025L)
+#' binned <- bin_game_stats(values, game_stat_bins(values), .by = "team")
+#' binned
+#' sum(binned$games) == nrow(values) # every value lands in one bin
+#' }
 bin_game_stats <- function(values, bins, .by = NULL) {
   values |>
     dplyr::inner_join(bins, by = "stat") |>
@@ -203,6 +228,10 @@ bin_game_stats <- function(values, bins, .by = NULL) {
 #'   ones, "450 or more" for the last.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' game_stat_bin_label(bin = c(3, 0, 450), width = c(1, 10, 10), top = 450)
+#' }
 game_stat_bin_label <- function(bin, width, top) {
   dplyr::case_when(
     bin >= top ~ paste(format(top, trim = TRUE), "or more"),
@@ -225,6 +254,10 @@ game_stat_bin_label <- function(bin, width, top) {
 #' @return A tibble: bar `xmin`, `xmax` and `centre`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' game_stat_bar(bin = c(0, 10, 20), width = 10)
+#' }
 game_stat_bar <- function(bin, width) {
   width <- rep_len(width, length(bin))
   xmin <- dplyr::if_else(width <= 1, bin - width / 2, bin)
@@ -243,6 +276,13 @@ game_stat_bar <- function(bin, width) {
 #' @return Character facet label.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' game_stat_conference(
+#'   c("SEC", "Pac-10", "Sun Belt", "Big Sky"),
+#'   tier = c(3L, 3L, 2L, 1L)
+#' )
+#' }
 game_stat_conference <- function(conference, tier) {
   out <- dplyr::if_else(!is.na(tier) & tier >= 2, conference, "FCS and below")
   dplyr::if_else(out == "Pac-10", "Pac-12", out)
@@ -270,6 +310,22 @@ game_stat_conference <- function(conference, tier) {
 #' @return A `plotly` htmlwidget.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' gps <- example_target("game_player_stats")
+#' values <- game_stat_values(gps, through = 2025L)
+#' binned <- bin_game_stats(values, game_stat_bins(values), .by = "team")
+#' binned$season <- "All seasons"
+#' binned$panel <- binned$team
+#' fig <- game_stat_plotly(
+#'   binned,
+#'   panels = c("Alabama", "LSU"),
+#'   colours = team_color_values(example_teams())[c("Alabama", "LSU")],
+#'   title = "Toy box score",
+#'   subtitle = "One game"
+#' )
+#' class(fig)
+#' }
 game_stat_plotly <- function(
   binned,
   panels,

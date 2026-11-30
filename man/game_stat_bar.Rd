@@ -19,6 +19,11 @@ A one-value bin (width 1, or 0.5 for half sacks) is centred on its value,
 so a median of 2 lines up with the bar for 2; a wider bin (yards) spans
 its range.
 }
+\examples{
+\dontrun{
+game_stat_bar(bin = c(0, 10, 20), width = 10)
+}
+}
 \seealso{
 Other card helpers:
 \code{\link[=absence_summary]{absence_summary()}},

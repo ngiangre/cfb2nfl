@@ -12,10 +12,12 @@ career_endings(outcomes, roster_pos)
 \item{roster_pos}{One row per \verb{(playerId, season)} with \code{position}.}
 }
 \value{
-A tibble: \code{playerId}, \code{player}, \code{group}, \code{hs_year_imputed},
-\code{time} (integer), \code{ending} (an \code{\link[=ending_labels]{ending_labels()}} code or \code{"censored"}),
-\code{round} (draft round, \code{NA} unless drafted) and \code{missed_season} (the
-career has a mid-career \code{left_data} row).
+A tibble, one row per career (key \code{playerId}) of the
+draft-eligible players in \code{outcomes}: \code{player}, \code{group},
+\code{hs_year_imputed}, \code{time} (eligible seasons played, integer), \code{ending} (an
+\code{\link[=ending_labels]{ending_labels()}} code or \code{"censored"}), \code{round} (draft round, \code{NA} unless
+drafted) and \code{missed_season} (the career has a mid-career \code{left_data}
+row).
 }
 \description{
 Reduces the person-period \code{outcomes} table to its competing-risks form.
