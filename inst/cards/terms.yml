@@ -371,3 +371,22 @@ recorded-stat:
 per-game-value:
   label: Per-game value
   definition: "The value of one stat for one player in one regular-season game, from that game's box score. Only recorded, non-zero values are counted: a game with no line is left out, and no line does not mean the player did not play. Every player at the position counts, starters and backups alike. Defensive and fumble stats are recorded from 2016 on, and games between two schools outside FBS from 2021 on (before then, only those schools' games against FBS teams)."
+# ---- postseason lines ----
+bowl-population:
+  label: Final season with a possible postseason line
+  definition: "A draft-eligible final college season of a player with a regular-season box-score line, at a team that played at least one covered postseason game that season. Before 2016 the box score has no defensive lines, so only players with a passing, rushing or receiving line are counted then."
+covered-postseason-game:
+  label: Covered postseason game
+  definition: "A bowl or playoff game whose box score the game-statistics table holds for the team. From 2016 the box score must also list at least six players with a defensive line, since some bowls' defensive box scores are missing; most FCS playoff games are not held at all."
+postseason-line:
+  label: Postseason stat line
+  definition: "At least one recorded statistic in one of his team's covered postseason games. No line can mean he sat out (an opt-out or an injury) or played without recording anything."
+odds-ratio:
+  label: Odds ratio
+  definition: "The odds that an NFL-bound player has no postseason line divided by the same odds for the other players: 1 means no difference, below 1 the NFL-bound players lack a line less often. Its interval and p-value come from Fisher's exact test."
+holm-adjusted:
+  label: Holm-adjusted p-value
+  definition: "A p-value raised to allow for testing every conference at once, so that one small value among many tests is not read as a finding by chance."
+shrunk-odds-ratio:
+  label: Shrunk odds ratio
+  definition: "A school's odds ratio pulled toward the all-school value in proportion to how few players it rests on (empirical Bayes), so a school with a handful of NFL-bound players cannot stand out by chance."

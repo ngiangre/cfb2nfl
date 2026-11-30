@@ -54,3 +54,100 @@ shrink_rate <- function(x, n, group = NULL) {
   }
   out
 }
+
+#' Odds ratios for 2x2 tables, with Fisher's exact test
+#'
+#' Each table has a first row (say NFL-bound players) of `a` with the
+#' outcome and `b` without, and a second row of `c` with and `d` without.
+#' The odds ratio is the odds of the outcome in the first row over the
+#' second; above 1, the first row has it more often. Estimate, interval and
+#' p-value come from [stats::fisher.test()] (conditional maximum likelihood,
+#' exact interval), so they behave with small counts.
+#'
+#' @param a,b First row: counts with and without the outcome.
+#' @param c,d Second row: counts with and without the outcome.
+#' @param conf_level Confidence level of the interval.
+#' @return A tibble, one row per table: `odds_ratio`, `lo`, `hi`, `p_value`;
+#'   all `NA` for a table with an empty row or column.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' # 30 of 40 NFL-bound players and 10 of 40 others lack a bowl line.
+#' fit_odds_ratio(a = 30, b = 10, c = 10, d = 30)
+#' }
+fit_odds_ratio <- function(a, b, c, d, conf_level = 0.95) {
+  stopifnot(length(unique(lengths(list(a, b, c, d)))) == 1L)
+  rows <- Map(
+    function(a, b, c, d) {
+      if (anyNA(c(a, b, c, d)) || min(a + b, c + d, a + c, b + d) == 0) {
+        return(tibble::tibble(
+          odds_ratio = NA_real_,
+          lo = NA_real_,
+          hi = NA_real_,
+          p_value = NA_real_
+        ))
+      }
+      ft <- stats::fisher.test(
+        matrix(c(a, c, b, d), 2),
+        conf.level = conf_level
+      )
+      tibble::tibble(
+        odds_ratio = unname(ft$estimate),
+        lo = ft$conf.int[1],
+        hi = ft$conf.int[2],
+        p_value = ft$p.value
+      )
+    },
+    a,
+    b,
+    c,
+    d
+  )
+  dplyr::bind_rows(rows)
+}
+
+#' Shrink the odds ratios of many small 2x2 tables toward their pooled value
+#'
+#' For units too small to read alone (one school's NFL-bound players). Each
+#' table's log odds ratio (0.5 added to every cell, so empty cells stay
+#' finite) is pulled toward the random-effects pooled log odds ratio in
+#' proportion to its noise: the between-unit variance is DerSimonian and
+#' Laird's, and the shrunk value is the empirical Bayes posterior mean. When
+#' the units vary no more than chance predicts, every unit gets the pooled
+#' value. The interval adds the pooled value's own uncertainty.
+#'
+#' @inheritParams fit_odds_ratio
+#' @return A tibble, one row per table, on the odds-ratio scale: the raw
+#'   `odds_ratio` (with the 0.5 correction), `shrunk`, its interval `lo` and
+#'   `hi`, and the `pooled` odds ratio (the same on every row).
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' # Three schools: the first has two NFL-bound players, both without a line.
+#' shrink_odds_ratio(a = c(2, 20, 15), b = c(0, 30, 25), c = c(8, 60, 50), d = c(10, 60, 55))
+#' }
+shrink_odds_ratio <- function(a, b, c, d, conf_level = 0.95) {
+  stopifnot(length(unique(lengths(list(a, b, c, d)))) == 1L)
+  y <- log((a + 0.5) * (d + 0.5) / ((b + 0.5) * (c + 0.5)))
+  v <- 1 / (a + 0.5) + 1 / (b + 0.5) + 1 / (c + 0.5) + 1 / (d + 0.5)
+  w <- 1 / v
+  fixed <- sum(w * y) / sum(w)
+  q <- sum(w * (y - fixed)^2)
+  tau2 <- max(0, (q - (length(y) - 1)) / (sum(w) - sum(w^2) / sum(w)))
+  w_re <- 1 / (v + tau2)
+  mu <- sum(w_re * y) / sum(w_re)
+  # Weight on each unit's own estimate; 0 when the units agree.
+  own <- tau2 / (tau2 + v)
+  post <- mu + own * (y - mu)
+  se <- sqrt(own * v + (1 - own)^2 / sum(w_re))
+  z <- stats::qnorm(1 - (1 - conf_level) / 2)
+  tibble::tibble(
+    odds_ratio = exp(y),
+    shrunk = exp(post),
+    lo = exp(post - z * se),
+    hi = exp(post + z * se),
+    pooled = exp(mu)
+  )
+}

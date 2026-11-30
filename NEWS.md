@@ -1,5 +1,17 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- New figure card, "Are NFL-bound players less likely to have a postseason
+  stat line?" (feature F25, issue #172). Of the final-season players whose
+  team played a covered bowl or playoff game, drafted players lacked a
+  postseason line far less often than the rest through 2019, and from 2020
+  about as often, the bowl opt-out era showing up in the box score. Both
+  2x2 comparisons (drafted against not; drafted or signed undrafted against
+  neither) come pooled and season by season, with odds ratios and Fisher's
+  exact tests, plus by conference (Holm-adjusted) and by school (odds ratios
+  shrunk toward the all-school value). New helpers `covered_postseason_games()`,
+  `build_postseason_lines()`, `fit_odds_ratio()` and `shrink_odds_ratio()`,
+  and six glossary terms.
+
 - Runnable man-page examples, complete (feature F15, issue #165, batch 6):
   the card helpers (the per-game stat card's eight helpers included) and the
   developer tools have examples too, so every one of

@@ -28,6 +28,8 @@ fit$draft_rate
 }
 \seealso{
 Other model stage:
+\code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
+\code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}}
 }
 \concept{model stage}
