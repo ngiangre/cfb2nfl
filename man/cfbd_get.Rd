@@ -24,15 +24,29 @@ call every 2 s) for high-volume endpoints; \code{NULL} (default) paces nothing.}
 \code{\link[=cfbd_request]{cfbd_request()}}.}
 }
 \value{
-A tibble of the (vector-simplified) JSON response.
+A tibble of the JSON response simplified to vectors: one row per
+record the endpoint returns, its columns as CFBD names them (nested
+objects stay list- or data-frame columns).
 }
 \description{
 Performs the request from \code{\link[=cfbd_request]{cfbd_request()}} and returns the parsed body as a
 tibble.
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  cfbd_get("/teams", list(conference = "SEC"))[c("id", "school")]
+}
+}
+}
 \seealso{
+\code{\link[=cfbd_request]{cfbd_request()}} for the request and retry policy;
+\code{\link[=cfbd_log_call]{cfbd_log_call()}} for the call log.
+
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},
 \code{\link[=ingest_coaches]{ingest_coaches()}},

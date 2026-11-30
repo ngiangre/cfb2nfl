@@ -1,5 +1,20 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Runnable man-page examples (feature F15, issue #165, batch 1): every
+  function in the refresh, ingest and data-asset layers now has an example
+  that runs after `devtools::load_all()` with no `data/`, network or API key.
+  It builds a toy input, calls the function and prints the result; the live
+  CFBD and nflverse pulls are guarded and run only with a key or in an
+  interactive session
+  ([decision 0055](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0055-runnable-examples-under-dontrun.md)).
+  The toy inputs live in `R/examples.R` (one LSU-Alabama game, shaped like
+  the CFBD responses). A new test runs every example offline, fails on an
+  error or a page with no example, reports the slowest, and checks that
+  every function has a man page with a `@return`, a `@family` and a
+  `@param` for each argument; layers still to come are listed in it and
+  shrink with each batch. The `format_arrow_lazy()` example, which had
+  stopped running, is fixed.
+
 - Code layout (feature F15, issue #165, batch 0): each file in `R/` now
   belongs to one layer, which is also its roxygen `@family`, and the
   Reference page groups its table by layer in data-flow order (refresh,

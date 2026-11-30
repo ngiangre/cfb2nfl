@@ -12,15 +12,26 @@ ingest_games_chunk(year, season_type)
 \item{season_type}{\code{regular} or \code{postseason}.}
 }
 \value{
-A flat tibble of games, or \code{NULL} for an unplayed season type.
+A flat tibble, one row per game of that season and season type
+(venue name as \code{venue_name}), or \code{NULL} for an unplayed season type; the
+pipeline row-binds the chunks and \code{\link[=clean_games]{clean_games()}} cleans them.
 }
 \description{
 One \verb{/games} call; the per-season-type chunk target in \verb{_targets.R} maps
 over \code{season_type} so each call is cached independently (decision 0029).
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  ingest_games_chunk(2025, "regular")[c("id", "week", "homeTeam", "awayTeam")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

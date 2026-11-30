@@ -14,7 +14,10 @@ splice_play_stats(raw, play_stat_types, path)
 \item{path}{The published parquet.}
 }
 \value{
-The play-stats table to publish.
+A tibble, one row per athlete-play-stat (the published
+\code{play_stats} schema): the published rows of games not pulled, then the
+cleaned pulled rows. With nothing pulled, the published table (or the
+empty typed table) unchanged.
 }
 \description{
 Play stats grow game by game (decision 0045), so the pulled games replace
@@ -26,6 +29,22 @@ file named by \code{CFB2NFL_REVISION_LOG} when set: the measure of how often
 CFBD revises a game after the fact (decision 0045; temporary, removed once
 the rate is known). Before any pull exists, the empty typed table is
 written.
+}
+\examples{
+\dontrun{
+types <- clean_play_stat_types(example_play_stat_types_raw())
+path <- tempfile(fileext = ".parquet")
+# Nothing published or pulled yet: the empty typed table.
+arrow::write_parquet(splice_play_stats(NULL, types, path), path)
+# The first pull of game 401 adds its rows.
+pulled <- unnest_clock(example_play_stats_raw())
+first <- splice_play_stats(pulled, types, path)
+first[c("gameId", "playId", "athleteId", "statType", "stat")]
+arrow::write_parquet(first, path)
+# A re-pull after CFBD revises the rush to 14 yards replaces the game's rows.
+revised <- dplyr::mutate(pulled, stat = c(14L, 1L))
+splice_play_stats(revised, types, path)[c("athleteId", "stat")]
+}
 }
 \seealso{
 Other refresh mode:

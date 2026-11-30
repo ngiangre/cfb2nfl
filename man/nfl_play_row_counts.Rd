@@ -10,12 +10,24 @@ nfl_play_row_counts(data_dir = "data")
 \item{data_dir}{Directory holding the published parquet.}
 }
 \value{
-A tibble with \code{table}, \code{season} and \code{rows}; tables not yet
-published are absent.
+A tibble, one row per published play-level NFL table and season,
+with \code{table}, \code{season} and \code{rows}; tables not yet published are absent
+(zero rows when none is).
 }
 \description{
 Evidence for the weekly refresh: compared before and after a run, only the
 refreshed seasons should move (\code{data-current.yaml}, \code{data-raw/refresh-nfl.R}).
+}
+\examples{
+\dontrun{
+dir <- tempfile()
+dir.create(dir)
+arrow::write_parquet(
+  tibble::tibble(season = c(2024L, 2025L, 2025L)),
+  file.path(dir, "nfl_pbp.parquet")
+)
+nfl_play_row_counts(dir)
+}
 }
 \seealso{
 Other refresh mode:

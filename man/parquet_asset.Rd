@@ -15,7 +15,10 @@ parquet_asset(path, build)
 published file is then kept as is.}
 }
 \value{
-\code{path} (returned visibly so a \code{format = "file"} target can track it).
+\code{path}, visibly, so a \code{format = "file"} target tracks it. In
+refresh mode the file now holds \code{build()}'s table (unchanged when
+\code{build()} returns \code{NULL}); in track mode the file must already exist, or
+it errors.
 }
 \description{
 The pipeline's ingest targets call this (decision 0017). In \strong{refresh mode}
@@ -23,6 +26,17 @@ The pipeline's ingest targets call this (decision 0017). In \strong{refresh mode
 \strong{track mode} (the default) it assumes \code{path} already exists — committed, or
 downloaded from the \code{data-latest} release — and simply returns it, so the DAG
 runs with no API key. Returned so a \code{format = "file"} target can track it.
+}
+\examples{
+\dontrun{
+path <- tempfile(fileext = ".parquet")
+build <- function() tibble::tibble(team = c("Georgia", "Troy"))
+# Refresh mode builds and writes the table.
+withr::with_envvar(c(CFB2NFL_REFRESH = "true"), parquet_asset(path, build))
+arrow::read_parquet(path)
+# Track mode only checks the file is there; build() is never called.
+withr::with_envvar(c(CFB2NFL_REFRESH = NA), parquet_asset(path, stop))
+}
 }
 \seealso{
 Other refresh mode:

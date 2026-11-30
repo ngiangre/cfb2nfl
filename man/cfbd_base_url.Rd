@@ -7,13 +7,20 @@
 cfbd_base_url()
 }
 \value{
-The CFBD API base URL as a string.
+A length-one character string, the API root that every CFBD
+request in \code{\link[=cfbd_request]{cfbd_request()}} starts from.
 }
 \description{
 Base CFBD API URL
 }
+\examples{
+\dontrun{
+cfbd_base_url()
+}
+}
 \seealso{
 Other ingest stage:
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

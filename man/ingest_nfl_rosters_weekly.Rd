@@ -10,16 +10,27 @@ ingest_nfl_rosters_weekly(seasons)
 \item{seasons}{Integer vector of NFL seasons.}
 }
 \value{
-A tibble, one row per player-team-week.
+A tibble, one row per player-team-week (key \code{season}, \code{week},
+\code{team}, \code{gsis_id}) for the published seasons; the raw input to
+\code{\link[=clean_nfl_rosters_weekly]{clean_nfl_rosters_weekly()}}.
 }
 \description{
 Pulls every team's roster each week (\code{nflreadr::load_rosters_weekly()}):
 a player's status that week (active, practice squad, inactive, reserve,
 cut, traded) and depth-chart position.
 }
+\examples{
+\dontrun{
+# Downloads from nflverse (no API key); runs only in an interactive session.
+if (interactive()) {
+  ingest_nfl_rosters_weekly(2025)[c("week", "team", "full_name", "status")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

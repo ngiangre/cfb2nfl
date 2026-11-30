@@ -10,7 +10,9 @@ ingest_nfl_participation(seasons)
 \item{seasons}{Integer vector of NFL seasons.}
 }
 \value{
-A tibble, one row per play.
+A tibble, one row per NFL play (key \code{nflverse_game_id}, \code{play_id})
+for the seasons nflverse has published; a season not yet out adds no rows.
+The raw input to \code{\link[=clean_nfl_participation]{clean_nfl_participation()}}.
 }
 \description{
 Pulls who was on the field for each play (\code{nflreadr::load_participation()}),
@@ -19,9 +21,18 @@ play. nflverse publishes a season some time after it ends, so a season with
 no file yet is skipped with a message rather than failing the refresh; it
 arrives with a later refresh.
 }
+\examples{
+\dontrun{
+# Downloads from nflverse (no API key); runs only in an interactive session.
+if (interactive()) {
+  ingest_nfl_participation(2024)[c("nflverse_game_id", "play_id", "offense_players")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

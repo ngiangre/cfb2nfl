@@ -22,11 +22,20 @@ environment variable.}
 \item{date}{The date the window is evaluated at.}
 }
 \value{
-\code{TRUE} when the selector selects every season in the window.
+A single logical: \code{TRUE} when the selector selects every season in
+the source's window (the build rebuilds the table), \code{FALSE} when it
+splices.
 }
 \description{
 A full-window refresh rebuilds the table from scratch (today's behavior);
 anything narrower splices into the published table (\code{\link[=splice_seasons]{splice_seasons()}}).
+}
+\examples{
+\dontrun{
+on <- as.Date("2025-11-15")
+refresh_is_full("", "roster", date = on)
+refresh_is_full("current", "roster", date = on)
+}
 }
 \seealso{
 Other refresh mode:

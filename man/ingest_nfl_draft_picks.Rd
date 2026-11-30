@@ -10,7 +10,9 @@ ingest_nfl_draft_picks(seasons = 2010:2026)
 \item{seasons}{Integer vector of draft seasons (default 2010:2026).}
 }
 \value{
-A tibble, one row per draft pick (unique on \code{season}/\code{round}/\code{pick}).
+A tibble, one row per NFL draft pick (unique on \code{season}, \code{round},
+\code{pick}), every nflverse column; the raw input to
+\code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}}.
 }
 \description{
 Pulls nflverse's draft-pick table (\code{nflreadr::load_draft_picks()}). This is
@@ -22,9 +24,18 @@ Pro Bowl / All-Pro / Hall-of-Fame flags. Linked to CFBD \code{picks} by draft sl
 since CFBD \code{nflAthleteId} is a different namespace (0/4350 recent picks match
 nflverse \code{espn_id}) and name-only matching is collision-prone (decision 0014).
 }
+\examples{
+\dontrun{
+# Downloads from nflverse (no API key); runs only in an interactive session.
+if (interactive()) {
+  ingest_nfl_draft_picks(2025)[c("season", "round", "pick", "pfr_player_name")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

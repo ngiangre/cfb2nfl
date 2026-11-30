@@ -15,6 +15,12 @@ The NFL play-by-play, participation, snap-count and weekly-roster tables
 Widening the window is a change to \code{nfl_play_min_season} plus a full NFL
 pull (\code{data-raw/refresh-nfl.R}).
 }
+\examples{
+\dontrun{
+nfl_play_sources
+nfl_play_min_season
+}
+}
 \seealso{
 Other refresh mode:
 \code{\link[=estimate_refresh_calls]{estimate_refresh_calls()}},

@@ -24,7 +24,10 @@ estimate_refresh_calls(
 when it is off).}
 }
 \value{
-A named integer vector of calls by endpoint, with a \code{total}.
+A named integer vector of estimated CFBD calls by endpoint
+(\code{games}, \code{game_team_stats}, \code{game_player_stats}, \code{plays}, \code{play_stats},
+\code{player_stats}, \code{roster}, \code{recruiting}, \code{whole_tables}), then their
+\code{total}.
 }
 \description{
 Mirrors the ingest call patterns: one call per season for player stats,
@@ -36,6 +39,21 @@ call per played week; plus one call each for the whole-table
 not yet published is assumed to have \code{default_weeks} played weeks. The
 opt-in per-game \verb{/plays/stats} pull (\code{\link[=play_stats_enabled]{play_stats_enabled()}}) adds one call
 per game in \code{play_stats_games}. nflverse sources cost no CFBD calls.
+}
+\examples{
+\dontrun{
+# Published games: two completed regular-season weeks of 2025.
+games <- tibble::tibble(
+  season = 2025L, seasonType = "regular", week = c(1L, 1L, 2L),
+  completed = TRUE
+)
+seasons <- list(
+  games = 2025L, player_stats = 2025L, roster = 2025L, recruiting = 2025L
+)
+estimate_refresh_calls(seasons, games)
+# An unpublished season is assumed to have 16 played weeks.
+estimate_refresh_calls(list(games = 2026L), games)["total"]
+}
 }
 \seealso{
 Other refresh mode:

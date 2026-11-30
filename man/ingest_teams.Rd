@@ -21,9 +21,18 @@ flattened the same way to \code{venue}, \code{city}, \code{state}, \code{latitud
 \code{longitude} (no extra API call). Deduping duplicate school names is a
 cleaning concern, handled in \code{\link[=clean_teams]{clean_teams()}}.
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  ingest_teams()[c("school", "conference", "logo_light", "latitude")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

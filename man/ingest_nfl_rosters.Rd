@@ -10,7 +10,9 @@ ingest_nfl_rosters(seasons = 2010:2026)
 \item{seasons}{Integer vector of NFL seasons (default 2010:2026).}
 }
 \value{
-A tibble, one row per player-season on a roster.
+A tibble, one row per player-team-season on an NFL roster (key
+\code{gsis_id}, \code{season}), every nflverse column; the raw input to
+\code{\link[=clean_nfl_rosters]{clean_nfl_rosters()}}.
 }
 \description{
 Pulls nflverse season rosters (\code{nflreadr::load_rosters()}): one row per
@@ -19,9 +21,18 @@ the primary longevity measure — \strong{distinct NFL seasons on a roster} — 
 unlike a stats-based definition, counts linemen / special-teamers / backups
 who accrue no box-score stats (decision 0014).
 }
+\examples{
+\dontrun{
+# Downloads from nflverse (no API key); runs only in an interactive session.
+if (interactive()) {
+  ingest_nfl_rosters(2025)[c("season", "team", "gsis_id", "full_name")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

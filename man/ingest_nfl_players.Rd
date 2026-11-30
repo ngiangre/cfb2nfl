@@ -7,7 +7,9 @@
 ingest_nfl_players()
 }
 \value{
-A tibble, one row per NFL player with a \code{pfr_id}.
+A tibble, one row per NFL player with a \code{pfr_id} (unique), with
+\code{pfr_id}, \code{gsis_id}, \code{rookie_season} and \code{last_season}; used by
+\code{\link[=link_combine]{link_combine()}} to reach undrafted players.
 }
 \description{
 Pulls nflverse's player table (\code{nflreadr::load_players()}), one row per NFL
@@ -19,9 +21,18 @@ roster. The join key is \code{pfr_id}, which the cleaned combine table carries
 from nflverse on both sides (the same Pro-Football-Reference namespace, no
 name guard needed).
 }
+\examples{
+\dontrun{
+# Downloads from nflverse (no API key); runs only in an interactive session.
+if (interactive()) {
+  head(ingest_nfl_players())
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

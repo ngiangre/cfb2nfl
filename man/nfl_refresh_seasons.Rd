@@ -22,7 +22,9 @@ environment variable.}
 \item{date}{The date the window is evaluated at.}
 }
 \value{
-An integer vector of seasons, possibly empty.
+An integer vector of seasons inside the play-level window
+(\code{min_season} to the current NFL season), sorted; empty when the selector
+names none of them.
 }
 \description{
 The play-level NFL tables follow the same \code{CFB2NFL_REFRESH_SEASONS}
@@ -32,6 +34,14 @@ names no season in that window, such as a college backfill of 2015,
 selects nothing here instead of aborting, so the NFL tables are kept as
 published. A college selector that overlaps the window (\code{2021:2023}) also
 re-pulls those NFL seasons; nflverse costs no CFBD calls.
+}
+\examples{
+\dontrun{
+on <- as.Date("2025-11-15")
+nfl_refresh_seasons("2021:2023", "nfl_pbp", date = on)
+# A college backfill outside the window selects nothing here.
+nfl_refresh_seasons("2015", "nfl_pbp", date = on)
+}
 }
 \seealso{
 Other refresh mode:

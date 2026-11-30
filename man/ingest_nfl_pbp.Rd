@@ -10,7 +10,9 @@ ingest_nfl_pbp(seasons)
 \item{seasons}{Integer vector of NFL seasons.}
 }
 \value{
-A tibble, one row per play.
+A tibble, one row per NFL play (key \code{game_id}, \code{play_id}) for the
+published seasons, every nflverse column; the raw input to
+\code{\link[=clean_nfl_pbp]{clean_nfl_pbp()}}.
 }
 \description{
 Pulls nflverse (nflfastR) play-by-play (\code{nflreadr::load_pbp()}) with every
@@ -19,9 +21,18 @@ player (\code{passer_player_id}, \code{rusher_player_id}, \code{solo_tackle_1_pl
 ...). All columns are kept while the attribution method is open (feature
 F23); \code{\link[=clean_nfl_pbp]{clean_nfl_pbp()}} conforms them to \code{inst/dict/nfl_pbp.yml}.
 }
+\examples{
+\dontrun{
+# Downloads from nflverse (no API key); runs only in an interactive session.
+if (interactive()) {
+  ingest_nfl_pbp(2025)[c("game_id", "play_id", "epa")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

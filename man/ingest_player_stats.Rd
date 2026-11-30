@@ -10,15 +10,26 @@ ingest_player_stats(years = 2010:2026)
 \item{years}{Integer vector of seasons (default 2010:2026).}
 }
 \value{
-A long tibble of player-season stats across \code{years}.
+A long tibble, one row per player-season-category-statType across
+\code{years} (one call per year), \code{stat} as text; the raw input to
+\code{\link[=clean_player_stats]{clean_player_stats()}}.
 }
 \description{
 Pulls \verb{/stats/player/season} per year. Returns \strong{long} data: one row per
 player-season-category-statType-stat (decision 0003 / VISION §4).
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  ingest_player_stats(2025) |> dplyr::count(category)
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

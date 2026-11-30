@@ -10,8 +10,9 @@ play_stats_enabled(spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""))
 \item{spec}{The seasons selector (see \code{\link[=refresh_seasons]{refresh_seasons()}}).}
 }
 \value{
-\code{TRUE} when the flag is set and the selection is narrower than the
-full window.
+A single logical: \code{TRUE} when \code{CFB2NFL_PLAYS_STATS} is truthy and
+the selection is narrower than the full window, \code{FALSE} when the flag is
+off. Errors when the flag is on for the full window.
 }
 \description{
 \verb{/plays/stats} costs one call per game (~1,700 per season), so pulling a
@@ -20,6 +21,13 @@ Phase 2), and only for an explicit season selection: with the flag on, an
 unset \code{CFB2NFL_REFRESH_SEASONS} (the full window, ~28,000 calls) is an
 error. The current season does not need the flag; it is pulled game by game
 as games are played (\code{\link[=play_stats_games_to_pull]{play_stats_games_to_pull()}}, decision 0045).
+}
+\examples{
+\dontrun{
+withr::with_envvar(c(CFB2NFL_PLAYS_STATS = "true"), play_stats_enabled("2024"))
+withr::with_envvar(c(CFB2NFL_PLAYS_STATS = NA), play_stats_enabled("2024"))
+try(withr::with_envvar(c(CFB2NFL_PLAYS_STATS = "true"), play_stats_enabled("")))
+}
 }
 \seealso{
 Other refresh mode:

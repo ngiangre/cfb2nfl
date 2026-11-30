@@ -4,9 +4,14 @@
 
 #' Base CFBD API URL
 #'
-#' @return The CFBD API base URL as a string.
+#' @return A length-one character string, the API root that every CFBD
+#'   request in [cfbd_request()] starts from.
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' cfbd_base_url()
+#' }
 cfbd_base_url <- function() {
   "https://api.collegefootballdata.com"
 }
@@ -22,9 +27,26 @@ cfbd_base_url <- function() {
 #' @param endpoint API path, e.g. `"/draft/picks"`.
 #' @param query Named list of query parameters (optional).
 #'
-#' @return An `httr2` request.
+#' @param throttle Optional pacing in requests per second (e.g. `0.5` = one
+#'   call every 2 s); `NULL` (default) paces nothing.
+#' @param retry_max_tries Most attempts for one call, retries included
+#'   (default 5).
+#' @param retry_max_seconds Most seconds to keep retrying one call (default
+#'   120).
+#' @return An unsent `httr2_request` for `endpoint` with the bearer token,
+#'   user agent, retry policy and query attached; [cfbd_get()] performs it.
+#'   Errors when `CFBD_API_KEY` is unset.
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Building a request makes no call, so a placeholder key is enough.
+#' req <- withr::with_envvar(
+#'   c(CFBD_API_KEY = "placeholder-key"),
+#'   cfbd_request("/draft/picks", list(year = 2025))
+#' )
+#' req$url
+#' }
 cfbd_request <- function(
   endpoint,
   query = list(),
@@ -81,6 +103,15 @@ cfbd_request <- function(
 #' @return `NULL`, invisibly.
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' log <- tempfile()
+#' withr::with_envvar(
+#'   c(CFB2NFL_CALL_LOG = log),
+#'   cfbd_log_call("/roster", list(year = 2025))
+#' )
+#' readLines(log)
+#' }
 cfbd_log_call <- function(endpoint, query = list()) {
   log <- Sys.getenv("CFB2NFL_CALL_LOG")
   if (nzchar(log)) {
@@ -112,9 +143,20 @@ cfbd_log_call <- function(endpoint, query = list()) {
 #' @param retry_max_tries,retry_max_seconds Retry policy passed through to
 #'   [cfbd_request()].
 #'
-#' @return A tibble of the (vector-simplified) JSON response.
+#' @return A tibble of the JSON response simplified to vectors: one row per
+#'   record the endpoint returns, its columns as CFBD names them (nested
+#'   objects stay list- or data-frame columns).
+#' @seealso [cfbd_request()] for the request and retry policy;
+#'   [cfbd_log_call()] for the call log.
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   cfbd_get("/teams", list(conference = "SEC"))[c("id", "school")]
+#' }
+#' }
 cfbd_get <- function(
   endpoint,
   query = list(),
@@ -142,9 +184,18 @@ cfbd_get <- function(
 #' outcome table; `collegeAthleteId` is the (int) athlete key that joins to
 #' player stats once coerced to string (decision 0003).
 #'
-#' @return A tibble, one row per drafted player.
+#' @return A tibble, one row per NFL draft pick (key `year`, `round`,
+#'   `pick`), with the `hometownInfo_*` columns unnested; the raw input to
+#'   [clean_picks()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   dplyr::glimpse(ingest_picks())
+#' }
+#' }
 ingest_picks <- function() {
   rlang::check_installed("tidyr")
   cfbd_get("/draft/picks") |>
@@ -158,9 +209,18 @@ ingest_picks <- function() {
 #'
 #' @param years Integer vector of seasons (default 2010:2026).
 #'
-#' @return A long tibble of player-season stats across `years`.
+#' @return A long tibble, one row per player-season-category-statType across
+#'   `years` (one call per year), `stat` as text; the raw input to
+#'   [clean_player_stats()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_player_stats(2025) |> dplyr::count(category)
+#' }
+#' }
 ingest_player_stats <- function(years = 2010:2026) {
   rlang::check_installed("purrr")
   purrr::map(
@@ -182,9 +242,18 @@ ingest_player_stats <- function(years = 2010:2026) {
 #'
 #' @param years Integer vector of recruiting classes (default 2010:2026).
 #'
-#' @return A flat tibble, one row per recruit, with `hometownInfo` unnested.
+#' @return A flat tibble, one row per recruit across `years` (one call per
+#'   class), with `hometownInfo` unnested; the raw input to
+#'   [clean_recruiting()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_recruiting(2025)[c("athleteId", "name", "stars", "rating")]
+#' }
+#' }
 ingest_recruiting <- function(years = 2010:2026) {
   rlang::check_installed(c("purrr", "tidyr"))
   purrr::map(
@@ -200,9 +269,17 @@ ingest_recruiting <- function(years = 2010:2026) {
 #' Pulls `/coaches` and unnests the per-season `seasons` block. Head coaches
 #' only (no coordinators / S&C); one row per head-coach-season.
 #'
-#' @return A tibble, one row per head-coach-season.
+#' @return A tibble, one row per head-coach-season, with the `seasons_*`
+#'   columns unnested; the raw input to [clean_coaches()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_coaches()[c("firstName", "lastName", "seasons_school", "seasons_year")]
+#' }
+#' }
 ingest_coaches <- function() {
   rlang::check_installed("tidyr")
   cfbd_get("/coaches") |>
@@ -225,6 +302,13 @@ ingest_coaches <- function() {
 #'   may still repeat until [clean_teams()] dedupes them).
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_teams()[c("school", "conference", "logo_light", "latitude")]
+#' }
+#' }
 ingest_teams <- function() {
   rlang::check_installed("purrr")
   first_match <- function(x, pattern) {
@@ -278,10 +362,18 @@ ingest_teams <- function() {
 #'
 #' @param years Integer vector of seasons (default 2010:2026).
 #'
-#' @return A tibble, one row per player-season on a roster, with an authoritative
-#'   `season` column.
+#' @return A tibble, one row per player-season on a roster across `years`
+#'   (one call per year), with `season` stamped from the query and CFBD's
+#'   `year` renamed `class_year`; the raw input to [clean_roster()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_roster(2025)[c("id", "team", "position", "season", "class_year")]
+#' }
+#' }
 ingest_roster <- function(years = 2010:2026) {
   rlang::check_installed(c("purrr", "dplyr"))
   purrr::map(
@@ -313,9 +405,18 @@ ingest_roster <- function(years = 2010:2026) {
 #'
 #' @param seasons Integer vector of draft seasons (default 2010:2026).
 #'
-#' @return A tibble, one row per draft pick (unique on `season`/`round`/`pick`).
+#' @return A tibble, one row per NFL draft pick (unique on `season`, `round`,
+#'   `pick`), every nflverse column; the raw input to
+#'   [clean_nfl_draft_picks()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Downloads from nflverse (no API key); runs only in an interactive session.
+#' if (interactive()) {
+#'   ingest_nfl_draft_picks(2025)[c("season", "round", "pick", "pfr_player_name")]
+#' }
+#' }
 ingest_nfl_draft_picks <- function(seasons = 2010:2026) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse draft picks.")
   nflreadr::load_draft_picks(seasons = as.integer(seasons))
@@ -331,9 +432,18 @@ ingest_nfl_draft_picks <- function(seasons = 2010:2026) {
 #'
 #' @param seasons Integer vector of NFL seasons (default 2010:2026).
 #'
-#' @return A tibble, one row per player-season on a roster.
+#' @return A tibble, one row per player-team-season on an NFL roster (key
+#'   `gsis_id`, `season`), every nflverse column; the raw input to
+#'   [clean_nfl_rosters()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Downloads from nflverse (no API key); runs only in an interactive session.
+#' if (interactive()) {
+#'   ingest_nfl_rosters(2025)[c("season", "team", "gsis_id", "full_name")]
+#' }
+#' }
 ingest_nfl_rosters <- function(seasons = 2010:2026) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse rosters.")
   nflreadr::load_rosters(seasons = as.integer(seasons))
@@ -352,9 +462,18 @@ ingest_nfl_rosters <- function(seasons = 2010:2026) {
 #'
 #' @param seasons Integer vector of NFL seasons (default 2010:2026).
 #'
-#' @return A wide tibble, one row per player-week (all nflverse stat columns).
+#' @return A wide tibble, one row per player-week (regular and postseason)
+#'   for the seasons already played, every nflverse stat column;
+#'   [clean_nfl_player_stats()] aggregates it to player-seasons.
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Downloads from nflverse (no API key); runs only in an interactive session.
+#' if (interactive()) {
+#'   ingest_nfl_player_stats(2025)[c("player_id", "week", "season_type")]
+#' }
+#' }
 ingest_nfl_player_stats <- function(seasons = 2010:2026) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse player stats.")
   seasons <- as.integer(seasons)
@@ -375,9 +494,15 @@ ingest_nfl_player_stats <- function(seasons = 2010:2026) {
 #' `nflreadr::most_recent_season()` (as [ingest_nfl_player_stats()] does).
 #'
 #' @param seasons Integer vector of NFL seasons.
-#' @return The seasons that have started.
+#' @return The integer seasons in `seasons` up to
+#'   `nflreadr::most_recent_season()`, in their given order.
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Far-future seasons are dropped (nflreadr reads only the date).
+#' nfl_published_seasons(c(2023, 2024, 2099))
+#' }
 nfl_published_seasons <- function(seasons) {
   seasons <- as.integer(seasons)
   seasons[seasons <= nflreadr::most_recent_season()]
@@ -392,9 +517,18 @@ nfl_published_seasons <- function(seasons) {
 #' F23); [clean_nfl_pbp()] conforms them to `inst/dict/nfl_pbp.yml`.
 #'
 #' @param seasons Integer vector of NFL seasons.
-#' @return A tibble, one row per play.
+#' @return A tibble, one row per NFL play (key `game_id`, `play_id`) for the
+#'   published seasons, every nflverse column; the raw input to
+#'   [clean_nfl_pbp()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Downloads from nflverse (no API key); runs only in an interactive session.
+#' if (interactive()) {
+#'   ingest_nfl_pbp(2025)[c("game_id", "play_id", "epa")]
+#' }
+#' }
 ingest_nfl_pbp <- function(seasons) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse play-by-play.")
   tibble::as_tibble(nflreadr::load_pbp(nfl_published_seasons(seasons)))
@@ -409,9 +543,18 @@ ingest_nfl_pbp <- function(seasons) {
 #' arrives with a later refresh.
 #'
 #' @param seasons Integer vector of NFL seasons.
-#' @return A tibble, one row per play.
+#' @return A tibble, one row per NFL play (key `nflverse_game_id`, `play_id`)
+#'   for the seasons nflverse has published; a season not yet out adds no rows.
+#'   The raw input to [clean_nfl_participation()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Downloads from nflverse (no API key); runs only in an interactive session.
+#' if (interactive()) {
+#'   ingest_nfl_participation(2024)[c("nflverse_game_id", "play_id", "offense_players")]
+#' }
+#' }
 ingest_nfl_participation <- function(seasons) {
   rlang::check_installed(
     "nflreadr",
@@ -434,9 +577,17 @@ ingest_nfl_participation <- function(seasons) {
 #' included. Keyed by `pfr_player_id`.
 #'
 #' @param seasons Integer vector of NFL seasons.
-#' @return A tibble, one row per player-game.
+#' @return A tibble, one row per player-game (key `game_id`, `pfr_player_id`)
+#'   for the published seasons; the raw input to [clean_nfl_snap_counts()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Downloads from nflverse (no API key); runs only in an interactive session.
+#' if (interactive()) {
+#'   ingest_nfl_snap_counts(2025)[c("game_id", "player", "offense_snaps")]
+#' }
+#' }
 ingest_nfl_snap_counts <- function(seasons) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse snap counts.")
   tibble::as_tibble(
@@ -451,9 +602,18 @@ ingest_nfl_snap_counts <- function(seasons) {
 #' cut, traded) and depth-chart position.
 #'
 #' @param seasons Integer vector of NFL seasons.
-#' @return A tibble, one row per player-team-week.
+#' @return A tibble, one row per player-team-week (key `season`, `week`,
+#'   `team`, `gsis_id`) for the published seasons; the raw input to
+#'   [clean_nfl_rosters_weekly()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Downloads from nflverse (no API key); runs only in an interactive session.
+#' if (interactive()) {
+#'   ingest_nfl_rosters_weekly(2025)[c("week", "team", "full_name", "status")]
+#' }
+#' }
 ingest_nfl_rosters_weekly <- function(seasons) {
   rlang::check_installed(
     "nflreadr",
@@ -477,9 +637,17 @@ ingest_nfl_rosters_weekly <- function(seasons) {
 #' @param seasons Integer vector of combine years (== draft years; default
 #'   2010:2026).
 #'
-#' @return A tibble, one row per combine invitee.
+#' @return A tibble, one row per combine invitee in `seasons`, measurables
+#'   and draft slot as nflverse ships them; the raw input to [clean_combine()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Downloads from nflverse (no API key); runs only in an interactive session.
+#' if (interactive()) {
+#'   ingest_combine(2025)[c("season", "player_name", "school", "forty")]
+#' }
+#' }
 ingest_combine <- function(seasons = 2010:2026) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse combine data.")
   nflreadr::load_combine() |>
@@ -498,9 +666,18 @@ ingest_combine <- function(seasons = 2010:2026) {
 #' from nflverse on both sides (the same Pro-Football-Reference namespace, no
 #' name guard needed).
 #'
-#' @return A tibble, one row per NFL player with a `pfr_id`.
+#' @return A tibble, one row per NFL player with a `pfr_id` (unique), with
+#'   `pfr_id`, `gsis_id`, `rookie_season` and `last_season`; used by
+#'   [link_combine()] to reach undrafted players.
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Downloads from nflverse (no API key); runs only in an interactive session.
+#' if (interactive()) {
+#'   head(ingest_nfl_players())
+#' }
+#' }
 ingest_nfl_players <- function() {
   rlang::check_installed(
     "nflreadr",
@@ -532,6 +709,24 @@ cfbd_game_throttle <- 1
 cfbd_game_retry_tries <- 10L
 cfbd_game_retry_seconds <- 600
 
+#' Perform a paced CFBD request for the /games and /plays families
+#'
+#' [cfbd_get()] with the high-volume policy: one call per second, shared
+#' across the refresh, and a 10-try, 600-second retry budget. These pulls
+#' make hundreds of week- and game-level calls per season, and CFBD sheds
+#' load with 429/503 under sustained bursts (decision 0028).
+#'
+#' @inheritParams cfbd_get
+#' @return A tibble, as from [cfbd_get()].
+#' @family ingest stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   cfbd_game_get("/games", list(year = 2025, week = 10))[c("id", "homeTeam", "awayTeam")]
+#' }
+#' }
 cfbd_game_get <- function(endpoint, query = list()) {
   cfbd_get(
     endpoint,
@@ -553,9 +748,18 @@ cfbd_game_get <- function(endpoint, query = list()) {
 #' @param season Season year of the pull.
 #' @param week Week number of the pull.
 #' @param season_type `regular` or `postseason`.
-#' @return A flat tibble, one row per player-game-category-statType-stat.
+#' @return A flat tibble, one row per player-game-category-statType (one
+#'   athlete each), with `gameId`, the pull's `season`/`week`/`seasonType`,
+#'   team fields, `playerId` (text, the shared athlete namespace) and `stat`
+#'   (text). The raw input to [clean_game_player_stats()].
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' raw <- example_game_players_raw() # one game, nested by team
+#' flat <- ingest_flatten_game_player_stats(raw, 2025L, 10L, "regular")
+#' flat[c("gameId", "team", "category", "statType", "playerId", "player", "stat")]
+#' }
 ingest_flatten_game_player_stats <- function(raw, season, week, season_type) {
   purrr::map_dfr(seq_len(nrow(raw)), \(i) {
     game_id <- raw$id[[i]]
@@ -596,9 +800,17 @@ ingest_flatten_game_player_stats <- function(raw, season, week, season_type) {
 #' frame per team (no per-player block).
 #'
 #' @inheritParams ingest_flatten_game_player_stats
-#' @return A flat tibble, one row per team-game-category-stat.
+#' @return A flat tibble, one row per team-game-category, with `gameId`, the
+#'   pull's `season`/`week`/`seasonType`, team fields and `stat` (text). The
+#'   raw input to [clean_game_team_stats()].
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' raw <- example_game_teams_raw()
+#' flat <- ingest_flatten_game_team_stats(raw, 2025L, 10L, "regular")
+#' flat[c("gameId", "team", "homeAway", "category", "stat")]
+#' }
 ingest_flatten_game_team_stats <- function(raw, season, week, season_type) {
   purrr::map_dfr(seq_len(nrow(raw)), \(i) {
     game_id <- raw$id[[i]]
@@ -627,8 +839,7 @@ ingest_flatten_game_team_stats <- function(raw, season, week, season_type) {
 #
 # The targets pipeline maps these one-call helpers over (season x season type)
 # and (season x season type x week) grids, so a failed week pull resumes where
-# it left off instead of re-ingesting the whole sweep. The full-table
-# ingest_*() functions above stay as the programmatic API.
+# it left off instead of re-ingesting the whole sweep.
 
 #' Ingest game metadata for one season and season type
 #'
@@ -637,9 +848,18 @@ ingest_flatten_game_team_stats <- function(raw, season, week, season_type) {
 #'
 #' @param year Season year.
 #' @param season_type `regular` or `postseason`.
-#' @return A flat tibble of games, or `NULL` for an unplayed season type.
+#' @return A flat tibble, one row per game of that season and season type
+#'   (venue name as `venue_name`), or `NULL` for an unplayed season type; the
+#'   pipeline row-binds the chunks and [clean_games()] cleans them.
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_games_chunk(2025, "regular")[c("id", "week", "homeTeam", "awayTeam")]
+#' }
+#' }
 ingest_games_chunk <- function(year, season_type) {
   raw <- cfbd_game_get("/games", list(year = year, seasonType = season_type))
   if (!nrow(raw)) {
@@ -662,6 +882,13 @@ ingest_games_chunk <- function(year, season_type) {
 #' @return A flat tibble, one row per team-game-category-stat.
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_game_team_stats_chunk(2025, 10, "regular")
+#' }
+#' }
 ingest_game_team_stats_chunk <- function(year, week, season_type) {
   raw <- cfbd_game_get(
     "/games/teams",
@@ -679,6 +906,13 @@ ingest_game_team_stats_chunk <- function(year, week, season_type) {
 #' @return A flat tibble, one row per player-game-category-statType-stat.
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_game_player_stats_chunk(2025, 10, "regular")
+#' }
+#' }
 ingest_game_player_stats_chunk <- function(year, week, season_type) {
   raw <- cfbd_game_get(
     "/games/players",
@@ -706,9 +940,17 @@ ingest_game_player_stats_chunk <- function(year, week, season_type) {
 #' including CFBD's own `Uncategorized` (999) and `placeholder` (70) entries,
 #' which are kept because plays can carry them.
 #'
-#' @return A tibble, one row per play type.
+#' @return A tibble, one row per play type (`id`, `text`, `abbreviation`);
+#'   the raw input to [clean_play_types()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_play_types()
+#' }
+#' }
 ingest_play_types <- function() {
   cfbd_get("/plays/types")
 }
@@ -718,9 +960,17 @@ ingest_play_types <- function() {
 #' One `/plays/stats/types` call: the 31 athlete-attribution stat types
 #' (`id`, `name`) used by `/plays/stats`.
 #'
-#' @return A tibble, one row per play-stat type.
+#' @return A tibble, one row per play-stat type (`id`, `name`); the raw input
+#'   to [clean_play_stat_types()].
 #' @family ingest stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_play_stat_types()
+#' }
+#' }
 ingest_play_stat_types <- function() {
   cfbd_get("/plays/stats/types")
 }
@@ -732,9 +982,17 @@ ingest_play_stat_types <- function() {
 #' parquet stays flat.
 #'
 #' @param raw One `/plays` or `/plays/stats` tibble.
-#' @return `raw` with the clock columns flattened.
+#' @return `raw` with the same rows, `clock` dropped and
+#'   `clock_minutes`/`clock_seconds` added (`NA` when the response had no
+#'   clock).
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' raw <- example_plays_raw()
+#' str(raw$clock)
+#' unnest_clock(raw)[c("id", "clock_minutes", "clock_seconds")]
+#' }
 unnest_clock <- function(raw) {
   clock <- raw$clock
   raw$clock <- NULL
@@ -754,9 +1012,17 @@ unnest_clock <- function(raw) {
 #' @param season Season year of the pull.
 #' @param week Week number of the pull.
 #' @param season_type `regular` or `postseason`.
-#' @return A flat tibble, or `NULL` for an empty response.
+#' @return `raw` with the same rows, the clock flattened ([unnest_clock()])
+#'   and `season`, `week`, `seasonType` added, or `NULL` for an empty response.
+#'   The raw input to [clean_plays()].
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' plays <- ingest_flatten_plays(example_plays_raw(), 2025L, 10L, "regular")
+#' plays[c("id", "playType", "clock_minutes", "season", "week")]
+#' ingest_flatten_plays(example_plays_raw()[0, ], 2025L, 11L, "regular")
+#' }
 ingest_flatten_plays <- function(raw, season, week, season_type) {
   if (!nrow(raw)) {
     return(NULL)
@@ -778,6 +1044,13 @@ ingest_flatten_plays <- function(raw, season, week, season_type) {
 #' @return A flat tibble, one row per play, or `NULL` for a week with none.
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_plays_chunk(2025, 10, "regular")[c("id", "playType", "playText")]
+#' }
+#' }
 ingest_plays_chunk <- function(year, week, season_type) {
   raw <- cfbd_game_get(
     "/plays",
@@ -794,9 +1067,18 @@ ingest_plays_chunk <- function(year, week, season_type) {
 #' ~2,100 targets (decision 0031).
 #'
 #' @param game_ids Game ids to pull (one season's games with plays).
-#' @return A flat tibble, one row per athlete-play-stat.
+#' @return A flat tibble, one row per athlete-play-stat across the games,
+#'   clock flattened ([unnest_clock()]); games CFBD returns nothing for add no
+#'   rows. The raw input to [clean_play_stats()].
 #' @family ingest stage
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call per game); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_play_stats_chunk(401752683)
+#' }
+#' }
 ingest_play_stats_chunk <- function(game_ids) {
   purrr::map(unique(game_ids), \(g) {
     raw <- cfbd_game_get("/plays/stats", list(gameId = g))

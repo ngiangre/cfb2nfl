@@ -7,15 +7,25 @@
 ingest_coaches()
 }
 \value{
-A tibble, one row per head-coach-season.
+A tibble, one row per head-coach-season, with the \verb{seasons_*}
+columns unnested; the raw input to \code{\link[=clean_coaches]{clean_coaches()}}.
 }
 \description{
 Pulls \verb{/coaches} and unnests the per-season \code{seasons} block. Head coaches
 only (no coordinators / S&C); one row per head-coach-season.
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  ingest_coaches()[c("firstName", "lastName", "seasons_school", "seasons_year")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

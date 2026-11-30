@@ -16,7 +16,10 @@ ingest_flatten_game_player_stats(raw, season, week, season_type)
 \item{season_type}{\code{regular} or \code{postseason}.}
 }
 \value{
-A flat tibble, one row per player-game-category-statType-stat.
+A flat tibble, one row per player-game-category-statType (one
+athlete each), with \code{gameId}, the pull's \code{season}/\code{week}/\code{seasonType},
+team fields, \code{playerId} (text, the shared athlete namespace) and \code{stat}
+(text). The raw input to \code{\link[=clean_game_player_stats]{clean_game_player_stats()}}.
 }
 \description{
 The raw response nests teams -> categories -> types -> athletes; each athlete
@@ -24,9 +27,17 @@ entry carries the shared CFBD athlete id. Unnested rows are tagged with the
 season/week/seasonType of the pull so the table needs no join to \code{games} for
 basic period filters.
 }
+\examples{
+\dontrun{
+raw <- example_game_players_raw() # one game, nested by team
+flat <- ingest_flatten_game_player_stats(raw, 2025L, 10L, "regular")
+flat[c("gameId", "team", "category", "statType", "playerId", "player", "stat")]
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

@@ -21,9 +21,18 @@ One \verb{/plays} call for a single season/week/season-type (no row cap at this
 grain), flattened via \code{\link[=ingest_flatten_plays]{ingest_flatten_plays()}}. The week-level branch target in
 \verb{_targets.R} maps over this, like the game-stats chunks (decision 0029).
 }
+\examples{
+\dontrun{
+# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+  ingest_plays_chunk(2025, 10, "regular")[c("id", "playType", "playText")]
+}
+}
+}
 \seealso{
 Other ingest stage:
 \code{\link[=cfbd_base_url]{cfbd_base_url()}},
+\code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

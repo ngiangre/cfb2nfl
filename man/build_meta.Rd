@@ -10,7 +10,9 @@ build_meta(as_of = Sys.Date())
 \item{as_of}{Reference date (default today; override for tests).}
 }
 \value{
-A one-row tibble.
+A one-row tibble: \code{refreshed_at} (UTC time of the call), \code{as_of}
+(the date, as text), \code{last_complete_cfb_season} and
+\code{last_complete_nfl_draft} (integers).
 }
 \description{
 One row of build-time context for SQL users (decision 0027): when the bundle
@@ -19,11 +21,20 @@ ones known to be COMPLETE. Later seasons may be partial (an in-progress
 season, an unsigned draft class) — out-of-time model frames and
 "career completed" logic must stop at these values.
 }
+\examples{
+\dontrun{
+# Mid-December: the 2025 regular season is done, the 2026 draft is not.
+build_meta(as.Date("2025-12-15"))
+}
+}
 \seealso{
+\code{\link[=last_complete_cfb_season]{last_complete_cfb_season()}}, \code{\link[=last_complete_nfl_draft]{last_complete_nfl_draft()}}.
+
 Other data assets:
 \code{\link[=build_duckdb]{build_duckdb()}},
 \code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
 \code{\link{lazy_arrow}},
-\code{\link[=schema_manifest]{schema_manifest()}}
+\code{\link[=schema_manifest]{schema_manifest()}},
+\code{\link[=write_duckdb_table]{write_duckdb_table()}}
 }
 \concept{data assets}

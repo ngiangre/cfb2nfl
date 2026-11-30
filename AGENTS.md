@@ -286,7 +286,8 @@ all of it. Years 2010–2026.
   (`explorer*.R`), card helpers (`card.R`, `card_style.R`, `cards_*.R`,
   `draft_cards.R`, `endings_cards.R`), app modules (`app_*.R`, `mod_*.R`,
   `run_app.R`, `disable_autoreload.R`, `erd.R`), shared helpers
-  (`seasons.R`, `release.R`, `position.R`, `format.R`, `viz.R`), developer
+  (`seasons.R`, `release.R`, `position.R`, `format.R`, `viz.R`,
+  `examples.R`), developer
   tools (`feature_tasks.R`, `verify_wikipedia_ratings.R`, `dossier.R`). A
   function's layer is what it does, not who calls it: an on-the-fly builder
   a card calls lives in its stage's file. Names keep their **stage verb**
