@@ -64,7 +64,10 @@ Data facts that the model must handle:
   `card-postseason-lines-by-nfl-outcome` (#172): among final-season players
   whose team played a covered bowl, drafted players had no postseason line
   far less often than the rest through 2019 (odds ratio about 0.2 to 0.4),
-  and from 2020 about as often (0.7 to 1.2). So a missing bowl line means
+  and from 2020 about as often (0.7 to 1.2). The convergence is a
+  non-playoff-bowl effect: playoff teams' drafted players almost always
+  have postseason statistics (about 12% without, against 47%), so split
+  playoff from non-playoff games (`playoff_teams()`). So a missing bowl line means
   "regular" before 2020 and "maybe opted out for the draft" after: the
   zero's meaning shifts with season and with the outcome. Some bowls also
   have a regular box score but no defensive one (2022 especially), so

@@ -379,8 +379,11 @@ covered-postseason-game:
   label: Covered postseason game
   definition: "A bowl or playoff game whose box score the game-statistics table holds for the team. From 2016 the box score must also list at least six players with a defensive line, since some bowls' defensive box scores are missing; most FCS playoff games are not held at all."
 postseason-line:
-  label: Postseason stat line
-  definition: "At least one recorded statistic in one of his team's covered postseason games. No line can mean he sat out (an opt-out or an injury) or played without recording anything."
+  label: Postseason statistics
+  definition: "At least one recorded statistic in one of his team's covered postseason games. None can mean he sat out (an opt-out or an injury) or played without recording anything."
+playoff-team:
+  label: Postseason playoff
+  definition: "A team that played in the College Football Playoff (from the 2014 season) or, before it, in the BCS national championship game, that era's one-game playoff. Every other team with a covered postseason game is postseason non-playoff: it played a bowl outside the playoff."
 odds-ratio:
   label: Odds ratio
   definition: "The odds that an NFL-bound player has no postseason line divided by the same odds for the other players: 1 means no difference, below 1 the NFL-bound players lack a line less often. Its interval and p-value come from Fisher's exact test."

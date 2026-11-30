@@ -7,6 +7,7 @@
 build_postseason_lines(
   player_game,
   outcomes,
+  games = NULL,
   defense_from = 2016L,
   min_defenders = 6L
 )
@@ -16,6 +17,9 @@ build_postseason_lines(
 
 \item{outcomes}{The person-period outcomes table (\code{\link[=build_outcomes]{build_outcomes()}}).}
 
+\item{games}{Cleaned games (\code{\link[=clean_games]{clean_games()}}) to mark playoff teams
+(\code{\link[=playoff_teams]{playoff_teams()}}), or \code{NULL} to leave \code{playoff} as \code{NA}.}
+
 \item{defense_from}{First season with defensive box-score lines.}
 
 \item{min_defenders}{Defensive lines a postseason team-game needs to count
@@ -24,7 +28,8 @@ as covered, from \code{defense_from}.}
 \value{
 A tibble, one row per player: \code{playerId}, \code{season}, \code{team},
 \code{conference} (the team's that season), \code{regular_games} (regular-season
-games with a line), \code{post_line}, \code{drafted} and \code{nfl_entry} (logical).
+games with a line), \code{post_line}, \code{drafted} and \code{nfl_entry} (logical),
+and \code{playoff} (the team played in the playoff, or the BCS title game).
 }
 \description{
 One row per player whose final college season (\code{season == last_season}
@@ -85,6 +90,7 @@ Other features stage:
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
 \code{\link[=player_season_universe]{player_season_universe()}},
+\code{\link[=playoff_teams]{playoff_teams()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

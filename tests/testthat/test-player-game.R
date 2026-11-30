@@ -328,3 +328,56 @@ test_that("covered_postseason_games needs enough defenders from defense_from", {
   early <- covered_postseason_games(postseason_fixture(), defense_from = 2021L)
   expect_true(all(early$covered))
 })
+
+# A four-team playoff in 2020: semifinals A-B and C-D, final A-C; E and F
+# meet in an ordinary bowl, and two FCS teams play later than everyone.
+title_games_fixture <- function() {
+  tibble::tibble(
+    season = 2020L,
+    seasonType = "postseason",
+    startDate = c(
+      "2021-01-01T20:00:00.000Z",
+      "2021-01-01T23:00:00.000Z",
+      "2020-12-30T18:00:00.000Z",
+      "2021-01-11T01:00:00.000Z",
+      "2021-01-20T18:00:00.000Z"
+    ),
+    homeTeam = c("A", "C", "E", "A", "G"),
+    awayTeam = c("B", "D", "F", "C", "H"),
+    homeClassification = c(rep("fbs", 4), "fcs"),
+    awayClassification = c(rep("fbs", 4), "fcs")
+  )
+}
+
+test_that("playoff_teams walks back from the title game through the bracket", {
+  out <- playoff_teams(title_games_fixture())
+  expect_setequal(out$team, c("A", "B", "C", "D"))
+  expect_equal(unique(out$season), 2020L)
+  # A title game alone (the BCS era) gives its two teams.
+  bcs <- playoff_teams(title_games_fixture()[c(3, 4), ])
+  expect_setequal(bcs$team, c("A", "C"))
+})
+
+test_that("build_postseason_lines marks players whose team made the playoff", {
+  games <- tibble::tibble(
+    season = 2020L,
+    seasonType = "postseason",
+    startDate = c("2020-12-30T18:00:00.000Z", "2021-01-11T01:00:00.000Z"),
+    homeTeam = c("Beta", "Alpha"),
+    awayTeam = c("Delta", "Gamma"),
+    homeClassification = "fbs",
+    awayClassification = "fbs"
+  )
+  out <- build_postseason_lines(
+    postseason_fixture(),
+    postseason_outcomes_fixture(),
+    games = games
+  )
+  expect_true(all(out$playoff))
+  expect_true(all(is.na(
+    build_postseason_lines(
+      postseason_fixture(),
+      postseason_outcomes_fixture()
+    )$playoff
+  )))
+})

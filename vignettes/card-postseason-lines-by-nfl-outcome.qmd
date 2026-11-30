@@ -1,11 +1,11 @@
 ---
-title: "Do NFL-bound players go without a postseason stat line more often than the rest?"
+title: "Do NFL-bound players go without postseason statistics more often than the rest?"
 image: card-thumbs/postseason-lines-by-nfl-outcome.png
-image-alt: "Two line charts side by side, one point per season with a 95 percent interval, of the share of final-season players with no line in their team's covered bowl or playoff games. Left: drafted players in green against players not drafted in purple. Right: players who were drafted or signed undrafted in dark grey against players who did neither in pale grey; hollow points mark seasons with thin bowl box-score coverage. NFL-bound players lack a postseason line far less often than the rest through 2019; from 2020 their share without one rises toward the others', and in the drafted panel the two lines meet."
+image-alt: "A two-by-two grid of line charts, one point per season with a 95 percent interval, of the share of final-season players with no statistics in their team's covered bowl or playoff games. Rows split playoff teams (the BCS title game's two teams before 2014) from teams in non-playoff bowls. Left column: drafted players in green against players not drafted in purple. Right column: players who were drafted or signed undrafted in dark grey against players who did neither in pale grey; hollow points mark seasons with thin bowl box-score coverage. On playoff teams NFL-bound players almost always have postseason statistics. On non-playoff bowl teams they lack them far less often than the rest through 2019, and from 2020 about as often, the drafted line meeting the not-drafted one."
 categories: ["Topic: Draft outcomes", "Topic: Games", "Position: All positions", "Population: Draft-eligible players", "Figure: Line chart"]
 status: sketch
 graduated_to: null
-terms: [final-college-season, bowl-population, covered-postseason-game, postseason-line, drafted, nfl-entry, confidence-interval, odds-ratio, holm-adjusted, shrunk-odds-ratio]
+terms: [final-college-season, bowl-population, covered-postseason-game, postseason-line, playoff-team, drafted, nfl-entry, confidence-interval, odds-ratio, holm-adjusted, shrunk-odds-ratio]
 followups:
   - text: "With playing time held equal, do NFL-bound regulars miss their bowl more often than other regulars, and does that bias a model that reads postseason zeros?"
     link: "F17"
@@ -44,6 +44,12 @@ player_games <- DBI::dbGetQuery(
     through
   )
 )
+games <- DBI::dbGetQuery(
+  con,
+  "SELECT season, seasonType, startDate, homeTeam, awayTeam,
+          homeClassification, awayClassification
+   FROM games WHERE seasonType = 'postseason'"
+)
 outcomes <- DBI::dbGetQuery(
   con,
   "SELECT playerId, season, last_season, draft_eligible, outcome_observed_d,
@@ -54,9 +60,12 @@ tiers <- DBI::dbGetQuery(
   con,
   "SELECT season, conference, tier FROM conference_tiers"
 )
-# One row per final-season player whose team played a covered bowl.
-bowl_players <- build_postseason_lines(player_games, outcomes)
-defense_from <- formals(build_postseason_lines)$defense_from
+# One row per final-season player whose team played a covered bowl, marked
+# when the team played in the playoff (before 2014, the BCS title game).
+bowl_players <- build_postseason_lines(player_games, outcomes, games)
+# The first season with more than a title game's two playoff teams.
+playoff_n <- count(playoff_teams(games), season)
+cfp_from <- min(playoff_n$season[playoff_n$n > 2])
 # The eligibility clock starts with the first roster seasons, so the earliest
 # seasons hold only a handful of draft-eligible final seasons.
 min_players <- 50
@@ -74,11 +83,16 @@ thin_seasons <- covered_n$season[covered_n$n < median(covered_n$n) / 2]
 interval_level <- 95
 
 # The two comparisons of the issue: drafted against not, and either NFL route
-# against neither. Each is a 2x2 table of players by whether they have a line.
+# against neither. Each is a 2x2 table of players by whether they have
+# postseason statistics.
 comparisons <- tibble::tribble(
   ~comparison  , ~flag       , ~yes                          , ~no            ,
   "drafted"    , "drafted"   , "Drafted"                     , "Not drafted"  ,
   "nfl"        , "nfl_entry" , "Drafted or signed undrafted" , "Neither"
+)
+playoff_title <- c(
+  `TRUE` = "Postseason playoff",
+  `FALSE` = "Postseason non-playoff"
 )
 comparison_title <- c(
   drafted = "Drafted against not drafted",
@@ -116,17 +130,32 @@ stopifnot(
   all(by_season$a + by_season$b + by_season$c + by_season$d ==
     season_n$n[match(by_season$season, season_n$season)])
 )
+by_playoff <- two_by_two(bowl_players, c("season", "playoff"))
+stopifnot(
+  sum(by_playoff$a + by_playoff$b + by_playoff$c + by_playoff$d) ==
+    2 * nrow(bowl_players)
+)
 season_shares <- bind_rows(
-  transmute(by_season, comparison, season, group = yes, none = a, n = a + b),
-  transmute(by_season, comparison, season, group = no, none = c, n = c + d)
+  transmute(by_playoff, comparison, season, playoff, group = yes, none = a, n = a + b),
+  transmute(by_playoff, comparison, season, playoff, group = no, none = c, n = c + d)
 ) |>
+  filter(n > 0) |>
   mutate(
+    playoff_panel = factor(playoff_title[as.character(playoff)], playoff_title),
     share = none / n,
     thin = season %in% thin_seasons,
     panel = factor(comparison_title[comparison], comparison_title),
+    facet_label = paste0(playoff_panel, ": ", tolower(panel)),
+    # Playoff row on top, the two comparisons side by side.
+    facet_label = factor(
+      facet_label,
+      paste0(rep(playoff_title, each = 2), ": ", tolower(comparison_title))
+    ),
     group = factor(group, names(group_colours)),
     tip = paste0(
       group,
+      ", ",
+      tolower(playoff_panel),
       ", ",
       season,
       ": ",
@@ -135,7 +164,7 @@ season_shares <- bind_rows(
       fmt(n),
       " (",
       pct(share),
-      ") had no postseason line",
+      ") had no postseason statistics",
       ifelse(thin, " (thin bowl box-score coverage)", "")
     )
   )
@@ -171,27 +200,28 @@ p <- ggplot(season_shares, aes(season, 100 * share, colour = group)) +
     stroke = 1.2,
     show.legend = FALSE
   ) +
-  facet_wrap(vars(panel), labeller = label_wrap_gen(28)) +
+  facet_wrap(vars(facet_label), ncol = 2, labeller = label_wrap_gen(34)) +
   scale_colour_manual(values = group_colours, name = NULL) +
   scale_fill_manual(values = group_colours, name = NULL) +
   scale_x_continuous(breaks = scales::breaks_pretty()) +
   scale_y_continuous(labels = \(x) paste0(x, "%"), limits = c(0, NA)) +
   labs(
-    title = "Share of final-season players with no postseason line, by NFL outcome",
+    title = "Share of final-season players with no postseason statistics, by NFL outcome",
     subtitle = paste0(
       "Draft-eligible final seasons, ",
       first_season,
       " to ",
       through,
-      ", of players with a regular-season line whose team played a bowl or playoff game with a full box score; bars are ",
+      ", at teams whose bowl or playoff game has a full box score; before ",
+      cfp_from,
+      " the playoff is the title game; bars are ",
       interval_level,
-      "% confidence intervals, hollow points thin box-score coverage (",
+      "% confidence intervals, hollow points thin coverage (",
       and_join(as.character(thin_seasons)),
-      "), defenders counted from ",
-      defense_from
+      ")"
     ),
     x = "Final college season",
-    y = "No postseason line",
+    y = "No postseason statistics",
     caption = card_caption(release)
   ) +
   theme_card(base_size = 17) +
@@ -206,14 +236,19 @@ card_thumbnail(
   "postseason-lines-by-nfl-outcome",
   release = release,
   width = 12,
-  height = 7
+  height = 9
 )
-card_interactive(card_label_wrap(p, 70, 105), width_svg = 12, height_svg = 7)
+card_interactive(card_label_wrap(p, 70, 105), width_svg = 12, height_svg = 9)
 ```
 
 ```{r}
 #| label: pooled-tables
-pooled_tables <- two_by_two(bowl_players)
+pooled_tables <- bind_rows(
+  mutate(two_by_two(bowl_players), postseason = "All postseason teams"),
+  two_by_two(bowl_players, "playoff") |>
+    mutate(postseason = playoff_title[as.character(playoff)]) |>
+    select(-playoff)
+)
 pooled_tables <- bind_cols(
   pooled_tables,
   fit_odds_ratio(
@@ -223,10 +258,10 @@ pooled_tables <- bind_cols(
     pooled_tables$d
   )
 )
-stopifnot(all(
-  pooled_tables$a + pooled_tables$b + pooled_tables$c + pooled_tables$d ==
-    nrow(bowl_players)
-))
+stopifnot(
+  sum(pooled_tables$a + pooled_tables$b + pooled_tables$c + pooled_tables$d) ==
+    4 * nrow(bowl_players)
+)
 or_text <- function(or, lo, hi) {
   sprintf("%.2f (%.2f to %.2f)", or, lo, hi)
 }
@@ -236,6 +271,8 @@ p_text <- function(p) {
 bind_rows(
   transmute(
     pooled_tables,
+    order = row_number(),
+    postseason,
     group = yes,
     with = b,
     without = a,
@@ -243,20 +280,35 @@ bind_rows(
     or = or_text(odds_ratio, lo, hi),
     p = p_text(p_value)
   ),
-  transmute(pooled_tables, group = no, with = d, without = c, share = pct(c / (c + d)), or = "", p = "")
+  transmute(
+    pooled_tables,
+    order = row_number() + 0.5,
+    postseason,
+    group = no,
+    with = d,
+    without = c,
+    share = pct(c / (c + d)),
+    or = "",
+    p = ""
+  )
 ) |>
-  slice(c(1, 3, 2, 4)) |>
+  arrange(
+    factor(postseason, c("All postseason teams", playoff_title)),
+    order
+  ) |>
+  select(-order) |>
   mutate(across(c(with, without), fmt)) |>
   knitr::kable(
     col.names = c(
+      "Postseason",
       "Players",
-      "With a postseason line",
-      "No postseason line",
-      "Share with no line",
-      "Odds ratio of no line (95% interval)",
+      "With postseason statistics",
+      "No postseason statistics",
+      "Share with none",
+      "Odds ratio of none (95% interval)",
       "Fisher's exact test p-value"
     ),
-    align = "lrrrrr",
+    align = "llrrrrr",
     caption = paste0(
       "Both comparisons pooled over the final seasons ",
       first_season,
@@ -264,7 +316,9 @@ bind_rows(
       through,
       " (",
       fmt(nrow(bowl_players)),
-      " players). The odds ratio compares the first row of each pair with the second; below 1, the NFL-bound players lack a postseason line less often."
+      " players), for every bowl team and split by playoff and non-playoff teams (before ",
+      cfp_from,
+      ", the BCS title game counts as the playoff). The odds ratio compares the first row of each pair with the second; below 1, the NFL-bound players lack postseason statistics less often."
     )
   )
 ```
@@ -338,7 +392,7 @@ conf_tables <- bind_cols(
       conf_panel,
       ", ",
       tolower(comparison_title[comparison]),
-      "<br>No postseason line: ",
+      "<br>No postseason statistics: ",
       fmt(a),
       " of ",
       fmt(a + b),
@@ -385,7 +439,7 @@ p_conf <- ggplot(
   scale_colour_manual(values = group_colours, guide = "none") +
   scale_x_log10() +
   labs(
-    title = "Odds ratio of no postseason line for NFL-bound players, by conference",
+    title = "Odds ratio of no postseason statistics for NFL-bound players, by conference",
     subtitle = paste0(
       "Final seasons ",
       first_season,
@@ -398,7 +452,7 @@ p_conf <- ggplot(
       and_join(small_confs),
       "); tooltips carry the Holm-adjusted p-value"
     ),
-    x = "Odds ratio of no postseason line (log scale)",
+    x = "Odds ratio of no postseason statistics (log scale)",
     y = NULL,
     caption = card_caption(release)
   ) +
@@ -432,7 +486,7 @@ team_tables <- bind_cols(
     clear = lo > pooled | hi < pooled,
     tip = paste0(
       team,
-      "<br>No postseason line: ",
+      "<br>No postseason statistics: ",
       fmt(a),
       " of ",
       fmt(bound),
@@ -482,7 +536,7 @@ p_team <- ggplot(team_tables, aes(odds_ratio, shrunk)) +
     guide = guide_legend(override.aes = list(fill = "#9CA3AF"))
   ) +
   labs(
-    title = "Each school's odds ratio of no postseason line, raw and shrunk",
+    title = "Each school's odds ratio of no postseason statistics, raw and shrunk",
     subtitle = paste0(
       "Drafted or signed undrafted against neither, final seasons ",
       first_season,

@@ -64,6 +64,7 @@ Other features stage:
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
 \code{\link[=player_season_universe]{player_season_universe()}},
+\code{\link[=playoff_teams]{playoff_teams()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},
