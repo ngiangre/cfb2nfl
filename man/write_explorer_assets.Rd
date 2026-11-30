@@ -12,10 +12,21 @@ write_explorer_assets(assets, dir = "vignettes/explorer-data")
 \item{dir}{Output directory (created if missing).}
 }
 \value{
-The written file paths, for a \code{format = "file"} target.
+A character vector of the written paths, \verb{<dir>/<name>.json} for
+each element of \code{assets}, for a \code{format = "file"} target.
 }
 \description{
 Write explorer assets
+}
+\examples{
+\dontrun{
+dir <- tempfile()
+paths <- write_explorer_assets(
+  list(meta = example_target("explorer_meta"), teams = example_target("explorer_teams")),
+  dir = dir
+)
+basename(paths)
+}
 }
 \seealso{
 Other explorer assets:
@@ -42,13 +53,16 @@ Other explorer assets:
 \code{\link[=explorer_json]{explorer_json()}},
 \code{\link[=explorer_json_gzip_bytes]{explorer_json_gzip_bytes()}},
 \code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}},
+\code{\link[=explorer_percentile]{explorer_percentile()}},
 \code{\link[=explorer_player_groups]{explorer_player_groups()}},
 \code{\link[=explorer_player_url]{explorer_player_url()}},
 \code{\link[=explorer_plays_shard]{explorer_plays_shard()}},
 \code{\link[=explorer_positions]{explorer_positions()}},
+\code{\link[=explorer_round_outcome]{explorer_round_outcome()}},
 \code{\link[=explorer_sources]{explorer_sources()}},
 \code{\link[=explorer_tier_at]{explorer_tier_at()}},
 \code{\link[=explorer_turnover_types]{explorer_turnover_types()}},
+\code{\link[=json_rows]{json_rows()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},
 \code{\link[=write_explorer_combine]{write_explorer_combine()}},
 \code{\link[=write_explorer_players]{write_explorer_players()}},

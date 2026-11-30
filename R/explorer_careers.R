@@ -13,6 +13,10 @@
 #' @return Character vector of group labels (see [position_group_levels()]).
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' draft_position_group(c("Running Back", "Outside Linebacker", "Long Snapper", "Athlete"))
+#' }
 draft_position_group <- function(position) {
   map <- c(
     "Quarterback" = "Quarterback",
@@ -51,6 +55,10 @@ draft_position_group <- function(position) {
 #' @return Character vector of position codes.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' draft_position_code(c("Running Back", "Outside Linebacker", "Cornerback"))
+#' }
 draft_position_code <- function(position) {
   map <- c(
     "Quarterback" = "QB",
@@ -90,6 +98,11 @@ draft_position_code <- function(position) {
 #' @return Integer tiers.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' tiers <- example_target("tiers")
+#' explorer_tier_at(c("SEC", "Sun Belt", "Ivy"), c(2025L, 2025L, 2025L), tiers)
+#' }
 explorer_tier_at <- function(conference, season, tiers) {
   vapply(
     seq_along(conference),
@@ -123,6 +136,11 @@ explorer_tier_at <- function(conference, season, tiers) {
 #' @return A tibble, one row per kept pick.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' draft <- example_target("explorer_draft")
+#' dplyr::glimpse(draft)
+#' }
 build_explorer_draft <- function(
   picks_nfl,
   nfl_rosters,
@@ -204,6 +222,10 @@ build_explorer_draft <- function(
 #' @return A tibble: `season`, `team_id`, `team`, `direction`, `n`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' build_explorer_transfers(example_target("ps_change"), example_target("explorer_teams"))
+#' }
 build_explorer_transfers <- function(ps_change, teams) {
   ps_change |>
     dplyr::filter(.data$transferred) |>
@@ -232,6 +254,16 @@ build_explorer_transfers <- function(ps_change, teams) {
 #'   `transferred`, `share`), `nfl_latest_season`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' careers <- build_explorer_careers(
+#'   example_target("explorer_draft"),
+#'   example_target("explorer_transfers"),
+#'   transfer_rate(example_target("career")),
+#'   example_nfl_rosters()
+#' )
+#' str(careers, max.level = 1)
+#' }
 build_explorer_careers <- function(
   draft,
   transfers,
@@ -256,6 +288,11 @@ build_explorer_careers <- function(
 #' @return The written path.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' path <- write_explorer_careers(example_target("explorer_careers"), dir = tempfile())
+#' basename(path)
+#' }
 write_explorer_careers <- function(
   careers,
   dir = "vignettes/explorer-data"

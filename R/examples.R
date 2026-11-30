@@ -219,7 +219,7 @@ example_play_stats_raw <- function() {
 #' * `example_recruiting()`: [clean_recruiting()], one row per recruit id.
 #' * `example_picks()`: [clean_picks()], CFBD draft picks (2: Brooks in 2026,
 #'   and the 1985 draftee who shares his id).
-#' * `example_games()`: [clean_games()], the two toy games.
+#' * `example_games()`: [clean_games()], the three toy games (two in 2025, the 2026 opener).
 #' * `example_nfl_draft_picks()`, `example_nfl_rosters()`,
 #'   `example_nfl_player_stats()`, `example_combine()`: the nflverse tables.
 #'
@@ -269,6 +269,16 @@ example_nfl_player_stats <- function() {
 
 #' @rdname example_roster
 example_combine <- function() clean_combine(example_combine_raw())
+
+#' @rdname example_roster
+example_nfl_players <- function() {
+  tibble::tibble(
+    pfr_id = c("BrooAv00", "DuprCo00"),
+    gsis_id = c("00-0099101", "00-0099201"),
+    rookie_season = 2026L,
+    last_season = 2026L
+  )
+}
 
 #' Toy raw source tables
 #'
@@ -522,35 +532,43 @@ example_picks_raw <- function() {
 #' @rdname example_roster_raw
 example_games_raw <- function() {
   tibble::tibble(
-    id = c(401L, 402L),
-    season = 2025L,
-    week = c(10L, 11L),
+    id = c(401L, 402L, 403L),
+    season = c(2025L, 2025L, 2026L),
+    week = c(10L, 11L, 1L),
     seasonType = "regular",
-    startDate = c("2025-11-08T19:30:00.000Z", "2025-11-15T17:00:00.000Z"),
+    startDate = c(
+      "2025-11-08T19:30:00.000Z",
+      "2025-11-15T17:00:00.000Z",
+      "2026-09-05T23:00:00.000Z"
+    ),
     startTimeTBD = FALSE,
     completed = TRUE,
     neutralSite = FALSE,
-    conferenceGame = c(TRUE, FALSE),
-    attendance = c(102321, 21004),
-    venueId = c(3958L, 3929L),
-    venue_name = c("Tiger Stadium", "Veterans Memorial Stadium"),
-    homeId = c(99L, 2653L),
-    homeTeam = c("LSU", "Troy"),
+    conferenceGame = c(TRUE, FALSE, FALSE),
+    attendance = c(102321, 21004, 100077),
+    venueId = c(3958L, 3929L, 3657L),
+    venue_name = c(
+      "Tiger Stadium",
+      "Veterans Memorial Stadium",
+      "Bryant-Denny Stadium"
+    ),
+    homeId = c(99L, 2653L, 333L),
+    homeTeam = c("LSU", "Troy", "Alabama"),
     homeClassification = "fbs",
-    homeConference = c("SEC", "Sun Belt"),
-    homePoints = c(24L, 17L),
-    homePregameElo = c(1712, 1468),
-    homePostgameElo = c(1698, 1450),
-    homePostgameWinProbability = c(0.41, 0.22),
-    awayId = c(333L, 333L),
-    awayTeam = "Alabama",
+    homeConference = c("SEC", "Sun Belt", "SEC"),
+    homePoints = c(24L, 17L, 31L),
+    homePregameElo = c(1712, 1468, 1790),
+    homePostgameElo = c(1698, 1450, 1796),
+    homePostgameWinProbability = c(0.41, 0.22, 0.88),
+    awayId = c(333L, 333L, 2653L),
+    awayTeam = c("Alabama", "Alabama", "Troy"),
     awayClassification = "fbs",
-    awayConference = "SEC",
-    awayPoints = c(27L, 38L),
-    awayPregameElo = c(1801, 1815),
-    awayPostgameElo = c(1815, 1833),
-    awayPostgameWinProbability = c(0.59, 0.78),
-    excitementIndex = c(6.1, 2.4),
+    awayConference = c("SEC", "SEC", "Sun Belt"),
+    awayPoints = c(27L, 38L, 10L),
+    awayPregameElo = c(1801, 1815, 1445),
+    awayPostgameElo = c(1815, 1833, 1439),
+    awayPostgameWinProbability = c(0.59, 0.78, 0.12),
+    excitementIndex = c(6.1, 2.4, 1.8),
     notes = NA_character_
   )
 }
@@ -801,6 +819,119 @@ example_target_defs <- list(
   }
 )
 
+# Explorer targets, wired as in _targets.R.
+example_target_defs <- c(
+  example_target_defs,
+  list(
+    nfl_players = function() example_nfl_players(),
+    explorer_team_season = function() {
+      build_explorer_team_season(
+        example_target("games"),
+        example_target("tiers")
+      )
+    },
+    explorer_teams = function() {
+      build_explorer_teams(
+        example_target("teams"),
+        example_target("explorer_team_season")
+      )
+    },
+    explorer_meta = function() build_explorer_meta(example_target("games")),
+    explorer_team_games = function() {
+      build_explorer_team_games(
+        example_target("games"),
+        example_target("explorer_team_season"),
+        distinct_values(example_target("plays"), "gameId")
+      )
+    },
+    explorer_text_players = function() {
+      games <- example_target("games")
+      build_play_text_players(
+        example_target("plays"),
+        example_target("play_stats"),
+        build_play_mention_directory(
+          example_target("roster_enrolled"),
+          games[games$id %in% example_target("plays")$gameId, ]
+        )
+      )
+    },
+    explorer_player_outcomes = function() {
+      build_explorer_player_outcomes(
+        career_end_status(
+          example_target("career"),
+          example_target("outcomes"),
+          example_target("picks_nfl"),
+          last_complete_draft = 2026L
+        ),
+        example_target("picks_nfl"),
+        example_target("explorer_meta")$default_season
+      )
+    },
+    explorer_player_seasons = function() {
+      build_explorer_player_seasons(
+        example_target("player_stats"),
+        example_target("tiers"),
+        example_target("explorer_teams"),
+        example_target("explorer_player_outcomes"),
+        example_target("roster"),
+        example_target("explorer_meta")$default_season
+      )
+    },
+    explorer_plays = function() {
+      build_explorer_plays(
+        example_target("plays"),
+        example_target("games"),
+        example_target("teams"),
+        example_target("play_stats"),
+        example_target("explorer_player_seasons"),
+        example_target("explorer_text_players")
+      )
+    },
+    explorer_combine = function() {
+      build_explorer_combine(
+        example_target("combine_linked"),
+        example_target("explorer_player_seasons"),
+        example_target("picks"),
+        example_target("nfl_players")
+      )
+    },
+    combine_linked = function() {
+      link_combine(
+        example_target("combine"),
+        example_target("picks"),
+        example_target("player_stats"),
+        example_target("roster"),
+        example_target("nfl_draft_picks"),
+        reused = "101"
+      )
+    },
+    explorer_draft = function() {
+      build_explorer_draft(
+        example_target("picks_nfl"),
+        example_target("nfl_rosters"),
+        example_target("tiers"),
+        example_target("explorer_teams"),
+        example_target("explorer_player_seasons")
+      )
+    },
+    explorer_transfers = function() {
+      build_explorer_transfers(
+        example_target("ps_change"),
+        example_target("explorer_teams")
+      )
+    },
+    explorer_careers = function() {
+      build_explorer_careers(
+        example_target("explorer_draft"),
+        example_target("explorer_transfers"),
+        transfer_rate(example_target("career")),
+        example_target("nfl_rosters")
+      )
+    }
+  )
+)
+
+
 #' A target of the toy pipeline
 #'
 #' Runs the toy world (see [example_roster()]) through the real pipeline
@@ -832,4 +963,37 @@ example_target <- function(name) {
     assign(name, example_target_defs[[name]](), envir = example_cache)
   }
   example_cache[[name]]
+}
+
+#' A toy DuckDB bundle
+#'
+#' [build_duckdb()] on a few toy tables (the wide `player_season_stats` the
+#' app opens first, `roster`, `picks` and `conference_tiers`), written once
+#' per session to a temporary file. The app and Data-page examples read it in
+#' place of the published `data/cfb2nfl.duckdb`.
+#'
+#' @return The path to the DuckDB file.
+#' @family shared helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' DBI::dbListTables(con)
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
+example_duckdb <- function() {
+  if (is.null(example_cache$duckdb) || !file.exists(example_cache$duckdb)) {
+    path <- tempfile("cfb2nfl-toy-", fileext = ".duckdb")
+    suppressMessages(build_duckdb(
+      list(
+        player_season_stats = build_player_season_stats(example_player_stats()),
+        roster = example_roster(),
+        picks = example_picks(),
+        conference_tiers = example_target("tiers")
+      ),
+      db_path = path
+    ))
+    assign("duckdb", path, envir = example_cache)
+  }
+  example_cache$duckdb
 }

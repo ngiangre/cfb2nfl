@@ -36,11 +36,48 @@ expression in order for the match to be considered successful.}
 \item{...}{arguments to pass to golem_opts.
 See \code{?golem::get_golem_options} for more details.}
 }
+\value{
+A Shiny app object (printing it runs the app), with the golem
+options attached.
+}
 \description{
 Run the Shiny Application
 }
+\examples{
+\dontrun{
+# Opens the app in a browser, on the toy bundle; interactive sessions only.
+if (interactive()) {
+  withr::with_envvar(c(CFB2NFL_DB = example_duckdb()), print(run_app()))
+}
+}
+}
 \seealso{
 Other app modules:
-\code{\link[=data_model_network]{data_model_network()}}
+\code{\link[=app_data]{app_data()}},
+\code{\link[=app_dict]{app_dict()}},
+\code{\link[=app_server]{app_server()}},
+\code{\link[=app_sys]{app_sys()}},
+\code{\link[=app_theme]{app_theme()}},
+\code{\link[=app_ui]{app_ui()}},
+\code{\link[=data_model_network]{data_model_network()}},
+\code{\link[=disable_autoreload]{disable_autoreload()}},
+\code{\link[=dt_ajax_handler]{dt_ajax_handler()}},
+\code{\link[=dt_sql]{dt_sql()}},
+\code{\link[=erd_asset]{erd_asset()}},
+\code{\link[=erd_key_namespace]{erd_key_namespace()}},
+\code{\link[=erd_legend]{erd_legend()}},
+\code{\link[=erd_network]{erd_network()}},
+\code{\link[=erd_node_title]{erd_node_title()}},
+\code{\link[=filter_clause]{filter_clause()}},
+\code{\link[=header_html]{header_html()}},
+\code{\link[=like_clause]{like_clause()}},
+\code{\link[=mod_erd_ui]{mod_erd_ui()}},
+\code{\link[=mod_querychat_ui]{mod_querychat_ui()}},
+\code{\link[=mod_table_browser_ui]{mod_table_browser_ui()}},
+\code{\link[=parse_erd_mermaid]{parse_erd_mermaid()}},
+\code{\link[=querychat_setup]{querychat_setup()}},
+\code{\link[=range_clause]{range_clause()}},
+\code{\link[=select_clause]{select_clause()}},
+\code{\link[=sql_like_escape]{sql_like_escape()}}
 }
 \concept{app modules}

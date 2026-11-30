@@ -21,6 +21,17 @@ Regulation runs 0 to 3600 seconds (four 900-second quarters, the clock
 clamped into its quarter). Overtime has no clock, so each overtime period
 gets a 300-second slot and its plays are spread evenly by order.
 }
+\examples{
+\dontrun{
+# 14:31 left in the first quarter is 29 s in; 0:00 left in the fourth is 3,600 s.
+explorer_elapsed(
+  period = c(1L, 4L), clock_minutes = c(14L, 0L), clock_seconds = c(31L, 0L),
+  overtime_position = 0
+)
+# Overtime has no clock: plays are spread by their position in the period.
+explorer_elapsed(c(5L, 5L), NA, NA, overtime_position = c(0, 0.5))
+}
+}
 \seealso{
 Other explorer assets:
 \code{\link[=build_explorer_careers]{build_explorer_careers()}},
@@ -45,13 +56,16 @@ Other explorer assets:
 \code{\link[=explorer_json]{explorer_json()}},
 \code{\link[=explorer_json_gzip_bytes]{explorer_json_gzip_bytes()}},
 \code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}},
+\code{\link[=explorer_percentile]{explorer_percentile()}},
 \code{\link[=explorer_player_groups]{explorer_player_groups()}},
 \code{\link[=explorer_player_url]{explorer_player_url()}},
 \code{\link[=explorer_plays_shard]{explorer_plays_shard()}},
 \code{\link[=explorer_positions]{explorer_positions()}},
+\code{\link[=explorer_round_outcome]{explorer_round_outcome()}},
 \code{\link[=explorer_sources]{explorer_sources()}},
 \code{\link[=explorer_tier_at]{explorer_tier_at()}},
 \code{\link[=explorer_turnover_types]{explorer_turnover_types()}},
+\code{\link[=json_rows]{json_rows()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},
 \code{\link[=write_explorer_combine]{write_explorer_combine()}},

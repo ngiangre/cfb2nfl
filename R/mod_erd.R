@@ -1,8 +1,17 @@
 # Interactive ERD module: renders the visNetwork graph and exposes the
 # clicked table as a reactive, which app.R turns into navbar navigation.
 
-# Plain-language label for each join namespace (colors come from
-# erd_edge_palette in erd.R so the legend can't drift from the graph).
+#' Legend for the ERD's edge colours
+#'
+#' One swatch and plain-language label per join namespace, coloured from
+#' `erd_edge_palette` so the legend cannot drift from the graph.
+#' @return An `htmltools::tagList()` of swatch-and-label spans.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' erd_legend()
+#' }
 erd_legend <- function() {
   ns_labels <- c(
     athlete_id = "Links the same player across tables",
@@ -33,6 +42,30 @@ erd_legend <- function() {
   )
 }
 
+#' Data-model diagram module
+#'
+#' The interactive ERD ([erd_network()]) in a card; clicking a table node
+#' reports it, and the app opens that table's browser.
+#'
+#' @param id Module id.
+#' @return `mod_erd_ui()`: a `bslib::card()` with the diagram and legend.
+#'   `mod_erd_server()`: a reactive holding the clicked table name (`NULL`
+#'   before a click).
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
+#' d <- app_data(example_duckdb())
+#' shiny::testServer(
+#'   mod_erd_server,
+#'   args = list(dict = d$dict, tables = d$tables, n_rows = d$n_rows),
+#'   {
+#'     session$setInputs(click = "roster")
+#'     print(session$returned())
+#'   }
+#' )
+#' }
 mod_erd_ui <- function(id) {
   ns <- shiny::NS(id)
   bslib::card(
@@ -60,6 +93,10 @@ mod_erd_ui <- function(id) {
   )
 }
 
+#' @rdname mod_erd_ui
+#' @param dict The dictionaries ([app_dict()]).
+#' @param tables Table names in the bundle.
+#' @param n_rows Named row counts, for the node tooltips.
 mod_erd_server <- function(id, dict, tables, n_rows) {
   shiny::moduleServer(id, function(input, output, session) {
     output$erd <- visNetwork::renderVisNetwork({

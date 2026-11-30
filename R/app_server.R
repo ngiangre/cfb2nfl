@@ -3,7 +3,20 @@
 #' @param input,output,session Internal parameters for `{shiny}`.
 #'     DO NOT REMOVE.
 #' @import shiny
-#' @noRd
+#' @return Called for its side effects: it wires the ERD module and one
+#'   table-browser module per table, and returns nothing useful.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Opens the app in a browser, on the toy bundle; interactive sessions only.
+#' if (interactive()) {
+#'   withr::with_envvar(
+#'     c(CFB2NFL_DB = example_duckdb()),
+#'     shiny::runApp(shiny::shinyApp(app_ui, app_server))
+#'   )
+#' }
+#' }
 app_server <- function(input, output, session) {
   d <- app_data()
 

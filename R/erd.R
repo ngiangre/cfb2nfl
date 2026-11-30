@@ -39,18 +39,17 @@ erd_group_colors <- c(
   "Other" = "#B0B0B0"
 )
 
-#' Parse the mermaid erDiagram block from the data-model doc
-#'
-#' Extracts the entity-relationship graph as tidy nodes/edges data frames so
-#' the app renders the same ERD the documentation describes.
-#'
-#' @param lines Character vector of the document's lines.
-#' @return List with `nodes` (id, group) and `edges` (from, to, card, label,
-#'   dashes) data frames.
 #' Load a file bundled under `inst/`
 #'
 #' Delegates to `app_sys()`, which reads `inst/` from the project checkout.
-#' @noRd
+#' @param rel Path under `inst/`, e.g. `"data-model.md"`.
+#' @return A single path to the file. Errors when it is missing.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' basename(erd_asset("data-model.md"))
+#' }
 erd_asset <- function(rel) {
   p <- app_sys(rel)
   if (!file.exists(p)) {
@@ -67,7 +66,18 @@ erd_asset <- function(rel) {
 #' @param lines Character vector of the document's lines.
 #' @return List with `nodes` (id, group) and `edges` (from, to, card, label,
 #'   dashes) data frames.
-#' @noRd
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' lines <- c(
+#'   "```mermaid", "erDiagram",
+#'   "  roster ||--o{ player_stats : \"playerId, season\"",
+#'   "  picks }o..o| roster : \"name-guarded\"",
+#'   "```"
+#' )
+#' parse_erd_mermaid(lines)
+#' }
 parse_erd_mermaid <- function(lines) {
   rel <- grep('^\\s*\\w+\\s+\\S+\\s+\\w+\\s*:\\s*"', lines, value = TRUE)
   m <- regexec('^\\s*(\\w+)\\s+(\\S+)\\s+(\\w+)\\s*:\\s*"(.*)"\\s*$', rel)
@@ -96,7 +106,19 @@ parse_erd_mermaid <- function(lines) {
 #' Reads `inst/dict/*.yml` into a named list keyed by table name; each entry
 #' carries `grain`, `key`, `description`, and per-column metadata used for
 #' table-header tooltips.
-#' @noRd
+#' @param dict_dir Directory of the dictionary YAML files (default the
+#'   checkout's `inst/dict`).
+#' @return A named list, one element per `inst/dict/*.yml` file (named for
+#'   the table), each the parsed YAML: `grain`, `key`, `description`,
+#'   `columns`, ...
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' dict <- app_dict()
+#' head(names(dict))
+#' dict$roster$grain
+#' }
 app_dict <- function(dict_dir = app_sys("dict")) {
   files <- list.files(dict_dir, "\\.yml$", full.names = TRUE)
   out <- lapply(files, yaml::read_yaml)
@@ -123,7 +145,14 @@ erd_edge_palette <- c(
 #' @param label The mermaid edge label (e.g. "playerId, season").
 #' @param dashes TRUE when the link is name-guarded.
 #' @return Named palette entry, or `derived` for intra-pipeline transforms.
-#' @noRd
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' erd_key_namespace("playerId, season", dashes = FALSE)
+#' erd_key_namespace("gsis_id", dashes = FALSE)
+#' erd_key_namespace("name", dashes = TRUE)
+#' }
 erd_key_namespace <- function(label, dashes) {
   if (dashes) {
     return("name_guarded")
@@ -160,7 +189,23 @@ erd_key_namespace <- function(label, dashes) {
 #' database are rendered  --  the doc's graph can lead the bundle (e.g. the
 #' games family before its first publish). The click JS reports the selected
 #' node id to a (namespaced) Shiny input.
-#' @noRd
+#' @param dict The dictionaries ([app_dict()]).
+#' @param tables Table names to draw (the bundle's).
+#' @param click_input Shiny input id that receives the clicked table's name.
+#' @param n_rows Optional named row counts, shown in the node tooltips.
+#' @return A `visNetwork` htmlwidget: one node per table in `tables`
+#'   (tooltip: grain, key, row count, columns), one edge per documented join
+#'   coloured by namespace; a click sends the table name to the Shiny input
+#'   `click_input`.
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
+#' d <- app_data(example_duckdb())
+#' net <- erd_network(d$dict, d$tables, click_input = "erd-click", n_rows = d$n_rows)
+#' class(net)
+#' }
 erd_network <- function(
   dict,
   tables,
@@ -265,7 +310,14 @@ erd_network <- function(
 #' @param id Table name.
 #' @param d The table's dictionary entry (from `app_dict()`), or `NULL`.
 #' @return An HTML string.
-#' @noRd
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' dict <- app_dict()
+#' html <- erd_node_title("roster", dict$roster)
+#' substr(html, 1, 120)
+#' }
 erd_node_title <- function(id, d) {
   esc <- function(x) {
     if (is.null(x) || !nzchar(x)) "" else htmltools::htmlEscape(x)
@@ -338,10 +390,13 @@ erd_node_title <- function(id, d) {
 #' @param dict A named list of dictionary entries, as returned by `app_dict()`.
 #'   Defaults to reading the packaged `inst/dict/*.yml`.
 #' @param height,width visNetwork dimensions.
-#' @return A `visNetwork` htmlwidget.
+#' @return A `visNetwork` htmlwidget of the documented data model (every
+#'   table in the mermaid ERD of `inst/data-model.md`), for static pages such
+#'   as the Data page.
 #' @examples
 #' \dontrun{
-#' data_model_network()
+#' net <- data_model_network()
+#' class(net)
 #' }
 #' @family app modules
 #' @export

@@ -9,7 +9,22 @@
 #' Builds (once per process) the read-only DuckDB connection, the ordered table
 #' list (skipping internal metadata tables, leading with the wide
 #' player-season table), per-table row counts, and the data dictionaries.
-#' @noRd
+#' @param dbdir Path to the DuckDB bundle (default the `CFB2NFL_DB`
+#'   environment variable, else `data/cfb2nfl.duckdb`). Used only on the first
+#'   call; later calls return the cached state.
+#' @return The package-level `.app_state` environment, holding `con` (a
+#'   read-only DuckDB connection), `tables` (the browsable table names,
+#'   `player_season_stats` first), `n_rows` (named row counts) and `dict` (the
+#'   dictionaries, [app_dict()]).
+#' @family app modules
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
+#' d <- app_data(example_duckdb())
+#' d$tables
+#' d$n_rows
+#' }
 app_data <- function(
   dbdir = Sys.getenv("CFB2NFL_DB", "data/cfb2nfl.duckdb")
 ) {

@@ -17,6 +17,11 @@
 #'   `reverse`, `min_stat_type`, `min_value`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' pos <- explorer_positions()
+#' pos[pos$group == "Running back", c("key", "label", "format", "min_stat_type", "min_value")]
+#' }
 explorer_positions <- function() {
   tibble::tribble(
     ~pos , ~group           , ~key                , ~category       , ~stat_type , ~label                 , ~format , ~reverse , ~min_stat_type , ~min_value ,
@@ -69,6 +74,10 @@ explorer_positions <- function() {
 #' @return A tibble: `outcome` (code), `label`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_outcome_levels()
+#' }
 explorer_outcome_levels <- function() {
   tibble::tibble(
     outcome = c("r1", "r2_3", "r4_7", "udfa", "none", "active"),
@@ -83,7 +92,19 @@ explorer_outcome_levels <- function() {
   )
 }
 
-# Round to outcome code, shared with the combine export.
+#' Outcome code for a draft round
+#'
+#' Shared by the Players and Combine tabs: round 1, rounds 2-3, rounds
+#' 4-7, as the codes in [explorer_outcome_levels()].
+#'
+#' @param round Integer draft rounds (`NA` for an undrafted player).
+#' @return A character vector of outcome codes, `NA` where `round` is `NA`.
+#' @family explorer assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' explorer_round_outcome(c(1L, 2L, 5L, NA))
+#' }
 explorer_round_outcome <- function(round) {
   dplyr::case_when(
     round == 1L ~ "r1",
@@ -106,6 +127,10 @@ explorer_round_outcome <- function(round) {
 #' @return A tibble keyed by `playerId`: `outcome`, `outcome_label`.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' example_target("explorer_player_outcomes")
+#' }
 build_explorer_player_outcomes <- function(
   career_end,
   picks_nfl,
@@ -159,6 +184,10 @@ build_explorer_player_outcomes <- function(
 #'   roster code, e.g. `"CB"`; `NA` when no season records one).
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' explorer_player_groups(example_player_stats())
+#' }
 explorer_player_groups <- function(player_stats) {
   seasons <- player_stats |>
     dplyr::distinct(.data$playerId, .data$season, .data$position) |>
@@ -214,7 +243,22 @@ explorer_player_groups <- function(player_stats) {
     dplyr::select("playerId", "season", "group", "position")
 }
 
-# Percentile 0-100 among non-missing values; a lone player sits at 100.
+#' Percentile among the non-missing values
+#'
+#' 0 to 100, ties sharing the lower rank; a lone player sits at 100. With
+#' `reverse = TRUE` a smaller value ranks higher (interceptions thrown).
+#'
+#' @param x A numeric vector.
+#' @param reverse Rank smaller values higher?
+#' @return A numeric vector the length of `x`: percentiles, `NA` where `x` is
+#'   `NA`.
+#' @family explorer assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' explorer_percentile(c(402, 911, 1204, NA))
+#' explorer_percentile(c(3, 9, 12), reverse = TRUE)
+#' }
 explorer_percentile <- function(x, reverse = FALSE) {
   if (reverse) {
     x <- -x
@@ -251,6 +295,11 @@ explorer_percentile <- function(x, reverse = FALSE) {
 #'   `conference`, `tier`, `outcome`, `outcome_label`, then the stat columns.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' ps <- example_target("explorer_player_seasons")
+#' ps[c("pos", "player_id", "name", "season", "team", "tier", "outcome")]
+#' }
 build_explorer_player_seasons <- function(
   player_stats,
   tiers,
@@ -491,6 +540,11 @@ build_explorer_player_seasons <- function(
 #' @return The written paths.
 #' @family explorer assets
 #' @export
+#' @examples
+#' \dontrun{
+#' paths <- write_explorer_players(example_target("explorer_player_seasons"), dir = tempfile())
+#' basename(paths)
+#' }
 write_explorer_players <- function(
   player_seasons,
   dir = "vignettes/explorer-data"
