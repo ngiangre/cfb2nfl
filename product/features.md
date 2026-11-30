@@ -583,9 +583,9 @@ acceptance criteria.
 
 ### F15 · Technical pages: Data, Pipeline, Reference
 
-- **Goals:** C1 · **Personas:** P2 · **Status:** in progress (reopened
-  2026-11-29 for #165; every criterion is met on the stacked batch PRs,
-  #171, #173-#176, #178 and #179; shipped once they merge)
+- **Goals:** C1 · **Personas:** P2 · **Status:** shipped (reopened
+  2026-11-29 for #165; shipped in its seven batch PRs, #171, #173-#176,
+  #178 and #179)
 - **Links:** decisions 0006, 0042, 0055, 0056
 - **Why:** a P2 reader who clones the repo and runs `devtools::load_all()`
   should be able to call any function in `R/`, see what it expects and
