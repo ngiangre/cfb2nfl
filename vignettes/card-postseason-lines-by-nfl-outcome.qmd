@@ -1,7 +1,7 @@
 ---
 title: "Do NFL-bound players go without postseason statistics more often than the rest?"
 image: card-thumbs/postseason-lines-by-nfl-outcome.png
-image-alt: "A two-by-two grid of line charts across final seasons of the difference, in percentage points, between the share of NFL-bound players and the share of the rest with no statistics in their team's covered bowl or playoff games; above zero means NFL-bound players go without more often. Rows split playoff teams from non-playoff bowl teams; columns compare drafted against not drafted, and drafted or signed undrafted against neither. A thick black line with a confidence band shows all positions, and thin coloured lines show position groups at non-playoff bowls. At playoff teams the difference stays far below zero. At non-playoff bowls it climbs from about minus 30 points to around zero from 2020, with running backs, receivers, linebackers and defensive backs above zero in recent seasons."
+image-alt: "A two-by-two grid of line charts across final seasons of the difference, in percentage points, between the share of NFL-bound players and the share of the rest with no statistics in their team's covered bowl or playoff games; above zero means NFL-bound players go without more often, and arrows in one panel read up as NFL-bound players sitting out more often and down as them playing more often. Rows split playoff teams from non-playoff bowl teams; columns compare drafted against not drafted, and drafted or signed undrafted against neither. A thick black line with a confidence band shows all positions, and thin coloured lines show position groups at non-playoff bowls. At playoff teams the difference stays far below zero. At non-playoff bowls it climbs from about minus 30 points to around zero from 2020, with running backs, receivers, linebackers and defensive backs above zero in recent seasons."
 categories: ["Topic: Draft outcomes", "Topic: Games", "Position: All positions", "Position: By position group", "Population: Draft-eligible players", "Figure: Line chart"]
 status: sketch
 graduated_to: null
@@ -109,6 +109,12 @@ group_colours <- c(
   "Drafted or signed undrafted" = "#374151",
   "Neither" = ending_palette()[["Eligibility ended, undrafted"]]
 )
+or_text <- function(or, lo, hi) {
+  sprintf("%.2f (%.2f to %.2f)", or, lo, hi)
+}
+p_text <- function(p) {
+  ifelse(p < 0.001, "below 0.001", sprintf("%.3f", p))
+}
 # Count the four cells of each comparison within `.by`.
 two_by_two <- function(d, .by = NULL) {
   purrr::pmap(comparisons, \(comparison, flag, yes, no) {
@@ -130,11 +136,6 @@ two_by_two <- function(d, .by = NULL) {
 ```{r}
 #| label: figure
 #| column: page
-by_season <- two_by_two(bowl_players, "season")
-stopifnot(
-  all(by_season$a + by_season$b + by_season$c + by_season$d ==
-    season_n$n[match(by_season$season, season_n$season)])
-)
 # NFL-bound share with no postseason statistics minus the rest's, every
 # position together and each position group, by season and postseason.
 # A position cell needs a few players on both sides to carry a point, so
@@ -143,6 +144,10 @@ stopifnot(
 min_cell <- 5
 overall_cells <- two_by_two(bowl_players, c("season", "playoff")) |>
   mutate(line = "All positions")
+stopifnot(
+  sum(overall_cells$a + overall_cells$b + overall_cells$c + overall_cells$d) ==
+    2 * nrow(bowl_players)
+)
 position_cells <- bowl_players |>
   filter(!group %in% no_line_groups, !playoff) |>
   two_by_two(c("season", "playoff", "group")) |>
@@ -154,7 +159,10 @@ line_levels <- c(
 )
 gaps <- bind_rows(overall_cells, position_cells) |>
   select(-group)
-gaps <- bind_cols(gaps, share_difference(gaps$a, gaps$a + gaps$b, gaps$c, gaps$c + gaps$d)) |>
+gaps <- bind_cols(
+  gaps,
+  share_difference(gaps$a, gaps$a + gaps$b, gaps$c, gaps$c + gaps$d)
+) |>
   mutate(
     line = factor(line, line_levels),
     thin = season %in% thin_seasons,
@@ -205,6 +213,18 @@ position_gaps <- position_gaps |>
     season = first_season:through
   )
 
+# Reading arrows in the non-playoff drafted panel, placed in its empty
+# space: up, NFL-bound players more often have no statistics (sat out); down,
+# they more often have some (played).
+reading_panel <- factor(levels(gaps$facet_label)[3], levels(gaps$facet_label))
+reading_arrows <- tibble::tibble(
+  facet_label = reading_panel,
+  season = c(first_season + 0.5, through - 6),
+  from = c(20, -62),
+  to = c(70, -108),
+  label = c("NFL-bound sat out\nmore often", "NFL-bound played\nmore often")
+)
+
 p <- ggplot(gaps, aes(season, 100 * difference, colour = line)) +
   geom_hline(yintercept = 0, colour = "#6B7280", linewidth = 0.6) +
   geom_ribbon(
@@ -229,11 +249,38 @@ p <- ggplot(gaps, aes(season, 100 * difference, colour = line)) +
     fill = "#FFFFFF",
     stroke = 1.2
   ) +
+  geom_segment(
+    data = reading_arrows,
+    aes(x = season, xend = season, y = from, yend = to),
+    inherit.aes = FALSE,
+    colour = "#374151",
+    linewidth = 0.9,
+    arrow = grid::arrow(length = grid::unit(0.25, "cm"), type = "closed")
+  ) +
+  geom_text(
+    data = reading_arrows,
+    aes(x = season + 0.3, y = (from + to) / 2, label = label),
+    inherit.aes = FALSE,
+    hjust = 0,
+    size = 4.4,
+    lineheight = 0.9,
+    fontface = "bold",
+    colour = "#374151"
+  ) +
   facet_wrap(vars(facet_label), ncol = 2, labeller = label_wrap_gen(34)) +
-  scale_colour_manual(values = line_colours, breaks = line_levels, name = NULL) +
+  scale_colour_manual(
+    values = line_colours,
+    breaks = line_levels,
+    name = NULL
+  ) +
   scale_shape_manual(values = c(`FALSE` = 19, `TRUE` = 21), guide = "none") +
   scale_x_continuous(breaks = scales::breaks_pretty()) +
-  scale_y_continuous(labels = \(x) ifelse(x == 0, "0", sprintf("%+.0f", x))) +
+  scale_y_continuous(
+    labels = \(x) ifelse(x == 0, "0", sprintf("%+.0f", x)),
+    breaks = c(-100, -50, 0, 50)
+  ) +
+  # Room above and below the lines for the reading arrows.
+  coord_cartesian(ylim = c(-110, 80)) +
   labs(
     title = "How much more often NFL-bound players go without postseason statistics",
     subtitle = paste0(
@@ -267,128 +314,6 @@ card_thumbnail(
   height = 9.5
 )
 card_interactive(card_label_wrap(p, 70, 105), width_svg = 12, height_svg = 9.5)
-```
-
-```{r}
-#| label: pooled-tables
-pooled_tables <- bind_rows(
-  mutate(two_by_two(bowl_players), postseason = "All postseason teams"),
-  two_by_two(bowl_players, "playoff") |>
-    mutate(postseason = playoff_title[as.character(playoff)]) |>
-    select(-playoff)
-)
-pooled_tables <- bind_cols(
-  pooled_tables,
-  fit_odds_ratio(
-    pooled_tables$a,
-    pooled_tables$b,
-    pooled_tables$c,
-    pooled_tables$d
-  )
-)
-stopifnot(
-  sum(pooled_tables$a + pooled_tables$b + pooled_tables$c + pooled_tables$d) ==
-    4 * nrow(bowl_players)
-)
-or_text <- function(or, lo, hi) {
-  sprintf("%.2f (%.2f to %.2f)", or, lo, hi)
-}
-p_text <- function(p) {
-  ifelse(p < 0.001, "below 0.001", sprintf("%.3f", p))
-}
-bind_rows(
-  transmute(
-    pooled_tables,
-    order = row_number(),
-    postseason,
-    group = yes,
-    with = b,
-    without = a,
-    share = pct(a / (a + b)),
-    or = or_text(odds_ratio, lo, hi),
-    p = p_text(p_value)
-  ),
-  transmute(
-    pooled_tables,
-    order = row_number() + 0.5,
-    postseason,
-    group = no,
-    with = d,
-    without = c,
-    share = pct(c / (c + d)),
-    or = "",
-    p = ""
-  )
-) |>
-  arrange(
-    factor(postseason, c("All postseason teams", playoff_title)),
-    order
-  ) |>
-  select(-order) |>
-  mutate(across(c(with, without), fmt)) |>
-  knitr::kable(
-    col.names = c(
-      "Postseason",
-      "Players",
-      "With postseason statistics",
-      "No postseason statistics",
-      "Share with none",
-      "Odds ratio of none (95% interval)",
-      "Fisher's exact test p-value"
-    ),
-    align = "llrrrrr",
-    caption = paste0(
-      "Both comparisons pooled over the final seasons ",
-      first_season,
-      " to ",
-      through,
-      " (",
-      fmt(nrow(bowl_players)),
-      " players), for every bowl team and split by playoff and non-playoff teams (before ",
-      cfp_from,
-      ", the BCS title game counts as the playoff). The odds ratio compares the first row of each pair with the second; below 1, the NFL-bound players lack postseason statistics less often."
-    )
-  )
-```
-
-```{r}
-#| label: season-tables
-season_tests <- bind_cols(
-  by_season,
-  fit_odds_ratio(by_season$a, by_season$b, by_season$c, by_season$d)
-) |>
-  mutate(
-    cell = paste0(
-      or_text(odds_ratio, lo, hi),
-      "; p ",
-      p_text(p_value)
-    )
-  )
-season_tests |>
-  select(season, comparison, cell) |>
-  tidyr::pivot_wider(names_from = comparison, values_from = cell) |>
-  left_join(season_n, by = "season") |>
-  transmute(season, n = fmt(n), drafted, nfl) |>
-  knitr::kable(
-    col.names = c(
-      "Final season",
-      "Players",
-      "Drafted vs not: odds ratio (95% interval); p",
-      "NFL-bound vs neither: odds ratio (95% interval); p"
-    ),
-    align = "lrll",
-    caption = paste0(
-      "Both comparisons season by season, with Fisher's exact test; NFL-bound means drafted or signed undrafted. ",
-      and_join(as.character(thin_seasons)),
-      " had under half the usual number of covered postseason team-games, so ",
-      if (length(thin_seasons) == 1L) "it rests" else "they rest",
-      " on fewer players. The 2020 season had fewer bowls, and its players were granted an extra year of eligibility, so who plays a final season changes from then on. Seasons with fewer than ",
-      min_players,
-      " players are left out (",
-      and_join(as.character(setdiff(season_n$season, kept_seasons))),
-      ")."
-    )
-  )
 ```
 
 ```{r}
@@ -442,10 +367,12 @@ conf_order <- conf_tables |>
   filter(comparison == "nfl") |>
   arrange(odds_ratio) |>
   pull(conf_panel)
-pooled_or <- mutate(
-  pooled_tables,
-  panel = factor(comparison_title[comparison], comparison_title)
-)
+pooled_or <- two_by_two(bowl_players)
+pooled_or <- bind_cols(
+  pooled_or,
+  fit_odds_ratio(pooled_or$a, pooled_or$b, pooled_or$c, pooled_or$d)
+) |>
+  mutate(panel = factor(comparison_title[comparison], comparison_title))
 
 p_conf <- ggplot(
   conf_tables,

@@ -9,9 +9,9 @@
   them far less often than the rest through 2019 and about as often from
   2020, the bowl opt-out era showing up in the box score. Both 2x2
   comparisons (drafted against not; drafted or signed undrafted against
-  neither) come pooled and season by season, with odds ratios and Fisher's
-  exact tests, plus by conference (Holm-adjusted) and by school (odds ratios
-  shrunk toward the all-school value). The main figure plots the gap
+  neither) are also read by conference (odds ratios from Fisher's exact
+  test, Holm-adjusted) and by school (odds ratios shrunk toward the
+  all-school value). The main figure plots the gap
   between NFL-bound players and the rest season by season, for all
   positions and each position group: at non-playoff bowls it closes from
   2020, and running backs, receivers and defenders go above zero.
