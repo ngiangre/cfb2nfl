@@ -15,13 +15,24 @@ A sorted integer vector of distinct 2000s/2010s/2020s years.
 \description{
 Extract candidate class years mentioned in article text
 }
+\examples{
+\dontrun{
+wiki_parse_years(
+  "He signed in 2015, redshirted in 2016 and was drafted in 2020 (born 1996)."
+)
+}
+}
 \seealso{
 Other developer tools:
 \code{\link[=feature_goals]{feature_goals()}},
 \code{\link[=feature_ids_in]{feature_ids_in()}},
+\code{\link[=fmt_value]{fmt_value()}},
 \code{\link[=goal_labels]{goal_labels()}},
+\code{\link[=paste_hometown]{paste_hometown()}},
 \code{\link[=player_dossier]{player_dossier()}},
+\code{\link[=print.cfb_dossier]{print.cfb_dossier()}},
 \code{\link[=splice_tasks]{splice_tasks()}},
+\code{\link[=stats_positions]{stats_positions()}},
 \code{\link[=sync_feature_tasks]{sync_feature_tasks()}},
 \code{\link[=task_line]{task_line()}},
 \code{\link[=verify_wikipedia_ratings]{verify_wikipedia_ratings()}},

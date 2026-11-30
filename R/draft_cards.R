@@ -12,6 +12,11 @@
 #' @return `outcomes` filtered to the risk set.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' risk <- eligible_risk_set(example_target("outcomes"))
+#' risk[c("playerId", "season", "draft_year", "status_end_of_season")]
+#' }
 eligible_risk_set <- function(outcomes) {
   outcomes |>
     dplyr::filter(.data$draft_eligible, .data$outcome_observed_d) |>
@@ -30,6 +35,11 @@ eligible_risk_set <- function(outcomes) {
 #'   its Wilson interval `lo`/`hi`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' risk <- eligible_risk_set(example_target("outcomes"))
+#' outcome_ledger(risk)
+#' }
 outcome_ledger <- function(risk) {
   events <- c(
     sum(risk$outcome_drafted_d),
@@ -61,6 +71,11 @@ outcome_ledger <- function(risk) {
 #' @return A ggplot with `ggiraph` tooltips.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' risk <- eligible_risk_set(example_target("outcomes"))
+#' plot_outcome_ledger(outcome_ledger(risk))
+#' }
 plot_outcome_ledger <- function(ledger) {
   rlang::check_installed(c("ggplot2", "ggiraph"))
   d <- ledger |>
@@ -120,6 +135,10 @@ plot_outcome_ledger <- function(ledger) {
 #' @return A named character vector, name to athlete id.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' running_cast()
+#' }
 running_cast <- function() {
   c(
     "Joe Burrow" = "3915511",

@@ -28,9 +28,15 @@ opponent_band_levels <- c(
 #' sorted alphabetically). Keyed on athlete id.
 #'
 #' @param roster The roster table (`playerId`, `season`, `position`).
-#' @return A tibble with `playerId`, `pos` and `group`.
+#' @return A tibble, one row per player with a quarterback, running back or
+#'   receiver roster season: `playerId`, `pos` (the most frequent such
+#'   position) and `group`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' signature_positions(example_roster())
+#' }
 signature_positions <- function(roster) {
   roster |>
     dplyr::filter(.data$position %in% signature_stats$pos) |>
@@ -50,9 +56,20 @@ signature_positions <- function(roster) {
 #'
 #' @param sa Season arcs from [build_season_arcs()].
 #' @param positions Output of [signature_positions()].
-#' @return One row per player-season with the group and its yardage total.
+#' @return A tibble, one row per player-season with a signature yardage line:
+#'   `group`, `pos`, `playerId`, `player`, `season`, `season_index`, `team` and
+#'   `value` (yards).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' positions <- signature_positions(example_roster())
+#' values <- signature_season_values(
+#'   build_season_arcs(example_player_stats()),
+#'   positions
+#' )
+#' values
+#' }
 signature_season_values <- function(sa, positions) {
   sa |>
     dplyr::filter(.data$statType == "YDS") |>
@@ -85,6 +102,13 @@ signature_season_values <- function(sa, positions) {
 #'   `opponent_band_levels`), yards and opponent-adjusted residual.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' positions <- signature_positions(example_roster())
+#' gp <- build_game_production(example_target("player_game"))
+#' games <- signature_game_values(gp, positions)
+#' games
+#' }
 signature_game_values <- function(gp, positions) {
   gp |>
     dplyr::inner_join(
@@ -117,9 +141,20 @@ signature_game_values <- function(gp, positions) {
 #'
 #' @param values Output of [signature_season_values()].
 #' @param min_players The fewest players a group needs in a career season.
-#' @return One row per group and kept career season.
+#' @return A tibble, one row per group and kept career season: `med`, `q1`,
+#'   `q3` and `players`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' positions <- signature_positions(example_roster())
+#' values <- signature_season_values(
+#'   build_season_arcs(example_player_stats()),
+#'   positions
+#' )
+#' # The cards require 50 players per career season; the toy has one each.
+#' median_arcs(values, min_players = 1L)
+#' }
 median_arcs <- function(values, min_players = 50L) {
   counts <- values |>
     dplyr::count(.data$group, .data$season_index, name = "n")
@@ -147,6 +182,58 @@ median_arcs <- function(values, min_players = 50L) {
 #'   and the mean plus or minus one standard deviation (floored at zero).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' # Two games per opponent band for a running back and a receiver.
+#' bands <- c(
+#'   "Under 1400",
+#'   "1400 to 1599",
+#'   "1600 to 1799",
+#'   "1800 and up",
+#'   "Unrated"
+#' )
+#' games <- tibble::tibble(
+#'   group = rep(c("Running back", "Receiver"), each = 8),
+#'   band = factor(rep(rep(bands[1:4], each = 2), 2), bands),
+#'   value = c(
+#'     150,
+#'     134,
+#'     121,
+#'     115,
+#'     102,
+#'     90,
+#'     80,
+#'     62,
+#'     95,
+#'     81,
+#'     84,
+#'     76,
+#'     70,
+#'     58,
+#'     55,
+#'     49
+#'   ),
+#'   residual = c(
+#'     38,
+#'     22,
+#'     9,
+#'     3,
+#'     -10,
+#'     -22,
+#'     -32,
+#'     -50,
+#'     25,
+#'     11,
+#'     14,
+#'     6,
+#'     0,
+#'     -12,
+#'     -15,
+#'     -21
+#'   )
+#' )
+#' band_gradient(games)
+#' }
 band_gradient <- function(games) {
   games |>
     dplyr::group_by(.data$group, .data$band) |>
@@ -170,6 +257,59 @@ band_gradient <- function(games) {
 #' @return One row per group: the drop in mean yards per game.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' # Two games per opponent band for a running back and a receiver.
+#' bands <- c(
+#'   "Under 1400",
+#'   "1400 to 1599",
+#'   "1600 to 1799",
+#'   "1800 and up",
+#'   "Unrated"
+#' )
+#' games <- tibble::tibble(
+#'   group = rep(c("Running back", "Receiver"), each = 8),
+#'   band = factor(rep(rep(bands[1:4], each = 2), 2), bands),
+#'   value = c(
+#'     150,
+#'     134,
+#'     121,
+#'     115,
+#'     102,
+#'     90,
+#'     80,
+#'     62,
+#'     95,
+#'     81,
+#'     84,
+#'     76,
+#'     70,
+#'     58,
+#'     55,
+#'     49
+#'   ),
+#'   residual = c(
+#'     38,
+#'     22,
+#'     9,
+#'     3,
+#'     -10,
+#'     -22,
+#'     -32,
+#'     -50,
+#'     25,
+#'     11,
+#'     14,
+#'     6,
+#'     0,
+#'     -12,
+#'     -15,
+#'     -21
+#'   )
+#' )
+#' # Mean yards per game, weakest rated band minus strongest.
+#' band_drop(band_gradient(games))
+#' }
 band_drop <- function(grad) {
   grad |>
     dplyr::filter(.data$band != "Unrated") |>
@@ -188,9 +328,63 @@ band_drop <- function(grad) {
 #' mean yards per game, so groups on different yardage scales compare.
 #'
 #' @param games Output of [signature_game_values()].
-#' @return One row per group.
+#' @return A tibble, one row per group: `games`, `sd`, `iqr` and `p90` of the
+#'   residual, and `rel_sd` (its standard deviation over the group's mean yards
+#'   per game).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' # Two games per opponent band for a running back and a receiver.
+#' bands <- c(
+#'   "Under 1400",
+#'   "1400 to 1599",
+#'   "1600 to 1799",
+#'   "1800 and up",
+#'   "Unrated"
+#' )
+#' games <- tibble::tibble(
+#'   group = rep(c("Running back", "Receiver"), each = 8),
+#'   band = factor(rep(rep(bands[1:4], each = 2), 2), bands),
+#'   value = c(
+#'     150,
+#'     134,
+#'     121,
+#'     115,
+#'     102,
+#'     90,
+#'     80,
+#'     62,
+#'     95,
+#'     81,
+#'     84,
+#'     76,
+#'     70,
+#'     58,
+#'     55,
+#'     49
+#'   ),
+#'   residual = c(
+#'     38,
+#'     22,
+#'     9,
+#'     3,
+#'     -10,
+#'     -22,
+#'     -32,
+#'     -50,
+#'     25,
+#'     11,
+#'     14,
+#'     6,
+#'     0,
+#'     -12,
+#'     -15,
+#'     -21
+#'   )
+#' )
+#' residual_spread(games)
+#' }
 residual_spread <- function(games) {
   games |>
     dplyr::group_by(.data$group) |>
@@ -212,9 +406,21 @@ residual_spread <- function(games) {
 #'
 #' @param usage The playing-time table ([build_player_usage()]).
 #' @param seasons The seasons to keep.
-#' @return The filtered rows, with a position group.
+#' @return `usage` filtered to on-roster player-seasons in `seasons` with a
+#'   scheduled game, a position group and one team only (fewer rows than
+#'   `usage`; same columns).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' usage <- example_target("player_usage")
+#' rostered_one_team(usage, seasons = 2025L)[c(
+#'   "playerId",
+#'   "team",
+#'   "position_group",
+#'   "team_games"
+#' )]
+#' }
 rostered_one_team <- function(usage, seasons) {
   usage |>
     dplyr::filter(
@@ -237,6 +443,12 @@ rostered_one_team <- function(usage, seasons) {
 #'   among those who logged one.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' usage <- example_target("player_usage")
+#' # Lee and Hollis have no box-score line in the toy games.
+#' stat_line_share(usage, seasons = 2025L)
+#' }
 stat_line_share <- function(usage, seasons) {
   rostered_one_team(usage, seasons) |>
     dplyr::group_by(.data$position_group) |>
@@ -261,6 +473,16 @@ stat_line_share <- function(usage, seasons) {
 #' @return One row per labelled player-season, with `drafted`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' usage <- example_target("player_usage")
+#' labelled <- drafted_stat_line(
+#'   usage,
+#'   example_target("outcomes"),
+#'   seasons = 2025L
+#' )
+#' labelled[c("playerId", "position_group", "games_appeared", "drafted")]
+#' }
 drafted_stat_line <- function(usage, outcomes, seasons) {
   labels <- outcomes |>
     dplyr::filter(
@@ -284,6 +506,23 @@ drafted_stat_line <- function(usage, outcomes, seasons) {
 #'   ending (`bar` says which).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' statline <- tibble::tibble(
+#'   position_group = rep(c("Running back", "Linebacker"), each = 4),
+#'   career_end = c(
+#'     "early_stop",
+#'     "drafted",
+#'     "exhausted_undrafted",
+#'     "exhausted_undrafted",
+#'     "early_stop",
+#'     "early_stop",
+#'     "signed_udfa",
+#'     "exhausted_undrafted"
+#'   )
+#' )
+#' early_stop_comparison(statline)
+#' }
 early_stop_comparison <- function(statline) {
   shares <- statline |>
     dplyr::count(.data$position_group, .data$career_end, name = "n") |>
@@ -310,9 +549,28 @@ early_stop_comparison <- function(statline) {
 #' where the box score can show them.
 #'
 #' @param absence Output of [absence_runs()] joined to a position group.
-#' @return One row per position group.
+#' @return A tibble, one row per position group: `seasons`, `readable_n` and
+#'   `readable` (seasons with a regular run to interrupt), and among readable
+#'   seasons the shares `returned`, `season_ending` and `injury_shaped` (their
+#'   sum).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' absence <- tibble::tibble(
+#'   playerId = c("101", "102", "201", "202"),
+#'   season = 2025L,
+#'   position_group = c(
+#'     "Running back",
+#'     "Running back",
+#'     "Linebacker",
+#'     "Linebacker"
+#'   ),
+#'   observable = c(TRUE, TRUE, TRUE, FALSE),
+#'   absence_shape = c("returned", "none", "season_ending", "not_observable")
+#' )
+#' absence_summary(absence)
+#' }
 absence_summary <- function(absence) {
   absence |>
     dplyr::group_by(.data$position_group) |>
@@ -333,9 +591,34 @@ absence_summary <- function(absence) {
 #'
 #' @param decline Output of [usage_decline()] with a position group.
 #' @param absence_by_pos Output of [absence_summary()], for the seasons base.
-#' @return One row per position group and usage count.
+#' @return A tibble, one row per position group and usage count: `with_line`
+#'   (seasons with any games), `readable_n`, `declined` (share of readable
+#'   seasons that declined), `seasons` (from `absence_by_pos`) and `readable`
+#'   (`readable_n / seasons`).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' absence <- tibble::tibble(
+#'   playerId = c("101", "102", "201", "202"),
+#'   season = 2025L,
+#'   position_group = c(
+#'     "Running back",
+#'     "Running back",
+#'     "Linebacker",
+#'     "Linebacker"
+#'   ),
+#'   observable = c(TRUE, TRUE, TRUE, FALSE),
+#'   absence_shape = c("returned", "none", "season_ending", "not_observable")
+#' )
+#' decline <- tibble::tibble(
+#'   position_group = c("Running back", "Running back", "Linebacker"),
+#'   usage_label = c("carries", "carries", "tackles"),
+#'   observable = c(TRUE, TRUE, TRUE),
+#'   declined = c(TRUE, FALSE, FALSE)
+#' )
+#' decline_summary(decline, absence_summary(absence))
+#' }
 decline_summary <- function(decline, absence_by_pos) {
   decline |>
     dplyr::group_by(.data$position_group, .data$usage_label) |>
@@ -364,6 +647,32 @@ decline_summary <- function(decline, absence_by_pos) {
 #'   absence.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' absence <- tibble::tibble(
+#'   playerId = c("101", "102", "201", "202"),
+#'   season = 2025L,
+#'   position_group = c(
+#'     "Running back",
+#'     "Running back",
+#'     "Linebacker",
+#'     "Linebacker"
+#'   ),
+#'   observable = c(TRUE, TRUE, TRUE, FALSE),
+#'   absence_shape = c("returned", "none", "season_ending", "not_observable")
+#' )
+#' statline <- tibble::tibble(
+#'   playerId = c("101", "201"),
+#'   last_season = 2025L,
+#'   career_end = c("drafted", "exhausted_undrafted")
+#' )
+#' final_endings(
+#'   statline,
+#'   absence,
+#'   window = 2025L,
+#'   final_endings = c("drafted", "exhausted_undrafted")
+#' )
+#' }
 final_endings <- function(statline, absence, window, final_endings) {
   statline |>
     dplyr::filter(
@@ -409,6 +718,32 @@ final_endings <- function(statline, absence, window, final_endings) {
 #'   (`TRUE`, `FALSE`, or `NA` when unresolvable) and a reader label.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' flags <- tibble::tibble(
+#'   playerId = c("102", "102"),
+#'   season = 2024:2025,
+#'   team = "Alabama"
+#' )
+#' attempts <- tibble::tibble(playerId = "102", season = 2025L, attempts = 301L)
+#' player_games <- tibble::tibble(
+#'   playerId = "102",
+#'   season = 2025L,
+#'   games_with_stat = 12L
+#' )
+#' covered <- tibble::tibble(
+#'   season = 2024:2025,
+#'   team = "Alabama",
+#'   games_covered = c(12L, 3L)
+#' )
+#' # 2024: covered, no stat line, so redshirt-shaped. 2025: too few covered games.
+#' redshirt_spine(flags, attempts, player_games, covered)[c(
+#'   "season",
+#'   "games_with_stat",
+#'   "games_covered",
+#'   "flag_label"
+#' )]
+#' }
 redshirt_spine <- function(flags, attempts, player_games, covered) {
   flags |>
     dplyr::left_join(attempts, by = c("playerId", "season")) |>
@@ -442,6 +777,17 @@ redshirt_spine <- function(flags, attempts, player_games, covered) {
 #'   number of seasons.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' stat_rate <- tibble::tibble(
+#'   pos = "RB",
+#'   season = c(2023L, 2024L, 2025L, 2025L, 2026L),
+#'   volume = c(40, 160, 201, 12, 30),
+#'   rate = c(0.4, 0.9, 1.0, 0.3, 0.5)
+#' )
+#' # 2026 is still being played, so it is left out.
+#' observability_by_position(stat_rate, last_season = 2025L)
+#' }
 observability_by_position <- function(stat_rate, last_season) {
   stat_rate |>
     dplyr::filter(.data$season <= last_season) |>
@@ -465,6 +811,10 @@ observability_by_position <- function(stat_rate, last_season) {
 #' @return A character vector of text colours.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' label_text_colour(c("#9e1b32", "#fdd023", "#F2E6B1"))
+#' }
 label_text_colour <- function(hex) {
   m <- grDevices::col2rgb(hex) / 255
   lin <- ifelse(m <= 0.03928, m / 12.92, ((m + 0.055) / 1.055)^2.4)

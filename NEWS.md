@@ -1,5 +1,20 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Runnable man-page examples, complete (feature F15, issue #165, batch 6):
+  the card helpers and developer tools have examples too, so every one of
+  the 431 man pages now has one, and every function in `R/` has a page.
+  The card machinery runs on a toy project (`example_card_project()`), so
+  its examples show a thumbnail going from missing to fresh to stale when
+  the function it draws with changes. The game-flow builders read the toy
+  DuckDB bundle, and the expected-points curve is fit on a simulated toy
+  season (`example_season_plays()`). `tests/testthat/test-examples.R` now
+  holds every page to the full bar: an example that runs, a `@family`, a
+  `@return`, a `@param` for each argument, example lines within 100
+  characters, and the whole pass in under a minute (about 28 s). Run
+  examples through that test, not `devtools::run_examples()` in your own
+  session, where the guarded live examples would spend CFBD quota
+  ([decision 0055](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0055-runnable-examples-under-dontrun.md)).
+
 - Runnable man-page examples (feature F15, issue #165, batch 5): every data
   contract and audit helper now has an example. Each contract example runs
   the check on its toy input, which passes, then on a broken copy that it

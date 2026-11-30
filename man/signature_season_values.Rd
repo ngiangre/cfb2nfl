@@ -12,10 +12,22 @@ signature_season_values(sa, positions)
 \item{positions}{Output of \code{\link[=signature_positions]{signature_positions()}}.}
 }
 \value{
-One row per player-season with the group and its yardage total.
+A tibble, one row per player-season with a signature yardage line:
+\code{group}, \code{pos}, \code{playerId}, \code{player}, \code{season}, \code{season_index}, \code{team} and
+\code{value} (yards).
 }
 \description{
 Season totals of each player's signature yards
+}
+\examples{
+\dontrun{
+positions <- signature_positions(example_roster())
+values <- signature_season_values(
+  build_season_arcs(example_player_stats()),
+  positions
+)
+values
+}
 }
 \seealso{
 Other card helpers:
@@ -23,16 +35,20 @@ Other card helpers:
 \code{\link[=band_drop]{band_drop()}},
 \code{\link[=band_gradient]{band_gradient()}},
 \code{\link[=bin_game_stats]{bin_game_stats()}},
+\code{\link[=call_name]{call_name()}},
 \code{\link[=card_code]{card_code()}},
 \code{\link[=card_footer]{card_footer()}},
 \code{\link[=card_freshness]{card_freshness()}},
 \code{\link[=card_functions]{card_functions()}},
+\code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
+\code{\link[=card_vocabulary]{card_vocabulary()}},
 \code{\link[=check_card_style]{check_card_style()}},
 \code{\link[=check_cards_style]{check_cards_style()}},
+\code{\link[=chunk_lines]{chunk_lines()}},
 \code{\link[=coach_draftee_links]{coach_draftee_links()}},
 \code{\link[=coach_tenure]{coach_tenure()}},
 \code{\link[=conference_palette]{conference_palette()}},
@@ -44,6 +60,8 @@ Other card helpers:
 \code{\link[=eligible_risk_set]{eligible_risk_set()}},
 \code{\link[=ending_palette]{ending_palette()}},
 \code{\link[=expected_draftees]{expected_draftees()}},
+\code{\link[=feature_ids]{feature_ids()}},
+\code{\link[=figure_text]{figure_text()}},
 \code{\link[=final_endings]{final_endings()}},
 \code{\link[=fit_tier_curves]{fit_tier_curves()}},
 \code{\link[=game_bands]{game_bands()}},
@@ -56,10 +74,12 @@ Other card helpers:
 \code{\link[=game_involvement]{game_involvement()}},
 \code{\link[=game_kick_types]{game_kick_types()}},
 \code{\link[=game_minutes]{game_minutes()}},
+\code{\link[=game_off_td]{game_off_td()}},
 \code{\link[=game_players]{game_players()}},
 \code{\link[=game_plays]{game_plays()}},
 \code{\link[=game_running]{game_running()}},
 \code{\link[=game_scrimmage]{game_scrimmage()}},
+\code{\link[=game_spot_at_snap]{game_spot_at_snap()}},
 \code{\link[=game_stat_bar]{game_stat_bar()}},
 \code{\link[=game_stat_bin_label]{game_stat_bin_label()}},
 \code{\link[=game_stat_bins]{game_stat_bins()}},
@@ -71,17 +91,24 @@ Other card helpers:
 \code{\link[=highlight_colors]{highlight_colors()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=label_text_colour]{label_text_colour()}},
+\code{\link[=last_known]{last_known()}},
 \code{\link[=leaf_palette]{leaf_palette()}},
 \code{\link[=median_arcs]{median_arcs()}},
+\code{\link[=n_kable_without]{n_kable_without()}},
 \code{\link[=new_card]{new_card()}},
+\code{\link[=no_violations]{no_violations()}},
 \code{\link[=observability_by_position]{observability_by_position()}},
 \code{\link[=outcome_ledger]{outcome_ledger()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
 \code{\link[=population_leaves]{population_leaves()}},
+\code{\link[=qmd_front_matter]{qmd_front_matter()}},
+\code{\link[=r_function_index]{r_function_index()}},
 \code{\link[=realignment_moves]{realignment_moves()}},
 \code{\link[=redshirt_spine]{redshirt_spine()}},
+\code{\link[=reporting_hover]{reporting_hover()}},
 \code{\link[=reporting_outcome_labels]{reporting_outcome_labels()}},
 \code{\link[=reporting_outcome_palette]{reporting_outcome_palette()}},
+\code{\link[=reporting_z_colours]{reporting_z_colours()}},
 \code{\link[=residual_spread]{residual_spread()}},
 \code{\link[=rostered_one_team]{rostered_one_team()}},
 \code{\link[=route_incidence]{route_incidence()}},
@@ -98,10 +125,13 @@ Other card helpers:
 \code{\link[=stat_line_share]{stat_line_share()}},
 \code{\link[=stat_reporting_cells]{stat_reporting_cells()}},
 \code{\link[=stat_reporting_plotly]{stat_reporting_plotly()}},
+\code{\link[=string_constants]{string_constants()}},
 \code{\link[=thin_position_groups]{thin_position_groups()}},
 \code{\link[=tier_palette]{tier_palette()}},
 \code{\link[=top_group_players]{top_group_players()}},
+\code{\link[=transfer_direction_levels]{transfer_direction_levels()}},
 \code{\link[=transfer_events]{transfer_events()}},
-\code{\link[=transfer_share_by_season]{transfer_share_by_season()}}
+\code{\link[=transfer_share_by_season]{transfer_share_by_season()}},
+\code{\link[=transfer_tier_levels]{transfer_tier_levels()}}
 }
 \concept{card helpers}

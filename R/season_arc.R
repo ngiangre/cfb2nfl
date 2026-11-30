@@ -89,7 +89,9 @@ season_arc <- function(player_stats, category, stat_type) {
 #'
 #' @param player_stats Cleaned long player stats.
 #' @param stat_map A table with `category` and `statType` columns.
-#' @return The stacked [season_arc()] outputs.
+#' @return A tibble, one row per `(playerId, season, category, statType)` for
+#'   each stat in `stat_map` the player logged: the [season_arc()] rows
+#'   stacked, with `season_index` and `value`.
 #' @family features stage
 #' @export
 #' @examples

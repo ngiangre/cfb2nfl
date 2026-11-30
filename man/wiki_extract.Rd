@@ -15,13 +15,26 @@ A list with \code{title}, \code{missing} (logical), and \code{text} (character).
 \description{
 Fetch the plain-text extract of a Wikipedia article
 }
+\examples{
+\dontrun{
+# Calls the Wikipedia API; interactive sessions only.
+if (interactive()) {
+  page <- wiki_extract("Joe Burrow")
+  substr(page$text, 1, 200)
+}
+}
+}
 \seealso{
 Other developer tools:
 \code{\link[=feature_goals]{feature_goals()}},
 \code{\link[=feature_ids_in]{feature_ids_in()}},
+\code{\link[=fmt_value]{fmt_value()}},
 \code{\link[=goal_labels]{goal_labels()}},
+\code{\link[=paste_hometown]{paste_hometown()}},
 \code{\link[=player_dossier]{player_dossier()}},
+\code{\link[=print.cfb_dossier]{print.cfb_dossier()}},
 \code{\link[=splice_tasks]{splice_tasks()}},
+\code{\link[=stats_positions]{stats_positions()}},
 \code{\link[=sync_feature_tasks]{sync_feature_tasks()}},
 \code{\link[=task_line]{task_line()}},
 \code{\link[=verify_wikipedia_ratings]{verify_wikipedia_ratings()}},

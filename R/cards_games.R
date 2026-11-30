@@ -14,6 +14,10 @@
 #' @return A character vector of `playType` values.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' head(game_kick_types())
+#' }
 game_kick_types <- function() {
   c(
     "Kickoff",
@@ -40,8 +44,21 @@ game_kick_types <- function() {
   )
 }
 
-# Scoring play types, split by the side that scored.
+#' Scoring play types, by the side that scored
+#'
+#' `game_off_td()`: the offense's touchdowns. `game_def_td()`: the defense's
+#' (returns of interceptions, fumbles, punts and blocked kicks). The EP fit
+#' and the drive outcomes use them to credit points to the right side.
+#' @return A character vector of `playType` values.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' game_off_td()
+#' game_def_td()
+#' }
 game_off_td <- function() c("Rushing Touchdown", "Passing Touchdown")
+#' @rdname game_off_td
 game_def_td <- function() {
   c(
     "Interception Return Touchdown",
@@ -61,6 +78,13 @@ game_td_value <- 6.94
 #' @return The game's rows of the `plays` table.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' plays <- game_plays(con, 401L)
+#' plays[c("id", "offense", "playType", "ppa")]
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 game_plays <- function(con, game_id) {
   DBI::dbGetQuery(
     con,
@@ -78,6 +102,12 @@ game_plays <- function(con, game_id) {
 #' @return The scrimmage plays with a `seq` game-order index.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' game_scrimmage(game_plays(con, 401L))[c("id", "seq", "playType", "yardsToGoal")]
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 game_scrimmage <- function(plays) {
   plays |>
     dplyr::filter(!.data$playType %in% game_kick_types()) |>
@@ -99,6 +129,13 @@ game_scrimmage <- function(plays) {
 #' @return An `lm` object.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' fit <- game_ep_fit(example_season_plays())
+#' class(fit)
+#' # Expected points on first and 10, from your own 5 to the opponent's 5.
+#' round(game_ep_at(fit, c(95, 75, 50, 25, 5), down = 1, distance = 10), 1)
+#' }
 game_ep_fit <- function(season_plays) {
   ns <- splines::ns
   h <- season_plays |>
@@ -158,6 +195,12 @@ game_ep_fit <- function(season_plays) {
 #' @return A numeric vector of expected points.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' fit <- game_ep_fit(example_season_plays())
+#' # First and 10 at your own 20 and at the opponent's 20, in one call.
+#' round(game_ep_at(fit, c(80, 20), down = 1, distance = 10), 2)
+#' }
 game_ep_at <- function(fit, yards_to_goal, down, distance) {
   as.numeric(stats::predict(
     fit,
@@ -181,6 +224,14 @@ game_ep_at <- function(fit, yards_to_goal, down, distance) {
 #'   `ep_after` and `epa_mine`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 401L))
+#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
+#' epa[c("id", "playType", "ep_before", "ep_after", "epa_mine", "ppa")]
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 game_epa_model <- function(scr, fit) {
   at <- function(ytg, dn, dist) game_ep_at(fit, ytg, dn, dist)
   scr |>
@@ -217,6 +268,14 @@ game_epa_model <- function(scr, fit) {
 #' @return Minutes from kickoff, 0 to 60.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' game_minutes(
+#'   period = c(1L, 2L, 4L),
+#'   clock_minutes = c(15L, 7L, 0L),
+#'   clock_seconds = c(0L, 30L, 0L)
+#' )
+#' }
 game_minutes <- function(period, clock_minutes, clock_seconds) {
   (period - 1) * 15 + 15 - (clock_minutes + clock_seconds / 60)
 }
@@ -228,6 +287,14 @@ game_minutes <- function(period, clock_minutes, clock_seconds) {
 #'   n-th rated play), `cum_ppa` (its running total) and `game_min`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 401L))
+#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
+#' game_running(epa)[c("offense", "play_n", "ppa", "cum_ppa", "game_min")]
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 game_running <- function(epa) {
   epa |>
     dplyr::filter(!is.na(.data$ppa)) |>
@@ -256,6 +323,14 @@ game_running <- function(epa) {
 #'   (minutes into the quarter).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 401L))
+#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
+#' game_bands(epa, threshold = 1)[c("id", "quarter", "minute", "ppa", "band")]
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 game_bands <- function(epa, threshold = 1.5) {
   band_exp <- paste0("Explosive play (EPA ", threshold, "+)")
   band_ord <- paste0("Ordinary play (EPA 0 to ", threshold, ")")
@@ -273,7 +348,21 @@ game_bands <- function(epa, threshold = 1.5) {
     )
 }
 
-# The last non-missing value, or NA when there is none.
+#' Last non-missing value
+#'
+#' The score a drive ends with is the last score its plays record; a play
+#' with no score recorded does not erase it.
+#'
+#' @param x A vector.
+#' @return A single value: the last non-missing element of `x`, or `NA` when
+#'   there is none.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' last_known(c(0L, 7L, NA))
+#' last_known(c(NA, NA))
+#' }
 last_known <- function(x) {
   x <- x[!is.na(x)]
   if (length(x)) x[[length(x)]] else NA_real_
@@ -295,6 +384,15 @@ last_known <- function(x) {
 #'   (factor), `drive_epa`, `home_start`, `away_start` and `drive_n`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 401L))
+#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
+#' drives <- game_drives(epa, game_plays(con, 401L), "LSU", "Alabama")
+#' drives[c("drive_n", "offense", "start_ytg", "outcome", "drive_epa")]
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 game_drives <- function(epa, plays, home_team, away_team) {
   drive_scores <- plays |>
     dplyr::arrange(.data$driveNumber, .data$playNumber) |>
@@ -378,7 +476,18 @@ game_drives <- function(epa, plays, home_team, away_team) {
     )
 }
 
-# Plays whose spot is where the ball was at the snap, not where it was carried.
+#' Play types spotted at the line of scrimmage
+#'
+#' Punts, kicks, penalties and turnovers end a drive where the ball was
+#' snapped, not where it was carried, so [game_drive_arrows()] places their
+#' end at the snap.
+#' @return A character vector of `playType` values.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' game_spot_at_snap()
+#' }
 game_spot_at_snap <- function() {
   c(
     "Punt",
@@ -409,6 +518,23 @@ game_spot_at_snap <- function() {
 #'   start, which the change of possession links to).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 401L))
+#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
+#' plays <- game_plays(con, 401L)
+#' drives <- game_drives(epa, plays, "LSU", "Alabama")
+#' game_drive_arrows(drives, plays, "LSU")[c(
+#'   "drive_n",
+#'   "offense",
+#'   "t0",
+#'   "t1",
+#'   "x0",
+#'   "x1"
+#' )]
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 game_drive_arrows <- function(drives, plays, home_team) {
   geo <- plays |>
     dplyr::inner_join(
@@ -475,6 +601,16 @@ game_drive_arrows <- function(drives, plays, home_team) {
 #'   roster player) and `log` (the play-stats log rows).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 401L))
+#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
+#' inv <- game_involvement(con, 401L, 2025L, epa, c("Alabama", "LSU"))
+#' inv$involvement[c("id", "player", "label", "share")]
+#' inv$unresolved
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 game_involvement <- function(con, game_id, season, rated, teams) {
   game_log <- DBI::dbGetQuery(
     con,
@@ -547,6 +683,21 @@ game_involvement <- function(con, game_id, season, rated, teams) {
 #'   played, and quarters their share was positive).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 401L))
+#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
+#' inv <- game_involvement(con, 401L, 2025L, epa, c("Alabama", "LSU"))
+#' game_players(inv$involvement)[c(
+#'   "player",
+#'   "team",
+#'   "involvements",
+#'   "epa",
+#'   "per_inv"
+#' )]
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 game_players <- function(inv) {
   inv |>
     dplyr::summarise(
@@ -583,6 +734,13 @@ game_players <- function(inv) {
 #'   number of text mentions that matched no roster player).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' inv <- season_involvement(con, 2025L)
+#' inv$involvement[c("gameId", "player", "group", "tier_label", "share")]
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 season_involvement <- function(con, season) {
   yr <- as.integer(season)
   rated <- DBI::dbGetQuery(
@@ -698,6 +856,15 @@ season_involvement <- function(con, season) {
 #'   rounded up), `rank` (1 is the highest `per_inv`) and the `by` columns.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' inv <- season_involvement(con, 2025L)$involvement
+#' # Four plays in one game: every named player clears the regular cut-off.
+#' top <- top_group_players(inv, n = 3L, regular = 0)
+#' top[c("group", "player", "involvements", "per_inv", "rank")]
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 top_group_players <- function(
   inv,
   n = 20L,
@@ -764,6 +931,15 @@ top_group_players <- function(
 #'   order, with `group` a factor and `typical` the group's average `epa_side`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 401L))
+#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
+#' inv <- game_involvement(con, 401L, 2025L, epa, c("Alabama", "LSU"))$involvement
+#' game_group_typical(inv)[c("player", "group", "epa_side", "typical")]
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
 game_group_typical <- function(inv) {
   group_order <- intersect(
     harmonized_position_levels(),

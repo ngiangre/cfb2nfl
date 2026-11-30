@@ -11,6 +11,14 @@
 #' @return `endings` with `group` a factor and a `recruited` column.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' labelled <- label_endings(endings)
+#' labelled[c("player", "group", "ending", "recruited")]
+#' levels(labelled$group)[1:3]
+#' }
 label_endings <- function(endings) {
   endings |>
     dplyr::mutate(
@@ -34,6 +42,10 @@ label_endings <- function(endings) {
 #' @return A named character vector, ending label to hex colour.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' ending_palette()
+#' }
 ending_palette <- function() {
   c(
     "Drafted" = "#1B9E77",
@@ -55,6 +67,13 @@ ending_palette <- function() {
 #'   `nfl`, with a reader-facing `route` factor.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' route <- route_incidence(endings, by = NULL)
+#' route[c("time", "route", "estimate", "n_risk")]
+#' }
 route_incidence <- function(endings, by = "group") {
   route_lab <- c(
     drafted = "Drafted",
@@ -86,6 +105,14 @@ route_incidence <- function(endings, by = "group") {
 #' @return Character vector of group names.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' ci <- ending_incidence(endings, by = "group")
+#' # The cards hide groups with fewer than 30 players at risk; every toy group is thin.
+#' thin_position_groups(ci, horizon = 1L)
+#' }
 thin_position_groups <- function(ci, horizon, min_risk = 30) {
   ci |>
     dplyr::filter(.data$time == horizon, .data$n_risk < min_risk) |>
@@ -103,6 +130,10 @@ thin_position_groups <- function(ci, horizon, min_risk = 30) {
 #' @return A named character vector, leaf label to hex colour, in stack order.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' leaf_palette()
+#' }
 leaf_palette <- function() {
   rounds <- grDevices::colorRampPalette(c("#0A4A37", "#1B9E77", "#B8E6D6"))(7)
   names(rounds) <- paste("Drafted, round", 1:7)
@@ -135,6 +166,11 @@ leaf_palette <- function() {
 #'   `group` (factor), `leaf` (factor, [leaf_palette()] order) and `round`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+#' population_leaves(example_target("outcomes"), roster_pos)
+#' }
 population_leaves <- function(outcomes, roster_pos) {
   final <- outcomes |>
     dplyr::summarise(final_season = max(.data$season), .by = "playerId")

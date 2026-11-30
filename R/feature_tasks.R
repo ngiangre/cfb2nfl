@@ -22,6 +22,10 @@ goal_label_map <- c(
 #' @return Sorted unique feature ids, e.g. `c("F04", "F21")`.
 #' @family developer tools
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' feature_ids_in(c("Feature: F15\nPart of #165", "Feature: F25, F04", NA))
+#' }
 feature_ids_in <- function(text) {
   lines <- unlist(strsplit(text[!is.na(text)], "\r?\n"))
   hits <- lines[grepl("^\\s*features?:", lines, ignore.case = TRUE)]
@@ -35,6 +39,10 @@ feature_ids_in <- function(text) {
 #' @return The labels (`"goal:G1"`, `"constraint:budget"`, ...).
 #' @family developer tools
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' goal_labels("G1, G3, C1")
+#' }
 goal_labels <- function(goals) {
   ids <- trimws(strsplit(goals, ",")[[1]])
   unknown <- setdiff(ids, names(goal_label_map))
@@ -50,6 +58,20 @@ goal_labels <- function(goals) {
 #' @return A tibble with `feature` and `goals`, in card order.
 #' @family developer tools
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' lines <- c(
+#'   "### F15 · Technical pages",
+#'   "- **Goals:** C1 · **Personas:** P2 · **Status:** in progress",
+#'   "<!-- tasks F15 -->",
+#'   "<!-- /tasks -->",
+#'   "### F25 · Figure cards",
+#'   "- **Goals:** G1, G3, C1 · **Personas:** P1 · **Status:** shipped",
+#'   "<!-- tasks F25 -->",
+#'   "<!-- /tasks -->"
+#' )
+#' feature_goals(lines)
+#' }
 feature_goals <- function(lines) {
   heads <- grep("^### F[0-9]{2,} ", lines)
   feature <- regmatches(lines[heads], regexpr("F[0-9]{2,}", lines[heads]))
@@ -78,6 +100,22 @@ feature_goals <- function(lines) {
 #' @return Markdown checklist lines (vectorised over the arguments).
 #' @family developer tools
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' task_line(
+#'   number = c(165L, 171L),
+#'   title = c(
+#'     "refactor(R): docs with runnable examples (F15)",
+#'     "refactor(R): one layer per file (F15)"
+#'   ),
+#'   url = c(
+#'     "https://github.com/ngiangre/cfb2nfl/issues/165",
+#'     "https://github.com/ngiangre/cfb2nfl/pull/171"
+#'   ),
+#'   closed = c(FALSE, TRUE),
+#'   is_pr = c(FALSE, TRUE)
+#' )
+#' }
 task_line <- function(number, title, url, closed, is_pr) {
   sprintf(
     "- [%s] [%s#%s](%s) %s",
@@ -100,6 +138,23 @@ task_line <- function(number, title, url, closed, is_pr) {
 #' @return The new lines.
 #' @family developer tools
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' lines <- c(
+#'   "### F15 · Technical pages",
+#'   "- **Goals:** C1 · **Personas:** P2 · **Status:** in progress",
+#'   "<!-- tasks F15 -->",
+#'   "<!-- /tasks -->",
+#'   "### F25 · Figure cards",
+#'   "- **Goals:** G1, G3, C1 · **Personas:** P1 · **Status:** shipped",
+#'   "<!-- tasks F25 -->",
+#'   "<!-- /tasks -->"
+#' )
+#' tasks <- list(
+#'   F15 = "- [ ] [#165](https://github.com/ngiangre/cfb2nfl/issues/165) docs (F15)"
+#' )
+#' cat(splice_tasks(lines, tasks), sep = "\n")
+#' }
 splice_tasks <- function(lines, tasks) {
   opens <- grep("^<!-- tasks F[0-9]{2,} -->$", lines)
   ids <- sub("^<!-- tasks (F[0-9]{2,}) -->$", "\\1", lines[opens])
@@ -136,6 +191,15 @@ splice_tasks <- function(lines, tasks) {
 #'   `number`, `title`, `feature`, `closed`, `missing_labels`.
 #' @family developer tools
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Reads every issue and pull request through the GitHub API (a token in
+#' # GITHUB_PAT); interactive sessions only. write = FALSE previews the links.
+#' if (interactive()) {
+#'   links <- sync_feature_tasks(write = FALSE)
+#'   links[links$feature == "F15", c("number", "title", "closed")]
+#' }
+#' }
 sync_feature_tasks <- function(
   path = "product/features.md",
   repo = "ngiangre/cfb2nfl",

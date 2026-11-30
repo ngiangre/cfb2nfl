@@ -17,6 +17,12 @@
 #'   path under `vignettes/`. `card_thumb_dir()`: the thumbnail directory.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' withr::with_envvar(c(CFB2NFL_ROOT = "/path/to/checkout"), card_root())
+#' card_source("card-toy-share.rmarkdown", root = "/path/to/checkout")
+#' card_thumb_dir("/path/to/checkout")
+#' }
 card_root <- function() {
   root <- Sys.getenv("CFB2NFL_ROOT")
   if (nzchar(root)) root else pkgload::pkg_path()
@@ -46,6 +52,12 @@ card_thumb_dir <- function(root = card_root()) {
 #' @return A character vector of code lines.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' root <- example_card_project()
+#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
+#' card_code(card)
+#' }
 card_code <- function(card) {
   lines <- readLines(card, warn = FALSE)
   open <- grepl("^\\s*```+\\s*\\{r", lines)
@@ -64,11 +76,26 @@ card_code <- function(card) {
   lines[keep]
 }
 
-# Every top-level function defined in R/, parsed from the files rather than
-# the loaded namespace so the style check needs no package load. Each entry
-# keeps the function expression (to trace what it calls) and a hash of its
-# source tokens without comments, so comment and layout edits do not stale a
-# thumbnail, and the hash is the same on every platform and R version.
+#' Every top-level function in a project's `R/`, with a hash of its code
+#'
+#' Parsed from the files rather than the loaded namespace, so the style
+#' check needs no package load. Each entry keeps the function expression
+#' (to trace what it calls) and a hash of its source tokens without
+#' comments, so comment and layout edits do not stale a thumbnail, and the
+#' hash is the same on every platform and R version.
+#'
+#' @param root The project root.
+#' @return A named list, one element per function (named for it), each a list
+#'   of `expr` (the function expression) and `hash` (a hash string).
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' root <- example_card_project()
+#' index <- r_function_index(root)
+#' names(index)
+#' index$toy_share$hash
+#' }
 r_function_index <- function(root = card_root()) {
   files <- list.files(file.path(root, "R"), "[.][Rr]$", full.names = TRUE)
   index <- list()
@@ -133,6 +160,13 @@ card_machinery <- c(
 #' @return A sorted character vector of function names.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' root <- example_card_project()
+#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
+#' # The card calls toy_share() and card plumbing; only toy_share() shapes it.
+#' card_functions(card, root = root)
+#' }
 card_functions <- function(
   card,
   root = card_root(),
@@ -153,6 +187,23 @@ card_functions <- function(
   sort(found)
 }
 
+#' The hashes a card's thumbnail sidecar records
+#'
+#' A hash of the card's code ([card_code()]) and of every `R/` function it
+#' calls ([card_functions()]), so [card_freshness()] can tell whether either
+#' changed since the thumbnail was saved.
+#'
+#' @inheritParams card_functions
+#' @return A list: `code_hash` (one string) and `functions` (a named list of
+#'   function hashes).
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' root <- example_card_project()
+#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
+#' str(card_hashes(card, root = root))
+#' }
 card_hashes <- function(
   card,
   root = card_root(),
@@ -175,6 +226,21 @@ card_hashes <- function(
 #' @return `p` with wrapped labels.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' p <- ggplot2::ggplot(
+#'   tibble::tibble(group = c("Running back", "Linebacker"), share = c(0.5, 0.25)),
+#'   ggplot2::aes(group, share)
+#' ) +
+#'   ggplot2::geom_col() +
+#'   ggplot2::labs(
+#'     title = "What share of the toy players in each position group were drafted?",
+#'     subtitle = "Draft-eligible seasons in the toy world, 2022 to 2026"
+#'   ) +
+#'   theme_card()
+#' wrapped <- card_label_wrap(p)
+#' cat(wrapped$labels$title)
+#' }
 card_label_wrap <- function(p, title_width = 40, subtitle_width = 55) {
   wrap <- function(x, width) {
     if (is.null(x) || !is.character(x)) {
@@ -208,6 +274,32 @@ card_label_wrap <- function(p, title_width = 40, subtitle_width = 55) {
 #' @return The PNG path, invisibly.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' root <- example_card_project()
+#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
+#' p <- ggplot2::ggplot(
+#'   tibble::tibble(group = c("Running back", "Linebacker"), share = c(0.5, 0.25)),
+#'   ggplot2::aes(group, share)
+#' ) +
+#'   ggplot2::geom_col() +
+#'   ggplot2::labs(
+#'     title = "What share of the toy players in each position group were drafted?",
+#'     subtitle = "Draft-eligible seasons in the toy world, 2022 to 2026"
+#'   ) +
+#'   theme_card()
+#' dir <- file.path(root, "vignettes", "card-thumbs")
+#' png <- card_thumbnail(
+#'   p,
+#'   "toy-share",
+#'   card = card,
+#'   release = as.Date("2026-11-29"),
+#'   dir = dir,
+#'   root = root
+#' )
+#' basename(list.files(dir))
+#' card_freshness(card, "toy-share", dir = dir, root = root)$status
+#' }
 card_thumbnail <- function(
   p,
   id,
@@ -265,6 +357,22 @@ card_thumbnail <- function(
 #'   changed, for `"stale_r"`).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' root <- example_card_project()
+#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
+#' dir <- file.path(root, "vignettes", "card-thumbs")
+#' card_freshness(card, "toy-share", dir = dir, root = root)$status # no thumbnail yet
+#' p <- ggplot2::ggplot() + theme_card()
+#' card_thumbnail(p, "toy-share", card = card, dir = dir, root = root)
+#' card_freshness(card, "toy-share", dir = dir, root = root)$status
+#' # Editing the function the card calls stales the thumbnail.
+#' writeLines(
+#'   "toy_share <- function(x, n) round(x / n, 2)",
+#'   file.path(root, "R", "toy.R")
+#' )
+#' card_freshness(card, "toy-share", dir = dir, root = root)
+#' }
 card_freshness <- function(
   card,
   id,
@@ -310,6 +418,16 @@ card_freshness <- function(
 #' @return A `girafe` htmlwidget, or `p` when it is already a `plotly` one.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' p <- ggplot2::ggplot(
+#'   tibble::tibble(group = c("Running back", "Linebacker"), share = c(0.5, 0.25)),
+#'   ggplot2::aes(group, share, tooltip = share)
+#' ) +
+#'   ggiraph::geom_col_interactive() +
+#'   theme_card()
+#' class(card_interactive(p))
+#' }
 card_interactive <- function(p, width_svg = 11, height_svg = 6, ...) {
   if (inherits(p, "plotly")) {
     return(p)

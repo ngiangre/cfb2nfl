@@ -27,23 +27,28 @@ Two constraints shape how the examples are written:
 
 - **Every example is wrapped in `\dontrun{}`.** The site shows it without
   running it.
-- **Examples are still run.** `devtools::run_examples(run_dontrun = TRUE)`
-  after `load_all()` executes all of them. An automated check (a testthat
-  test or a CI step, added with the first documentation batch) fails when an
-  Rd file has no `\examples` section or an example errors, and reports the
-  slowest examples.
+- **Examples are still run, by `tests/testthat/test-examples.R`.** It
+  extracts every page's example code (`\dontrun{}` included), runs it after
+  `load_all()` with `CFBD_API_KEY` cleared, in a temporary directory and a
+  non-interactive session, and fails when an Rd file has no `\examples`
+  section or an example errors, reporting the slowest examples. Do not use
+  `devtools::run_examples(run_dontrun = TRUE)` in your own session for this:
+  with the key set and `interactive()` true, every guard below passes and
+  the live examples call CFBD (spending quota), nflverse, Wikipedia and
+  GitHub.
 - **Functions that cannot run offline** (`ingest_*()`,
   `cfbd_get()`/`cfbd_request()`, `build_duckdb()`, publish helpers, Shiny
   modules) put the guard inside the `\dontrun{}` block, as
   `if (nzchar(Sys.getenv("CFBD_API_KEY"))) { ... }` or
-  `if (file.exists("data/cfb2nfl.duckdb")) { ... }`, with a one-line
+  `if (file.exists("data/cfb2nfl.duckdb")) { ... }`, or `if (interactive())`
+  for downloads that need no key (nflverse, Wikipedia, GitHub), with a one-line
   comment saying what the guard waits for. We do not use `@examplesIf`, for
   the reason above.
 - **Examples are short and fast**: a toy input of a handful of rows, one
   call, one print, well under a second each. Toy inputs shared by several
   examples live in internal helpers in `R/` (e.g. `example_roster()`), with
   tests, so the examples do not each re-type a fixture. The whole
-  `run_examples(run_dontrun = TRUE)` pass, without the guarded examples,
+  pass of the examples test, without the guarded examples,
   should take about a minute or less.
 
 Not taken: `@examplesIf` (it runs on the site, as above); unwrapped
@@ -70,4 +75,22 @@ examples with the package installed for the site build (reverses decision
 
 ## Outcome / what we learned
 
-_Filled in later._
+2026-11-29, after the six documentation batches of #165: all 431 man pages
+carry an example, and `tests/testthat/test-examples.R` runs them in about
+28 s. The checker is a testthat test rather than `run_examples()`, so it
+runs every page in one session, reports the slowest, and also catches what
+`R CMD check` does not on internal pages (a missing `@param` or `@return`).
+
+- Running the examples found rot the moment the checker existed: the one
+  older example (`format_arrow_lazy()`) had stopped running.
+- A shared toy world (`R/examples.R`) beat per-example fixtures. Examples
+  read as a story (the same four players everywhere), and when a toy input
+  was unrealistic, an example showed it (no 2026 game made a finished
+  career read "Still playing"), so the world was fixed once for every page.
+- Contracts read best as a pass on the toy input and a fail on a broken
+  copy. Floors sized for real data (coverage rates, the default explorer
+  team) are passed explicitly in the example with the reason.
+- Writing examples surfaced two existing defects, not fixed here: a
+  contract that ignores its own failures with `stop_on_fail = FALSE`
+  (`contract_coaches_picks()`), and `player_dossier()` warning when given
+  `career` without `roster_flags`.

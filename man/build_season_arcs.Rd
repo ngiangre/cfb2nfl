@@ -12,7 +12,9 @@ build_season_arcs(player_stats, stat_map = season_arc_stat_map)
 \item{stat_map}{A table with \code{category} and \code{statType} columns.}
 }
 \value{
-The stacked \code{\link[=season_arc]{season_arc()}} outputs.
+A tibble, one row per \verb{(playerId, season, category, statType)} for
+each stat in \code{stat_map} the player logged: the \code{\link[=season_arc]{season_arc()}} rows
+stacked, with \code{season_index} and \code{value}.
 }
 \description{
 Binds \code{\link[=season_arc]{season_arc()}} over \code{stat_map} (by default the headline stat table

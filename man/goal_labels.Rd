@@ -15,12 +15,21 @@ The labels (\code{"goal:G1"}, \code{"constraint:budget"}, ...).
 \description{
 Issue labels for a feature's Goals line
 }
+\examples{
+\dontrun{
+goal_labels("G1, G3, C1")
+}
+}
 \seealso{
 Other developer tools:
 \code{\link[=feature_goals]{feature_goals()}},
 \code{\link[=feature_ids_in]{feature_ids_in()}},
+\code{\link[=fmt_value]{fmt_value()}},
+\code{\link[=paste_hometown]{paste_hometown()}},
 \code{\link[=player_dossier]{player_dossier()}},
+\code{\link[=print.cfb_dossier]{print.cfb_dossier()}},
 \code{\link[=splice_tasks]{splice_tasks()}},
+\code{\link[=stats_positions]{stats_positions()}},
 \code{\link[=sync_feature_tasks]{sync_feature_tasks()}},
 \code{\link[=task_line]{task_line()}},
 \code{\link[=verify_wikipedia_ratings]{verify_wikipedia_ratings()}},

@@ -16,12 +16,21 @@ Sorted unique feature ids, e.g. \code{c("F04", "F21")}.
 A line counts when it starts with \verb{Feature:} or \verb{Features:} (any case),
 so a passing mention ("see Feature F13") does not link an issue.
 }
+\examples{
+\dontrun{
+feature_ids_in(c("Feature: F15\nPart of #165", "Feature: F25, F04", NA))
+}
+}
 \seealso{
 Other developer tools:
 \code{\link[=feature_goals]{feature_goals()}},
+\code{\link[=fmt_value]{fmt_value()}},
 \code{\link[=goal_labels]{goal_labels()}},
+\code{\link[=paste_hometown]{paste_hometown()}},
 \code{\link[=player_dossier]{player_dossier()}},
+\code{\link[=print.cfb_dossier]{print.cfb_dossier()}},
 \code{\link[=splice_tasks]{splice_tasks()}},
+\code{\link[=stats_positions]{stats_positions()}},
 \code{\link[=sync_feature_tasks]{sync_feature_tasks()}},
 \code{\link[=task_line]{task_line()}},
 \code{\link[=verify_wikipedia_ratings]{verify_wikipedia_ratings()}},

@@ -79,3 +79,26 @@ test_that("the toy pipeline ends each career a different way", {
   expect_equal(nrow(example_target("model_table")), nrow(example_roster()))
   expect_setequal(example_target("exits")$playerId, c("101", "201", "301"))
 })
+
+test_that("the toy DuckDB bundle holds the tables the app and cards read", {
+  con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+  withr::defer(DBI::dbDisconnect(con, shutdown = TRUE))
+  expect_true(all(
+    c("player_season_stats", "plays", "play_stats", "games", "outcomes") %in%
+      DBI::dbListTables(con)
+  ))
+  expect_equal(nrow(game_plays(con, 401L)), nrow(example_target("plays")))
+})
+
+test_that("the toy season fits an expected-points curve that rises to the goal", {
+  fit <- game_ep_fit(example_season_plays())
+  ep <- game_ep_at(fit, c(95, 50, 5), down = 1, distance = 10)
+  expect_true(all(diff(ep) > 0))
+})
+
+test_that("the toy card project's card passes all but the thumbnail rule", {
+  root <- example_card_project()
+  card <- file.path(root, "vignettes", "card-toy-share.qmd")
+  expect_equal(check_card_style(card, root = root)$rule, "thumbnail")
+  expect_equal(card_functions(card, root = root), "toy_share")
+})

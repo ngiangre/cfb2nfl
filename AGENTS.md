@@ -354,9 +354,19 @@ all of it. Years 2010–2026.
   `@examplesIf`: altdoc evaluates it when the guard is true at site build
   (e.g. the DuckDB exists there). Offline-impossible examples put an
   `if (<guard>)` with a one-line reason inside the `\dontrun{}`. Examples
-  are still run: `devtools::run_examples(run_dontrun = TRUE)` after
-  `load_all()`; keep each to a toy input, one call, one print (shared toy
-  inputs live in internal `example_*()` helpers). altdoc may not re-copy edited vignettes into
+  are still run, by `tests/testthat/test-examples.R`: it fails when a
+  function has no man page, a page has no example or no `@family`/`@return`/
+  `@param` for an argument, an example line passes 100 characters, an
+  example errors, or the whole pass takes over 60 s (never run
+  `devtools::run_examples(run_dontrun = TRUE)` in your own session: with
+  `CFBD_API_KEY` set the guarded live examples spend quota). Keep each example to a
+  toy input, one call, one print, formatted with air. **Toy inputs live in
+  `R/examples.R`** (tested in `test-example-data.R`): one four-player world,
+  2022-2026, each source table raw (`example_roster_raw()`) and cleaned
+  (`example_roster()`); `example_target("<_targets.R name>")` runs it
+  through the real pipeline (cached); `example_duckdb()` is a toy bundle;
+  `example_card_project()` a toy project for the card machinery. Extend the
+  world rather than inventing a one-off fixture. altdoc may not re-copy edited vignettes into
   `_quarto/` — clear stale copies if a render keeps old code. **Quarto finds
   no input files in a project under a hidden directory** (e.g.
   `.claude/worktrees/`): render the site from a copy at a plain path.

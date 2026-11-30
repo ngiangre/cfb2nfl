@@ -11,6 +11,10 @@
 #' @return A named character vector, CFBD `category` to reader-facing label.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' head(stat_category_order())
+#' }
 stat_category_order <- function() {
   c(
     passing = "Passing",
@@ -35,6 +39,10 @@ stat_category_order <- function() {
 #' @return A named character vector, status to label, in strip order.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' reporting_outcome_labels()
+#' }
 reporting_outcome_labels <- function() {
   c(
     drafted = "Drafted",
@@ -54,6 +62,10 @@ reporting_outcome_labels <- function() {
 #' @return A named character vector, label to hex colour.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' reporting_outcome_palette()
+#' }
 reporting_outcome_palette <- function() {
   ends <- ending_palette()
   stats::setNames(
@@ -97,6 +109,18 @@ reporting_outcome_palette <- function() {
 #'   every player in the group has the same value).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' cells <- stat_reporting_cells(con)
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' # One row per drawn player-season and stat. Each standard score is 0 because
+#' # every toy group-season has a single player to compare with.
+#' cells[
+#'   !is.na(cells$value),
+#'   c("season", "player", "outcome", "label", "value", "z")
+#' ]
+#' }
 stat_reporting_cells <- function(
   con,
   per_outcome = 10L,
@@ -214,12 +238,35 @@ stat_reporting_cells <- function(
     )
 }
 
-# Blue below the group average, dark red above (kept clear of quarterback
-# orange), sand at the average, so an
-# average value is still visibly recorded against a blank (no line).
+#' Colours of the standard-score scale
+#'
+#' Blue below the position group's average, pale at it, dark red above,
+#' kept clear of the quarterback orange and the outcome colours.
+#' @return A character vector of three hex colours: low, middle, high.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' reporting_z_colours()
+#' }
 reporting_z_colours <- function() c("#2166AC", "#F2E6B1", "#67001F")
 
-# One cell's hover text: who, the stat, its value and standard score.
+#' Hover text for one cell of the stat-reporting heatmap
+#'
+#' Who the player is, the stat, its value and its standard score within
+#' the position group.
+#'
+#' @param player,team The player's name and team.
+#' @param label The stat's reader-facing label.
+#' @param value The stat's value (`NA` when not recorded).
+#' @param z Its standard score.
+#' @return A character vector of HTML hover strings, one per element.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' reporting_hover("Avery Brooks", "Alabama", "Rushing yards", 1204, 1.8)
+#' }
 reporting_hover <- function(player, team, label, value, z) {
   ifelse(
     is.na(value),
@@ -253,6 +300,14 @@ reporting_hover <- function(player, team, label, value, z) {
 #'   `rank`, the stat's shared row (1 at the top).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' cells <- stat_reporting_cells(con)
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' ordered <- seriate_reported_stats(cells)
+#' levels(ordered$group)
+#' }
 seriate_reported_stats <- function(cells, rounds = 3L) {
   dens <- cells |>
     dplyr::summarise(
@@ -322,6 +377,17 @@ seriate_reported_stats <- function(cells, rounds = 3L) {
 #' @return A `plotly` htmlwidget, its height set to fit the panels.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' cells <- stat_reporting_cells(con)
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' fig <- stat_reporting_plotly(
+#'   seriate_reported_stats(cells),
+#'   title = "Toy players"
+#' )
+#' class(fig)
+#' }
 stat_reporting_plotly <- function(
   cells,
   title = NULL,

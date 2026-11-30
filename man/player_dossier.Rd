@@ -76,12 +76,34 @@ unrated player stays "unrated" rather than imputed.
 undrafted-signed — and is an outcome/label kept off the model path.
 }
 }
+\examples{
+\dontrun{
+d <- player_dossier(
+  "201",
+  player_stats = example_player_stats(),
+  roster = example_roster(),
+  coaches = example_coaches(),
+  picks_nfl = example_target("picks_nfl"),
+  recruiting = example_recruiting(),
+  nfl_rosters = example_nfl_rosters(),
+  nfl_player_stats = example_nfl_player_stats(),
+  career = example_target("career"),
+  roster_flags = flag_redshirt(example_roster(), example_player_stats())
+)
+names(d)
+d$outcome[c("nfl_status", "nfl_match_method", "gsis_id")]
+}
+}
 \seealso{
 Other developer tools:
 \code{\link[=feature_goals]{feature_goals()}},
 \code{\link[=feature_ids_in]{feature_ids_in()}},
+\code{\link[=fmt_value]{fmt_value()}},
 \code{\link[=goal_labels]{goal_labels()}},
+\code{\link[=paste_hometown]{paste_hometown()}},
+\code{\link[=print.cfb_dossier]{print.cfb_dossier()}},
 \code{\link[=splice_tasks]{splice_tasks()}},
+\code{\link[=stats_positions]{stats_positions()}},
 \code{\link[=sync_feature_tasks]{sync_feature_tasks()}},
 \code{\link[=task_line]{task_line()}},
 \code{\link[=verify_wikipedia_ratings]{verify_wikipedia_ratings()}},

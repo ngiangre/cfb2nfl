@@ -15,6 +15,12 @@
 #'   `draft_rate` and `udfa_rate` (shares of eligible players).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' td <- example_target("team_draft")
+#' draft_rates(td)
+#' draft_rates(dplyr::group_by(td, tier_label))
+#' }
 draft_rates <- function(d) {
   d |>
     dplyr::summarise(
@@ -41,6 +47,15 @@ draft_rates <- function(d) {
 #'   and `league` (the new one).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' fbs <- tibble::tibble(
+#'   team = c("Texas", "Texas", "Texas", "Utah", "Utah"),
+#'   season = c(2023L, 2024L, 2025L, 2010L, 2011L),
+#'   conference = c("Big 12", "SEC", "SEC", "Mountain West", "Pac-12")
+#' )
+#' realignment_moves(fbs)
+#' }
 realignment_moves <- function(fbs) {
   fbs |>
     dplyr::mutate(
@@ -69,6 +84,17 @@ realignment_moves <- function(fbs) {
 #'   (`roster_size`) among teams with a stat line or a roster.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' played <- tibble::tibble(
+#'   season = 2025L,
+#'   classification = c("fbs", "fbs", "fcs", "ii"),
+#'   has_stat_lines = c(TRUE, TRUE, TRUE, FALSE),
+#'   n_stat_players = c(61L, 58L, 40L, 0L),
+#'   n_roster = c(112L, 105L, 95L, NA)
+#' )
+#' stat_coverage(played)
+#' }
 stat_coverage <- function(played) {
   division_order <- c("FBS", "FCS", "Division II and below")
   played |>
@@ -106,6 +132,20 @@ stat_coverage <- function(played) {
 #' @return A named list of `glm` fits, one per tier.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' # Six schools, two tiers: eligible players, draftees, win share.
+#' d <- tibble::tibble(
+#'   team = c("Alabama", "LSU", "Auburn", "Troy", "Tulane", "Memphis"),
+#'   tier = rep(c("Power", "Group of 5"), each = 3),
+#'   eligible = c(120, 110, 100, 90, 85, 95),
+#'   drafted = c(30, 22, 12, 3, 5, 4),
+#'   win_pct = c(0.85, 0.75, 0.55, 0.45, 0.8, 0.6)
+#' )
+#' fits <- fit_tier_curves(d, "win_pct")
+#' names(fits)
+#' round(coef(fits$Power), 2)
+#' }
 fit_tier_curves <- function(d, x) {
   f <- stats::as.formula(paste("cbind(drafted, eligible - drafted) ~", x))
   lapply(split(d, as.character(d$tier)), \(g) {
@@ -124,6 +164,24 @@ fit_tier_curves <- function(d, x) {
 #'   expected) added.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' # Six schools, two tiers: eligible players, draftees, win share.
+#' d <- tibble::tibble(
+#'   team = c("Alabama", "LSU", "Auburn", "Troy", "Tulane", "Memphis"),
+#'   tier = rep(c("Power", "Group of 5"), each = 3),
+#'   eligible = c(120, 110, 100, 90, 85, 95),
+#'   drafted = c(30, 22, 12, 3, 5, 4),
+#'   win_pct = c(0.85, 0.75, 0.55, 0.45, 0.8, 0.6)
+#' )
+#' expected_draftees(d, "win_pct")[c(
+#'   "team",
+#'   "tier",
+#'   "drafted",
+#'   "expected",
+#'   "above"
+#' )]
+#' }
 expected_draftees <- function(d, x) {
   fits <- fit_tier_curves(d, x)
   tier <- as.character(d$tier)
@@ -146,6 +204,10 @@ expected_draftees <- function(d, x) {
 #' @return A named character vector of hex colours, one per tier label.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' tier_palette()
+#' }
 tier_palette <- function() {
   # Neutral greys only: the hues of the drafted, undrafted and quarterback
   # colours and of the team colours that read as highlights stay off tiers.
@@ -167,6 +229,12 @@ tier_palette <- function() {
 #' @return The same vector with the green and purple entries replaced.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' cols <- c(Alabama = "#9e1b32", LSU = "#461d7c", Oregon = "#154733")
+#' # LSU's purple and Oregon's green would read as undrafted and drafted.
+#' highlight_colors(cols)
+#' }
 highlight_colors <- function(cols) {
   ok <- !is.na(cols) & grepl("^#[0-9a-fA-F]{6}$", cols)
   if (!any(ok)) {
@@ -197,6 +265,25 @@ highlight_colors <- function(cols) {
 #'   and the expected draftees from a per-tier win curve ([expected_draftees()]).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' fbs_seasons <- tibble::tibble(
+#'   team = rep(c("Alabama", "LSU", "Auburn", "Troy"), each = 2),
+#'   season = rep(2024:2025, 4),
+#'   tier_label = rep(c("Power", "Power", "Power", "Group of 5"), each = 2),
+#'   games_played = 12L,
+#'   wins = c(9L, 10L, 9L, 9L, 5L, 6L, 4L, 6L),
+#'   losses = 12L - c(9L, 10L, 9L, 9L, 5L, 6L, 4L, 6L),
+#'   sp_overall = c(20, 22, 15, 14, 5, 6, -4, -2)
+#' )
+#' credited <- tibble::tibble(
+#'   team = c("Alabama", "LSU", "Auburn", "Troy"),
+#'   n_eligible = c(60L, 55L, 50L, 45L),
+#'   n_drafted = c(15L, 11L, 5L, 2L)
+#' )
+#' rec <- school_record(fbs_seasons, credited, tier_levels = "Power")
+#' rec[c("team", "record_label", "draft_rate", "expected", "above")]
+#' }
 school_record <- function(
   fbs_seasons,
   credited,
@@ -250,6 +337,18 @@ school_record <- function(
 #'   entering the NFL minus rate entering), the gaps in percentage points.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' rates <- school_position_rates(example_target("team_draft"))
+#' rates[c(
+#'   "team",
+#'   "position_group",
+#'   "draft_rate",
+#'   "udfa_rate",
+#'   "entry_rate",
+#'   "udfa_gap"
+#' )]
+#' }
 school_position_rates <- function(credited) {
   credited |>
     dplyr::filter(.data$position_group %in% position_group_levels()) |>
@@ -278,6 +377,10 @@ school_position_rates <- function(credited) {
 #'   conference or "Not in FBS" (FBS independents share one group).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' school_division(example_target("team_season"), last_season = 2025L)
+#' }
 school_division <- function(team_season, last_season) {
   labels <- c(
     fbs = "FBS",
@@ -314,6 +417,10 @@ school_division <- function(team_season, last_season) {
 #'   conferences first, as [school_division()] names them.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' conference_palette()[1:4]
+#' }
 conference_palette <- function() {
   c(
     "SEC" = "#C8102E",
@@ -336,6 +443,10 @@ conference_palette <- function() {
 #' @return A named integer vector of filled point shapes, FBS to Division III.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' division_shapes()
+#' }
 division_shapes <- function() {
   c("FBS" = 16L, "FCS" = 17L, "Division II" = 15L, "Division III" = 18L)
 }
@@ -354,6 +465,31 @@ division_shapes <- function() {
 #' @return A ggplot; hovering a dot highlights its school in every row.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' rates <- tibble::tibble(
+#'   team = rep(c("Alabama", "LSU", "Troy"), 2),
+#'   position_group = factor(
+#'     rep(c("Running back", "Linebacker"), each = 3),
+#'     position_group_levels()
+#'   ),
+#'   udfa_gap = c(-8, -3, 6, -5, 2, 9),
+#'   tier = rep(c("Power", "Power", "Group of 5"), 2),
+#'   hover = paste(team, udfa_gap)
+#' )
+#' p <- gap_beeswarm(
+#'   rates,
+#'   gap = udfa_gap,
+#'   colour = tier,
+#'   values = tier_palette()[c("Power", "Group of 5")],
+#'   tooltip = hover,
+#'   title = "Undrafted rate minus draft rate",
+#'   subtitle = "Toy schools",
+#'   x_label = "Percentage points",
+#'   caption = card_caption(as.Date("2026-11-29"))
+#' )
+#' p
+#' }
 gap_beeswarm <- function(
   d,
   gap,

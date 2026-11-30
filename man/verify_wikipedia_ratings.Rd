@@ -42,13 +42,26 @@ Only for players clearing both gates is the internal DB rating read and
 compared. Candidates are walked in the shuffled order until \code{n_target} clear
 the gates or \code{max_candidates} lookups are spent.
 }
+\examples{
+\dontrun{
+# Looks up drafted players on Wikipedia (up to max_candidates API calls) and
+# reads data/; interactive sessions only.
+if (interactive() && file.exists("data/picks.parquet")) {
+  verify_wikipedia_ratings(seed = 165, n_target = 3)
+}
+}
+}
 \seealso{
 Other developer tools:
 \code{\link[=feature_goals]{feature_goals()}},
 \code{\link[=feature_ids_in]{feature_ids_in()}},
+\code{\link[=fmt_value]{fmt_value()}},
 \code{\link[=goal_labels]{goal_labels()}},
+\code{\link[=paste_hometown]{paste_hometown()}},
 \code{\link[=player_dossier]{player_dossier()}},
+\code{\link[=print.cfb_dossier]{print.cfb_dossier()}},
 \code{\link[=splice_tasks]{splice_tasks()}},
+\code{\link[=stats_positions]{stats_positions()}},
 \code{\link[=sync_feature_tasks]{sync_feature_tasks()}},
 \code{\link[=task_line]{task_line()}},
 \code{\link[=wiki_extract]{wiki_extract()}},

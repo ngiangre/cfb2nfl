@@ -28,13 +28,27 @@ blocks in \code{path}, and warns about issues missing the goal labels of their
 feature or naming a feature with no card. Uses the authenticated \code{gh} R
 package (AGENTS.md "Git").
 }
+\examples{
+\dontrun{
+# Reads every issue and pull request through the GitHub API (a token in
+# GITHUB_PAT); interactive sessions only. write = FALSE previews the links.
+if (interactive()) {
+  links <- sync_feature_tasks(write = FALSE)
+  links[links$feature == "F15", c("number", "title", "closed")]
+}
+}
+}
 \seealso{
 Other developer tools:
 \code{\link[=feature_goals]{feature_goals()}},
 \code{\link[=feature_ids_in]{feature_ids_in()}},
+\code{\link[=fmt_value]{fmt_value()}},
 \code{\link[=goal_labels]{goal_labels()}},
+\code{\link[=paste_hometown]{paste_hometown()}},
 \code{\link[=player_dossier]{player_dossier()}},
+\code{\link[=print.cfb_dossier]{print.cfb_dossier()}},
 \code{\link[=splice_tasks]{splice_tasks()}},
+\code{\link[=stats_positions]{stats_positions()}},
 \code{\link[=task_line]{task_line()}},
 \code{\link[=verify_wikipedia_ratings]{verify_wikipedia_ratings()}},
 \code{\link[=wiki_extract]{wiki_extract()}},

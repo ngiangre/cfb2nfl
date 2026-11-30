@@ -1050,8 +1050,9 @@ example_target <- function(name) {
 
 #' A toy DuckDB bundle
 #'
-#' [build_duckdb()] on a few toy tables (the wide `player_season_stats` the
-#' app opens first, `roster`, `picks` and `conference_tiers`), written once
+#' [build_duckdb()] on the toy tables (the wide `player_season_stats` the
+#' app opens first, the long stats, roster, picks, games, plays, play stats,
+#' outcomes, tiers and the stat taxonomy), written once
 #' per session to a temporary file. The app and Data-page examples read it in
 #' place of the published `data/cfb2nfl.duckdb`.
 #'
@@ -1070,13 +1071,162 @@ example_duckdb <- function() {
     suppressMessages(build_duckdb(
       list(
         player_season_stats = build_player_season_stats(example_player_stats()),
+        player_stats = example_player_stats(),
         roster = example_roster(),
         picks = example_picks(),
-        conference_tiers = example_target("tiers")
+        games = example_games(),
+        plays = example_target("plays"),
+        play_stats = example_target("play_stats"),
+        outcomes = example_target("outcomes"),
+        conference_tiers = example_target("tiers"),
+        stat_taxonomy = stat_taxonomy()
       ),
       db_path = path
     ))
     assign("duckdb", path, envir = example_cache)
   }
   example_cache$duckdb
+}
+
+#' A toy season of scrimmage plays
+#'
+#' About 400 simulated scrimmage plays over 20 games, from a fixed seed, with
+#' the columns [game_ep_fit()] reads: enough rows for its spline fit, which
+#' the four plays of the toy game cannot support. The scores are set so the
+#' offense's margin to the end of the half rises the nearer the goal it snaps,
+#' so the fitted curve has the shape of an expected-points curve.
+#'
+#' @return A tibble, one row per play.
+#' @family shared helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' plays <- example_season_plays()
+#' nrow(plays)
+#' head(plays[c("gameId", "offense", "down", "distance", "yardsToGoal")])
+#' }
+example_season_plays <- function() {
+  withr::with_seed(165, {
+    n <- 400L
+    game <- rep(seq_len(20L), each = 20L)
+    idx <- rep(seq_len(20L), 20L)
+    period <- as.integer(ceiling(idx / 5))
+    ytg <- sample(1:99, n, replace = TRUE)
+    home_off <- rep(c(TRUE, FALSE), length.out = n)
+    # The model's target is the offense's margin from the play to the end of
+    # its half. Scores are set so that target is a smooth expected-points
+    # signal (more points nearer the goal) plus noise; each half's last play
+    # carries the final margin, zero.
+    signal <- (60 - ytg) / 12 + stats::rnorm(n, sd = 1)
+    signal[idx %in% c(10L, 20L)] <- 0
+    home_diff <- round(ifelse(home_off, -signal, signal), 1)
+    lead <- ifelse(home_off, home_diff, -home_diff)
+    tibble::tibble(
+      gameId = 500L + game,
+      driveId = paste0(500L + game, "-", ceiling(idx / 4)),
+      driveNumber = as.integer(ceiling(idx / 4)),
+      playNumber = as.integer((idx - 1L) %% 4L + 1L),
+      period = period,
+      home = "Home",
+      offense = ifelse(home_off, "Home", "Away"),
+      offenseScore = pmax(lead, 0),
+      defenseScore = pmax(-lead, 0),
+      yardsToGoal = ytg,
+      down = sample(1:4, n, replace = TRUE, prob = c(0.45, 0.3, 0.2, 0.05)),
+      distance = pmin(sample(1:15, n, replace = TRUE), ytg),
+      playType = sample(c("Rush", "Pass Reception"), n, replace = TRUE)
+    )
+  })
+}
+
+#' A toy project with one figure card
+#'
+#' The card machinery reads a project's `R/` functions, its card registries
+#' (`inst/cards`), its feature list and its cards, so its examples need a
+#' project. This writes a small one to a temporary directory: one `R/` file
+#' (`toy_share()`), the real tag, question and glossary registries (copied
+#' from `inst/cards`), a one-line feature list, a card template, a data
+#' release stamp, and one card, `vignettes/card-toy-share.qmd`, that passes
+#' the card style check except for its missing thumbnail.
+#'
+#' @return The project's root directory.
+#' @family shared helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' root <- example_card_project()
+#' list.files(root, recursive = TRUE)
+#' }
+example_card_project <- function() {
+  root <- tempfile("cfb2nfl-cards-")
+  for (d in c("R", "inst/cards", "product", "vignettes", "data")) {
+    dir.create(file.path(root, d), recursive = TRUE)
+  }
+  writeLines(
+    "toy_share <- function(x, n) x / n",
+    file.path(root, "R", "toy.R")
+  )
+  for (reg in c("tags.yml", "questions.yml", "terms.yml")) {
+    file.copy(app_sys("cards", reg), file.path(root, "inst", "cards", reg))
+  }
+  writeLines(
+    "### F25 \u00b7 Figure cards",
+    file.path(root, "product", "features.md")
+  )
+  writeLines("2026-11-29", file.path(root, "data", ".release-date"))
+  front <- function(id, question) {
+    c(
+      "---",
+      paste0("title: \"", question, "\""),
+      paste0("image: card-thumbs/", id, ".png"),
+      paste0(
+        "image-alt: \"A bar chart of the share of draft-eligible players ",
+        "drafted in each position group, from the toy world.\""
+      ),
+      paste0(
+        "categories: [\"Topic: Draft outcomes\", \"Position: All positions\", ",
+        "\"Population: Draft-eligible seasons\", \"Figure: Bar chart\"]"
+      ),
+      "status: sketch",
+      "graduated_to: null",
+      "terms: [eligible-season, drafted]",
+      "---"
+    )
+  }
+  writeLines(
+    c(
+      front("{{id}}", "{{question}}"),
+      "",
+      "```{r}",
+      "toy_share(1, 4)",
+      "```"
+    ),
+    file.path(root, "vignettes", "_card-template.qmd")
+  )
+  writeLines(
+    c(
+      front("toy-share", "What share of the toy players were drafted?"),
+      "",
+      "```{r}",
+      "#| label: setup",
+      "con <- DBI::dbConnect(duckdb::duckdb(), \"data/cfb2nfl.duckdb\")",
+      "release <- data_release_date()",
+      "```",
+      "",
+      "```{r}",
+      "#| label: figure",
+      "share <- toy_share(1, 4)",
+      "p <- ggplot2::ggplot() + ggplot2::labs(caption = card_caption(release))",
+      "card_thumbnail(p, \"toy-share\", release = release)",
+      "card_interactive(p)",
+      "```",
+      "",
+      "```{r}",
+      "#| output: asis",
+      "cat(card_footer())",
+      "```"
+    ),
+    file.path(root, "vignettes", "card-toy-share.qmd")
+  )
+  root
 }
