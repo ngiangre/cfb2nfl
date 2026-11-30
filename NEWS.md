@@ -11,9 +11,13 @@
   comparisons (drafted against not; drafted or signed undrafted against
   neither) come pooled and season by season, with odds ratios and Fisher's
   exact tests, plus by conference (Holm-adjusted) and by school (odds ratios
-  shrunk toward the all-school value). New helpers `covered_postseason_games()`,
+  shrunk toward the all-school value). By position group, the opt-out
+  era reverses the gap for running backs, receivers and defenders (drafted
+  players now go without postseason statistics more often than the rest at
+  non-playoff bowls), while drafted quarterbacks and tight ends still play.
+  New helpers `covered_postseason_games()`,
   `playoff_teams()`, `build_postseason_lines()`, `fit_odds_ratio()` and
-  `shrink_odds_ratio()`, and seven glossary terms.
+  `shrink_odds_ratio()`, and eight glossary terms.
 
 - Runnable man-page examples, complete (feature F15, issue #165, batch 6):
   the card helpers (the per-game stat card's eight helpers included) and the

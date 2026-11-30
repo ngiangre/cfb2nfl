@@ -393,3 +393,6 @@ holm-adjusted:
 shrunk-odds-ratio:
   label: Shrunk odds ratio
   definition: "A school's odds ratio pulled toward the all-school value in proportion to how few players it rests on (empirical Bayes), so a school with a handful of NFL-bound players cannot stand out by chance."
+opt-out-era:
+  label: Opt-out era
+  definition: "Non-playoff bowls from the 2020 season on, when NFL-bound players sitting out their bowl became common. The 2020 season also cut the bowl schedule and gave its players an extra year of eligibility."
