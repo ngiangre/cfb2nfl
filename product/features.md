@@ -318,8 +318,9 @@ acceptance criteria.
 - [x] [PR #166](https://github.com/ngiangre/cfb2nfl/pull/166) feat(cards): discrete-time competing-risks model card for career endings (F25)
 - [x] [PR #167](https://github.com/ngiangre/cfb2nfl/pull/167) feat(cards): animated stats-recorded-by-position card (F25)
 - [ ] [#170](https://github.com/ngiangre/cfb2nfl/issues/170) Card: does winning come before a school's draftees or after them? (F25)
-- [ ] [#172](https://github.com/ngiangre/cfb2nfl/issues/172) Card: are NFL-bound players less likely to have a postseason stat line? Two 2x2 tables, by team and conference (F25)
+- [x] [#172](https://github.com/ngiangre/cfb2nfl/issues/172) Card: are NFL-bound players less likely to have a postseason stat line? Two 2x2 tables, by team and conference (F25)
 - [x] [PR #177](https://github.com/ngiangre/cfb2nfl/pull/177) feat(cards): per-game stat distributions by position group and conference (F25)
+- [x] [PR #181](https://github.com/ngiangre/cfb2nfl/pull/181) feat(cards): postseason statistics by NFL outcome, playoff and position (F25)
 <!-- /tasks -->
 
 ### F21 · Question status board
@@ -633,6 +634,7 @@ acceptance criteria.
 - [x] [PR #176](https://github.com/ngiangre/cfb2nfl/pull/176) docs(R): runnable examples for explorer assets and the app (F15)
 - [x] [PR #178](https://github.com/ngiangre/cfb2nfl/pull/178) docs(R): runnable examples for contracts and audit (F15)
 - [x] [PR #179](https://github.com/ngiangre/cfb2nfl/pull/179) docs(R): runnable examples for card helpers and developer tools; F15 complete
+- [x] [PR #180](https://github.com/ngiangre/cfb2nfl/pull/180) docs(product): sync task links after F15 ships (F15)
 <!-- /tasks -->
 
 ## C2 · Stay current within the API budget
