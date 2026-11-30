@@ -23,6 +23,14 @@ outcome) of the share of a group's eligible players whose career has
 ended each way by each eligible season, with 95\% intervals. Each season's
 shares plus the share still playing sum to one.
 }
+\examples{
+\dontrun{
+roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+endings <- career_endings(example_target("outcomes"), roster_pos)
+inc <- ending_incidence(endings, by = NULL)
+inc[inc$state != "playing", c("time", "state", "estimate", "n_risk")]
+}
+}
 \seealso{
 Other outcomes stage:
 \code{\link[=build_outcomes]{build_outcomes()}},
@@ -31,6 +39,7 @@ Other outcomes stage:
 \code{\link[=ending_hazards]{ending_hazards()}},
 \code{\link[=ending_labels]{ending_labels()}},
 \code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=min_or_na]{min_or_na()}},
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}},
 \code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}

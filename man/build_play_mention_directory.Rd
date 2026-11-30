@@ -21,6 +21,11 @@ The directory \code{\link[=match_play_mentions]{match_play_mentions()}} searches
 player on either team's roster in the game's season, named from the roster
 (so linemen and others with no stat line can still match).
 }
+\examples{
+\dontrun{
+build_play_mention_directory(example_roster(), example_games())
+}
+}
 \seealso{
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
@@ -42,10 +47,15 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

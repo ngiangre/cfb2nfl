@@ -33,6 +33,7 @@ Other shared helpers:
 \code{\link[=example_plays_raw]{example_plays_raw()}},
 \code{\link[=example_roster]{example_roster()}},
 \code{\link[=example_roster_raw]{example_roster_raw()}},
+\code{\link[=example_target]{example_target()}},
 \code{\link[=fmt]{fmt()}},
 \code{\link[=harmonize_position]{harmonize_position()}},
 \code{\link[=last_complete_cfb_season]{last_complete_cfb_season()}},

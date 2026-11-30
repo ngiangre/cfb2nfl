@@ -30,6 +30,12 @@ so the landscape counts teams that played, not only teams with stats.
 Conferences missing from the tier lookup (Division II/III and others that
 never appear in player stats) fall back to tier 1 when the team is not FBS.
 }
+\examples{
+\dontrun{
+ts <- example_target("team_season")
+ts[ts$season == 2025, c("team", "season", "conference", "tier_label", "wins", "losses")]
+}
+}
 \seealso{
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
@@ -51,10 +57,15 @@ Other features stage:
 \code{\link[=build_team_draft]{build_team_draft()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

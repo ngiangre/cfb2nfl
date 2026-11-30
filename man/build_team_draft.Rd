@@ -12,12 +12,20 @@ build_team_draft(cohort, team_season)
 \item{team_season}{Output of \code{\link[=build_team_season]{build_team_season()}}.}
 }
 \value{
-One row per \verb{(team, season, position_group)}.
+A tibble, one row per \verb{(team, season, position_group)} where a
+player's college career ended, with the team's conference and tier and the
+counts \code{n_exits}, \code{n_eligible}, \code{n_drafted}, \code{n_round1} and \code{n_udfa}.
 }
 \description{
 Aggregates \code{\link[=build_exit_cohort]{build_exit_cohort()}} to the team whose roster the player left, in
 the season they left it, with that season's conference and tier from
 \code{\link[=build_team_season]{build_team_season()}}. Rates are \code{n_drafted / n_eligible}.
+}
+\examples{
+\dontrun{
+td <- build_team_draft(example_target("exits"), example_target("team_season"))
+td[c("team", "season", "position_group", "n_exits", "n_drafted", "n_udfa")]
+}
 }
 \seealso{
 Other features stage:
@@ -40,10 +48,15 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

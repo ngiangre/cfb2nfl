@@ -10,7 +10,10 @@ add_change_features(player_season)
 \item{player_season}{Player-season table with \code{team}, \code{tier}, \code{coach_id}.}
 }
 \value{
-\code{player_season} with the change features and prior-season lags added.
+\code{player_season} with the same rows, sorted by \code{playerId} and
+\code{season}, plus \code{prev_team}, \code{prev_tier}, \code{prev_coach_id}, \code{transferred},
+\code{transfer_direction} (\code{up}, \code{lateral}, \code{down}, \code{NA} in a first season),
+\code{hc_changed} and \code{followed_coach}.
 }
 \description{
 Sorts each athlete's seasons chronologically and derives:
@@ -24,6 +27,14 @@ Sorts each athlete's seasons chronologically and derives:
 \details{
 Requires the tier and coach columns already attached
 (\code{\link[=link_tiers]{link_tiers()}}, \code{\link[=link_coaches]{link_coaches()}}).
+}
+\examples{
+\dontrun{
+ps <- example_target("ps_tier") # player-seasons with coach and tier
+out <- add_change_features(ps)
+cols <- c("playerId", "season", "team", "transferred", "transfer_direction", "hc_changed")
+out[out$playerId \%in\% c("101", "201"), cols]
+}
 }
 \seealso{
 Other features stage:
@@ -46,10 +57,15 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

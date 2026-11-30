@@ -26,7 +26,7 @@ test_that("the toy /plays responses clean into the published schemas", {
     ingest_flatten_plays(example_plays_raw(), 2025L, 10L, "regular"),
     types
   )
-  expect_equal(nrow(plays), 3L)
+  expect_equal(nrow(plays), 4L)
   expect_true(all(plays$playTypeId %in% types$id))
   stat_types <- clean_play_stat_types(example_play_stat_types_raw())
   stats <- clean_play_stats(unnest_clock(example_play_stats_raw()), stat_types)
@@ -36,7 +36,7 @@ test_that("the toy /plays responses clean into the published schemas", {
 
 test_that("the toy source tables clean to their documented grains", {
   roster <- example_roster()
-  expect_equal(nrow(roster), 13L)
+  expect_equal(nrow(roster), 14L)
   expect_equal(anyDuplicated(roster[c("playerId", "season")]), 0L)
   expect_true(is.na(roster$weight[roster$playerId == "102"][1]))
   expect_equal(nrow(example_teams()), 3L)
@@ -62,4 +62,20 @@ test_that("the toy world links the way the examples describe", {
     reused = "101"
   )
   expect_equal(combine$link_method, c("draft_slot", "name_school", "unmatched"))
+})
+
+test_that("the toy pipeline ends each career a different way", {
+  latest <- dplyr::slice_max(example_target("outcomes"), season, by = playerId)
+  status <- stats::setNames(latest$status_end_of_season, latest$playerId)
+  expect_equal(
+    status[c("101", "102", "201", "301")],
+    c(
+      "101" = "drafted",
+      "102" = "censored",
+      "201" = "signed_udfa",
+      "301" = "exhausted_undrafted"
+    )
+  )
+  expect_equal(nrow(example_target("model_table")), nrow(example_roster()))
+  expect_setequal(example_target("exits")$playerId, c("101", "201", "301"))
 })

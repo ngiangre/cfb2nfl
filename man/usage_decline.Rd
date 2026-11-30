@@ -34,6 +34,19 @@ line in the usage stat counts as zero. The player kept taking the field, so
 this is benching-shaped, but a smaller role, a scheme change, or playing
 through an injury look the same.
 }
+\examples{
+\dontrun{
+# Eight games for a running back whose carries fall off in the second half.
+pg <- tibble::tibble(
+  playerId = "101", season = 2025L, team = "Alabama", gameId = 401:408,
+  week = 1:8, seasonType = "regular", rush_car = c(18, 20, 17, 19, 6, 5, 4, 7)
+)
+positions <- tibble::tibble(
+  playerId = "101", season = 2025L, team = "Alabama", position_group = "Running back"
+)
+usage_decline(pg, positions)[c("usage_label", "first_half", "second_half", "declined")]
+}
+}
 \seealso{
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
@@ -56,10 +69,15 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

@@ -18,6 +18,14 @@
 #' @return Numeric vector of shrunk rates, `NA` where `n == 0`.
 #' @family model stage
 #' @export
+#' @examples
+#' \dontrun{
+#' # Draftees per exit at three schools. Troy's 0 of 3 is too few to trust,
+#' # so it moves most of the way to the overall rate; the large schools barely move.
+#' x <- c(12, 2, 0)
+#' n <- c(40, 40, 3)
+#' round(cbind(raw = x / n, shrunk = shrink_rate(x, n)), 3)
+#' }
 shrink_rate <- function(x, n, group = NULL) {
   stopifnot(length(x) == length(n), all(x <= n, na.rm = TRUE))
   if (is.null(group)) {

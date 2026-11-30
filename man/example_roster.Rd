@@ -46,7 +46,7 @@ example of every downstream step starts from a realistic input):
 }
 \details{
 \itemize{
-\item \code{example_roster()}: \code{\link[=clean_roster]{clean_roster()}}, one row per player-season (13).
+\item \code{example_roster()}: \code{\link[=clean_roster]{clean_roster()}}, one row per player-season (14).
 \item \code{example_player_stats()}: \code{\link[=clean_player_stats]{clean_player_stats()}}, long stats.
 \item \code{example_coaches()}: \code{\link[=clean_coaches]{clean_coaches()}}, one row per head-coach-season.
 \item \code{example_teams()}: \code{\link[=clean_teams]{clean_teams()}}, one row per program (3).
@@ -79,6 +79,7 @@ Other shared helpers:
 \code{\link[=example_game_teams_raw]{example_game_teams_raw()}},
 \code{\link[=example_plays_raw]{example_plays_raw()}},
 \code{\link[=example_roster_raw]{example_roster_raw()}},
+\code{\link[=example_target]{example_target()}},
 \code{\link[=fmt]{fmt()}},
 \code{\link[=harmonize_position]{harmonize_position()}},
 \code{\link[=harmonized_position_levels]{harmonized_position_levels()}},

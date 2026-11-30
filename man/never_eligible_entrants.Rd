@@ -20,6 +20,13 @@ Players who were drafted or signed before their first draft-eligible
 season by the clock (early entrants, or an estimated high-school year that
 runs late). They enter no risk set, so the ending curves leave them out.
 }
+\examples{
+\dontrun{
+roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+# No toy player reached the NFL before becoming draft-eligible.
+never_eligible_entrants(example_target("outcomes"), roster_pos)
+}
+}
 \seealso{
 Other outcomes stage:
 \code{\link[=build_outcomes]{build_outcomes()}},
@@ -29,6 +36,7 @@ Other outcomes stage:
 \code{\link[=ending_incidence]{ending_incidence()}},
 \code{\link[=ending_labels]{ending_labels()}},
 \code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=min_or_na]{min_or_na()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}},
 \code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}
 }

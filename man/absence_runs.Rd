@@ -30,6 +30,25 @@ every player. The result says only that a regular stopped logging a stat
 line: injury, suspension, illness, a depth-chart change, or a role with no
 box-score line all look the same.
 }
+\examples{
+\dontrun{
+# Eight team games each for Alabama and LSU. A game counts only when
+# someone on the team appears, so each side has a teammate who always plays.
+games <- tibble::tibble(gameId = 401:408, week = 1:8, seasonType = "regular")
+player <- function(id, team, appeared) {
+  tibble::tibble(playerId = id, season = 2025L, team = team, games, appeared = appeared)
+}
+seq <- dplyr::bind_rows(
+  # Brooks misses weeks 5 and 6, then returns.
+  player("101", "Alabama", c(rep(TRUE, 4), FALSE, FALSE, TRUE, TRUE)),
+  player("102", "Alabama", rep(TRUE, 8)),
+  # Dupree's season ends after week 5.
+  player("201", "LSU", c(rep(TRUE, 5), rep(FALSE, 3))),
+  player("202", "LSU", rep(TRUE, 8))
+)
+absence_runs(seq)[c("playerId", "box_games", "games_appeared", "absence_shape", "gap_games")]
+}
+}
 \seealso{
 Other features stage:
 \code{\link[=add_change_features]{add_change_features()}},
@@ -51,10 +70,15 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
 \code{\link[=match_play_mentions]{match_play_mentions()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

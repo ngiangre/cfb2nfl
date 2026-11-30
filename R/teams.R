@@ -3,8 +3,21 @@
 # draft (decision 0033); rates divide by players whose college career ended
 # at that team, so offensive linemen (who have almost no stat lines) count.
 
-# Most frequent non-NA value (ties broken alphabetically), for the one
-# team-season listed under two conferences in games.
+#' Most frequent non-missing value
+#'
+#' Ties go to the alphabetically first value. Used by [build_team_season()]
+#' for the one team-season `games` lists under two conferences.
+#'
+#' @param x A character vector.
+#' @return A single string, or `NA` when `x` has no non-missing value.
+#' @family features stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' mode_chr(c("SEC", "Sun Belt", "SEC", NA))
+#' mode_chr(c("Big 12", "Pac-12"))
+#' mode_chr(NA_character_)
+#' }
 mode_chr <- function(x) {
   x <- x[!is.na(x)]
   if (length(x) == 0L) {
@@ -27,6 +40,10 @@ mode_chr <- function(x) {
 #'   `games_played`, `wins`, `losses`, `ties`, `win_pct`.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' team_record(example_games())[c("season", "team", "games_played", "wins", "losses", "win_pct")]
+#' }
 team_record <- function(games) {
   side <- function(team, conf, class, pf, pa) {
     tibble::tibble(
@@ -94,6 +111,11 @@ team_record <- function(games) {
 #'   conference came from the team's nearest season with games.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' ts <- example_target("team_season")
+#' ts[ts$season == 2025, c("team", "season", "conference", "tier_label", "wins", "losses")]
+#' }
 build_team_season <- function(roster, games, tiers, player_season, coaches) {
   tier_levels <- conference_tier_levels()
   ros <- roster |>
@@ -229,6 +251,14 @@ build_team_season <- function(roster, games, tiers, player_season, coaches) {
 #'   `drafted`, `draft_round`, `udfa`, `eligible`.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' outcomes <- example_target("outcomes")
+#' udfa <- unique(outcomes$playerId[outcomes$outcome_signed_udfa_d %in% TRUE])
+#' exits <- build_exit_cohort(example_roster(), example_picks(), udfa, reused = character())
+#' # Lee is still playing in 2026, so he has no exit yet.
+#' exits[c("playerId", "team", "last_season", "drafted", "udfa", "eligible")]
+#' }
 build_exit_cohort <- function(
   roster,
   picks,
@@ -303,9 +333,16 @@ build_exit_cohort <- function(
 #'
 #' @param cohort Output of [build_exit_cohort()].
 #' @param team_season Output of [build_team_season()].
-#' @return One row per `(team, season, position_group)`.
+#' @return A tibble, one row per `(team, season, position_group)` where a
+#'   player's college career ended, with the team's conference and tier and the
+#'   counts `n_exits`, `n_eligible`, `n_drafted`, `n_round1` and `n_udfa`.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' td <- build_team_draft(example_target("exits"), example_target("team_season"))
+#' td[c("team", "season", "position_group", "n_exits", "n_drafted", "n_udfa")]
+#' }
 build_team_draft <- function(cohort, team_season) {
   cohort |>
     dplyr::group_by(

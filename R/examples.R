@@ -117,35 +117,41 @@ example_game_teams_raw <- function() {
 example_plays_raw <- function() {
   tibble::tibble(
     gameId = 401L,
-    driveId = c("4011", "4011", "4012"),
-    id = c("40110", "40111", "40120"),
-    driveNumber = c(1L, 1L, 2L),
-    playNumber = c(1L, 2L, 1L),
-    offense = c("Alabama", "Alabama", "LSU"),
+    driveId = c("4011", "4011", "4011", "4012"),
+    id = c("40110", "40111", "40112", "40120"),
+    driveNumber = c(1L, 1L, 1L, 2L),
+    playNumber = c(1L, 2L, 3L, 1L),
+    offense = c("Alabama", "Alabama", "Alabama", "LSU"),
     offenseConference = "SEC",
     offenseScore = 0L,
-    defense = c("LSU", "LSU", "Alabama"),
+    defense = c("LSU", "LSU", "LSU", "Alabama"),
     defenseConference = "SEC",
     defenseScore = 0L,
     home = "LSU",
     away = "Alabama",
     period = 1L,
-    clock = data.frame(minutes = c(15L, 14L, 12L), seconds = c(0L, 31L, 5L)),
+    clock = data.frame(
+      minutes = c(15L, 14L, 13L, 12L),
+      seconds = c(0L, 31L, 52L, 5L)
+    ),
     offenseTimeouts = 3L,
     defenseTimeouts = 3L,
-    yardline = c(25L, 25L, 75L),
-    yardsToGoal = c(75L, 75L, 75L),
-    down = c(1L, 2L, 1L),
-    distance = c(10L, 10L, 10L),
-    yardsGained = c(0L, 12L, 4L),
+    yardline = c(25L, 25L, 37L, 75L),
+    yardsToGoal = c(75L, 75L, 63L, 75L),
+    down = c(1L, 2L, 1L, 1L),
+    distance = c(10L, 10L, 10L, 10L),
+    yardsGained = c(0L, 12L, 3L, 4L),
     scoring = FALSE,
-    playType = c("Pass Incompletion", "Rush", "Rush"),
+    playType = c("Pass Incompletion", "Rush", "Rush", "Rush"),
+    # The third play uses CFBD's jersey style ("#9 C.Dupree") and has no
+    # play-stats rows, so only its text names the players.
     playText = c(
       "pass incomplete",
-      "Avery Brooks run for 12 yds to the ALA 37",
-      "LSU run for 4 yds, tackled by Avery Brooks"
+      "Avery Brooks run for 12 yds to the ALA 37 (Cole Dupree)",
+      "#4 A.Brooks rush for 3 yards to the ALA40 (#9 C.Dupree)",
+      "LSU run for 4 yds to the LSU 29"
     ),
-    ppa = c(-0.62, 1.31, 0.05),
+    ppa = c(-0.62, 1.31, 0.12, 0.05),
     wallclock = "2025-11-08T19:31:12.000Z"
   )
 }
@@ -194,7 +200,7 @@ example_play_stats_raw <- function() {
 # returns it) and cleaned. Four players, 2022-2026:
 #   101 Avery Brooks, Alabama RB 2023-2025, drafted in 2026 (round 2, pick 40);
 #       CFBD also gave id 101 to a 1985 draftee (id reuse, decision 0022).
-#   102 Marcus Lee, Alabama QB 2024-2025, still in college; roster weight 0.
+#   102 Marcus Lee, Alabama QB 2024-2026, still in college; roster weight 0.
 #   201 Cole Dupree, LB at Troy 2022-2023, then LSU 2024-2025; signed
 #       undrafted in 2026.
 #   301 Drew Hollis, Troy WR 2022-2025, no NFL; his recruiting id belongs to
@@ -206,7 +212,7 @@ example_play_stats_raw <- function() {
 #' each built by running its cleaner on the matching `*_raw()` toy (so the
 #' example of every downstream step starts from a realistic input):
 #'
-#' * `example_roster()`: [clean_roster()], one row per player-season (13).
+#' * `example_roster()`: [clean_roster()], one row per player-season (14).
 #' * `example_player_stats()`: [clean_player_stats()], long stats.
 #' * `example_coaches()`: [clean_coaches()], one row per head-coach-season.
 #' * `example_teams()`: [clean_teams()], one row per program (3).
@@ -286,40 +292,40 @@ example_combine <- function() clean_combine(example_combine_raw())
 #' }
 example_roster_raw <- function() {
   tibble::tibble(
-    id = c(101L, 101L, 101L, 102L, 102L, rep(201L, 4), rep(301L, 4)),
+    id = c(101L, 101L, 101L, 102L, 102L, 102L, rep(201L, 4), rep(301L, 4)),
     firstName = c(
       rep("Avery", 3),
-      rep("Marcus", 2),
+      rep("Marcus", 3),
       rep("Cole", 4),
       rep("Drew", 4)
     ),
     lastName = c(
       rep("Brooks", 3),
-      rep("Lee", 2),
+      rep("Lee", 3),
       rep("Dupree", 4),
       rep("Hollis", 4)
     ),
     team = c(
-      rep("Alabama", 5),
+      rep("Alabama", 6),
       "Troy",
       "Troy",
       "LSU",
       "LSU",
       rep("Troy", 4)
     ),
-    position = c(rep("RB", 3), rep("QB", 2), rep("LB", 4), rep("WR", 4)),
-    height = c(rep(71L, 3), rep(75L, 2), rep(73L, 4), rep(72L, 4)),
-    weight = c(rep(215L, 3), rep(0L, 2), rep(232L, 4), rep(188L, 4)),
-    jersey = c(rep(4L, 3), rep(12L, 2), 33L, 33L, 9L, 9L, rep(81L, 4)),
-    class_year = c(1:3, 1:2, 1:4, 1:4),
+    position = c(rep("RB", 3), rep("QB", 3), rep("LB", 4), rep("WR", 4)),
+    height = c(rep(71L, 3), rep(75L, 3), rep(73L, 4), rep(72L, 4)),
+    weight = c(rep(215L, 3), rep(0L, 3), rep(232L, 4), rep(188L, 4)),
+    jersey = c(rep(4L, 3), rep(12L, 3), 33L, 33L, 9L, 9L, rep(81L, 4)),
+    class_year = c(1:3, 1:3, 1:4, 1:4),
     homeCity = c(
       rep("Mobile", 3),
-      rep("Tuscaloosa", 2),
+      rep("Tuscaloosa", 3),
       rep("Dothan", 4),
       rep("Troy", 4)
     ),
     homeState = "AL",
-    season = c(2023:2025, 2024:2025, 2022:2025, 2022:2025)
+    season = c(2023:2025, 2024:2026, 2022:2025, 2022:2025)
   )
 }
 
@@ -377,10 +383,10 @@ example_player_stats_raw <- function() {
       "QB",
       "Alabama",
       "SEC",
-      2025L,
+      2025:2026,
       "passing",
       "YDS",
-      "2875"
+      c("2875", "2210")
     ),
     row(
       "201",
@@ -656,4 +662,174 @@ example_combine_raw <- function() {
     pfr_id = c("BrooAv00", "DuprCo00", "OrtiSa00"),
     cfb_id = c("avery-brooks-1", "cole-dupree-1", "sam-ortiz-2")
   )
+}
+
+# ---- the toy pipeline ------------------------------------------------------
+
+example_cache <- new.env(parent = emptyenv())
+
+# Each toy target as a function of the others, wired as in _targets.R.
+example_target_defs <- list(
+  roster = function() example_roster(),
+  player_stats = function() example_player_stats(),
+  coaches = function() example_coaches(),
+  teams = function() example_teams(),
+  recruiting = function() example_recruiting(),
+  picks = function() example_picks(),
+  games = function() example_games(),
+  nfl_draft_picks = function() example_nfl_draft_picks(),
+  nfl_rosters = function() example_nfl_rosters(),
+  nfl_player_stats = function() example_nfl_player_stats(),
+  combine = function() example_combine(),
+  game_player_stats = function() {
+    example_game_players_raw() |>
+      ingest_flatten_game_player_stats(2025L, 10L, "regular") |>
+      clean_game_player_stats()
+  },
+  play_types = function() clean_play_types(example_play_types_raw()),
+  play_stat_types = function() {
+    clean_play_stat_types(example_play_stat_types_raw())
+  },
+  plays = function() {
+    example_plays_raw() |>
+      ingest_flatten_plays(2025L, 10L, "regular") |>
+      clean_plays(example_target("play_types"))
+  },
+  play_stats = function() {
+    clean_play_stats(
+      unnest_clock(example_play_stats_raw()),
+      example_target("play_stat_types")
+    )
+  },
+  tiers = function() build_conference_tiers(example_target("player_stats")),
+  player_season = function() {
+    build_player_season(example_target("player_stats"))
+  },
+  ps_coach = function() {
+    link_coaches(example_target("player_season"), example_target("coaches"))
+  },
+  ps_tier = function() {
+    link_tiers(example_target("ps_coach"), example_target("tiers"))
+  },
+  ps_draft = function() {
+    link_drafted(example_target("ps_tier"), example_target("picks"))
+  },
+  reused = function() reused_ids(example_target("roster")),
+  ps_pop = function() {
+    dplyr::filter(
+      example_target("ps_draft"),
+      !.data$playerId %in% example_target("reused")
+    )
+  },
+  roster_enrolled = function() {
+    drop_pre_enrollment(
+      example_target("roster"),
+      example_target("recruiting"),
+      example_target("ps_pop"),
+      example_target("reused")
+    )
+  },
+  ps_recruit = function() {
+    link_recruiting(
+      example_target("player_season"),
+      example_target("recruiting")
+    )
+  },
+  picks_nfl = function() {
+    link_nfl_draft(example_target("picks"), example_target("nfl_draft_picks"))
+  },
+  ps_change = function() add_change_features(example_target("ps_pop")),
+  career = function() build_career_summary(example_target("roster_enrolled")),
+  team_season = function() {
+    build_team_season(
+      example_target("roster_enrolled"),
+      example_target("games"),
+      example_target("tiers"),
+      example_target("player_season"),
+      example_target("coaches")
+    )
+  },
+  outcomes = function() {
+    build_outcomes(
+      example_target("ps_pop"),
+      example_target("career"),
+      example_target("recruiting"),
+      example_target("picks_nfl"),
+      example_target("nfl_rosters"),
+      example_target("nfl_player_stats"),
+      example_target("nfl_draft_picks"),
+      last_complete_draft = 2026L,
+      roster = example_target("roster_enrolled"),
+      team_season = example_target("team_season")
+    )
+  },
+  model_table = function() {
+    build_model_table(
+      example_target("ps_change"),
+      example_target("ps_pop"),
+      example_target("roster_enrolled"),
+      example_target("career"),
+      example_target("team_season")
+    )
+  },
+  exits = function() {
+    outcomes <- example_target("outcomes")
+    build_exit_cohort(
+      example_target("roster_enrolled"),
+      example_target("picks"),
+      udfa_ids = unique(outcomes$playerId[
+        outcomes$outcome_signed_udfa_d %in% TRUE
+      ]),
+      reused = example_target("reused")
+    )
+  },
+  team_draft = function() {
+    build_team_draft(example_target("exits"), example_target("team_season"))
+  },
+  player_game = function() {
+    build_player_game(
+      example_target("game_player_stats"),
+      example_target("games")
+    )
+  },
+  player_usage = function() {
+    build_player_usage(
+      example_target("player_game"),
+      example_target("roster"),
+      example_target("games")
+    )
+  }
+)
+
+#' A target of the toy pipeline
+#'
+#' Runs the toy world (see [example_roster()]) through the real pipeline
+#' functions, wired as in `_targets.R`, and returns one target by its
+#' `_targets.R` name: `ps_pop`, `ps_change`, `career`, `team_season`,
+#' `outcomes`, `model_table`, `player_game`, ... Results are cached for the
+#' session, so examples that share upstream targets stay fast. Outcomes are
+#' built with `last_complete_draft = 2026`, so they do not move with the date.
+#'
+#' @param name A target name; see `names(example_target_defs)`.
+#' @return The target's value, as the pipeline would build it from the toy
+#'   tables.
+#' @family shared helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' names(example_target_defs)
+#' example_target("career")
+#' example_target("outcomes")[c("playerId", "season", "draft_year", "outcome_drafted_d")]
+#' }
+example_target <- function(name) {
+  if (!name %in% names(example_target_defs)) {
+    cli::cli_abort(c(
+      "No toy target {.val {name}}.",
+      "i" = "Toy targets: {.val {names(example_target_defs)}}."
+    ))
+  }
+  if (is.null(example_cache[[name]])) {
+    assign(name, example_target_defs[[name]](), envir = example_cache)
+  }
+  example_cache[[name]]
 }

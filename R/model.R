@@ -10,9 +10,17 @@
 #'
 #' @param model_table The feature table (draft-eligible player-seasons).
 #'
-#' @return A small `cfb_model_stub` summarizing the modeling input.
+#' @return A `cfb_model_stub` list with `n_rows`, `n_features`, `features`
+#'   (the column names) and `draft_rate` (the mean of `drafted`); no model is
+#'   fit yet.
 #' @family model stage
 #' @export
+#' @examples
+#' \dontrun{
+#' fit <- fit_draft_model(example_target("model_table"))
+#' fit$n_rows
+#' fit$draft_rate
+#' }
 fit_draft_model <- function(model_table) {
   cli::cli_inform(
     "Model stage is a placeholder (decision 0004); no model is fit yet."

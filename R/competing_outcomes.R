@@ -9,6 +9,10 @@
 #' @return A named character vector: ending code to label, in plot order.
 #' @family outcomes stage
 #' @export
+#' @examples
+#' \dontrun{
+#' ending_labels()
+#' }
 ending_labels <- function() {
   c(
     drafted = "Drafted",
@@ -37,6 +41,12 @@ ending_labels <- function() {
 #'   career has a mid-career `left_data` row).
 #' @family outcomes stage
 #' @export
+#' @examples
+#' \dontrun{
+#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' endings
+#' }
 career_endings <- function(outcomes, roster_pos) {
   elig <- outcomes |>
     dplyr::filter(.data$draft_eligible) |>
@@ -109,6 +119,12 @@ career_endings <- function(outcomes, roster_pos) {
 #'   `"signed_udfa"`).
 #' @family outcomes stage
 #' @export
+#' @examples
+#' \dontrun{
+#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+#' # No toy player reached the NFL before becoming draft-eligible.
+#' never_eligible_entrants(example_target("outcomes"), roster_pos)
+#' }
 never_eligible_entrants <- function(outcomes, roster_pos) {
   never <- outcomes |>
     dplyr::summarise(
@@ -158,6 +174,13 @@ never_eligible_entrants <- function(outcomes, roster_pos) {
 #'   into that season, the same on every state's row).
 #' @family outcomes stage
 #' @export
+#' @examples
+#' \dontrun{
+#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' inc <- ending_incidence(endings, by = NULL)
+#' inc[inc$state != "playing", c("time", "state", "estimate", "n_risk")]
+#' }
 ending_incidence <- function(endings, by = "group") {
   rlang::check_installed(
     "survival",
@@ -234,6 +257,12 @@ ending_incidence <- function(endings, by = "group") {
 #'   `hazard`, and its 95% Wilson interval `lower` and `upper`.
 #' @family outcomes stage
 #' @export
+#' @examples
+#' \dontrun{
+#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' ending_hazards(endings, by = NULL)
+#' }
 ending_hazards <- function(endings, by = "group") {
   endings <- dplyr::filter(endings, .data$time > 0L)
   times <- seq_len(max(endings$time))
@@ -298,6 +327,14 @@ ending_hazards <- function(endings, by = "group") {
 #'   it) and `n_risk`. The fit is attached as the `"fit"` attribute.
 #' @family outcomes stage
 #' @export
+#' @examples
+#' \dontrun{
+#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' # One intercept per ending: four players are too few for season terms.
+#' fit <- ending_multinom(endings, season_terms = FALSE)
+#' fit[c("time", "state", "chance", "cumulative", "n_risk")]
+#' }
 ending_multinom <- function(endings, season_terms = TRUE, by = NULL) {
   rlang::check_installed("nnet", reason = "for the multinomial model.")
   endings <- dplyr::filter(endings, .data$time > 0L)

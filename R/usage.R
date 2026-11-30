@@ -21,6 +21,10 @@
 #'   `gameId`, `team`.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' team_game_schedule(example_games())
+#' }
 team_game_schedule <- function(games) {
   done <- games |>
     dplyr::filter(
@@ -41,10 +45,24 @@ team_game_schedule <- function(games) {
   dplyr::bind_rows(side("homeTeam"), side("awayTeam"))
 }
 
-# Every player-season-team to score: the roster's rows plus any player-season
-# with a stat line that the roster lacks (about 1.7k of 78k stat-line
-# player-season-teams are off the roster). Taking the union means no
-# stat-line player is dropped from the usage table.
+#' Every player-season-team to score for usage
+#'
+#' The roster's player-season-teams plus any with a stat line that the
+#' roster lacks (about 1.7k of 78k stat-line player-season-teams are off
+#' the roster). Taking the union means no stat-line player is dropped from
+#' the usage table ([build_player_usage()]).
+#'
+#' @param player_game Output of [build_player_game()].
+#' @param roster Cleaned roster ([clean_roster()]).
+#' @return A tibble, one row per distinct `(playerId, season, team)` in
+#'   either input.
+#' @family features stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' universe <- player_season_universe(example_target("player_game"), example_roster())
+#' nrow(universe) # the 14 roster seasons; the stat lines add none
+#' }
 player_season_universe <- function(player_game, roster) {
   from_roster <- roster |>
     dplyr::transmute(
@@ -82,6 +100,14 @@ player_season_universe <- function(player_game, roster) {
 #'   `seasonType` and `appeared` (logical).
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' seq <- player_appearance_sequence(
+#'   example_target("player_game"), example_roster(), example_games()
+#' )
+#' # Brooks has a line against LSU but none against Troy a week later.
+#' seq[seq$playerId == "101" & seq$season == 2025, c("gameId", "week", "appeared")]
+#' }
 player_appearance_sequence <- function(player_game, roster, games) {
   universe <- player_season_universe(player_game, roster)
   appeared <- player_game |>
@@ -134,9 +160,17 @@ player_appearance_sequence <- function(player_game, roster, games) {
 #' @param player_game Output of [build_player_game()].
 #' @param roster Cleaned roster ([clean_roster()]).
 #' @param games Cleaned games ([clean_games()]).
-#' @return One row per `(playerId, season, team)`.
+#' @return A tibble, one row per `(playerId, season, team)` (the roster
+#'   seasons plus any stat-line season off the roster): `team_games`,
+#'   `games_appeared`, the appearance share and the per-game usage proxies
+#'   (`pass_att_pg`, `rush_car_pg`, `rec_pg`, `tackles_pg`).
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' usage <- example_target("player_usage")
+#' usage[usage$season == 2025 & !is.na(usage$games_appeared), ]
+#' }
 build_player_usage <- function(player_game, roster, games) {
   seq <- player_appearance_sequence(player_game, roster, games)
   universe <- player_season_universe(player_game, roster)

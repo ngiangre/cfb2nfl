@@ -79,6 +79,16 @@ career_end_levels <- c(
 #'   `early_stop_proxy` (TRUE only for `career_end == "early_stop"`).
 #' @family outcomes stage
 #' @export
+#' @examples
+#' \dontrun{
+#' ends <- career_end_status(
+#'   example_target("career"),
+#'   example_target("outcomes"),
+#'   example_target("picks_nfl"),
+#'   last_complete_draft = 2026L
+#' )
+#' ends[c("playerId", "last_season", "eligibility_remaining", "career_end", "early_stop_proxy")]
+#' }
 career_end_status <- function(
   career,
   outcomes,

@@ -28,6 +28,15 @@ offense and defense, and both teams are searched because the text does not
 say which side a tackler plays for. A mention with no match, or with more
 than one, keeps \code{playerId = NA} so the caller can count it.
 }
+\examples{
+\dontrun{
+plays <- example_target("plays")
+mentions <- play_text_mentions(plays)
+mentions$gameId <- plays$gameId[match(mentions$id, plays$id)]
+directory <- build_play_mention_directory(example_roster(), example_games())
+match_play_mentions(mentions, directory, by = "gameId")
+}
+}
 \seealso{
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
@@ -50,9 +59,14 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},
+\code{\link[=funnel_population]{funnel_population()}},
+\code{\link[=log_role]{log_role()}},
+\code{\link[=mode_chr]{mode_chr()}},
+\code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

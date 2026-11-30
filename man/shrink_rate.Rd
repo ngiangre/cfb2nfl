@@ -25,6 +25,15 @@ pooled rate and \code{k} the prior strength. Units with few trials move most of
 the way to \code{m}; units with many barely move. If the units vary no more
 than chance alone predicts, every unit gets \code{m}.
 }
+\examples{
+\dontrun{
+# Draftees per exit at three schools. Troy's 0 of 3 is too few to trust,
+# so it moves most of the way to the overall rate; the large schools barely move.
+x <- c(12, 2, 0)
+n <- c(40, 40, 3)
+round(cbind(raw = x / n, shrunk = shrink_rate(x, n)), 3)
+}
+}
 \seealso{
 Other model stage:
 \code{\link[=fit_draft_model]{fit_draft_model()}}

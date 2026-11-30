@@ -104,6 +104,26 @@ the earlier of the first roster season and the first stat season, and
 \code{hs_year_imputed} is set to 1, so models can filter or flag the mis-timed
 clock (redshirts, JUCO, late enrollees).
 }
+\examples{
+\dontrun{
+outcomes <- build_outcomes(
+  example_target("ps_pop"),
+  example_target("career"),
+  example_recruiting(),
+  example_target("picks_nfl"),
+  example_nfl_rosters(),
+  example_nfl_player_stats(),
+  example_nfl_draft_picks(),
+  last_complete_draft = 2026L,
+  roster = example_target("roster_enrolled"),
+  team_season = example_target("team_season")
+)
+# Each player's latest season: drafted, signed undrafted, eligibility
+# exhausted with no NFL, and still playing (censored).
+cols <- c("playerId", "season", "draft_year", "draft_eligible", "status_end_of_season")
+dplyr::slice_max(outcomes, season, by = playerId)[cols]
+}
+}
 \seealso{
 Other outcomes stage:
 \code{\link[=career_end_status]{career_end_status()}},
@@ -112,6 +132,7 @@ Other outcomes stage:
 \code{\link[=ending_incidence]{ending_incidence()}},
 \code{\link[=ending_labels]{ending_labels()}},
 \code{\link[=ending_multinom]{ending_multinom()}},
+\code{\link[=min_or_na]{min_or_na()}},
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}},
 \code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}

@@ -52,6 +52,11 @@ player_game_stat_map <- tibble::tribble(
 #'   `pass_cmp` and `pass_att`.
 #' @family features stage
 #' @export
+#' @examples
+#' \dontrun{
+#' pg <- build_player_game(example_target("game_player_stats"), example_games())
+#' pg[c("playerId", "gameId", "team", "opponent", "home_away", "rush_car", "rush_yds", "tackles")]
+#' }
 build_player_game <- function(game_player_stats, games) {
   game_player_stats <- collect_cols(
     game_player_stats,
