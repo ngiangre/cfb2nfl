@@ -1,7 +1,7 @@
 ---
 title: "Do NFL-bound players go without postseason statistics more often than the rest?"
 image: card-thumbs/postseason-lines-by-nfl-outcome.png
-image-alt: "A two-by-two grid of line charts across final seasons of the difference, in percentage points, between the share of NFL-bound players and the share of the rest with no statistics in their team's covered bowl or playoff games; above zero means NFL-bound players go without more often, and arrows in one panel read up as NFL-bound players sitting out more often and down as them playing more often. Rows split playoff teams from non-playoff bowl teams; columns compare drafted against not drafted, and drafted or signed undrafted against neither. A thick black line with a confidence band shows all positions, and thin coloured lines and points show position groups, sparse at playoff teams, whose seasons hold few players per position. At playoff teams the difference stays far below zero. At non-playoff bowls it climbs from about minus 30 points to around zero from 2020, with running backs, receivers, linebackers and defensive backs above zero in recent seasons."
+image-alt: "A two-by-two grid of line charts across final seasons of the difference, in percentage points, between the share of NFL-bound players and the share of the rest with no statistics in their team's covered bowl or playoff games; above zero means NFL-bound players go without more often, and arrows beside each panel read up as NFL-bound players sitting out more often and down as them playing more often. Rows split playoff teams from non-playoff bowl teams; columns compare drafted against not drafted, and drafted or signed undrafted against neither. A thick black line with a confidence band shows all positions, and thin coloured lines show position groups, swinging widely at playoff teams, whose seasons hold few players per position. At playoff teams the difference stays far below zero. At non-playoff bowls it climbs from about minus 30 points to around zero from 2020, with running backs, receivers, linebackers and defensive backs above zero in recent seasons."
 categories: ["Topic: Draft outcomes", "Topic: Games", "Position: All positions", "Position: By position group", "Population: Draft-eligible players", "Figure: Line chart"]
 status: sketch
 graduated_to: null
@@ -138,10 +138,9 @@ two_by_two <- function(d, .by = NULL) {
 #| column: page
 # NFL-bound share with no postseason statistics minus the rest's, every
 # position together and each position group, by season and postseason.
-# A position cell needs a few players on both sides to carry a point; a
-# season's playoff teams hold few players per position, so their lines are
-# broken.
-min_cell <- 5
+# A position point needs at least one player on each side; points resting
+# on a handful of players swing widely, which the tooltips show.
+min_cell <- 1
 overall_cells <- two_by_two(bowl_players, c("season", "playoff")) |>
   mutate(line = "All positions")
 stopifnot(
@@ -213,17 +212,18 @@ position_gaps <- position_gaps |>
     season = first_season:through
   )
 
-# Reading arrows in the non-playoff drafted panel, placed in its empty
-# space: up, NFL-bound players more often have no statistics (sat out); down,
-# they more often have some (played).
-reading_panel <- factor(levels(gaps$facet_label)[3], levels(gaps$facet_label))
-reading_arrows <- tibble::tibble(
-  facet_label = reading_panel,
-  season = c(first_season + 0.5, through - 6),
-  from = c(20, -62),
-  to = c(70, -108),
-  label = c("NFL-bound sat out\nmore often", "NFL-bound played\nmore often")
-)
+# Reading arrows in every panel, in a margin past the last season: up,
+# NFL-bound players more often have no statistics (sat out); down, they more
+# often have some (played).
+reading_arrows <- tidyr::crossing(
+  facet_label = factor(levels(gaps$facet_label), levels(gaps$facet_label)),
+  tibble::tibble(
+    from = c(12, -12),
+    to = c(95, -95),
+    label = c("NFL-bound\nsat out\nmore", "NFL-bound\nplayed\nmore")
+  )
+) |>
+  mutate(season = through + 1)
 
 p <- ggplot(gaps, aes(season, 100 * difference, colour = line)) +
   geom_hline(yintercept = 0, colour = "#6B7280", linewidth = 0.6) +
@@ -259,7 +259,7 @@ p <- ggplot(gaps, aes(season, 100 * difference, colour = line)) +
   ) +
   geom_text(
     data = reading_arrows,
-    aes(x = season + 0.3, y = (from + to) / 2, label = label),
+    aes(x = season + 0.25, y = (from + to) / 2, label = label),
     inherit.aes = FALSE,
     hjust = 0,
     size = 4.4,
@@ -274,13 +274,16 @@ p <- ggplot(gaps, aes(season, 100 * difference, colour = line)) +
     name = NULL
   ) +
   scale_shape_manual(values = c(`FALSE` = 19, `TRUE` = 21), guide = "none") +
-  scale_x_continuous(breaks = scales::breaks_pretty()) +
+  scale_x_continuous(
+    breaks = scales::breaks_pretty(),
+    expand = expansion(add = c(0.5, 3.2))
+  ) +
   scale_y_continuous(
     labels = \(x) ifelse(x == 0, "0", sprintf("%+.0f", x)),
-    breaks = c(-100, -50, 0, 50)
+    breaks = c(-100, -50, 0, 50, 100)
   ) +
-  # Room above and below the lines for the reading arrows.
-  coord_cartesian(ylim = c(-110, 80)) +
+  # The full range a difference can take.
+  coord_cartesian(ylim = c(-105, 105)) +
   labs(
     title = "How much more often NFL-bound players go without postseason statistics",
     subtitle = paste0(
@@ -292,9 +295,9 @@ p <- ggplot(gaps, aes(season, 100 * difference, colour = line)) +
       interval_level,
       "% band, hollow points thin coverage (",
       and_join(as.character(thin_seasons)),
-      "); colours: position groups, ",
+      "); colours: position groups, at least ",
       min_cell,
-      " or more players a side; before ",
+      " player a side; before ",
       cfp_from,
       " the playoff is the title game"
     ),
