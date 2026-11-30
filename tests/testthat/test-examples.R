@@ -1,41 +1,8 @@
-# Every man page carries an example that runs (decision 0055). Examples sit in
-# \dontrun{} for altdoc, so R CMD check skips them; this test runs them all.
-# Guarded examples (live API, published data) see no key and no data/ here,
-# so their guard is FALSE and they cost nothing.
-
-# Layers whose examples land in a later batch of issue #165; shrinks to empty.
-pending_layers <- c(
-  "card helpers",
-  "developer tools"
-)
-
-# Functions with no man page yet, documented in a later batch of issue #165;
-# shrinks to empty.
-undocumented_pending <- c(
-  "call_name",
-  "card_hashes",
-  "card_vocabulary",
-  "chunk_lines",
-  "feature_ids",
-  "figure_text",
-  "fmt_value",
-  "game_def_td",
-  "game_off_td",
-  "game_spot_at_snap",
-  "last_known",
-  "n_kable_without",
-  "no_violations",
-  "paste_hometown",
-  "print.cfb_dossier",
-  "qmd_front_matter",
-  "r_function_index",
-  "reporting_hover",
-  "reporting_z_colours",
-  "stats_positions",
-  "string_constants",
-  "transfer_direction_levels",
-  "transfer_tier_levels"
-)
+# Every function has a man page, and every man page an example that runs
+# (decision 0055). Examples sit in \dontrun{} for altdoc, so R CMD check skips
+# them; this test runs them all. Guarded examples (live API, network, an
+# interactive session) see no key and no data/ here, so their guard is FALSE
+# and they cost nothing.
 
 rd_pages <- function() {
   root <- test_path("..", "..")
@@ -58,39 +25,22 @@ rd_example_code <- function(rd) {
   if (file.exists(out)) readLines(out, warn = FALSE) else character()
 }
 
-test_that("every man page outside the pending layers has an example", {
-  db <- rd_pages()
-  layers <- vapply(db, rd_layer, "")
-  has_example <- vapply(db, \(rd) length(rd_example_code(rd)) > 0, TRUE)
-  missing <- names(db)[!has_example & !layers %in% pending_layers]
-  expect(
-    length(missing) == 0,
-    paste("Man pages with no example:", paste(missing, collapse = ", "))
-  )
-})
-
-# The \\usage body as R code: drop the "\\usage{" ... "}" wrapper and write
-# S3 methods as plain calls.
-rd_usage_text <- function(usage) {
-  parts <- as.character(usage)
+# The \usage body as R code: drop the "\usage{" ... "}" wrapper and write S3
+# methods as plain calls.
+rd_usage_exprs <- function(rd) {
+  parts <- as.character(tools:::.Rd_get_section(rd, "usage"))
+  if (!length(parts)) {
+    return(expression())
+  }
   text <- paste(parts[-c(1, 2, length(parts))], collapse = "")
-  gsub("\\\\method\\{([^}]*)\\}\\{([^}]*)\\}", "\\1.\\2", text)
+  text <- gsub("\\\\method\\{([^}]*)\\}\\{([^}]*)\\}", "\\1.\\2", text)
+  tryCatch(parse(text = text), error = function(e) expression())
 }
 
 # Argument names in a page's \usage (R CMD check skips internal pages).
 rd_usage_args <- function(rd) {
-  usage <- tools:::.Rd_get_section(rd, "usage")
-  if (!length(usage)) {
-    return(character())
-  }
-  text <- rd_usage_text(usage)
-  text <- gsub("\\\\method\\{([^}]*)\\}\\{([^}]*)\\}", "\\1.\\2", text)
-  exprs <- tryCatch(parse(text = text), error = function(e) expression())
-  args <- unlist(lapply(exprs, function(e) {
-    if (!is.call(e)) {
-      return(character())
-    }
-    if (identical(e[[1]], as.name("<-"))) {
+  args <- unlist(lapply(rd_usage_exprs(rd), function(e) {
+    if (!is.call(e) || identical(e[[1]], as.name("<-"))) {
       return(character())
     }
     a <- as.list(e)[-1]
@@ -100,32 +50,35 @@ rd_usage_args <- function(rd) {
   unique(args)
 }
 
-rd_usage_has_call <- function(rd) {
-  text <- rd_usage_text(tools:::.Rd_get_section(rd, "usage"))
-  text <- gsub("\\\\method\\{([^}]*)\\}\\{([^}]*)\\}", "\\1.\\2", text)
-  exprs <- tryCatch(parse(text = text), error = function(e) expression())
-  any(vapply(exprs, is.call, TRUE))
-}
-
 rd_argument_names <- function(rd) {
   items <- tools:::.Rd_get_argument_names(rd)
   trimws(unlist(strsplit(items, ",")))
 }
 
-test_that("every man page outside the pending layers is fully documented", {
+test_that("every man page has an example", {
   db <- rd_pages()
-  layers <- vapply(db, rd_layer, "")
+  has_example <- vapply(db, \(rd) length(rd_example_code(rd)) > 0, TRUE)
+  missing <- names(db)[!has_example]
+  expect(
+    length(missing) == 0,
+    paste("Man pages with no example:", paste(missing, collapse = ", "))
+  )
+})
+
+test_that("every man page is fully documented", {
+  db <- rd_pages()
   problems <- character()
-  for (page in names(db)[!layers %in% pending_layers]) {
+  for (page in names(db)) {
     rd <- db[[page]]
     has <- function(section) length(tools:::.Rd_get_section(rd, section)) > 0
-    if (!nzchar(layers[[page]])) {
+    if (!nzchar(rd_layer(rd))) {
       problems <- c(problems, paste0(page, ": no @family"))
     }
     if (!has("description")) {
       problems <- c(problems, paste0(page, ": no description"))
     }
-    if (rd_usage_has_call(rd) && !has("value")) {
+    is_function <- any(vapply(rd_usage_exprs(rd), is.call, TRUE))
+    if (is_function && !has("value")) {
       problems <- c(problems, paste0(page, ": no @return"))
     }
     wide <- sum(nchar(rd_example_code(rd)) > 100)
@@ -195,8 +148,15 @@ test_that("every example runs without error, offline and without data", {
 })
 
 test_that("every function in R/ has a man page", {
-  r_dir <- test_path("..", "..", "R")
-  skip_if_not(dir.exists(r_dir), "R/ sources are not available")
+  # Under R CMD check the tests run from cfb2nfl.Rcheck/, which keeps the
+  # unpacked sources in 00_pkg_src/.
+  root <- test_path("..", "..")
+  r_dir <- c(
+    file.path(root, "R"),
+    file.path(root, "00_pkg_src", "cfb2nfl", "R")
+  )
+  r_dir <- r_dir[dir.exists(r_dir)][1]
+  skip_if(is.na(r_dir), "R/ sources are not available")
   defined <- unlist(lapply(
     list.files(r_dir, "[.]R$", full.names = TRUE),
     function(file) {
@@ -215,7 +175,7 @@ test_that("every function in R/ has a man page", {
     }
   ))
   aliases <- unlist(lapply(rd_pages(), tools:::.Rd_get_metadata, "alias"))
-  missing <- setdiff(defined, c(aliases, undocumented_pending))
+  missing <- setdiff(defined, aliases)
   expect(
     length(missing) == 0,
     paste("Functions with no man page:", paste(missing, collapse = ", "))

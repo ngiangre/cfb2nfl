@@ -127,7 +127,9 @@ explorer_round_outcome <- function(round) {
 #' @param career_end Output of [career_end_status()].
 #' @param picks_nfl CFBD picks bridged to nflverse (see [link_nfl_draft()]).
 #' @param current_season The in-progress season ([explorer_default_season()]).
-#' @return A tibble keyed by `playerId`: `outcome`, `outcome_label`.
+#' @return A tibble, one row per career in `career_end` (key `playerId`),
+#'   with `outcome` (an [explorer_outcome_levels()] code) and its
+#'   `outcome_label`.
 #' @family explorer assets
 #' @export
 #' @examples
@@ -293,9 +295,12 @@ explorer_percentile <- function(x, reverse = FALSE) {
 #'   player wore that season (transfers).
 #' @param current_season The in-progress season, for players with no
 #'   outcome row (no roster career).
-#' @return A tibble: `pos`, `player_id`, `name`, `position` (roster code),
-#'   `jersey`, `season`, `team`, `team_id`,
-#'   `conference`, `tier`, `outcome`, `outcome_label`, then the stat columns.
+#' @return A tibble, one row per player-season with a stat line, plus the
+#'   roster-only seasons of NFL entrants: `pos` (the Players-tab position
+#'   code), `player_id`, `name`, roster `position`, `jersey`, `season`, `team`,
+#'   `team_id`, `conference`, `tier`, `outcome`, `outcome_label`, then each
+#'   position's headline stat columns and their within-position percentiles
+#'   (`<stat>_pct`).
 #' @family explorer assets
 #' @export
 #' @examples

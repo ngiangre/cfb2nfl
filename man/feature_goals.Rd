@@ -15,12 +15,31 @@ A tibble with \code{feature} and \code{goals}, in card order.
 \description{
 Each feature card's Goals line
 }
+\examples{
+\dontrun{
+lines <- c(
+  "### F15 · Technical pages",
+  "- **Goals:** C1 · **Personas:** P2 · **Status:** in progress",
+  "<!-- tasks F15 -->",
+  "<!-- /tasks -->",
+  "### F25 · Figure cards",
+  "- **Goals:** G1, G3, C1 · **Personas:** P1 · **Status:** shipped",
+  "<!-- tasks F25 -->",
+  "<!-- /tasks -->"
+)
+feature_goals(lines)
+}
+}
 \seealso{
 Other developer tools:
 \code{\link[=feature_ids_in]{feature_ids_in()}},
+\code{\link[=fmt_value]{fmt_value()}},
 \code{\link[=goal_labels]{goal_labels()}},
+\code{\link[=paste_hometown]{paste_hometown()}},
 \code{\link[=player_dossier]{player_dossier()}},
+\code{\link[=print.cfb_dossier]{print.cfb_dossier()}},
 \code{\link[=splice_tasks]{splice_tasks()}},
+\code{\link[=stats_positions]{stats_positions()}},
 \code{\link[=sync_feature_tasks]{sync_feature_tasks()}},
 \code{\link[=task_line]{task_line()}},
 \code{\link[=verify_wikipedia_ratings]{verify_wikipedia_ratings()}},

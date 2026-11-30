@@ -583,8 +583,9 @@ acceptance criteria.
 
 ### F15 · Technical pages: Data, Pipeline, Reference
 
-- **Goals:** C1 · **Personas:** P2 · **Status:** in progress (reopened
-  2026-11-29 for #165; the pages themselves shipped earlier)
+- **Goals:** C1 · **Personas:** P2 · **Status:** shipped (reopened
+  2026-11-29 for #165; shipped in its seven batch PRs, #171, #173-#176,
+  #178 and #179)
 - **Links:** decisions 0006, 0042, 0055, 0056
 - **Why:** a P2 reader who clones the repo and runs `devtools::load_all()`
   should be able to call any function in `R/`, see what it expects and
@@ -599,21 +600,21 @@ acceptance criteria.
   - [x] Unused functions (no caller in `R/`, `_targets.R`, `data-raw/`,
     `vignettes/`, `.github/`, the app or tests other than their own)
     removed with their tests and Rd, listed in each PR.
-  - [ ] Shared toy-input helpers (`example_*()`) in `R/`, internal, tested,
+  - [x] Shared toy-input helpers (`example_*()`) in `R/`, internal, tested,
     and each used by more than one example.
-  - [ ] Every function in `R/` has a title, a description, `@param` for
+  - [x] Every function in `R/` has a title, a description, `@param` for
     every argument and an `@family`; its `@return` names the class and,
     for a data frame, the grain (one row per ...), the key columns and the
     row-count change against its input.
-  - [ ] Every function has an example that, after `load_all()` with no
+  - [x] Every function has an example that, after `load_all()` with no
     `data/`, network or API key, builds a toy input, calls the function and
     prints the result. Functions that need data, network or a key wrap the
     call in `if (<guard>)` inside the `\dontrun{}`, with the guard's reason
-    in a comment (decision 0055). `run_examples(run_dontrun = TRUE)`
-    finishes in under 60 s, and the check reports the slowest examples.
-  - [ ] An automated check (a testthat test or CI step) fails when an Rd
+    in a comment (decision 0055). The examples test runs every example
+    in under 60 s, and reports the slowest.
+  - [x] An automated check (a testthat test or CI step) fails when an Rd
     file has no `\examples` or an example errors.
-  - [ ] Touched code passes `air format --check`; existing tests and
+  - [x] Touched code passes `air format --check`; existing tests and
     contracts pass without edits other than renames (any other test change
     is listed in the PR as a behaviour change); `document()` and `check()`
     report 0/0/0; the Reference page renders.

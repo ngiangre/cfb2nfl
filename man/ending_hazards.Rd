@@ -12,8 +12,10 @@ ending_hazards(endings, by = "group")
 \item{by}{Grouping column, or \code{NULL} for everyone together.}
 }
 \value{
-A tibble: the \code{by} column, \code{time}, \code{ending}, \code{at_risk}, \code{events},
-\code{hazard}, and its 95\% Wilson interval \code{lower} and \code{upper}.
+A tibble, one row per \code{by} value, eligible season \code{time} and
+\code{ending}: \code{at_risk} (players playing going into it), \code{events} (careers
+ending that way in it), \code{hazard} (\code{events / at_risk}) and its 95\% Wilson
+interval \code{lower} and \code{upper}.
 }
 \description{
 The discrete-time cause-specific hazard: of the players still playing

@@ -12,9 +12,22 @@
 #' @param picks,roster,coaches The `picks`, `roster` and `coaches` tables.
 #' @param rule `"last"` (last school) or `"any"` (every season).
 #' @param min_year First draft class kept.
-#' @return A tibble of [link_coaches_picks()] columns plus `group`.
+#' @return A tibble, one row per draft pick and head coach credited under
+#'   `rule` (key `year`, `overall`, `coach_id`; picks before `min_year`
+#'   dropped): the [link_coaches_picks()] columns plus the pick's position
+#'   `group`.
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' links <- coach_draftee_links(
+#'   example_picks(),
+#'   example_roster(),
+#'   example_coaches(),
+#'   rule = "any"
+#' )
+#' links[c("year", "name", "season", "coach_name", "group")]
+#' }
 coach_draftee_links <- function(
   picks,
   roster,
@@ -46,6 +59,23 @@ coach_draftee_links <- function(
 #'   `produced` and `tenure_bin` (an ordered factor).
 #' @family card helpers
 #' @export
+#' @examples
+#' \dontrun{
+#' coaches <- example_coaches()
+#' links <- coach_draftee_links(
+#'   example_picks(),
+#'   example_roster(),
+#'   coaches,
+#'   rule = "any"
+#' )
+#' # Saban and DeBoer each coached a draftee (Brooks, 2026).
+#' coach_tenure(
+#'   coaches,
+#'   producer_ids = unique(links$coach_id),
+#'   from = 2022L,
+#'   to = 2025L
+#' )
+#' }
 coach_tenure <- function(coaches, producer_ids, from = 2013L, to = 2025L) {
   coaches |>
     dplyr::filter(.data$season >= .env$from, .data$season <= .env$to) |>

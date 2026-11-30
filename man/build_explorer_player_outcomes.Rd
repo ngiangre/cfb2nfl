@@ -14,7 +14,9 @@ build_explorer_player_outcomes(career_end, picks_nfl, current_season)
 \item{current_season}{The in-progress season (\code{\link[=explorer_default_season]{explorer_default_season()}}).}
 }
 \value{
-A tibble keyed by \code{playerId}: \code{outcome}, \code{outcome_label}.
+A tibble, one row per career in \code{career_end} (key \code{playerId}),
+with \code{outcome} (an \code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}} code) and its
+\code{outcome_label}.
 }
 \description{
 One row per player: the outcome chip at the end of a career. Drafted wins,

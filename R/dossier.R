@@ -50,6 +50,23 @@
 #'   `provenance`.
 #' @family developer tools
 #' @export
+#' @examples
+#' \dontrun{
+#' d <- player_dossier(
+#'   "201",
+#'   player_stats = example_player_stats(),
+#'   roster = example_roster(),
+#'   coaches = example_coaches(),
+#'   picks_nfl = example_target("picks_nfl"),
+#'   recruiting = example_recruiting(),
+#'   nfl_rosters = example_nfl_rosters(),
+#'   nfl_player_stats = example_nfl_player_stats(),
+#'   career = example_target("career"),
+#'   roster_flags = flag_redshirt(example_roster(), example_player_stats())
+#' )
+#' names(d)
+#' d$outcome[c("nfl_status", "nfl_match_method", "gsis_id")]
+#' }
 player_dossier <- function(
   id,
   player_stats,
@@ -292,23 +309,61 @@ player_dossier <- function(
   )
 }
 
-# Positions observed in a player's stat lines (helper).
+#' Positions a player's stat lines record
+#'
+#' The distinct non-missing `position` values of a player's long stat rows,
+#' for the dossier's identity block.
+#'
+#' @param ps One player's rows of the long `player_stats`.
+#' @return A character vector of the non-missing, non-empty `position` values
+#'   (one per row, repeats kept), or `NA` when none is recorded.
+#' @family developer tools
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' stats_positions(example_player_stats()[
+#'   example_player_stats()$playerId == "201",
+#' ])
+#' }
 stats_positions <- function(ps) {
   pos <- ps$position
   pos <- pos[!is.na(pos) & nzchar(pos)]
   if (length(pos)) pos else NA_character_
 }
 
-# Join a city/state into a hometown string, tolerating missing parts.
+#' A hometown string from a city and state
+#'
+#' Joins the two with a comma and space, tolerating a missing part.
+#'
+#' @param city,state The roster's hometown city and state.
+#' @return A single string, the present parts joined with `", "`, or `NA`
+#'   when both are missing.
+#' @family developer tools
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' paste_hometown("Dothan", "AL")
+#' paste_hometown(NA, "AL")
+#' }
 paste_hometown <- function(city, state) {
   parts <- c(city, state)
   parts <- parts[!is.na(parts) & nzchar(parts)]
   if (length(parts)) paste(parts, collapse = ", ") else NA_character_
 }
 
-# Format stat values for display: whole numbers (counts like TDs, yards) print
-# as integers, fractional values (rates like completion % or yards/attempt) to
-# two decimals — so a count reads "16", not "16.000".
+#' Format a stat value for display
+#'
+#' Whole numbers (touchdowns, yards) print without decimals; rates and
+#' averages keep two.
+#'
+#' @param v A numeric vector.
+#' @return A character vector the length of `v`.
+#' @family developer tools
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' fmt_value(c(1204, 4.5, 12))
+#' }
 fmt_value <- function(v) {
   out <- formatC(v, format = "f", digits = 2)
   whole <- !is.na(v) & v == round(v)
@@ -317,8 +372,32 @@ fmt_value <- function(v) {
   out
 }
 
+#' Print a player dossier
+#'
+#' A readable summary of a [player_dossier()]: identity, season-by-season
+#' labelled stats, coaching, recruiting, NFL outcome and provenance.
+#'
+#' @param x A `cfb_dossier` from [player_dossier()].
+#' @param ... Ignored.
+#' @return `x`, invisibly. Called to print.
 #' @family developer tools
 #' @export
+#' @examples
+#' \dontrun{
+#' d <- player_dossier(
+#'   "201",
+#'   player_stats = example_player_stats(),
+#'   roster = example_roster(),
+#'   coaches = example_coaches(),
+#'   picks_nfl = example_target("picks_nfl"),
+#'   recruiting = example_recruiting(),
+#'   nfl_rosters = example_nfl_rosters(),
+#'   nfl_player_stats = example_nfl_player_stats(),
+#'   career = example_target("career"),
+#'   roster_flags = flag_redshirt(example_roster(), example_player_stats())
+#' )
+#' print(d)
+#' }
 print.cfb_dossier <- function(x, ...) {
   id <- x$identity
   cat("== Player dossier:", id$player, paste0("(id ", x$id, ") =="), "\n")

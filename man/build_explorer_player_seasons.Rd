@@ -31,9 +31,12 @@ player wore that season (transfers).}
 outcome row (no roster career).}
 }
 \value{
-A tibble: \code{pos}, \code{player_id}, \code{name}, \code{position} (roster code),
-\code{jersey}, \code{season}, \code{team}, \code{team_id},
-\code{conference}, \code{tier}, \code{outcome}, \code{outcome_label}, then the stat columns.
+A tibble, one row per player-season with a stat line, plus the
+roster-only seasons of NFL entrants: \code{pos} (the Players-tab position
+code), \code{player_id}, \code{name}, roster \code{position}, \code{jersey}, \code{season}, \code{team},
+\code{team_id}, \code{conference}, \code{tier}, \code{outcome}, \code{outcome_label}, then each
+position's headline stat columns and their within-position percentiles
+(\verb{<stat>_pct}).
 }
 \description{
 One row per player-season-team in a position group with a headline stat

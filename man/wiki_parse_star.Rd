@@ -23,13 +23,28 @@ context, and (c) requiring the sentence to mention the subject's surname, so
 a \emph{teammate's} star rating quoted in the article is not picked up. Returns
 the most common value found, \code{NA} if none.
 }
+\examples{
+\dontrun{
+text <- paste(
+  "Burrow was rated a four-star recruit by Rivals.",
+  "Ohio State won a three-star bowl rating in a 2014 poll."
+)
+# Only sentences about recruiting that name the subject count.
+wiki_parse_star(text, surname = "Burrow")
+wiki_parse_star("He was a five-star talent at quarterback.") # no recruiting context
+}
+}
 \seealso{
 Other developer tools:
 \code{\link[=feature_goals]{feature_goals()}},
 \code{\link[=feature_ids_in]{feature_ids_in()}},
+\code{\link[=fmt_value]{fmt_value()}},
 \code{\link[=goal_labels]{goal_labels()}},
+\code{\link[=paste_hometown]{paste_hometown()}},
 \code{\link[=player_dossier]{player_dossier()}},
+\code{\link[=print.cfb_dossier]{print.cfb_dossier()}},
 \code{\link[=splice_tasks]{splice_tasks()}},
+\code{\link[=stats_positions]{stats_positions()}},
 \code{\link[=sync_feature_tasks]{sync_feature_tasks()}},
 \code{\link[=task_line]{task_line()}},
 \code{\link[=verify_wikipedia_ratings]{verify_wikipedia_ratings()}},

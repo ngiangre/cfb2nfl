@@ -20,11 +20,13 @@ refreshed seasons should move (\code{data-current.yaml}, \code{data-raw/refresh-
 }
 \examples{
 \dontrun{
+# The toy play-by-play and participation, published to a data directory.
 dir <- tempfile()
 dir.create(dir)
+arrow::write_parquet(example_nfl_pbp(), file.path(dir, "nfl_pbp.parquet"))
 arrow::write_parquet(
-  tibble::tibble(season = c(2024L, 2025L, 2025L)),
-  file.path(dir, "nfl_pbp.parquet")
+  example_nfl_participation(),
+  file.path(dir, "nfl_participation.parquet")
 )
 nfl_play_row_counts(dir)
 }

@@ -11,6 +11,14 @@
 #' @return A list with `title`, `missing` (logical), and `text` (character).
 #' @family developer tools
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Calls the Wikipedia API; interactive sessions only.
+#' if (interactive()) {
+#'   page <- wiki_extract("Joe Burrow")
+#'   substr(page$text, 1, 200)
+#' }
+#' }
 wiki_extract <- function(title) {
   rlang::check_installed("httr2", reason = "to query the Wikipedia API.")
   pages <- httr2::request("https://en.wikipedia.org/w/api.php") |>
@@ -49,6 +57,16 @@ wiki_extract <- function(title) {
 #' @return An integer star rating in 1:5, or `NA_integer_`.
 #' @family developer tools
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' text <- paste(
+#'   "Burrow was rated a four-star recruit by Rivals.",
+#'   "Ohio State won a three-star bowl rating in a 2014 poll."
+#' )
+#' # Only sentences about recruiting that name the subject count.
+#' wiki_parse_star(text, surname = "Burrow")
+#' wiki_parse_star("He was a five-star talent at quarterback.") # no recruiting context
+#' }
 wiki_parse_star <- function(text, surname = NULL) {
   ctx_re <- "recruit|prospect|rivals|247|espn|composite|consensus|rated|ranked|signee"
   sentences <- strsplit(text, "(?<=\\.)\\s+", perl = TRUE)[[1]]
@@ -102,6 +120,12 @@ wiki_parse_star <- function(text, surname = NULL) {
 #' @return A sorted integer vector of distinct 2000s/2010s/2020s years.
 #' @family developer tools
 #' @keywords internal
+#' @examples
+#' \dontrun{
+#' wiki_parse_years(
+#'   "He signed in 2015, redshirted in 2016 and was drafted in 2020 (born 1996)."
+#' )
+#' }
 wiki_parse_years <- function(text) {
   y <- regmatches(text, gregexpr("\\b20[0-2][0-9]\\b", text))[[1]]
   sort(unique(as.integer(y)))
@@ -132,6 +156,14 @@ wiki_parse_years <- function(text) {
 #' @importFrom rlang %||%
 #' @family developer tools
 #' @export
+#' @examples
+#' \dontrun{
+#' # Looks up drafted players on Wikipedia (up to max_candidates API calls) and
+#' # reads data/; interactive sessions only.
+#' if (interactive() && file.exists("data/picks.parquet")) {
+#'   verify_wikipedia_ratings(seed = 165, n_target = 3)
+#' }
+#' }
 verify_wikipedia_ratings <- function(
   seed,
   n_target = 5L,

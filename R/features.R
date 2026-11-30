@@ -162,8 +162,10 @@ transfer_rate <- function(career) {
 #' @param player_stats Cleaned long stats (see [clean_player_stats()]) with
 #'   `playerId`, `season`.
 #'
-#' @return `roster` with `has_stats`, `redshirt_season`, `redshirt_career`,
-#'   and `fifth_year_career` columns added.
+#' @return `roster` with the same rows (one per player-season) plus
+#'   `has_stats`, `redshirt_season` (no stat line, and a later season follows),
+#'   `redshirt_career` (any such season) and `fifth_year_career` (ever listed
+#'   at class year 5).
 #' @family features stage
 #' @export
 #' @examples
