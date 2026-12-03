@@ -133,8 +133,9 @@ Sketch of assertions (refine on real numbers):
    SP+ panel as the check).
 2. Over- and under-producers relative to their win % (residuals, named).
 3. Persistence: a school's rate in one window predicts the next?
-4. Direction: does winning precede draftees or follow them (lagged
-   comparison, described plainly, not causal).
+4. ~~Direction: does winning precede draftees or follow them (lagged
+   comparison, described plainly, not causal).~~ Dropped 2026-12-03
+   (issue #170 closed as not planned).
 
 ## Order of work
 
