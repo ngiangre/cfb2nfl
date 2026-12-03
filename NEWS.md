@@ -1,5 +1,13 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Data (feature F04, issue #95): **play-by-play athlete credits for 2025.**
+  `play_stats` now covers every 2025 game with plays (1,659 games, 367,616
+  rows) as well as 2026, so who threw, caught, ran or kicked on each play can
+  be read for last season too. The backfill cost 1,726 CFBD calls, as
+  estimated
+  ([decision 0045](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0045-incremental-current-season-play-stats.md)).
+  2024 follows later in December and 2023 in January.
+
 - New figure card, "Do NFL-bound players go without postseason statistics
   more often than the rest?" (feature F25, issue #172). Of the final-season
   players whose team played a bowl or playoff game with a full box score,
