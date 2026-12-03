@@ -2880,12 +2880,15 @@ contract_player_usage <- function(
 #' Validates [link_transfer_ids()] output: every earlier id links to one NFL
 #' id and every NFL id takes at most one earlier id, no link chains (an NFL
 #' id is never itself folded away), the gap stays within the junior-college
-#' bound, and the earlier id never entered the NFL on its own.
+#' bound and the span within one career (decision 0022), and the earlier id
+#' never entered the NFL on its own.
 #'
 #' @param links Transfer id links ([link_transfer_ids()]).
 #' @param outcomes The outcome rows the links were found in (`playerId`,
 #'   `nfl_entry_event`).
 #' @param max_gap Most seasons off every roster between the two ids.
+#' @param max_span Most seasons from the earlier id's first to the later id's
+#'   last.
 #' @param stop_on_fail Abort on failure? `FALSE` records the result for the
 #'   audit log instead (the `ok_*` target pattern).
 #'
@@ -2894,7 +2897,12 @@ contract_player_usage <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' links <- tibble::tibble(playerId = "202", linked_id = "201", gap_seasons = 0L)
+#' links <- tibble::tibble(
+#'   playerId = "202",
+#'   linked_id = "201",
+#'   gap_seasons = 0L,
+#'   span_seasons = 4L
+#' )
 #' outcomes <- example_target("outcomes")
 #' pointblank::all_passed(contract_transfer_links(
 #'   links,
@@ -2912,6 +2920,7 @@ contract_transfer_links <- function(
   links,
   outcomes,
   max_gap = 2L,
+  max_span = 7L,
   stop_on_fail = TRUE
 ) {
   rlang::check_installed("pointblank")
@@ -2921,7 +2930,7 @@ contract_transfer_links <- function(
     unique()
   agent <- pointblank::create_agent(links, label = "transfer_links") |>
     pointblank::col_vals_not_null(
-      pointblank::vars(playerId, linked_id, gap_seasons)
+      pointblank::vars(playerId, linked_id, gap_seasons, span_seasons)
     ) |>
     pointblank::rows_distinct(pointblank::vars(playerId)) |>
     pointblank::rows_distinct(pointblank::vars(linked_id)) |>
@@ -2930,6 +2939,7 @@ contract_transfer_links <- function(
       0L,
       max_gap
     ) |>
+    pointblank::col_vals_lte(pointblank::vars(span_seasons), max_span) |>
     pointblank::col_vals_not_in_set(
       pointblank::vars(playerId),
       unique(c(links$linked_id, entrants))

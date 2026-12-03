@@ -40,6 +40,17 @@ test_that("a transfer's earlier id links to his NFL id (Bo Nix at Auburn)", {
   expect_equal(links$playerId, "60")
   expect_equal(links$linked_id, "61")
   expect_equal(links$gap_seasons, 0L)
+  expect_equal(links$span_seasons, 5L)
+})
+
+test_that("a second id at the same school links too (a duplicate record)", {
+  # Barrett Jones's shape: Alabama 2011 on one id, 2012 on another.
+  d <- bind_ids(
+    split_id("65", "Barrett Jones", 2011L, FALSE, "Memphis", "TN"),
+    split_id("66", "Barrett Jones", 2012L, TRUE, "Memphis", "TN")
+  )
+  links <- link_transfer_ids(d$outcomes, d$roster)
+  expect_equal(links$linked_id, "66")
 })
 
 test_that("a namesake from another hometown is left alone", {
@@ -126,8 +137,15 @@ test_that("contract_transfer_links passes the links and catches a bad one", {
   # A chain: the NFL id is itself folded away.
   expect_false(ok(dplyr::bind_rows(
     links,
-    tibble::tibble(playerId = "61", linked_id = "63", gap_seasons = 0L)
+    tibble::tibble(
+      playerId = "61",
+      linked_id = "63",
+      gap_seasons = 0L,
+      span_seasons = 3L
+    )
   )))
+  # Longer than one career.
+  expect_false(ok(dplyr::mutate(links, span_seasons = 8L)))
   # The earlier id entered the NFL itself.
   d$outcomes$nfl_entry_event <- TRUE
   expect_false(ok(links))

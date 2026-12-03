@@ -990,7 +990,8 @@ link_coaches_picks <- function(
 #'
 #' @return A tibble, one row per linked earlier id: `playerId` (the earlier
 #'   id), `linked_id` (the NFL entrant's id), `player`, `last_season`,
-#'   `linked_first_season`, `gap_seasons` and `hometown`.
+#'   `linked_first_season`, `gap_seasons`, `span_seasons` (first to last
+#'   season over both ids) and `hometown`.
 #' @family link stage
 #' @export
 #' @examples
@@ -1037,11 +1038,14 @@ link_transfer_ids <- function(outcomes, roster, max_gap = 2L, max_span = 7L) {
     # A shared name and hometown fans out both ways; uniqueness below.
     relationship = "many-to-many"
   ) |>
-    dplyr::mutate(gap_seasons = .data$first_nfl - .data$last - 1L) |>
+    dplyr::mutate(
+      gap_seasons = .data$first_nfl - .data$last - 1L,
+      span_seasons = .data$last_nfl - .data$first + 1L
+    ) |>
     dplyr::filter(
       .data$gap_seasons >= 0L,
       .data$gap_seasons <= .env$max_gap,
-      .data$last_nfl - .data$first + 1L <= .env$max_span
+      .data$span_seasons <= .env$max_span
     ) |>
     dplyr::filter(dplyr::n() == 1L, .by = "playerId") |>
     dplyr::filter(dplyr::n() == 1L, .by = "playerId_nfl") |>
@@ -1052,6 +1056,7 @@ link_transfer_ids <- function(outcomes, roster, max_gap = 2L, max_span = 7L) {
       last_season = .data$last,
       linked_first_season = .data$first_nfl,
       .data$gap_seasons,
+      .data$span_seasons,
       .data$hometown
     ) |>
     dplyr::arrange(.data$playerId)

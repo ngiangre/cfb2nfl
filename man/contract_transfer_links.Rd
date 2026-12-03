@@ -4,7 +4,13 @@
 \alias{contract_transfer_links}
 \title{Contract for the transfer id links}
 \usage{
-contract_transfer_links(links, outcomes, max_gap = 2L, stop_on_fail = TRUE)
+contract_transfer_links(
+  links,
+  outcomes,
+  max_gap = 2L,
+  max_span = 7L,
+  stop_on_fail = TRUE
+)
 }
 \arguments{
 \item{links}{Transfer id links (\code{\link[=link_transfer_ids]{link_transfer_ids()}}).}
@@ -13,6 +19,9 @@ contract_transfer_links(links, outcomes, max_gap = 2L, stop_on_fail = TRUE)
 \code{nfl_entry_event}).}
 
 \item{max_gap}{Most seasons off every roster between the two ids.}
+
+\item{max_span}{Most seasons from the earlier id's first to the later id's
+last.}
 
 \item{stop_on_fail}{Abort on failure? \code{FALSE} records the result for the
 audit log instead (the \verb{ok_*} target pattern).}
@@ -24,11 +33,17 @@ The interrogated pointblank agent (invisible).
 Validates \code{\link[=link_transfer_ids]{link_transfer_ids()}} output: every earlier id links to one NFL
 id and every NFL id takes at most one earlier id, no link chains (an NFL
 id is never itself folded away), the gap stays within the junior-college
-bound, and the earlier id never entered the NFL on its own.
+bound and the span within one career (decision 0022), and the earlier id
+never entered the NFL on its own.
 }
 \examples{
 \dontrun{
-links <- tibble::tibble(playerId = "202", linked_id = "201", gap_seasons = 0L)
+links <- tibble::tibble(
+  playerId = "202",
+  linked_id = "201",
+  gap_seasons = 0L,
+  span_seasons = 4L
+)
 outcomes <- example_target("outcomes")
 pointblank::all_passed(contract_transfer_links(
   links,

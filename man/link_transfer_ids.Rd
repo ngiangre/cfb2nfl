@@ -21,7 +21,8 @@ last.}
 \value{
 A tibble, one row per linked earlier id: \code{playerId} (the earlier
 id), \code{linked_id} (the NFL entrant's id), \code{player}, \code{last_season},
-\code{linked_first_season}, \code{gap_seasons} and \code{hometown}.
+\code{linked_first_season}, \code{gap_seasons}, \code{span_seasons} (first to last
+season over both ids) and \code{hometown}.
 }
 \description{
 CFBD sometimes gives a transfer a new athlete id at his new school (Bo Nix
