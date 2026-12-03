@@ -16,7 +16,9 @@ export function tabUsesTeam(tab) {
   return TABS.find(t => t.key === tab)?.team ?? true;
 }
 
-const KEYS = ["tab", "season", "team", "game", "pos", "player"];
+const KEYS = ["tab", "season", "team", "game", "pos", "player", "layout"];
+// The Players swarm: one swarm, or one row per NFL outcome.
+export const LAYOUTS = ["one", "outcome"];
 const INTEGER_KEYS = new Set(["season", "team", "game"]);
 
 export function resolveSeason(season, meta) {
@@ -30,7 +32,7 @@ export function resolveTeam(team, teams, meta) {
 export function parseHash(hash, meta) {
   const state = {
     tab: "teams", season: meta.default_season, team: meta.default_team,
-    game: null, pos: "QB", player: null
+    game: null, pos: "QB", player: null, layout: "one"
   };
   const params = new URLSearchParams(String(hash ?? "").replace(/^#/, ""));
   for (const key of KEYS) {
@@ -44,6 +46,7 @@ export function parseHash(hash, meta) {
     if (Number.isInteger(n)) state[key] = n;
   }
   if (!TABS.some(t => t.key === state.tab)) state.tab = "teams";
+  if (!LAYOUTS.includes(state.layout)) state.layout = "one";
   state.season = resolveSeason(state.season, meta);
   return state;
 }

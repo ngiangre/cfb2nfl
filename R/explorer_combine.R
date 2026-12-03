@@ -71,7 +71,10 @@ explorer_combine_measures <- function() {
 #' draft slot who still shows up in nflverse's player table: an undrafted free
 #' agent who made an NFL roster, spanned by `rookie_season`/`last_season`.
 #'
-#' @return A tibble: `outcome` (code), `label`.
+#' Colours are the Players tab's ([explorer_outcome_levels()]): not drafted
+#' takes "No NFL", draft pending takes "Still playing".
+#'
+#' @return A tibble: `outcome` (code), `label`, `color`, `stroke`.
 #' @family explorer assets
 #' @export
 #' @examples
@@ -79,6 +82,11 @@ explorer_combine_measures <- function() {
 #' explorer_combine_outcome_levels()
 #' }
 explorer_combine_outcome_levels <- function() {
+  players <- explorer_outcome_levels()
+  same <- match(
+    c("r1", "r2_3", "r4_7", "udfa", "none", "active"),
+    players$outcome
+  )
   tibble::tibble(
     outcome = c("r1", "r2_3", "r4_7", "udfa", "undrafted", "pending"),
     label = c(
@@ -88,7 +96,9 @@ explorer_combine_outcome_levels <- function() {
       "UDFA, made NFL roster",
       "Not drafted",
       "Draft pending (draft not yet in data)"
-    )
+    ),
+    color = players$color[same],
+    stroke = players$stroke[same]
   )
 }
 

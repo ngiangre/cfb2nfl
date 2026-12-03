@@ -217,7 +217,8 @@ explorer_sources <- function() {
 #' @return A list: `default_season`, `seasons`, `default_team` (Texas, CFBD
 #'   team id 251), `sources`, `positions` (the Players tab's stats, from
 #'   [explorer_positions()], with a reader-facing `qualifier`), `outcomes`
-#'   ([explorer_outcome_levels()]), and the Combine tab's `combine_groups`,
+#'   ([explorer_outcome_levels()]), `outcome_lanes`
+#'   ([explorer_outcome_lanes()]), and the Combine tab's `combine_groups`,
 #'   `combine_measures` and `combine_outcomes`.
 #' @family explorer assets
 #' @export
@@ -264,6 +265,7 @@ build_explorer_meta <- function(games) {
     sources = explorer_sources(),
     positions = positions,
     outcomes = explorer_outcome_levels(),
+    outcome_lanes = explorer_outcome_lanes(),
     combine_groups = explorer_combine_groups(),
     combine_measures = explorer_combine_measures(),
     combine_outcomes = explorer_combine_outcome_levels()

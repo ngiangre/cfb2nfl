@@ -114,9 +114,141 @@ test_that("build_explorer_player_outcomes orders drafted, UDFA, still playing", 
   out <- build_explorer_player_outcomes(career_end, picks_nfl, 2026L)
   expect_equal(out$outcome, c("r2_3", "udfa", "active", "none", "r4_7"))
   # The pick before the first season belongs to someone else (id reuse).
-  expect_equal(out$outcome_label[[1]], "Drafted R2 #40 (Chicago)")
-  expect_equal(out$outcome_label[[2]], "Signed UDFA")
+  expect_equal(
+    out$outcome_label[[1]],
+    "Drafted 2023, round 2, pick 40 (Chicago)"
+  )
+  # No signing detail passed: the label still names the route.
+  expect_equal(out$outcome_label[[2]], "Signed as an undrafted free agent")
   expect_true(all(out$outcome %in% explorer_outcome_levels()$outcome))
+
+  signings <- tibble::tibble(
+    playerId = "b",
+    udfa_season = 2023L,
+    udfa_team = "Denver"
+  )
+  out <- build_explorer_player_outcomes(
+    career_end,
+    picks_nfl,
+    2026L,
+    udfa_signings = signings
+  )
+  expect_equal(
+    out$outcome_label[[2]],
+    "Signed as an undrafted free agent, 2023 (Denver)"
+  )
+  expect_equal(nrow(out), nrow(career_end))
+})
+
+test_that("build_explorer_player_outcomes never calls an unheld draft No NFL", {
+  # f left college after 2025, but the 2026 draft is not in the data yet:
+  # right-censored, so pending, not No NFL.
+  career_end <- tibble::tibble(
+    playerId = c("d", "f"),
+    first_season = 2019L,
+    last_season = c(2022L, 2025L),
+    drafted = FALSE,
+    signed_udfa = FALSE,
+    right_censored = c(FALSE, TRUE)
+  )
+  picks_nfl <- tibble::tibble(
+    playerId = character(),
+    year = integer(),
+    round = integer(),
+    overall = integer(),
+    nflTeam = character()
+  )
+  out <- build_explorer_player_outcomes(career_end, picks_nfl, 2026L)
+  expect_equal(out$outcome, c("none", "active"))
+  expect_equal(out$outcome_label[[2]], "Draft pending")
+})
+
+test_that("explorer_nfl_team_cities names each roster abbreviation by its picks", {
+  picks_nfl <- tibble::tibble(
+    gsis_id = c("g1", "g2", "g3", "g4", NA),
+    year = c(2020L, 2020L, 2021L, 2016L, 2020L),
+    nflTeam = c("Denver", "Denver", "Baltimore", "Oakland", "Chicago")
+  )
+  nfl_rosters <- tibble::tibble(
+    gsis_id = c("g1", "g2", "g3", "g4", "g2"),
+    season = c(2020L, 2020L, 2021L, 2016L, 2021L),
+    # nflverse spells Baltimore two ways across seasons.
+    nfl_team = c("DEN", "DEN", "BLT", "OAK", "CHI")
+  )
+  cities <- explorer_nfl_team_cities(picks_nfl, nfl_rosters)
+  expect_equal(
+    cities$city[match(c("DEN", "BLT", "OAK"), cities$nfl_team)],
+    c("Denver", "Baltimore", "Oakland")
+  )
+  # Only the draft-year roster pairs an abbreviation with the pick's city.
+  expect_false("CHI" %in% cities$nfl_team)
+  expect_equal(anyDuplicated(cities$nfl_team), 0L)
+})
+
+test_that("explorer_udfa_signings dates and names each signing", {
+  outcomes <- tibble::tibble(
+    playerId = c("b", "b", "c", "d"),
+    season = c(2021L, 2022L, 2022L, 2022L),
+    gsis_id = c("gb", "gb", "gc", NA),
+    outcome_signed_udfa_d = c(FALSE, TRUE, FALSE, FALSE)
+  )
+  nfl_rosters <- tibble::tibble(
+    gsis_id = c("gb", "gb", "gc"),
+    season = c(2024L, 2023L, 2023L),
+    nfl_team = c("CHI", "DEN", "KC")
+  )
+  cities <- tibble::tibble(nfl_team = "DEN", city = "Denver")
+  s <- explorer_udfa_signings(outcomes, nfl_rosters, cities)
+  # Only signed undrafted players; the first NFL roster season dates it.
+  expect_equal(s$playerId, "b")
+  expect_equal(s$udfa_season, 2023L)
+  expect_equal(s$udfa_team, "Denver")
+  # An abbreviation with no city stays as it is.
+  s2 <- explorer_udfa_signings(outcomes, nfl_rosters, cities[0, ])
+  expect_equal(s2$udfa_team, "DEN")
+})
+
+test_that("explorer outcome colours come from the card palette", {
+  lv <- explorer_outcome_levels()
+  ends <- ending_palette()
+  expect_equal(lv$color[lv$outcome == "udfa"], unname(ends["Signed undrafted"]))
+  expect_equal(
+    lv$color[lv$outcome == "none"],
+    unname(ends["Eligibility ended, undrafted"])
+  )
+  # Still playing is not an ending: a colour no card or position uses, so it
+  # can't be read as No NFL.
+  expect_false(
+    lv$color[lv$outcome == "active"] %in% c(ends, position_palette())
+  )
+  # Round bands are shades of drafted green, round 1 darkest.
+  drafted <- lv$color[lv$lane == "drafted"]
+  expect_length(unique(drafted), 3L)
+  expect_true(all(drafted %in% leaf_palette()))
+  expect_true(all(grepl("^#[0-9A-F]{6}$", lv$color, ignore.case = TRUE)))
+  # Pale fills carry an outline so they show on white.
+  expect_false(is.na(lv$stroke[lv$outcome == "none"]))
+  expect_setequal(lv$lane, explorer_outcome_lanes()$lane)
+
+  cmb <- explorer_combine_outcome_levels()
+  expect_equal(
+    cmb$color[match(c("r1", "udfa"), cmb$outcome)],
+    lv$color[match(c("r1", "udfa"), lv$outcome)]
+  )
+  expect_equal(
+    cmb$color[cmb$outcome == "undrafted"],
+    lv$color[lv$outcome == "none"]
+  )
+  expect_equal(
+    cmb$color[cmb$outcome == "pending"],
+    lv$color[lv$outcome == "active"]
+  )
+})
+
+test_that("explorer_outcome_lanes order drafted, undrafted, no NFL, still playing", {
+  lanes <- explorer_outcome_lanes()
+  expect_equal(lanes$lane, c("drafted", "udfa", "none", "active"))
+  expect_equal(lanes$label[[2]], "Undrafted free agent")
 })
 
 test_that("write_explorer_players writes one file per group with its stats", {
@@ -190,5 +322,26 @@ test_that("build_explorer_player_outcomes gives a split transfer's earlier id hi
   )
   out <- build_explorer_player_outcomes(career_end, picks_nfl, 2026L)
   expect_equal(out$playerId, c("early", "late"))
-  expect_equal(out$outcome_label, rep("Drafted R1 #12 (Denver)", 2))
+  expect_equal(
+    out$outcome_label,
+    rep("Drafted 2022, round 1, pick 12 (Denver)", 2)
+  )
+  # An undrafted signing on the person's id shows on both too.
+  career_end$drafted <- FALSE
+  career_end$signed_udfa <- TRUE
+  signings <- tibble::tibble(
+    playerId = "late",
+    udfa_season = 2022L,
+    udfa_team = "Denver"
+  )
+  out <- build_explorer_player_outcomes(
+    career_end,
+    picks_nfl[0, ],
+    2026L,
+    udfa_signings = signings
+  )
+  expect_equal(
+    out$outcome_label,
+    rep("Signed as an undrafted free agent, 2022 (Denver)", 2)
+  )
 })

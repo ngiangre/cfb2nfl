@@ -7,7 +7,7 @@
 explorer_combine_outcome_levels()
 }
 \value{
-A tibble: \code{outcome} (code), \code{label}.
+A tibble: \code{outcome} (code), \code{label}, \code{color}, \code{stroke}.
 }
 \description{
 Draft outcome for a combine invitee in the draft right after the combine,
@@ -16,6 +16,10 @@ slots in the source yet (the draft has not happened in the published data,
 not an in-flight draft). "UDFA, made NFL roster" marks an invitee without a
 draft slot who still shows up in nflverse's player table: an undrafted free
 agent who made an NFL roster, spanned by \code{rookie_season}/\code{last_season}.
+}
+\details{
+Colours are the Players tab's (\code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}}): not drafted
+takes "No NFL", draft pending takes "Still playing".
 }
 \examples{
 \dontrun{
@@ -45,6 +49,8 @@ Other explorer assets:
 \code{\link[=explorer_game_sides]{explorer_game_sides()}},
 \code{\link[=explorer_json]{explorer_json()}},
 \code{\link[=explorer_json_gzip_bytes]{explorer_json_gzip_bytes()}},
+\code{\link[=explorer_nfl_team_cities]{explorer_nfl_team_cities()}},
+\code{\link[=explorer_outcome_lanes]{explorer_outcome_lanes()}},
 \code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}},
 \code{\link[=explorer_percentile]{explorer_percentile()}},
 \code{\link[=explorer_player_groups]{explorer_player_groups()}},
@@ -55,6 +61,7 @@ Other explorer assets:
 \code{\link[=explorer_sources]{explorer_sources()}},
 \code{\link[=explorer_tier_at]{explorer_tier_at()}},
 \code{\link[=explorer_turnover_types]{explorer_turnover_types()}},
+\code{\link[=explorer_udfa_signings]{explorer_udfa_signings()}},
 \code{\link[=json_rows]{json_rows()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},

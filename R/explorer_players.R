@@ -71,10 +71,15 @@ explorer_positions <- function() {
 
 #' Explorer outcome categories
 #'
-#' Reader-facing NFL outcome labels for the Players and Combine tabs, in
-#' legend order.
+#' Reader-facing NFL outcome labels for the Players tab, in legend order,
+#' with the outcome lane each belongs to and its colour. Colours are the
+#' cards' ([ending_palette()], decision 0054): drafted in shades of drafted
+#' green by round band ([leaf_palette()]), undrafted purple, No NFL pale
+#' grey with a grey `stroke` so a dot shows on a white page. "Still playing"
+#' is not an ending, so it takes a sand no card or position uses.
 #'
-#' @return A tibble: `outcome` (code), `label`.
+#' @return A tibble: `outcome` (code), `label`, `lane` (an
+#'   [explorer_outcome_lanes()] code), `color`, `stroke` (`NA` for none).
 #' @family explorer assets
 #' @export
 #' @examples
@@ -82,6 +87,8 @@ explorer_positions <- function() {
 #' explorer_outcome_levels()
 #' }
 explorer_outcome_levels <- function() {
+  ends <- ending_palette()
+  rounds <- leaf_palette()[paste("Drafted, round", c(1L, 3L, 6L))]
   tibble::tibble(
     outcome = c("r1", "r2_3", "r4_7", "udfa", "none", "active"),
     label = c(
@@ -90,9 +97,131 @@ explorer_outcome_levels <- function() {
       "Drafted, rounds 4-7",
       "Signed as an undrafted free agent",
       "No NFL",
-      "Still playing"
+      "Still playing or draft pending"
+    ),
+    lane = c("drafted", "drafted", "drafted", "udfa", "none", "active"),
+    color = unname(c(
+      rounds,
+      ends[c("Signed undrafted", "Eligibility ended, undrafted")],
+      "#E8C07D"
+    )),
+    stroke = c(NA, NA, NA, NA, "#6B7280", NA)
+  )
+}
+
+#' Explorer outcome lanes
+#'
+#' The Players tab's outcome rows ("By outcome" layout) and its Show filter,
+#' in display order. Each [explorer_outcome_levels()] code belongs to one.
+#'
+#' @return A tibble: `lane` (code), `label`.
+#' @family explorer assets
+#' @export
+#' @examples
+#' \dontrun{
+#' explorer_outcome_lanes()
+#' }
+explorer_outcome_lanes <- function() {
+  tibble::tibble(
+    lane = c("drafted", "udfa", "none", "active"),
+    label = c(
+      "Drafted",
+      "Undrafted free agent",
+      "No NFL",
+      "Still playing or draft pending"
     )
   )
+}
+
+#' City of each NFL roster team abbreviation
+#'
+#' nflverse rosters name teams by abbreviation (spelled more than one way
+#' across seasons, e.g. `BAL`/`BLT`); CFBD picks name them by city. Pairing
+#' each drafted player's pick with his draft-year roster gives every
+#' abbreviation its city from the data, the most common pairing winning.
+#'
+#' @param picks_nfl CFBD picks bridged to nflverse (see [link_nfl_draft()]):
+#'   `gsis_id`, `year`, `nflTeam`.
+#' @param nfl_rosters nflverse season rosters: `gsis_id`, `season`,
+#'   `nfl_team`.
+#' @return A tibble, one row per `nfl_team` abbreviation: `nfl_team`, `city`.
+#' @family explorer assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' explorer_nfl_team_cities(
+#'   example_target("picks_nfl"),
+#'   example_nfl_rosters()
+#' )
+#' }
+explorer_nfl_team_cities <- function(picks_nfl, nfl_rosters) {
+  picks_nfl |>
+    dplyr::filter(!is.na(.data$gsis_id), !is.na(.data$nflTeam)) |>
+    dplyr::distinct(.data$gsis_id, season = .data$year, .data$nflTeam) |>
+    dplyr::inner_join(
+      nfl_rosters |>
+        dplyr::filter(!is.na(.data$nfl_team)) |>
+        dplyr::distinct(.data$gsis_id, .data$season, .data$nfl_team),
+      by = c("gsis_id", "season"),
+      relationship = "many-to-many"
+    ) |>
+    dplyr::count(.data$nfl_team, city = .data$nflTeam) |>
+    dplyr::arrange(.data$nfl_team, dplyr::desc(.data$n), .data$city) |>
+    dplyr::distinct(.data$nfl_team, .keep_all = TRUE) |>
+    dplyr::select("nfl_team", "city")
+}
+
+#' When and where each undrafted free agent signed
+#'
+#' A player flagged `outcome_signed_udfa_d` in `outcomes` is dated by his
+#' first season on an NFL roster, and named by that season's team (its city
+#' from `team_cities`, else the abbreviation).
+#'
+#' @param outcomes The `outcomes` table: `playerId`, `gsis_id`,
+#'   `outcome_signed_udfa_d`.
+#' @param nfl_rosters nflverse season rosters: `gsis_id`, `season`,
+#'   `nfl_team`.
+#' @param team_cities Output of [explorer_nfl_team_cities()].
+#' @return A tibble, one row per signed player: `playerId`, `udfa_season`,
+#'   `udfa_team`.
+#' @family explorer assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' explorer_udfa_signings(
+#'   example_target("outcomes"),
+#'   example_nfl_rosters(),
+#'   tibble::tibble(nfl_team = character(), city = character())
+#' )
+#' }
+explorer_udfa_signings <- function(outcomes, nfl_rosters, team_cities) {
+  outcomes |>
+    dplyr::filter(
+      .data$outcome_signed_udfa_d %in% TRUE,
+      !is.na(.data$gsis_id)
+    ) |>
+    dplyr::distinct(.data$playerId, .data$gsis_id) |>
+    dplyr::inner_join(
+      nfl_rosters |>
+        dplyr::filter(!is.na(.data$gsis_id)) |>
+        dplyr::distinct(.data$gsis_id, .data$season, .data$nfl_team) |>
+        dplyr::arrange(.data$gsis_id, .data$season) |>
+        dplyr::distinct(.data$gsis_id, .keep_all = TRUE),
+      by = "gsis_id",
+      relationship = "many-to-one"
+    ) |>
+    dplyr::left_join(
+      team_cities,
+      by = "nfl_team",
+      relationship = "many-to-one"
+    ) |>
+    dplyr::arrange(.data$playerId, .data$season) |>
+    dplyr::distinct(.data$playerId, .keep_all = TRUE) |>
+    dplyr::transmute(
+      .data$playerId,
+      udfa_season = as.integer(.data$season),
+      udfa_team = dplyr::coalesce(.data$city, .data$nfl_team)
+    )
 }
 
 #' Outcome code for a draft round
@@ -120,7 +249,8 @@ explorer_round_outcome <- function(round) {
 #'
 #' One row per player: the outcome chip at the end of a career. Drafted wins,
 #' then a signed undrafted free agent, then a player still on a current-season
-#' roster ("Still playing"); everyone else is "No NFL". The draft detail is
+#' roster ("Still playing") or whose next draft is not in the data yet
+#' (`right_censored`, "Draft pending"); everyone else is "No NFL". The draft detail is
 #' the player's first pick after their first roster season, the same rule as
 #' [career_end_status()]. A split transfer's earlier id (decision 0057) shows
 #' his person's pick.
@@ -128,9 +258,11 @@ explorer_round_outcome <- function(round) {
 #' @param career_end Output of [career_end_status()].
 #' @param picks_nfl CFBD picks bridged to nflverse (see [link_nfl_draft()]).
 #' @param current_season The in-progress season ([explorer_default_season()]).
+#' @param udfa_signings Output of [explorer_udfa_signings()], to date and
+#'   name each undrafted signing in its label, or `NULL` for the route alone.
 #' @return A tibble, one row per career in `career_end` (key `playerId`),
 #'   with `outcome` (an [explorer_outcome_levels()] code) and its
-#'   `outcome_label`.
+#'   `outcome_label` (e.g. "Drafted 2023, round 2, pick 40 (Chicago)").
 #' @family explorer assets
 #' @export
 #' @examples
@@ -140,7 +272,8 @@ explorer_round_outcome <- function(round) {
 build_explorer_player_outcomes <- function(
   career_end,
   picks_nfl,
-  current_season
+  current_season,
+  udfa_signings = NULL
 ) {
   draft <- picks_nfl |>
     dplyr::filter(!is.na(.data$playerId)) |>
@@ -152,26 +285,62 @@ build_explorer_player_outcomes <- function(
     dplyr::filter(.data$year > .data$first_season) |>
     dplyr::arrange(.data$playerId, .data$year, .data$overall) |>
     dplyr::distinct(.data$playerId, .keep_all = TRUE) |>
-    dplyr::select(person_id = "playerId", "round", "overall", "nflTeam")
+    dplyr::select(
+      person_id = "playerId",
+      draft_year = "year",
+      "round",
+      "overall",
+      "nflTeam"
+    )
+  if (is.null(udfa_signings)) {
+    udfa_signings <- tibble::tibble(
+      playerId = character(),
+      udfa_season = integer(),
+      udfa_team = character()
+    )
+  }
+  # A career whose next draft is not in the data yet is pending, never No
+  # NFL (career_end_status()'s right_censored; absent in older inputs).
+  career_end$censored <- if ("right_censored" %in% names(career_end)) {
+    career_end$right_censored %in% TRUE
+  } else {
+    FALSE
+  }
+  # The pick and the signing sit on the person's own id; a split
+  # transfer's earlier id shows them too (decision 0057).
   with_person_id(career_end) |>
     dplyr::left_join(draft, by = "person_id", relationship = "many-to-one") |>
+    dplyr::left_join(
+      dplyr::rename(udfa_signings, person_id = "playerId"),
+      by = "person_id",
+      relationship = "many-to-one"
+    ) |>
     dplyr::mutate(
       drafted = .data$drafted & !is.na(.data$round),
       outcome = dplyr::case_when(
         .data$drafted ~ explorer_round_outcome(as.integer(.data$round)),
         .data$signed_udfa ~ "udfa",
         .data$last_season >= current_season ~ "active",
+        .data$censored ~ "active",
         TRUE ~ "none"
       ),
       outcome_label = dplyr::case_when(
         .data$drafted ~ sprintf(
-          "Drafted R%d #%d (%s)",
+          "Drafted %d, round %d, pick %d (%s)",
+          as.integer(.data$draft_year),
           as.integer(.data$round),
           as.integer(.data$overall),
           .data$nflTeam
         ),
-        .data$outcome == "udfa" ~ "Signed UDFA",
-        .data$outcome == "active" ~ "Still playing",
+        .data$outcome == "udfa" & !is.na(.data$udfa_season) ~ sprintf(
+          "Signed as an undrafted free agent, %d (%s)",
+          .data$udfa_season,
+          .data$udfa_team
+        ),
+        .data$outcome == "udfa" ~ "Signed as an undrafted free agent",
+        .data$outcome == "active" & .data$last_season >= current_season ~
+          "Still playing",
+        .data$outcome == "active" ~ "Draft pending",
         TRUE ~ "No NFL"
       )
     ) |>

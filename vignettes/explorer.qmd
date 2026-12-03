@@ -26,7 +26,7 @@ import {readShard, gameRows, playsShardPath, hyparquetUrl} from "./explorer/play
 import {
   TIERS, positionGroups, resolvePlayersPos, positionStats, formatStat, ordinal, swarmRows,
   beeswarm, careerRows, seasonForPlayer, careerPercentiles, searchPlayers, groupPlural,
-  hasStatLine
+  hasStatLine, laneOutcomes, withOutcomes, outcomeLanes
 } from "./explorer/players.js"
 import {
   columnsToRows, resolveCombinePos, combinePoints, missingCount, formatMeasure, canOpenPlayer, combineTraces,
@@ -269,7 +269,7 @@ function fillTeamMenu(sel, groups, selected) {
   if (seasonGamesData.error) return;
   // Only the reader's own game pick goes into the hash; the default game is implied.
   const gameKey = teamSeasonGames.some(g => g.game_id === game) ? game : null;
-  const next = toHash({...hashState, tab, season, team, game: gameKey, pos, player});
+  const next = toHash({...hashState, tab, season, team, game: gameKey, pos, player, layout});
   if (next === location.hash) return;
   // Push only input-driven changes. A write that merely canonicalizes the
   // live URL replaces it, so Back never lands on a non-canonical entry.
@@ -841,10 +841,11 @@ playersPos = resolvePlayersPos(pos, ready.meta)
 playersStats = positionStats(ready.meta, playersPos)
 playersGroup = playersStats[0].group
 outcomeLevels = ready.meta.outcomes
-outcomeColor = new Map([
-  ["r1", "#1e3a8a"], ["r2_3", "#2563eb"], ["r4_7", "#93c5fd"],
-  ["udfa", "#d97706"], ["none", "#9ca3af"], ["active", "#059669"]
-])
+// The cards' outcome colours (decision 0054), set in R; the pale endings
+// without the NFL carry an outline so they show on white.
+outcomeColor = new Map(outcomeLevels.map(o => [o.outcome, o.color]))
+outcomeStroke = new Map(outcomeLevels.map(o => [o.outcome, o.stroke]))
+shownOutcomes = laneOutcomes(ready.meta, showLanes)
 // One position group's player-seasons (every season), fetched whole the first
 // time the Players tab opens at that group.
 playersData = {
@@ -891,12 +892,26 @@ viewof tiers = Inputs.checkbox(new Map(TIERS.map(t => [t.label, t.tier])), {
 
 ```{ojs}
 //| echo: false
+viewof showLanes = Inputs.checkbox(new Map(ready.meta.outcome_lanes.map(l => [l.label, l.lane])), {
+  label: "Show", value: ready.meta.outcome_lanes.map(l => l.lane)
+})
+```
+
+```{ojs}
+//| echo: false
+viewof layout = Inputs.radio(new Map([["One swarm", "one"], ["By outcome", "outcome"]]), {
+  label: "Layout", value: hashState.layout
+})
+```
+
+```{ojs}
+//| echo: false
 playerSearch = {
   const box = Inputs.text({label: "Find a player", placeholder: "Name or school", autocomplete: "off"});
   const list = html`<div class="explorer-chips" role="list"></div>`;
   box.addEventListener("input", () => {
     list.replaceChildren();
-    for (const d of searchPlayers(playersData.rows, box.value, playerTeam)) {
+    for (const d of searchPlayers(withOutcomes(playersData.rows, shownOutcomes), box.value, playerTeam)) {
       const chip = html`<button type="button" class="explorer-chip" role="listitem">${playerLabel(d.name, jerseyPos(d.jersey, d.position))} <span>${playerTeam(d)} · ${d.season}</span></button>`;
       chip.onclick = () => {
         const c = careerRows(playersData.rows, d.player_id);
@@ -921,33 +936,64 @@ swarm = {
   }
   if (playersData.pending) return html`<div class="explorer-swarm"></div>`;
   const stat = playersStats.find(s => s.key === statKey) ?? playersStats[0];
-  const dots = swarmRows(playersData.rows, {season, key: stat.key, tiers, player});
+  const dots = swarmRows(playersData.rows, {season, key: stat.key, tiers, player, outcomes: shownOutcomes});
   if (!dots.length) {
-    return asNode(`<div class="explorer-card">No ${escapeHtml(playersGroup.toLowerCase())} has a ranked ${escapeHtml(stat.label.toLowerCase())} line in ${season} in these conferences.</div>`);
+    const noDefense = ["DL", "LB", "DB"].includes(playersPos) && season < 2016
+      ? " The source has no defensive stats before 2016." : "";
+    return asNode(`<div class="explorer-card">No ${escapeHtml(playersGroup.toLowerCase())} has a ranked ${escapeHtml(stat.label.toLowerCase())} line in ${season} in these conferences and outcomes.${noDefense}</div>`);
   }
-  // Wide swarms scroll sideways rather than shrink, so each dot stays tappable.
   const r = 4;
-  const w = Math.max(width, Math.min(1600, Math.round(dots.length * 1.4)));
+  const byOutcome = layout === "outcome";
+  const laneOf = new Map(outcomeLevels.map(o => [o.outcome, o.lane]));
+  const chosenRow = dots.find(d => String(d.player_id) === String(player));
+  // The selected player's row stays even when Show leaves it out.
+  const laneKeys = chosenRow ? [...new Set([...showLanes, laneOf.get(chosenRow.outcome)])] : showLanes;
+  const lanes = byOutcome ? outcomeLanes(dots, ready.meta, laneKeys) : [{lane: null, label: null, rows: dots}];
+  // Wide swarms scroll sideways rather than shrink, so each dot stays tappable.
+  const widest = Math.max(...lanes.map(l => l.rows.length));
+  const w = Math.max(width, Math.min(1600, Math.round(widest * 1.4)));
   const ml = 20, mr = 20;
-  const values = dots.map(d => Number(d[stat.key]));
-  const lo = Math.min(...values), hi = Math.max(...values);
+  const allValues = dots.map(d => Number(d[stat.key]));
+  const lo = Math.min(...allValues), hi = Math.max(...allValues);
   const span = hi > lo ? hi - lo : 1;
-  const px = values.map(v => ml + (v - lo) / span * (w - ml - mr));
-  const band = 150;
-  const ys = beeswarm(px, r, band);
-  const top = Math.max(r * 2, ...ys.map(y => Math.abs(y))) + r + 24;
-  const placed = dots.map((d, i) => ({...d, value: values[i], y: top + ys[i]}));
+  const xOf = v => ml + (v - lo) / span * (w - ml - mr);
+  // Every lane shares one x-axis; each gets its own band, stacked down.
+  const band = byOutcome ? 70 : 150;
+  const placed = [], laneLabels = [], laneRules = [];
+  let yTop = 0;
+  for (const l of lanes) {
+    const values = l.rows.map(d => Number(d[stat.key]));
+    const ys = beeswarm(values.map(xOf), r, band);
+    const half = Math.max(r * 2, ...ys.map(y => Math.abs(y))) + r;
+    const head = byOutcome ? 30 : 24;
+    const mid = yTop + head + half;
+    l.rows.forEach((d, i) => placed.push({...d, value: values[i], y: mid + ys[i]}));
+    if (byOutcome) {
+      const empty = !l.rows.length && playersPos === "OL" && (l.lane === "none" || l.lane === "active")
+        ? "none listed (only linemen who reached the NFL are)"
+        : `${l.rows.length.toLocaleString("en-US")} ${l.rows.length === 1 ? "player" : "players"}`;
+      laneLabels.push({y: yTop + 16, text: `${l.label}: ${empty}`});
+      if (yTop > 0) laneRules.push({y: yTop});
+    }
+    yTop = mid + half;
+  }
+  const plotH = yTop + 24;
   const chosen = placed.find(d => String(d.player_id) === String(player));
   const chosenTeam = chosen ? ready.teamById.get(chosen.team_id) : null;
   const fig = Plot.plot(axisRoom({
-    width: w, height: top * 2 + 30, marginLeft: ml, marginRight: mr, marginTop: 0, marginBottom: 30,
+    width: w, height: plotH + 30, marginLeft: ml, marginRight: mr, marginTop: 0, marginBottom: 30,
     style: {fontSize: "14px"},
     x: {domain: [lo, hi], label: stat.label, tickFormat: v => formatStat(v, stat.format)},
     y: {type: "identity", axis: null},
     marks: [
+      Plot.ruleY(laneRules, {y: "y", stroke: "#e5e7eb"}),
+      Plot.text(laneLabels, {
+        x: () => lo, y: "y", text: "text", textAnchor: "start", fontWeight: "bold", fontSize: 14, fill: "#374151"
+      }),
       Plot.dot(placed, {
         x: "value", y: "y", r, fill: d => outcomeColor.get(d.outcome) ?? "#9ca3af",
-        fillOpacity: 0.85
+        stroke: d => outcomeStroke.get(d.outcome) ?? "none", strokeWidth: 0.75,
+        fillOpacity: 0.9
       }),
       chosen ? Plot.dot([chosen], {
         x: "value", y: "y", r: 9, fill: outcomeColor.get(chosen.outcome),
@@ -964,13 +1010,14 @@ swarm = {
     ]
   }));
   fig.addEventListener("click", () => { if (fig.value) pick.player(fig.value.player_id); });
-  const scroller = html`<div class="explorer-swarm" tabindex="0" aria-label="${`${groupPlural(playersGroup)}: ${stat.label.toLowerCase()} in ${season}, one dot per player`}">${fig}</div>`;
+  const how = byOutcome ? "one row per NFL outcome" : "one dot per player";
+  const scroller = html`<div class="explorer-swarm" tabindex="0" aria-label="${`${groupPlural(playersGroup)}: ${stat.label.toLowerCase()} in ${season}, ${how}`}">${fig}</div>`;
   // Bring the selected player's dot into view in a swarm wider than the screen.
   if (chosen) requestAnimationFrame(() => {
-    const x = ml + (chosen.value - lo) / span * (w - ml - mr);
-    scroller.scrollLeft = Math.max(0, x - scroller.clientWidth / 2);
+    scroller.scrollLeft = Math.max(0, xOf(chosen.value) - scroller.clientWidth / 2);
   });
-  const legend = html`<div class="explorer-legend">${outcomeLevels.map(o => html`<span><i style="background:${outcomeColor.get(o.outcome)}"></i>${o.label}</span>`)}</div>`;
+  const shownLevels = outcomeLevels.filter(o => laneKeys.includes(o.lane));
+  const legend = html`<div class="explorer-legend">${shownLevels.map(o => html`<span><i style="background:${o.color};${o.stroke ? `box-shadow: inset 0 0 0 1px ${o.stroke}` : ""}"></i>${o.label}</span>`)}</div>`;
   return html`<div><h4>${groupPlural(playersGroup)} in ${season}: ${stat.label.toLowerCase()}</h4>${legend}${scroller}<p class="explorer-note">${placed.length.toLocaleString("en-US")} players${playersPos === "OL" ? " who reached the NFL (linemen rarely have a stat line, so the roster's weight and height stand in)" : ""}. Tap a dot to open the player.</p></div>`;
 }
 ```
@@ -991,6 +1038,17 @@ overlap. Offensive linemen, who rarely have a stat line, are ranked on
 roster weight and height, and only those who reached the NFL are listed. A
 drafted or signed player's college seasons without a stat line are in his
 career table as "No stat line".
+
+**Show** keeps the NFL outcomes you tick, in the swarm and in the search;
+**By outcome** gives each one its own row on the same axis, so drafted
+players, undrafted free agents and players who never reached the NFL can be
+compared season by season. The percentile is still ranked among every
+player at the position, so a row shows where that outcome's players sat in
+the whole field. The outcome belongs to the player's whole career, so a
+drafted senior's freshman season sits in the drafted row. "No NFL" counts
+only players whose college careers are over and whose next draft is in the
+data; anyone still on a college roster, or waiting on a draft the data
+doesn't have yet, is "Still playing or draft pending".
 :::
 
 ```{ojs}
@@ -1009,7 +1067,7 @@ careerView = {
   const last = career.at(-1);
   const out = html`<div class="explorer-career">
     <h4>${playerLabel(last.name, jerseyPos(last.jersey, last.position))}</h4>
-    <p><span class="explorer-outcome" style="--c:${outcomeColor.get(last.outcome)}">${last.outcome_label}</span></p>
+    <p><span class="explorer-outcome" style="--c:${outcomeStroke.get(last.outcome) ?? outcomeColor.get(last.outcome)}">${last.outcome_label}</span></p>
   </div>`;
   if (!career.some(d => d.season === season)) {
     const b = html`<button type="button" class="explorer-chip">Show ${last.season} in the landscape</button>`;
@@ -1052,8 +1110,9 @@ careerView = {
 Each line is one stat's percentile, season by season, with the team's logo
 above each season, so a transfer shows as a logo change. A season without
 enough volume for a rate stat leaves a gap. The chip is the player's NFL
-outcome: drafted (round and pick), signed as an undrafted free agent, still
-playing in college, or no NFL.
+outcome: drafted (year, round, pick and team), signed as an undrafted free
+agent (the first season on an NFL roster, and that team), still playing in
+college, draft pending, or no NFL.
 :::
 
 ```{ojs}
@@ -1070,10 +1129,9 @@ asNode(sourceLine(ready.meta.sources.players))
 //| output: false
 combinePos = resolveCombinePos(pos, ready.meta)
 combineMeasures = ready.meta.combine_measures
-combineOutcomeColor = new Map([
-  ["r1", "#1e3a8a"], ["r2_3", "#2563eb"], ["r4_7", "#93c5fd"],
-  ["undrafted", "#9ca3af"], ["udfa", "#0ea5e9"], ["pending", "#059669"]
-])
+// The Players tab's outcome colours (set in R, decision 0054).
+combineOutcomeColor = new Map(ready.meta.combine_outcomes.map(o => [o.outcome, o.color]))
+combineOutcomeEdge = new Map(ready.meta.combine_outcomes.map(o => [o.outcome, o.stroke ?? o.color]))
 // The invitees and the plotly 3D bundle (~530 KB gzipped), both fetched the
 // first time the Combine tab opens.
 combineData = {
@@ -1308,7 +1366,7 @@ combineCard = {
     <h4>${escapeHtml(playerLabel(d.name, jerseyPos(d.players_jersey, d.combine_pos)))}</h4>
     <p>${escapeHtml(d.school)} · ${d.season} combine</p>
     ${off ? `<p class="explorer-note">Not in the chart: no measurement on one of these axes, or outside the classes shown.</p>` : ""}
-    <p><span class="explorer-outcome" style="--c:${combineOutcomeColor.get(d.outcome)}">${escapeHtml(d.outcome_label)}</span></p>
+    <p><span class="explorer-outcome" style="--c:${combineOutcomeEdge.get(d.outcome)}">${escapeHtml(d.outcome_label)}</span></p>
     <div class="explorer-table"><table><tbody>${rows}</tbody></table></div>
   </div>`);
   if (canOpenPlayer(d)) {

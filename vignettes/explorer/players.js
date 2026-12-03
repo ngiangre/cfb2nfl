@@ -51,14 +51,39 @@ export function ordinal(n) {
 }
 
 // The swarm's dots: one season's players with a percentile for the stat, in
-// the chosen tiers. The selected player stays in even when their tier is off.
-export function swarmRows(rows, {season, key, tiers, player}) {
+// the chosen tiers and shown outcomes (every outcome when `outcomes` is not
+// given). The selected player stays in even when filtered out.
+export function swarmRows(rows, {season, key, tiers, player, outcomes}) {
   const pct = `${key}_pct`;
-  return rows.filter(d =>
-    d.season === season &&
-    d[pct] !== null && d[pct] !== undefined &&
-    (tiers.includes(d.tier) || String(d.player_id) === String(player))
-  );
+  const shown = outcomes ? new Set(outcomes) : null;
+  return rows.filter(d => {
+    if (d.season !== season || d[pct] === null || d[pct] === undefined) return false;
+    if (String(d.player_id) === String(player)) return true;
+    return tiers.includes(d.tier) && (!shown || shown.has(d.outcome));
+  });
+}
+
+// The outcome codes in the checked Show lanes, in meta order.
+export function laneOutcomes(meta, lanes) {
+  const on = new Set(lanes);
+  return meta.outcomes.filter(o => on.has(o.lane)).map(o => o.outcome);
+}
+
+// Rows with a shown outcome, plus the selected player's (search results and
+// the swarm narrow together).
+export function withOutcomes(rows, outcomes, player = null) {
+  const shown = new Set(outcomes);
+  return rows.filter(d => shown.has(d.outcome) || (player !== null && String(d.player_id) === String(player)));
+}
+
+// The "By outcome" rows: one per checked lane, in lane order, each with its
+// dots. A checked lane with no dots is kept, so the page can say why.
+export function outcomeLanes(dots, meta, lanes) {
+  const on = new Set(lanes);
+  const laneOf = new Map(meta.outcomes.map(o => [o.outcome, o.lane]));
+  return meta.outcome_lanes
+    .filter(l => on.has(l.lane))
+    .map(l => ({...l, rows: dots.filter(d => laneOf.get(d.outcome) === l.lane)}));
 }
 
 // A greedy beeswarm: each dot, in x order, takes the offset nearest the axis

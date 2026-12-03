@@ -969,7 +969,15 @@ example_target_defs <- c(
           last_complete_draft = 2026L
         ),
         example_target("picks_nfl"),
-        example_target("explorer_meta")$default_season
+        example_target("explorer_meta")$default_season,
+        udfa_signings = explorer_udfa_signings(
+          example_target("outcomes"),
+          example_nfl_rosters(),
+          explorer_nfl_team_cities(
+            example_target("picks_nfl"),
+            example_nfl_rosters()
+          )
+        )
       )
     },
     explorer_player_seasons = function() {

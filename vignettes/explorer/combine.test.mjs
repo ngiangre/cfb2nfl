@@ -83,6 +83,15 @@ test("combineTraces makes one trace per outcome present, plus the selected playe
   assert.equal(combineTraces(points, {axes: ["height", "weight", "forty"], measures, outcomes, colors, selected: null}).length, 2);
 });
 
+test("combineTraces outlines an outcome whose pale fill carries a stroke", () => {
+  const points = combinePoints(rows, {pos: "QB", from: 2020, to: 2021, axes: ["height", "weight", "forty"]});
+  const colors = new Map([["undrafted", "#D1D5DB"], ["pending", "#F3F4F6"]]);
+  const pale = outcomes.map(o => o.outcome === "pending" ? {...o, stroke: "#6B7280"} : o);
+  const t = combineTraces(points, {axes: ["height", "weight", "forty"], measures, outcomes: pale, colors, selected: null});
+  assert.equal(t[0].marker.line, undefined);
+  assert.deepEqual(t[1].marker.line, {color: "#6B7280", width: 1});
+});
+
 const field = Array.from({length: 9}, (_, i) => ({
   name: `P${i}`, school: "S", season: 2020, combine_pos: "WR", outcome: i % 2 ? "r1" : "undrafted",
   outcome_label: "x", height: 70 + i, weight: 180 + i, forty: 4.3 + i / 100

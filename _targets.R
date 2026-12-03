@@ -1174,7 +1174,12 @@ list(
     build_explorer_player_outcomes(
       career_end_status(career, outcomes, picks_nfl),
       picks_nfl,
-      explorer_meta$default_season
+      explorer_meta$default_season,
+      udfa_signings = explorer_udfa_signings(
+        outcomes,
+        nfl_rosters,
+        explorer_nfl_team_cities(picks_nfl, nfl_rosters)
+      )
     )
   ),
   tar_target(
