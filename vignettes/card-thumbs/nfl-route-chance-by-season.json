@@ -1,10 +1,10 @@
 {
   "id": "nfl-route-chance-by-season",
-  "release": "2026-11-25",
+  "release": "2026-11-29",
   "code_hash": "be38d2c2be9ebff82083389eac5b8b56",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "career_endings": "4fa3d0c4500176cd13cd4e8d68487bed",
+    "career_endings": "8952af4cd8e5f7103d03ade60f354758",
     "eligible_risk_set": "454454253743138b58529b8ff72e9fa8",
     "ending_hazards": "f06b09bdd66132059312b0ae7f0b4a2e",
     "ending_incidence": "0ff847f04597913c0df54952a0b6a33c",
@@ -17,6 +17,7 @@
     "position_group_levels": "20e3516fb9bf8abbe12f3fd702d9d55f",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
-    "thin_position_groups": "49424be45ace6683f03b3e3e7f4e7332"
+    "thin_position_groups": "49424be45ace6683f03b3e3e7f4e7332",
+    "with_person_id": "593d038e61ac2c8a14feab34343cf3fd"
   }
 }

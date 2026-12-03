@@ -1,7 +1,7 @@
 {
   "id": "outcome-ledger",
-  "release": "2026-11-25",
-  "code_hash": "6fd0e9cd262b3127184bf0350a277834",
+  "release": "2026-11-29",
+  "code_hash": "6c8d368ee662e3a1dc84f44265bbd34b",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "eligible_risk_set": "454454253743138b58529b8ff72e9fa8",

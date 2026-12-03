@@ -7,7 +7,9 @@
   name and hometown, at most two seasons apart, one match each way;
   namesakes and ambiguous pairs are left alone), and `outcomes` builds each
   person's labels over both ids. Rows keep their own `playerId`; the new
-  `person_id` column groups a split career. Drafted and NFL-entry rows are
+  `person_id` column groups a split career. The career-endings cards and
+  the study-population and outcome-ledger counts now count him once, and
+  the explorer shows his pick on his Auburn seasons too. Drafted and NFL-entry rows are
   unchanged (3,882 and 9,188); 144 career endings that read "eligibility
   exhausted, undrafted" now continue, and drafted rows in draft-eligible
   seasons go from 3,249 to 3,283

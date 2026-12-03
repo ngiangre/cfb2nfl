@@ -133,9 +133,10 @@ all of it. Years 2010–2026.
   `link_transfer_ids()` folds an earlier non-NFL id into an NFL entrant's id
   on the same name and hometown, at most 2 seasons apart, unique both ways
   (the `transfer_links` target, found in an `outcomes_unlinked` first pass).
-  Only `outcomes` uses it: rows keep their own `playerId`, labels are built
-  per `person_id`. Every other table (`career`, `model_table`, `ps_pop`)
-  still treats the two ids as two players.
+  Only `outcomes` is folded: rows keep their own `playerId`, labels are built
+  per `person_id`; count people with `person_id` (`career_endings()`,
+  `population_leaves()` and `career_end_status()` do). `career`,
+  `model_table` and `ps_pop` still treat the two ids as two players.
 - **CFBD lists some players on a roster before they enrolled** (issue #114):
   a static copy of the later record, identical in every field (Burrow at
   Ohio State in 2014). It is detectable only against a name-matched

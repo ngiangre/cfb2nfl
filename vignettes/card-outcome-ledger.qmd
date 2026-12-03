@@ -124,7 +124,7 @@ bind_rows(
       "Each outcome over the ",
       fmt(n_seasons),
       " eligible seasons of ",
-      fmt(n_distinct(risk$playerId)),
+      fmt(n_distinct(risk$person_id)),
       " players, with the draft split by round. A player usually has several eligible seasons, and his NFL entry, if any, falls on exactly one of them."
     )
   )

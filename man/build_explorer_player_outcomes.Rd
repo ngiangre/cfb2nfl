@@ -23,7 +23,8 @@ One row per player: the outcome chip at the end of a career. Drafted wins,
 then a signed undrafted free agent, then a player still on a current-season
 roster ("Still playing"); everyone else is "No NFL". The draft detail is
 the player's first pick after their first roster season, the same rule as
-\code{\link[=career_end_status]{career_end_status()}}.
+\code{\link[=career_end_status]{career_end_status()}}. A split transfer's earlier id (decision 0057) shows
+his person's pick.
 }
 \examples{
 \dontrun{

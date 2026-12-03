@@ -1,11 +1,11 @@
 {
   "id": "final-season-absence-by-ending",
-  "release": "2026-11-25",
+  "release": "2026-11-29",
   "code_hash": "9696784aad59fccc7561fb0552d3b6b6",
   "functions": {
     "absence_runs": "26b642a982be77f75dc5e5310e576549",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "career_end_status": "f7c578ecda2732b85d2230a8d73a9d79",
+    "career_end_status": "d54b45111d1199f84a73a52526d0628c",
     "classify_absence": "851dbc8e2c914a1754748b9854bc697f",
     "ending_labels": "d7e87df8d8263aa1b5193e5033cc1268",
     "ending_palette": "85f0e7f0c9562b9bbc535350335a7253",
@@ -22,6 +22,7 @@
     "position_sources": "9adac2d8c4dfebfd2fbb956dee1f3a42",
     "team_game_schedule": "8ce6a6078873f3d1ee4255bef1a402b7",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
-    "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
+    "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
+    "with_person_id": "593d038e61ac2c8a14feab34343cf3fd"
   }
 }

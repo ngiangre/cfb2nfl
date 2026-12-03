@@ -135,3 +135,29 @@ test_that("leaf_palette shades the draft rounds of drafted green", {
   lum <- colSums(grDevices::col2rgb(rounds))
   expect_equal(order(lum), seq_along(rounds))
 })
+
+test_that("population_leaves puts a split transfer on one leaf", {
+  outcomes <- tibble::tibble(
+    playerId = c("A", "A", "B", "B"),
+    person_id = "B",
+    player = "Bo Nix",
+    season = 2020:2023,
+    draft_eligible = c(FALSE, TRUE, TRUE, TRUE),
+    eligible_season_index = c(NA, 1L, 2L, 3L),
+    hs_year_imputed = FALSE,
+    status_end_of_season = c(rep("continuing", 3), "drafted"),
+    outcome_observed_d = TRUE,
+    outcome_draft_round_d = c(NA, NA, NA, 1L),
+    outcome_nfl_entry_d = c(FALSE, FALSE, FALSE, TRUE),
+    outcome_drafted_d = c(FALSE, FALSE, FALSE, TRUE)
+  )
+  roster_pos <- tibble::tibble(
+    playerId = c("A", "A", "B", "B"),
+    season = 2020:2023,
+    position = "QB"
+  )
+  out <- population_leaves(outcomes, roster_pos)
+  expect_equal(out$playerId, "B")
+  expect_equal(as.character(out$leaf), "Drafted, round 1")
+  expect_equal(out$final_season, 2023L)
+})

@@ -122,7 +122,8 @@ explorer_round_outcome <- function(round) {
 #' then a signed undrafted free agent, then a player still on a current-season
 #' roster ("Still playing"); everyone else is "No NFL". The draft detail is
 #' the player's first pick after their first roster season, the same rule as
-#' [career_end_status()].
+#' [career_end_status()]. A split transfer's earlier id (decision 0057) shows
+#' his person's pick.
 #'
 #' @param career_end Output of [career_end_status()].
 #' @param picks_nfl CFBD picks bridged to nflverse (see [link_nfl_draft()]).
@@ -151,9 +152,9 @@ build_explorer_player_outcomes <- function(
     dplyr::filter(.data$year > .data$first_season) |>
     dplyr::arrange(.data$playerId, .data$year, .data$overall) |>
     dplyr::distinct(.data$playerId, .keep_all = TRUE) |>
-    dplyr::select("playerId", "round", "overall", "nflTeam")
-  career_end |>
-    dplyr::left_join(draft, by = "playerId", relationship = "one-to-one") |>
+    dplyr::select(person_id = "playerId", "round", "overall", "nflTeam")
+  with_person_id(career_end) |>
+    dplyr::left_join(draft, by = "person_id", relationship = "many-to-one") |>
     dplyr::mutate(
       drafted = .data$drafted & !is.na(.data$round),
       outcome = dplyr::case_when(

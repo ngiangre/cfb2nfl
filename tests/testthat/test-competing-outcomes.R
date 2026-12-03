@@ -200,3 +200,40 @@ test_that("ending_multinom with a group term matches each group's ending totals"
   sums <- m |> dplyr::summarise(s = sum(chance), .by = c("group", "time"))
   expect_equal(sums$s, rep(1, nrow(sums)), tolerance = 1e-8)
 })
+
+# A transfer CFBD split across two ids (decision 0057): A at his first
+# school, B (his NFL id, the person) after it.
+split_outcomes <- function() {
+  tibble::tibble(
+    playerId = c("A", "A", "B", "B"),
+    person_id = "B",
+    player = "Bo Nix",
+    season = 2020:2023,
+    draft_eligible = c(FALSE, TRUE, TRUE, TRUE),
+    eligible_season_index = c(NA, 1L, 2L, 3L),
+    hs_year_imputed = FALSE,
+    status_end_of_season = c(rep("continuing", 3), "drafted"),
+    outcome_observed_d = TRUE,
+    outcome_draft_round_d = c(NA, NA, NA, 1L),
+    outcome_nfl_entry_d = c(FALSE, FALSE, FALSE, TRUE),
+    outcome_drafted_d = c(FALSE, FALSE, FALSE, TRUE)
+  )
+}
+
+test_that("career_endings counts a split transfer once, as his person", {
+  roster_pos <- tibble::tibble(playerId = "A", season = 2021L, position = "QB")
+  e <- career_endings(split_outcomes(), roster_pos)
+  expect_equal(e$playerId, "B")
+  expect_equal(e$ending, "drafted")
+  expect_equal(e$time, 3L)
+  # The first eligible season is on his earlier id.
+  expect_equal(e$group, "Quarterback")
+})
+
+test_that("never_eligible_entrants counts a split transfer once", {
+  o <- dplyr::mutate(split_outcomes(), draft_eligible = FALSE)
+  roster_pos <- tibble::tibble(playerId = "B", season = 2023L, position = "QB")
+  n <- never_eligible_entrants(o, roster_pos)
+  expect_equal(n$playerId, "B")
+  expect_equal(n$group, "Quarterback")
+})

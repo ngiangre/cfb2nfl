@@ -48,7 +48,11 @@ were built on (the NFL id, else `playerId`). The outcomes contract checks
 one row per person a season and one entry row per person.
 
 Only `outcomes` is folded. `roster`, `career`, `ps_pop` and `model_table`
-keep the CFBD namespace as it is.
+keep the CFBD namespace as it is. The builders that count careers from
+`outcomes` count people: `career_endings()`, `never_eligible_entrants()`
+and `population_leaves()` key each career by `person_id`, and
+`career_end_status()` (and the explorer's outcome chip built on it) gives a
+split transfer's earlier id his person's draft or undrafted signing.
 
 Not picked:
 
@@ -81,11 +85,11 @@ Not picked:
 ## Consequences
 
 - Building `outcomes` costs a second `build_outcomes()` pass (~45 s).
-- A card that counts players should group by `person_id`, not `playerId`,
-  to count a split transfer once; counting rows is unchanged.
-- `career_end_status()`, `model_table` and the explorer still see the
-  earlier id as its own player whose career ended; folding them is open if
-  a card needs it.
+- A card that counts players from `outcomes` should count `person_id`, not
+  `playerId`; counting rows is unchanged. The study-population and
+  outcome-ledger cards now do.
+- `career_end_status()` keeps one row per CFBD id, so its counts of careers
+  still see a split transfer twice, now both ending in the NFL.
 
 ## Outcome / what we learned
 

@@ -18,8 +18,9 @@ career_end_status(
 \code{first_season}, \code{last_season}, \code{seasons}, \code{transfers}, \code{gap_seasons}.}
 
 \item{outcomes}{Person-period outcome table (see \code{\link[=build_outcomes]{build_outcomes()}}):
-\code{playerId}, \code{outcome_signed_udfa_d}. Players absent from it are outside the
-model population and have no UDFA label.}
+\code{playerId}, \code{outcome_signed_udfa_d}, and \code{person_id} when it has one.
+Players absent from it are outside the model population and have no UDFA
+label.}
 
 \item{picks_nfl}{CFBD picks bridged to nflverse (see \code{\link[=link_nfl_draft]{link_nfl_draft()}}):
 \code{playerId}, \code{year}. Source of the drafted label for every career.}
@@ -32,7 +33,8 @@ model population and have no UDFA label.}
 (default \code{\link[=last_complete_nfl_draft]{last_complete_nfl_draft()}}).}
 }
 \value{
-One row per \code{playerId} with \code{seasons}, \code{first_season}, \code{last_season},
+One row per \code{playerId} with \code{person_id}, \code{seasons}, \code{first_season},
+\code{last_season},
 \code{transfers}, \code{gap_seasons}, \code{clock_seasons_used}, \code{eligibility_remaining},
 \code{clock_start_observed}, \code{in_model_population}, \code{drafted}, \code{signed_udfa},
 \code{right_censored}, \code{career_end} (see \code{career_end_levels}), and
@@ -69,6 +71,10 @@ than one roster team. A school change makes the exit ambiguous.
 the proxy.
 }
 
+A transfer CFBD split across two ids (\code{outcomes$person_id}, decision 0057)
+keeps a row per id, and the earlier id takes his person's NFL entry: his
+first school's career ends \code{drafted} or \code{signed_udfa}, not as a stop.
+
 \strong{Eligibility clock.} Calendar seasons from the first roster season through
 the last, minus the 2020 season (NCAA's COVID-19 waiver did not count it),
 compared against \code{eligibility_seasons} (5). Medical hardship waivers and
@@ -103,6 +109,7 @@ Other outcomes stage:
 \code{\link[=min_or_na]{min_or_na()}},
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}},
-\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}
+\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}},
+\code{\link[=with_person_id]{with_person_id()}}
 }
 \concept{outcomes stage}

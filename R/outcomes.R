@@ -876,3 +876,25 @@ drop_pre_enrollment <- function(
 min_or_na <- function(x) if (length(x)) min(x) else NA_integer_
 #' @rdname min_or_na
 max_or_na <- function(x) if (length(x)) max(x) else NA_integer_
+
+#' Outcome rows with their person
+#'
+#' `outcomes` rows keep their own CFBD id; `person_id` groups a transfer
+#' CFBD split across two ids (decision 0057). This adds `person_id` as a copy
+#' of `playerId` when a table predates the column, so a builder can count
+#' people either way.
+#'
+#' @param outcomes Rows of the `outcomes` table ([build_outcomes()]).
+#' @return `outcomes` with a `person_id` column.
+#' @family outcomes stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' with_person_id(tibble::tibble(playerId = "101", season = 2025L))
+#' }
+with_person_id <- function(outcomes) {
+  if (!"person_id" %in% names(outcomes)) {
+    outcomes$person_id <- outcomes$playerId
+  }
+  outcomes
+}
