@@ -321,6 +321,7 @@ acceptance criteria.
 - [x] [#172](https://github.com/ngiangre/cfb2nfl/issues/172) Card: are NFL-bound players less likely to have a postseason stat line? Two 2x2 tables, by team and conference (F25)
 - [x] [PR #177](https://github.com/ngiangre/cfb2nfl/pull/177) feat(cards): per-game stat distributions by position group and conference (F25)
 - [x] [PR #181](https://github.com/ngiangre/cfb2nfl/pull/181) feat(cards): postseason statistics by NFL outcome, playoff and position (F25)
+- [x] [PR #182](https://github.com/ngiangre/cfb2nfl/pull/182) docs(product): sync task links after #172 ships (F25)
 <!-- /tasks -->
 
 ### F21 · Question status board
@@ -466,7 +467,9 @@ acceptance criteria.
 
 ### F23 · NFL play, snap and roster-status data, 2022 on
 
-- **Goals:** G4, C1, C2 · **Personas:** P2 (P1 via F19) · **Status:** in progress
+- **Goals:** G4, C1, C2 · **Personas:** P2 (P1 via F19) ·
+  **Status:** shipped (2026-12-03: the 2026-11-29 `data-current.yaml` run
+  moved only 2026 rows)
 - **Why:** NFL outcomes today are roster seasons and box-score totals, which
   say nothing about linemen, playing time, or whether a pick played right
   away, had to earn it, or was hurt. Each table serves an F19 question:
@@ -495,7 +498,7 @@ acceptance criteria.
   - [x] The one-time `Rscript data-raw/refresh-nfl.R --yes` backfill (2022
     to current) with `CFB2NFL_CALL_LOG` set logs 0 CFBD calls, and every
     non-NFL parquet is unchanged afterwards.
-  - [ ] A `data-current.yaml` run replaces only the current NFL season's
+  - [x] A `data-current.yaml` run replaces only the current NFL season's
     rows in the four tables with 0 CFBD calls for them, and leaves the 2022
     to 2025 row counts unchanged.
   - [x] `cfb2nfl.duckdb` stays under the 2 GiB asset limit and `site.yaml`
@@ -517,7 +520,7 @@ acceptance criteria.
   required + 4 optional findings, all applied)
 - **Tasks:**
 <!-- tasks F23 -->
-- [ ] [#93](https://github.com/ngiangre/cfb2nfl/issues/93) feat(data): NFL play, snap and roster-status data, 2022 on (F23)
+- [x] [#93](https://github.com/ngiangre/cfb2nfl/issues/93) feat(data): NFL play, snap and roster-status data, 2022 on (F23)
 - [x] [PR #94](https://github.com/ngiangre/cfb2nfl/pull/94) feat(data): NFL play, snap and roster-status data from 2022 (F23)
 - [x] [PR #96](https://github.com/ngiangre/cfb2nfl/pull/96) docs(product): tick F23 criteria 1 and 6; link #95 to F04
 <!-- /tasks -->
