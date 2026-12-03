@@ -16,7 +16,8 @@ build_outcomes(
   min_years_since_hs = 3L,
   last_complete_draft = last_complete_nfl_draft(),
   roster = NULL,
-  team_season = NULL
+  team_season = NULL,
+  id_links = NULL
 )
 }
 \arguments{
@@ -54,10 +55,17 @@ is every roster player-season (decision 0050).}
 
 \item{team_season}{Optional team-season table (\code{\link[=build_team_season]{build_team_season()}}),
 the source of each row's \code{tier}.}
+
+\item{id_links}{Optional transfer id links (\code{\link[=link_transfer_ids]{link_transfer_ids()}},
+decision 0057): each \code{playerId} is folded into its \code{linked_id}, so the
+labels, the eligibility clock and the survival bookkeeping are built
+over the person's seasons on both ids.}
 }
 \value{
 A tibble, one row per \verb{(playerId, season)} in
-\code{\link[=outcomes_backbone]{outcomes_backbone()}}.
+\code{\link[=outcomes_backbone]{outcomes_backbone()}}. Each row keeps its own CFBD \code{playerId};
+\code{person_id} is the id the person's labels were built on (the NFL id for
+a folded transfer id, else \code{playerId}).
 }
 \description{
 Assembles the modeling labels at the player-season grain. Given \code{roster},

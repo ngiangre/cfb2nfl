@@ -965,3 +965,94 @@ link_coaches_picks <- function(
       "coach_name"
     )
 }
+
+#' Link a transfer's earlier CFBD id to his NFL id
+#'
+#' CFBD sometimes gives a transfer a new athlete id at his new school (Bo Nix
+#' is `4567218` at Auburn and `4426338` at Oregon), so only the later id
+#' carries his NFL outcome (issue #187, decision 0057). An id that never
+#' entered the NFL is linked to an NFL entrant's id when the two share a
+#' [normalize_name()] name and a hometown (city and state, ignoring case and
+#' spaces), the earlier id's last season ends at most `max_gap` seasons
+#' before the later id's first (a junior-college detour, never an overlap),
+#' and the two together span at most `max_span` seasons (the
+#' recycled-id bound of decision 0022). Only a match that is unique both ways
+#' is kept; an ambiguous namesake, or a player with no hometown, is left
+#' alone.
+#'
+#' @param outcomes Outcome rows built without links ([build_outcomes()]):
+#'   `playerId`, `player`, `season`, `nfl_entry_event`.
+#' @param roster Cleaned roster ([clean_roster()]) with `home_city` and
+#'   `home_state`.
+#' @param max_gap Most seasons off every roster between the two ids.
+#' @param max_span Most seasons from the earlier id's first to the later id's
+#'   last.
+#'
+#' @return A tibble, one row per linked earlier id: `playerId` (the earlier
+#'   id), `linked_id` (the NFL entrant's id), `player`, `last_season`,
+#'   `linked_first_season`, `gap_seasons` and `hometown`.
+#' @family link stage
+#' @export
+#' @examples
+#' \dontrun{
+#' # Cole Dupree, as if CFBD had given his Troy seasons their own id.
+#' outcomes <- example_target("outcomes")
+#' roster <- example_roster()
+#' troy <- outcomes$playerId == "201" & outcomes$team == "Troy"
+#' outcomes$playerId[troy] <- "202"
+#' outcomes$nfl_entry_event[troy] <- FALSE
+#' roster$playerId[roster$playerId == "201" & roster$team == "Troy"] <- "202"
+#' link_transfer_ids(outcomes, roster)
+#' }
+link_transfer_ids <- function(outcomes, roster, max_gap = 2L, max_span = 7L) {
+  hometown <- dplyr::collect(roster) |>
+    # A blank city is no hometown; a blank state is common abroad.
+    dplyr::filter(!is.na(.data$home_city), nzchar(trimws(.data$home_city))) |>
+    dplyr::arrange(dplyr::desc(.data$season)) |>
+    dplyr::distinct(.data$playerId, .keep_all = TRUE) |>
+    dplyr::transmute(
+      .data$playerId,
+      hometown = paste0(
+        tolower(trimws(.data$home_city)),
+        ", ",
+        toupper(trimws(dplyr::coalesce(.data$home_state, "")))
+      )
+    )
+  ids <- dplyr::collect(outcomes) |>
+    dplyr::filter(!is.na(.data$player)) |>
+    dplyr::summarise(
+      player = dplyr::first(.data$player),
+      first = min(.data$season),
+      last = max(.data$season),
+      nfl = any(.data$nfl_entry_event %in% TRUE),
+      .by = "playerId"
+    ) |>
+    dplyr::mutate(norm = normalize_name(.data$player)) |>
+    dplyr::inner_join(hometown, by = "playerId")
+  dplyr::inner_join(
+    dplyr::filter(ids, !.data$nfl),
+    dplyr::filter(ids, .data$nfl),
+    by = c("norm", "hometown"),
+    suffix = c("", "_nfl"),
+    # A shared name and hometown fans out both ways; uniqueness below.
+    relationship = "many-to-many"
+  ) |>
+    dplyr::mutate(gap_seasons = .data$first_nfl - .data$last - 1L) |>
+    dplyr::filter(
+      .data$gap_seasons >= 0L,
+      .data$gap_seasons <= .env$max_gap,
+      .data$last_nfl - .data$first + 1L <= .env$max_span
+    ) |>
+    dplyr::filter(dplyr::n() == 1L, .by = "playerId") |>
+    dplyr::filter(dplyr::n() == 1L, .by = "playerId_nfl") |>
+    dplyr::transmute(
+      .data$playerId,
+      linked_id = .data$playerId_nfl,
+      .data$player,
+      last_season = .data$last,
+      linked_first_season = .data$first_nfl,
+      .data$gap_seasons,
+      .data$hometown
+    ) |>
+    dplyr::arrange(.data$playerId)
+}

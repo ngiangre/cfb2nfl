@@ -245,6 +245,10 @@ the drafted / NFL-entry / NFL-success labels (`outcome_*` columns), and the
 survival bookkeeping (`years_to_nfl_entry` + `nfl_entry_event`,
 `status_end_of_season`, `outcome_observed_d` right-censoring). Models query
 the dependent variable directly from `outcomes` — no further derivation.
+A transfer CFBD gave a new id at his new school (Bo Nix at Auburn and
+Oregon) keeps each row's own `playerId`, which still joins `player_stats`
+and `roster`; his labels are built over both ids, and `person_id` (his NFL
+id) groups them into one career (`link_transfer_ids()`, decision 0057).
 Build the feature backbone from `player_stats` (which is **long** — pivot
 `category`/`statType`/`stat` into position-relevant columns), attach roster
 physicals, coaching and tier context; the `outcomes` table is the label

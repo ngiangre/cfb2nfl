@@ -840,6 +840,16 @@ list(
     )
   ),
   tar_target(
+    ok_transfer_links,
+    pointblank::all_passed(
+      contract_transfer_links(
+        transfer_links,
+        outcomes_unlinked,
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
     ok_team_season,
     pointblank::all_passed(
       contract_team_season(team_season, stop_on_fail = FALSE)
@@ -904,6 +914,7 @@ list(
       player_usage = ok_player_usage,
       stat_taxonomy = ok_stat_taxonomy,
       outcomes = ok_outcomes,
+      transfer_links = ok_transfer_links,
       team_season = ok_team_season,
       team_draft = ok_team_draft,
       explorer = ok_explorer,
@@ -1254,6 +1265,28 @@ list(
   # variables. Derived from cleaned tables (no new API calls), but PUBLISHED
   # as parquet on data-latest per plan (user request), alongside the DuckDB
   # bundle — so models query the label directly from either asset.
+  # CFBD gives some transfers a new id at the new school (issue #187): a
+  # first pass finds which ids entered the NFL, link_transfer_ids() folds an
+  # earlier same-name, same-hometown id into one, and the published table is
+  # built per person (decision 0057).
+  tar_target(
+    outcomes_unlinked,
+    build_outcomes(
+      ps_pop,
+      career,
+      recruiting,
+      picks_nfl,
+      nfl_rosters,
+      nfl_player_stats,
+      nfl_draft_picks,
+      roster = roster_enrolled,
+      team_season = team_season
+    )
+  ),
+  tar_target(
+    transfer_links,
+    link_transfer_ids(outcomes_unlinked, roster_enrolled)
+  ),
   tar_target(
     outcomes_file,
     parquet_asset(
@@ -1268,7 +1301,8 @@ list(
           nfl_player_stats,
           nfl_draft_picks,
           roster = roster_enrolled,
-          team_season = team_season
+          team_season = team_season,
+          id_links = transfer_links
         )
       }
     ),
@@ -1614,6 +1648,14 @@ list(
         "clean",
         keys = c("category", "statType"),
         contract_passed = ok_stat_taxonomy
+      ),
+      # One row per transfer id folded into an NFL id: n_rows_out is the count.
+      audit_step(
+        transfer_links,
+        "link_transfer_ids",
+        "link",
+        keys = "playerId",
+        contract_passed = ok_transfer_links
       ),
       audit_step(
         outcomes,

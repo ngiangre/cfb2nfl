@@ -1,5 +1,18 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Data (feature F22, issue #187): **a transfer CFBD split across two ids now
+  carries his NFL outcome on both.** CFBD gave Bo Nix one id at Auburn and
+  another at Oregon, so his Auburn seasons read as a player who never
+  reached the NFL. The new `link_transfer_ids()` links 144 such ids (same
+  name and hometown, at most two seasons apart, one match each way;
+  namesakes and ambiguous pairs are left alone), and `outcomes` builds each
+  person's labels over both ids. Rows keep their own `playerId`; the new
+  `person_id` column groups a split career. Drafted and NFL-entry rows are
+  unchanged (3,882 and 9,188); 144 career endings that read "eligibility
+  exhausted, undrafted" now continue, and drafted rows in draft-eligible
+  seasons go from 3,249 to 3,283
+  ([decision 0057](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0057-fold-split-transfer-ids-in-outcomes.md)).
+
 - Data (feature F04, issue #95): **play-by-play athlete credits for 2025.**
   `play_stats` now covers every 2025 game with plays (1,659 games, 367,616
   rows) as well as 2026, so who threw, caught, ran or kicked on each play can

@@ -851,7 +851,7 @@ example_target_defs <- list(
       example_target("coaches")
     )
   },
-  outcomes = function() {
+  outcomes_unlinked = function() {
     build_outcomes(
       example_target("ps_pop"),
       example_target("career"),
@@ -863,6 +863,27 @@ example_target_defs <- list(
       last_complete_draft = 2026L,
       roster = example_target("roster_enrolled"),
       team_season = example_target("team_season")
+    )
+  },
+  transfer_links = function() {
+    link_transfer_ids(
+      example_target("outcomes_unlinked"),
+      example_target("roster_enrolled")
+    )
+  },
+  outcomes = function() {
+    build_outcomes(
+      example_target("ps_pop"),
+      example_target("career"),
+      example_target("recruiting"),
+      example_target("picks_nfl"),
+      example_target("nfl_rosters"),
+      example_target("nfl_player_stats"),
+      example_target("nfl_draft_picks"),
+      last_complete_draft = 2026L,
+      roster = example_target("roster_enrolled"),
+      team_season = example_target("team_season"),
+      id_links = example_target("transfer_links")
     )
   },
   model_table = function() {

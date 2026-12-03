@@ -92,7 +92,7 @@ all of it. Years 2010–2026.
 | `data/play_stats.parquet` | **long**: athlete-play-stat | key `(playId, athleteId, statTypeId)`; `athleteId` is the shared athlete namespace (no name guard); `playId` → `plays.id`. Pulled per game: the current season weekly (2026 on), past seasons only when backfilled (2025 so far); the rest have no rows yet |
 | `data/play_types.parquet`, `data/play_stat_types.parquet` | one play / play-stat type | key `id`; display dimensions for `plays.playTypeId` / `play_stats.statTypeId`. CFBD's `Uncategorized`/`placeholder` types are kept |
 | `data/combine.parquet` | one NFL Scouting Combine invitee | nflverse; key `(season, player_name, school, pos)`. Measurables + draft slot, linked to the CFBD athlete id as `athlete_id` with `link_method` (`draft_slot`/`name_school`/`unmatched`; decision 0043). **Pre-draft** inputs: keep off the in-career model path |
-| `data/outcomes.parquet` | one roster or stat-line player-season (person-period) | **The modeling dependent variables** (decisions 0032, 0050): `has_stat_line`, the row's `team` and season `tier`, `first_roster_season`; eligibility clock (`hs_grad_year`, `draft_eligible`, `eligible_season_index`), `outcome_*` labels (drafted, NFL entry, entry-year success), survival bookkeeping. Contract `contract_outcomes()` |
+| `data/outcomes.parquet` | one roster or stat-line player-season (person-period) | **The modeling dependent variables** (decisions 0032, 0050): `person_id` (a split transfer's NFL id, decision 0057), `has_stat_line`, the row's `team` and season `tier`, `first_roster_season`; eligibility clock (`hs_grad_year`, `draft_eligible`, `eligible_season_index`), `outcome_*` labels (drafted, NFL entry, entry-year success), survival bookkeeping. Contract `contract_outcomes()` |
 
 ### Gotchas (do not ignore)
 
@@ -128,6 +128,14 @@ all of it. Years 2010–2026.
   `build_career_summary(max_span = 7L)` and the `ps_pop` target exclude them from
   the career/model populations. The id remains a stable key within a
   plausible career window.
+- **CFBD sometimes splits one transfer across two ids** (issue #187,
+  decision 0057): Bo Nix is `4567218` at Auburn and `4426338` at Oregon.
+  `link_transfer_ids()` folds an earlier non-NFL id into an NFL entrant's id
+  on the same name and hometown, at most 2 seasons apart, unique both ways
+  (the `transfer_links` target, found in an `outcomes_unlinked` first pass).
+  Only `outcomes` uses it: rows keep their own `playerId`, labels are built
+  per `person_id`. Every other table (`career`, `model_table`, `ps_pop`)
+  still treats the two ids as two players.
 - **CFBD lists some players on a roster before they enrolled** (issue #114):
   a static copy of the later record, identical in every field (Burrow at
   Ohio State in 2014). It is detectable only against a name-matched
@@ -416,7 +424,7 @@ all of it. Years 2010–2026.
   `build_game_production()`, `build_player_season_stats()`, `absence_runs()`,
   `usage_decline()`, `build_combine_funnel()`,
   `stat_reporting_cells()`, `build_postseason_lines()`. Target-only:
-  `picks_nfl`, `position_path`, `player_usage`.
+  `picks_nfl`, `position_path`, `player_usage`, `transfer_links`.
 - **Roster is a first-class target** (`roster_file` → `raw_roster` → `roster`,
   decision 0009): `data/roster.parquet` is ingested by `refresh.R`, published on
   the `data-latest` release, and read like the other tables. `build_model_table()`
