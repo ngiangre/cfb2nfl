@@ -75,6 +75,14 @@ occur; **no `Tackle` credits at all** in 2026 (the type exists in the
 dimension), so tackle features cannot come from `play_stats`; use the box
 scores (`game_player_stats` defensive TOT/SOLO) instead.
 
+2026-12-03 past-season backfill of 2025 (issue #95,
+`CFB2NFL_PLAYS_STATS=true Rscript data-raw/refresh-historical.R 2025`):
+1,726 calls, exactly the estimate (1,659 `/plays/stats`, one per game with
+plays, plus 67 re-pulling the season's other tables); about 50 minutes at the
+2 s pace. All 1,659 games returned rows: 367,616 play-stat rows, at most 382
+in one game, every `athleteId` on a roster. The same 27 stat types occur as
+in 2026, again with no `Tackle` credits.
+
 Re-pull revisions, from the `data-current.yaml` run summaries:
 
 | Run | Week re-pulled (first pulled) | Games re-pulled | Games changed | Rows before | Rows changed | Changed by stat type |
