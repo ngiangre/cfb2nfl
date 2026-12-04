@@ -22,7 +22,7 @@ Statuses: `idea` → `accepted` (passed the `feature-reviewer` agent) →
 shipped before 2026-11-22 were backfilled from the repo history and have no
 acceptance criteria.
 
-<!-- Next free ID: F26 -->
+<!-- Next free ID: F27 -->
 
 ## G1 · Answer the project's questions with evidence
 
@@ -469,9 +469,9 @@ acceptance criteria.
 - [x] [PR #117](https://github.com/ngiangre/cfb2nfl/pull/117) fix(outcomes): nickname pick links; model table on the roster population (F22, F17)
 - [x] [PR #119](https://github.com/ngiangre/cfb2nfl/pull/119) fix(outcomes): the eligibility clock follows the NFL three-year rule for unrecruited players (F22)
 - [x] [PR #123](https://github.com/ngiangre/cfb2nfl/pull/123) fix(roster): drop roster seasons listed before a matched recruiting class (F22)
-- [ ] [#187](https://github.com/ngiangre/cfb2nfl/issues/187) fix(outcomes): a transfer's earlier CFBD id is not linked to his NFL id (Bo Nix at Auburn)
+- [x] [#187](https://github.com/ngiangre/cfb2nfl/issues/187) fix(outcomes): a transfer's earlier CFBD id is not linked to his NFL id (Bo Nix at Auburn)
 - [ ] [#200](https://github.com/ngiangre/cfb2nfl/issues/200) docs(outcomes): tell exhausted_undrafted apart from eligibility_exhausted (F22)
-- [ ] [PR #203](https://github.com/ngiangre/cfb2nfl/pull/203) fix(outcomes): fold a transfer's split CFBD id into his NFL id (F22)
+- [x] [PR #203](https://github.com/ngiangre/cfb2nfl/pull/203) fix(outcomes): fold a transfer's split CFBD id into his NFL id (F22)
 <!-- /tasks -->
 
 ### F23 · NFL play, snap and roster-status data, 2022 on
@@ -648,6 +648,114 @@ acceptance criteria.
 - [x] [PR #178](https://github.com/ngiangre/cfb2nfl/pull/178) docs(R): runnable examples for contracts and audit (F15)
 - [x] [PR #179](https://github.com/ngiangre/cfb2nfl/pull/179) docs(R): runnable examples for card helpers and developer tools; F15 complete
 - [x] [PR #180](https://github.com/ngiangre/cfb2nfl/pull/180) docs(product): sync task links after F15 ships (F15)
+<!-- /tasks -->
+
+### F26 · An ontology-aligned star-schema data model a researcher can learn and query through a semantic layer
+
+- **Goals:** C1, G2 · **Personas:** P2 · **Status:** accepted
+- **Links:** issue #162; decisions 0013, 0014, 0016, 0018, 0021, 0022,
+  0034, 0041, 0043, 0045, 0049, 0050, 0053, 0054; plan
+  `plans/ontology-data-model.md` (step 2 of #162). Criterion 7 is the
+  input-path guard F17 relies on.
+- **Why:** the DuckDB asset has grown to 29 data tables and 874 columns
+  (372 of them `nfl_pbp`) in a 577 MB file (2026-12-03). The same kind of
+  thing is modelled several ways (four stat tables at season, game and play
+  grain; three roster tables; two draft-pick tables; three type
+  dimensions; seven identifier namespaces spread across tables), so the
+  ERD is hard to take in, every query has to know which variant to join,
+  and abbreviated codes (`outcome_drafted_d`, `hc_changed`, `TRD`) need the
+  dictionaries to read. The leakage boundary (decision 0014) is a
+  convention in builder code, not something a reader or a contract can
+  check from the data.
+- **Acceptance criteria:**
+  - [ ] A P2 reader can download an American football ontology in Turtle
+    (`inst/ontology/cfb.ttl`, linked from the Data page). Every class has
+    an `rdfs:subClassOf` chain to a BFO 2020 class and every object
+    property to an RO or BFO property; a reasoner (ROBOT `reason` with ELK)
+    reports no unsatisfiable classes; every published table and column maps
+    to one of its classes or properties. A test fails on any of these.
+  - [ ] Every published base table outside `nfl_pbp` and
+    `nfl_participation` is a dimension, a fact or a statistic table of one
+    grain (`dimension_`, `fact_`, `statistic_` prefixes), and a contract
+    fails on a foreign key that does not resolve to its dimension.
+  - [ ] Every new table, column and concept code is spelled out; each
+    abbreviation survives only as the concept's `skos:notation` with a
+    `skos:definition` and `dcterms:source` in `cfb.ttl`. A test splits
+    every new name on `_` and fails on a token that is neither in the
+    committed word list `inst/ontology/words.txt` nor a sourced concept
+    (`sp_plus` and `elo` pass as sourced concepts; `nfl_pbp` and
+    `nfl_participation` columns and compatibility-view names are exempt).
+  - [ ] Each person appears once in `dimension_person` with a
+    `dimension_identifier` crosswalk over the seven person-identifier
+    namespaces (link method and recycled-id flag included; ids that knowingly
+    merge people under decision 0022 are flagged and counted), and the "Join
+    keys & namespaces" section of `inst/data-model.md` is checked against it.
+  - [ ] A P2 query written against the 2026-12-03 table and column names
+    still runs against the published DuckDB for at least one release after
+    each rename (a test runs the old `data-model.md` example queries), and
+    the Data page publishes an old-name to new-name table for every renamed
+    table and column.
+  - [ ] Counting base tables and their columns only (no views), and
+    excluding `nfl_pbp` and `nfl_participation`, the published model has
+    fewer tables and fewer columns than on 2026-12-03 once the
+    compatibility views are removed; each `data-model.md` example query
+    runs in a test against the new DuckDB with no more joins between fact
+    and statistic tables than before (dimension lookups not counted); the
+    decision record gives the before/after counts and DuckDB size.
+  - [ ] Model inputs and labels are separate. `person_season` is
+    `outcomes_backbone()` under a new name (same grain and row count),
+    labels come only from `outcomes`, and each feature and label definition
+    records its inputs and time window. One contract fails if a
+    `model_table` column reads data dated after its season or an NFL or
+    combine table, or if a label reads data dated in or before its season;
+    person-seasons whose outcome window is still open stay flagged
+    right-censored (the existing `outcomes` bookkeeping).
+  - [ ] Each semantic-layer view is built from a tested `R/` function or
+    SQL file, is listed in `data-model.md` with its definition, and has a
+    parquet equivalent or a recorded reason it is DuckDB-only; a derived
+    table becomes a view only under decision 0041's promotion rule.
+  - [ ] Every card's computed figure text and tables, every contract
+    result, audit row, explorer file and the `outcomes` row count are
+    identical before and after each slice (recorded diff), with every
+    touched card's thumbnail re-rendered and its sidecar current.
+  - [ ] A `data-current.yaml` run and `refresh-nfl.R` replace only their
+    seasons or games, with the same CFBD call count as before (logged with
+    `CFB2NFL_CALL_LOG`).
+- **Out of scope:** an RDF triple store or SPARQL endpoint as the site's
+  query path (the Turtle file is the model's definition; DuckDB stays the
+  asset); dropping `nfl_pbp` or `nfl_participation` columns (F23 keeps them
+  until F19 settles the attribution method); new data sources; a long
+  feature store (feature values stay wide); fitting a model (F17).
+- **Cost:** 0 CFBD calls for every slice (track-mode rebuilds); the season
+  and game splices of the existing refresh scripts must keep working on the
+  merged tables; new tables go on `data-latest` alongside the old files,
+  which are removed only after the merge deploys; a decision record
+  amending 0041. Lazy formats (0053) carry over to any merged table that
+  includes `plays`, `play_stats` or `game_player_stats`. The reasoner check
+  needs Java and ROBOT (a CI setup step, or a documented local step if CI
+  cost is too high). Slice 1 depends on #187 (`transfer_links`, decision
+  0057). Delivered in slices, each its own issue. The first
+  slice (`dimension_person`, `dimension_identifier`, `fact_draft_selection`
+  from `picks` and `nfl_draft_picks`) meets criteria 2, 3, 4, 5, 9 and 10
+  for its tables.
+- **Review:** feature-reviewer 2026-11-27: aligned after changes;
+  2026-12-03: aligned after changes (10 findings, all applied; Goals line
+  gained G2 rather than moving criterion 7 to F17). task-reviewer
+  2026-12-03 on the plan: gaps (11), all applied to the plan.
+- **Tasks:**
+<!-- tasks F26 -->
+- [ ] [#162](https://github.com/ngiangre/cfb2nfl/issues/162) refactor(data): align the data model with a BFO-based American football ontology and consolidate tables (F26)
+- [ ] [#190](https://github.com/ngiangre/cfb2nfl/issues/190) feat(data): one person and identifier table plus one draft-selection table (F26 slice 1)
+- [ ] [#191](https://github.com/ngiangre/cfb2nfl/issues/191) feat(ontology): American football ontology in Turtle aligned with BFO 2020 (F26 slice 2)
+- [ ] [#192](https://github.com/ngiangre/cfb2nfl/issues/192) refactor(data): seasons, organizations, places and memberships (F26 slice 3)
+- [ ] [#193](https://github.com/ngiangre/cfb2nfl/issues/193) refactor(data): games, teams in games and plays (F26 slice 4)
+- [ ] [#194](https://github.com/ngiangre/cfb2nfl/issues/194) refactor(data): six statistic tables, one per bearer and grain (F26 slice 5)
+- [ ] [#195](https://github.com/ngiangre/cfb2nfl/issues/195) refactor(data): one assessment table for recruiting, combine and pre-draft grades (F26 slice 6)
+- [ ] [#196](https://github.com/ngiangre/cfb2nfl/issues/196) refactor(data): one concept table for every coded value (F26 slice 7)
+- [ ] [#197](https://github.com/ngiangre/cfb2nfl/issues/197) refactor(data): spelled-out names for the NFL play-level tables (F26 slice 8)
+- [ ] [#198](https://github.com/ngiangre/cfb2nfl/issues/198) refactor(model): person-season unit, labels out of feature tables, timing contract (F26 slice 9)
+- [ ] [#199](https://github.com/ngiangre/cfb2nfl/issues/199) refactor(data): semantic-layer views and retiring the compatibility views (F26 slice 10)
+- [ ] [PR #201](https://github.com/ngiangre/cfb2nfl/pull/201) docs(product): add F26 ontology-aligned data model card and plan (F26)
 <!-- /tasks -->
 
 ## C2 · Stay current within the API budget
