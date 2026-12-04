@@ -12,8 +12,8 @@ career_endings(outcomes, roster_pos)
 \item{roster_pos}{One row per \verb{(playerId, season)} with \code{position}.}
 }
 \value{
-A tibble, one row per career (key \code{playerId}) of the
-draft-eligible players in \code{outcomes}: \code{player}, \code{group},
+A tibble, one row per career (key \code{playerId}, the person's id) of
+the draft-eligible players in \code{outcomes}: \code{player}, \code{group},
 \code{hs_year_imputed}, \code{time} (eligible seasons played, integer), \code{ending} (an
 \code{\link[=ending_labels]{ending_labels()}} code or \code{"censored"}), \code{round} (draft round, \code{NA} unless
 drafted) and \code{missed_season} (the career has a mid-career \code{left_data}
@@ -27,7 +27,8 @@ ending. Time is the eligible-season index of that row. Players whose final
 row is \code{continuing} or \code{censored} are right-censored at the last eligible
 season whose outcome is known (0 when none is, which drops them from every
 risk set). The position group is the roster position in the first
-eligible season.
+eligible season. A transfer CFBD split across two ids is one career, keyed
+by his \code{person_id} (decision 0057).
 }
 \examples{
 \dontrun{
@@ -47,6 +48,7 @@ Other outcomes stage:
 \code{\link[=min_or_na]{min_or_na()}},
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}},
-\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}
+\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}},
+\code{\link[=with_person_id]{with_person_id()}}
 }
 \concept{outcomes stage}

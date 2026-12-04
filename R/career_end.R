@@ -54,6 +54,10 @@ career_end_levels <- c(
 #' 8. `early_stop`: eligibility remains, a single school, no NFL entry. This is
 #'    the proxy.
 #'
+#' A transfer CFBD split across two ids (`outcomes$person_id`, decision 0057)
+#' keeps a row per id, and the earlier id takes his person's NFL entry: his
+#' first school's career ends `drafted` or `signed_udfa`, not as a stop.
+#'
 #' **Eligibility clock.** Calendar seasons from the first roster season through
 #' the last, minus the 2020 season (NCAA's COVID-19 waiver did not count it),
 #' compared against `eligibility_seasons` (5). Medical hardship waivers and
@@ -63,8 +67,9 @@ career_end_levels <- c(
 #' @param career Per-player career summary (see [build_career_summary()]): `playerId`,
 #'   `first_season`, `last_season`, `seasons`, `transfers`, `gap_seasons`.
 #' @param outcomes Person-period outcome table (see [build_outcomes()]):
-#'   `playerId`, `outcome_signed_udfa_d`. Players absent from it are outside the
-#'   model population and have no UDFA label.
+#'   `playerId`, `outcome_signed_udfa_d`, and `person_id` when it has one.
+#'   Players absent from it are outside the model population and have no UDFA
+#'   label.
 #' @param picks_nfl CFBD picks bridged to nflverse (see [link_nfl_draft()]):
 #'   `playerId`, `year`. Source of the drafted label for every career.
 #' @param eligibility_seasons Seasons of NCAA eligibility (5).
@@ -72,7 +77,8 @@ career_end_levels <- c(
 #' @param last_complete_draft Last NFL draft class with complete outcome data
 #'   (default [last_complete_nfl_draft()]).
 #'
-#' @return One row per `playerId` with `seasons`, `first_season`, `last_season`,
+#' @return One row per `playerId` with `person_id`, `seasons`, `first_season`,
+#'   `last_season`,
 #'   `transfers`, `gap_seasons`, `clock_seasons_used`, `eligibility_remaining`,
 #'   `clock_start_observed`, `in_model_population`, `drafted`, `signed_udfa`,
 #'   `right_censored`, `career_end` (see `career_end_levels`), and
@@ -105,6 +111,12 @@ career_end_status <- function(
 ) {
   data_start <- min(career$first_season)
   last_roster_season <- max(career$last_season)
+  # Each career's person: a split transfer's earlier id takes his NFL id.
+  persons <- with_person_id(outcomes) |>
+    dplyr::distinct(.data$playerId, .data$person_id)
+  career <- career |>
+    dplyr::left_join(persons, by = "playerId", relationship = "one-to-one") |>
+    dplyr::mutate(person_id = dplyr::coalesce(.data$person_id, .data$playerId))
 
   # Drafted comes from the CFBD picks bridge for EVERY career, not from
   # `outcomes`, which only covers the stat-line population: a drafted walk-on
@@ -123,26 +135,31 @@ career_end_status <- function(
     ) |>
     dplyr::filter(.data$year > .data$first_season) |>
     dplyr::distinct(.data$playerId) |>
+    dplyr::inner_join(
+      dplyr::select(career, "playerId", "person_id"),
+      by = "playerId"
+    ) |>
+    dplyr::distinct(.data$person_id) |>
     dplyr::mutate(drafted = TRUE)
 
   # UDFA: name-guarded roster match from `outcomes` (decision 0014). Only
   # players in the model population have it.
-  udfa_ids <- outcomes |>
+  udfa_ids <- with_person_id(outcomes) |>
     dplyr::filter(.data$outcome_signed_udfa_d %in% TRUE) |>
-    dplyr::distinct(.data$playerId) |>
+    dplyr::distinct(.data$person_id) |>
     dplyr::mutate(udfa_match = TRUE)
 
-  nfl <- dplyr::full_join(drafted_ids, udfa_ids, by = "playerId") |>
+  nfl <- dplyr::full_join(drafted_ids, udfa_ids, by = "person_id") |>
     dplyr::mutate(
       drafted = dplyr::coalesce(.data$drafted, FALSE),
       # Drafted wins: a same-name roster match cannot also make the player an
       # undrafted signee, keeping the categories mutually exclusive.
       signed_udfa = dplyr::coalesce(.data$udfa_match, FALSE) & !.data$drafted
     ) |>
-    dplyr::select("playerId", "drafted", "signed_udfa")
+    dplyr::select("person_id", "drafted", "signed_udfa")
 
   career |>
-    dplyr::left_join(nfl, by = "playerId") |>
+    dplyr::left_join(nfl, by = "person_id") |>
     dplyr::mutate(
       in_model_population = .data$playerId %in% outcomes$playerId,
       drafted = dplyr::coalesce(.data$drafted, FALSE),
@@ -172,6 +189,7 @@ career_end_status <- function(
     ) |>
     dplyr::select(
       "playerId",
+      "person_id",
       "first_season",
       "last_season",
       "seasons",

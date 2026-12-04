@@ -1,10 +1,10 @@
 {
   "id": "career-endings-by-position",
-  "release": "2026-11-25",
+  "release": "2026-11-29",
   "code_hash": "b5610df16e89cc39d8a6f8dc1a8ef24d",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "career_endings": "4fa3d0c4500176cd13cd4e8d68487bed",
+    "career_endings": "8952af4cd8e5f7103d03ade60f354758",
     "ending_incidence": "0ff847f04597913c0df54952a0b6a33c",
     "ending_labels": "d7e87df8d8263aa1b5193e5033cc1268",
     "ending_palette": "85f0e7f0c9562b9bbc535350335a7253",
@@ -16,6 +16,7 @@
     "route_incidence": "0868f8ef90bb49e8e4761b0951e11abd",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
-    "thin_position_groups": "49424be45ace6683f03b3e3e7f4e7332"
+    "thin_position_groups": "49424be45ace6683f03b3e3e7f4e7332",
+    "with_person_id": "593d038e61ac2c8a14feab34343cf3fd"
   }
 }

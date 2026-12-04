@@ -1,11 +1,14 @@
 dataset: outcomes
-source: derived in-pipeline (build_outcomes(ps_pop, career, recruiting, picks_nfl, nfl_rosters, nfl_player_stats, nfl_draft_picks, roster_enrolled, team_season)); roster_enrolled = drop_pre_enrollment(roster, recruiting, ps_pop, reused)
+source: derived in-pipeline (build_outcomes(ps_pop, career, recruiting, picks_nfl, nfl_rosters, nfl_player_stats, nfl_draft_picks, roster_enrolled, team_season, id_links = transfer_links)); transfer_links = link_transfer_ids(outcomes_unlinked, roster_enrolled), a first pass without links (decision 0057); roster_enrolled = drop_pre_enrollment(roster, recruiting, ps_pop, reused)
 grain: one roster or stat-line player-season (person-period)
 key: (playerId, season)
 description: >
   The modeling dependent variables, at the person-period grain: every season a
   player is on a college roster, plus any stat-line season without a roster row
-  (reused CFBD ids excluded; `outcomes_backbone()`). Roster seasons before a
+  (reused CFBD ids excluded; `outcomes_backbone()`). A transfer whose
+  earlier school's CFBD id differs from his NFL id (`link_transfer_ids()`,
+  issue #187) keeps that id on those rows, but his labels are built over both
+  ids as one person (`person_id`, decision 0057). Roster seasons before a
   name-matched recruiting class are left out (`drop_pre_enrollment()`, issue
   #114), so `first_roster_season` is the first season after them. `has_stat_line` marks the
   seasons with a stat line in `player_stats`, the population before decision
@@ -28,6 +31,15 @@ columns:
     type: string
     description: Athlete id (the shared college-athlete namespace).
     provenance: derived (player_stats.playerId)
+  - name: person_id
+    type: string
+    description: >
+      The id the player's labels are built on: his NFL id for a transfer's
+      earlier CFBD id folded into it (same name and hometown, at most two
+      seasons apart, unique both ways; decision 0057), else `playerId`.
+      Group by it to follow a career across a split id; one row per
+      (person_id, season).
+    provenance: derived (link_transfer_ids())
   - name: player
     type: string
     description: >

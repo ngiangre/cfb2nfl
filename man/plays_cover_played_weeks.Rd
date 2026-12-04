@@ -89,6 +89,7 @@ Other contracts:
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},
 \code{\link[=contract_tier_link]{contract_tier_link()}},
+\code{\link[=contract_transfer_links]{contract_transfer_links()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
 \code{\link[=required_seasons]{required_seasons()}}

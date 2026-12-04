@@ -2873,6 +2873,82 @@ contract_player_usage <- function(
   enforce_contract(agent, "player_usage", stop_on_fail)
 }
 
+# ---- transfer id links (decision 0057) --------------------------------------
+
+#' Contract for the transfer id links
+#'
+#' Validates [link_transfer_ids()] output: every earlier id links to one NFL
+#' id and every NFL id takes at most one earlier id, no link chains (an NFL
+#' id is never itself folded away), the gap stays within the junior-college
+#' bound and the span within one career (decision 0022), and the earlier id
+#' never entered the NFL on its own.
+#'
+#' @param links Transfer id links ([link_transfer_ids()]).
+#' @param outcomes The outcome rows the links were found in (`playerId`,
+#'   `nfl_entry_event`).
+#' @param max_gap Most seasons off every roster between the two ids.
+#' @param max_span Most seasons from the earlier id's first to the later id's
+#'   last.
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' links <- tibble::tibble(
+#'   playerId = "202",
+#'   linked_id = "201",
+#'   gap_seasons = 0L,
+#'   span_seasons = 4L
+#' )
+#' outcomes <- example_target("outcomes")
+#' pointblank::all_passed(contract_transfer_links(
+#'   links,
+#'   outcomes,
+#'   stop_on_fail = FALSE
+#' ))
+#' # Folding an NFL entrant's own id into another fails.
+#' pointblank::all_passed(contract_transfer_links(
+#'   dplyr::mutate(links, playerId = "101"),
+#'   outcomes,
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_transfer_links <- function(
+  links,
+  outcomes,
+  max_gap = 2L,
+  max_span = 7L,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  entrants <- dplyr::collect(outcomes) |>
+    dplyr::filter(.data$nfl_entry_event %in% TRUE) |>
+    dplyr::pull("playerId") |>
+    unique()
+  agent <- pointblank::create_agent(links, label = "transfer_links") |>
+    pointblank::col_vals_not_null(
+      pointblank::vars(playerId, linked_id, gap_seasons, span_seasons)
+    ) |>
+    pointblank::rows_distinct(pointblank::vars(playerId)) |>
+    pointblank::rows_distinct(pointblank::vars(linked_id)) |>
+    pointblank::col_vals_between(
+      pointblank::vars(gap_seasons),
+      0L,
+      max_gap
+    ) |>
+    pointblank::col_vals_lte(pointblank::vars(span_seasons), max_span) |>
+    pointblank::col_vals_not_in_set(
+      pointblank::vars(playerId),
+      unique(c(links$linked_id, entrants))
+    ) |>
+    pointblank::col_vals_in_set(pointblank::vars(linked_id), entrants) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "transfer_links", stop_on_fail)
+}
+
 # ---- person-period outcome table (decision 0032) ---------------------------
 
 #' Contract for the person-period outcome table
@@ -2881,7 +2957,9 @@ contract_player_usage <- function(
 #' population grain (no silent join loss), the drafted/UDFA events must stay
 #' mutually exclusive, `nfl_entry` must equal the union of its components, and
 #' administrative right-censoring must carry `NA` outcomes — never a fabricated
-#' 0. Each player enters the NFL on at most one row, every entrant whose entry
+#' 0. Each person (`person_id`, a transfer's CFBD ids folded together,
+#' decision 0057) is on one row a season and enters the NFL on at most one
+#' row, every entrant whose entry
 #' falls inside the observed window has that row, and (given `picks_nfl`) no
 #' undrafted entrant carries the `gsis_id` of a drafted player.
 #'
@@ -2999,6 +3077,9 @@ contract_outcomes <- function(
       )
     tibble::tibble(n = nrow(lost))
   }
+  # Entry is per person: a transfer's folded ids share one entry row
+  # (decision 0057).
+  person <- if ("person_id" %in% names(outcomes)) "person_id" else "playerId"
   per_player <- function(x) {
     x |>
       dplyr::summarise(
@@ -3007,7 +3088,7 @@ contract_outcomes <- function(
         entry_year = dplyr::first(
           .data$years_to_nfl_entry + .data$hs_grad_year
         ),
-        .by = "playerId"
+        .by = dplyr::all_of(person)
       )
   }
   agent <- pointblank::create_agent(outcomes, label = "outcomes") |>
@@ -3029,6 +3110,14 @@ contract_outcomes <- function(
       }
     ) |>
     pointblank::rows_distinct(pointblank::vars(playerId, season)) |>
+    pointblank::col_vals_equal(
+      pointblank::vars(n),
+      0L,
+      preconditions = function(x) {
+        tibble::tibble(n = sum(duplicated(x[c(person, "season")])))
+      },
+      label = "one row per person a season"
+    ) |>
     pointblank::col_vals_expr(rlang::expr(
       draft_eligible == (.data$years_since_hs >= .data$min_years_since_hs)
     )) |>

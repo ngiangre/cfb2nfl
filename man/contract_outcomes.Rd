@@ -41,7 +41,9 @@ Validates \code{build_outcomes()} output: the modeling labels must preserve the
 population grain (no silent join loss), the drafted/UDFA events must stay
 mutually exclusive, \code{nfl_entry} must equal the union of its components, and
 administrative right-censoring must carry \code{NA} outcomes — never a fabricated
-0. Each player enters the NFL on at most one row, every entrant whose entry
+0. Each person (\code{person_id}, a transfer's CFBD ids folded together,
+decision 0057) is on one row a season and enters the NFL on at most one
+row, every entrant whose entry
 falls inside the observed window has that row, and (given \code{picks_nfl}) no
 undrafted entrant carries the \code{gsis_id} of a drafted player.
 }
@@ -122,6 +124,7 @@ Other contracts:
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},
 \code{\link[=contract_tier_link]{contract_tier_link()}},
+\code{\link[=contract_transfer_links]{contract_transfer_links()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
 \code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},

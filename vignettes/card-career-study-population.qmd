@@ -54,7 +54,7 @@ state_lab <- c(ending_labels(), playing = "Still playing")
 ```{r}
 #| label: figure
 never <- never_eligible_entrants(outcomes, select(roster_pos, -team))
-n_roster <- n_distinct(outcomes$playerId)
+n_roster <- n_distinct(outcomes$person_id)
 n_players <- nrow(endings)
 n_never <- nrow(never)
 n_no_pos <- sum(endings$group == "Position not recorded")

@@ -198,3 +198,38 @@ test_that("the contract fails on a dropped row and on a mislabelled proxy", {
     ))
   )
 })
+
+test_that("a split transfer's earlier id takes his person's NFL ending", {
+  # CFBD split one player across ids "early" (2018-2019) and "late"
+  # (2020-2021); the pick is on "late" (decision 0057).
+  # "now" is on the latest roster, so 2021 is a finished career.
+  career <- tibble::tibble(
+    playerId = c("early", "late", "now"),
+    first_season = c(2018L, 2020L, 2025L),
+    last_season = c(2019L, 2021L, 2026L),
+    seasons = 2L,
+    transfers = 0L,
+    gap_seasons = 0L
+  )
+  outcomes <- tibble::tibble(
+    playerId = c("early", "late"),
+    person_id = "late",
+    season = c(2019L, 2021L),
+    outcome_drafted_d = c(FALSE, TRUE),
+    outcome_signed_udfa_d = FALSE
+  )
+  picks <- tibble::tibble(playerId = "late", year = 2022L)
+  ce <- career_end_status(career, outcomes, picks, last_complete_draft = 2025L)
+  expect_equal(ce$career_end[1:2], c("drafted", "drafted"))
+  expect_equal(ce$person_id, c("late", "late", "now"))
+  # A UDFA signing carries over the same way.
+  outcomes$outcome_drafted_d <- FALSE
+  outcomes$outcome_signed_udfa_d <- c(FALSE, TRUE)
+  ce <- career_end_status(
+    career,
+    outcomes,
+    picks[0, ],
+    last_complete_draft = 2025L
+  )
+  expect_equal(ce$career_end[1:2], c("signed_udfa", "signed_udfa"))
+})

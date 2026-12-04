@@ -25,6 +25,10 @@ utils::globalVariables(c(
   "has_stats",
   "redshirt_season",
   "redshirt_career",
+  # contract_transfer_links() (decision 0057)
+  "linked_id",
+  "gap_seasons",
+  "span_seasons",
   # career_end_status() / contract_career_end() (decision 0039)
   "right_censored",
   "early_stop_proxy",

@@ -171,3 +171,24 @@ test_that("contract_explorer_players passes the fixture and catches loss", {
     stop_on_fail = FALSE
   )))
 })
+
+test_that("build_explorer_player_outcomes gives a split transfer's earlier id his pick", {
+  career_end <- tibble::tibble(
+    playerId = c("early", "late"),
+    person_id = "late",
+    first_season = c(2018L, 2020L),
+    last_season = c(2019L, 2021L),
+    drafted = TRUE,
+    signed_udfa = FALSE
+  )
+  picks_nfl <- tibble::tibble(
+    playerId = "late",
+    year = 2022L,
+    round = 1L,
+    overall = 12L,
+    nflTeam = "Denver"
+  )
+  out <- build_explorer_player_outcomes(career_end, picks_nfl, 2026L)
+  expect_equal(out$playerId, c("early", "late"))
+  expect_equal(out$outcome_label, rep("Drafted R1 #12 (Denver)", 2))
+})

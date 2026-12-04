@@ -105,6 +105,7 @@ acceptance criteria.
 - [ ] [#68](https://github.com/ngiangre/cfb2nfl/issues/68) Measure play-stats revisions (Nov 15 to Dec 6 runs), record, then remove the measurement
 - [ ] [#95](https://github.com/ngiangre/cfb2nfl/issues/95) data(play_stats): backfill 2025 and 2024 in December, 2023 in January
 - [x] [PR #121](https://github.com/ngiangre/cfb2nfl/pull/121) docs(decisions): record the first play-stats re-pull counts, extend the measurement two weeks (F04)
+- [x] [PR #184](https://github.com/ngiangre/cfb2nfl/pull/184) data(play_stats): record the 2025 backfill (F04)
 <!-- /tasks -->
 
 ### F05 · Combine measurables linked to college players
@@ -317,11 +318,14 @@ acceptance criteria.
 - [x] [PR #164](https://github.com/ngiangre/cfb2nfl/pull/164) feat(cards): split the study-population flow chart's drafted leaf by round (F25)
 - [x] [PR #166](https://github.com/ngiangre/cfb2nfl/pull/166) feat(cards): discrete-time competing-risks model card for career endings (F25)
 - [x] [PR #167](https://github.com/ngiangre/cfb2nfl/pull/167) feat(cards): animated stats-recorded-by-position card (F25)
-- [ ] [#170](https://github.com/ngiangre/cfb2nfl/issues/170) Card: does winning come before a school's draftees or after them? (F25)
+- [x] [#170](https://github.com/ngiangre/cfb2nfl/issues/170) Card: does winning come before a school's draftees or after them? (F25)
 - [x] [#172](https://github.com/ngiangre/cfb2nfl/issues/172) Card: are NFL-bound players less likely to have a postseason stat line? Two 2x2 tables, by team and conference (F25)
 - [x] [PR #177](https://github.com/ngiangre/cfb2nfl/pull/177) feat(cards): per-game stat distributions by position group and conference (F25)
 - [x] [PR #181](https://github.com/ngiangre/cfb2nfl/pull/181) feat(cards): postseason statistics by NFL outcome, playoff and position (F25)
 - [x] [PR #182](https://github.com/ngiangre/cfb2nfl/pull/182) docs(product): sync task links after #172 ships (F25)
+- [x] [#185](https://github.com/ngiangre/cfb2nfl/issues/185) Card: which future NFL players were their college teams most better with? (F25)
+- [x] [#186](https://github.com/ngiangre/cfb2nfl/issues/186) Card: which schools rose and fell together? (F25)
+- [x] [PR #188](https://github.com/ngiangre/cfb2nfl/pull/188) docs(plans): drop the winning-direction question (F25)
 <!-- /tasks -->
 
 ### F21 · Question status board
@@ -361,6 +365,8 @@ acceptance criteria.
 - [x] [#128](https://github.com/ngiangre/cfb2nfl/issues/128) Explorer revisions: bolder team line, play-text players in game view, drop Team dropdown on Players/Combine, fix Combine 3D plot
 - [x] [PR #129](https://github.com/ngiangre/cfb2nfl/pull/129) feat(explorer): play-text players, bolder team line, hide Team on Players/Combine, size the Combine 3D plot (F13)
 - [x] [PR #130](https://github.com/ngiangre/cfb2nfl/pull/130) docs(product): mark F13 shipped after the #128 Explorer revisions (F13)
+- [ ] [#189](https://github.com/ngiangre/cfb2nfl/issues/189) Explorer Players tab: outcome lanes and filter to compare drafted, UDFA and no-NFL players
+- [ ] [PR #202](https://github.com/ngiangre/cfb2nfl/pull/202) feat(explorer): outcome lanes and Show filter on the Players tab (F13)
 <!-- /tasks -->
 
 ### F06 · Team and conference geography
@@ -463,6 +469,9 @@ acceptance criteria.
 - [x] [PR #117](https://github.com/ngiangre/cfb2nfl/pull/117) fix(outcomes): nickname pick links; model table on the roster population (F22, F17)
 - [x] [PR #119](https://github.com/ngiangre/cfb2nfl/pull/119) fix(outcomes): the eligibility clock follows the NFL three-year rule for unrecruited players (F22)
 - [x] [PR #123](https://github.com/ngiangre/cfb2nfl/pull/123) fix(roster): drop roster seasons listed before a matched recruiting class (F22)
+- [ ] [#187](https://github.com/ngiangre/cfb2nfl/issues/187) fix(outcomes): a transfer's earlier CFBD id is not linked to his NFL id (Bo Nix at Auburn)
+- [ ] [#200](https://github.com/ngiangre/cfb2nfl/issues/200) docs(outcomes): tell exhausted_undrafted apart from eligibility_exhausted (F22)
+- [ ] [PR #203](https://github.com/ngiangre/cfb2nfl/pull/203) fix(outcomes): fold a transfer's split CFBD id into his NFL id (F22)
 <!-- /tasks -->
 
 ### F23 · NFL play, snap and roster-status data, 2022 on
@@ -523,6 +532,7 @@ acceptance criteria.
 - [x] [#93](https://github.com/ngiangre/cfb2nfl/issues/93) feat(data): NFL play, snap and roster-status data, 2022 on (F23)
 - [x] [PR #94](https://github.com/ngiangre/cfb2nfl/pull/94) feat(data): NFL play, snap and roster-status data from 2022 (F23)
 - [x] [PR #96](https://github.com/ngiangre/cfb2nfl/pull/96) docs(product): tick F23 criteria 1 and 6; link #95 to F04
+- [x] [PR #183](https://github.com/ngiangre/cfb2nfl/pull/183) docs(product): tick F23 criterion 5 and mark F23 shipped (F23)
 <!-- /tasks -->
 
 ### F19 · NFL thrive-or-fizzle from NFL play-by-play

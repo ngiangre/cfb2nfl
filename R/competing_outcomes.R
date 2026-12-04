@@ -31,12 +31,13 @@ ending_labels <- function() {
 #' row is `continuing` or `censored` are right-censored at the last eligible
 #' season whose outcome is known (0 when none is, which drops them from every
 #' risk set). The position group is the roster position in the first
-#' eligible season.
+#' eligible season. A transfer CFBD split across two ids is one career, keyed
+#' by his `person_id` (decision 0057).
 #'
 #' @param outcomes The `outcomes` table (see [build_outcomes()]).
 #' @param roster_pos One row per `(playerId, season)` with `position`.
-#' @return A tibble, one row per career (key `playerId`) of the
-#'   draft-eligible players in `outcomes`: `player`, `group`,
+#' @return A tibble, one row per career (key `playerId`, the person's id) of
+#'   the draft-eligible players in `outcomes`: `player`, `group`,
 #'   `hs_year_imputed`, `time` (eligible seasons played, integer), `ending` (an
 #'   [ending_labels()] code or `"censored"`), `round` (draft round, `NA` unless
 #'   drafted) and `missed_season` (the career has a mid-career `left_data`
@@ -50,18 +51,20 @@ ending_labels <- function() {
 #' endings
 #' }
 career_endings <- function(outcomes, roster_pos) {
-  elig <- outcomes |>
+  elig <- with_person_id(outcomes) |>
     dplyr::filter(.data$draft_eligible) |>
-    dplyr::arrange(.data$playerId, .data$season)
+    dplyr::arrange(.data$person_id, .data$season)
+  # The first eligible season can be on a split transfer's earlier id.
   first_pos <- elig |>
-    dplyr::slice_min(.data$season, n = 1, by = "playerId") |>
-    dplyr::select("playerId", "season") |>
+    dplyr::slice_min(.data$season, n = 1, by = "person_id") |>
+    dplyr::select("person_id", "playerId", "season") |>
     dplyr::left_join(roster_pos, by = c("playerId", "season")) |>
-    dplyr::distinct(.data$playerId, .keep_all = TRUE) |>
+    dplyr::distinct(.data$person_id, .keep_all = TRUE) |>
     dplyr::transmute(
-      .data$playerId,
+      playerId = .data$person_id,
       group = position_group(.data$position)
     )
+  elig$playerId <- elig$person_id
   out <- elig |>
     dplyr::summarise(
       player = dplyr::first(.data$player),
@@ -115,6 +118,8 @@ career_endings <- function(outcomes, roster_pos) {
 #' Players who were drafted or signed before their first draft-eligible
 #' season by the clock (early entrants, or an estimated high-school year that
 #' runs late). They enter no risk set, so the ending curves leave them out.
+#' A transfer CFBD split across two ids is one player, keyed by his
+#' `person_id` (decision 0057).
 #'
 #' @inheritParams career_endings
 #' @return A tibble, one row per player who reached the NFL before any
@@ -129,6 +134,10 @@ career_endings <- function(outcomes, roster_pos) {
 #' never_eligible_entrants(example_target("outcomes"), roster_pos)
 #' }
 never_eligible_entrants <- function(outcomes, roster_pos) {
+  # The entry row is on the person's own id, so his roster position there
+  # joins on it.
+  outcomes <- with_person_id(outcomes)
+  outcomes$playerId <- outcomes$person_id
   never <- outcomes |>
     dplyr::summarise(
       eligible = any(.data$draft_eligible),

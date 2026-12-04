@@ -39,7 +39,8 @@ Other outcomes stage:
 \code{\link[=ending_multinom]{ending_multinom()}},
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}},
-\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}
+\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}},
+\code{\link[=with_person_id]{with_person_id()}}
 }
 \concept{outcomes stage}
 \keyword{internal}

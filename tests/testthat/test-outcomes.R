@@ -929,3 +929,120 @@ test_that("a pick links through a nickname or spelling variant, never a differen
   # Donovan and Devon share a surname, a school and an initial: not one person.
   expect_false(drafted("94"))
 })
+
+# ---- transfer ids folded into one person (#187) --------------------------------
+
+# Bo Nix: CFBD id 60 at Auburn (2019-2021, the recruiting record), id 61 at
+# Oregon (2022-2023, the pick).
+nix_inputs <- function() {
+  d <- roster_inputs()
+  d$ps_pop <- dplyr::bind_rows(
+    d$ps_pop,
+    ps(playerId = "60", player = "Bo Nix", season = 2019:2021),
+    ps(playerId = "61", player = "Bo Nix", season = 2022:2023)
+  )
+  d$roster <- dplyr::bind_rows(
+    d$roster,
+    ps(playerId = "60", season = 2019:2021, team = "Auburn"),
+    ps(playerId = "61", season = 2022:2023, team = "Oregon")
+  )
+  d$career <- dplyr::bind_rows(
+    d$career,
+    ps(
+      playerId = c("60", "61"),
+      first_season = c(2019L, 2022L),
+      last_season = c(2021L, 2023L)
+    )
+  )
+  d$recruiting <- dplyr::bind_rows(
+    d$recruiting,
+    ps(playerId = "60", recruit_name = "Bo Nix", hs_class = 2019L)
+  )
+  d$picks_nfl <- dplyr::bind_rows(
+    d$picks_nfl,
+    ps(
+      playerId = "61",
+      year = 2024L,
+      round = 1L,
+      overall = 12L,
+      gsis_id = "00-6",
+      name = "Bo Nix",
+      collegeTeam = "Oregon"
+    )
+  )
+  d$nfl_rosters <- dplyr::bind_rows(
+    d$nfl_rosters,
+    ps(gsis_id = "00-6", player_name = "Bo Nix", season = 2024L)
+  )
+  d$team_season <- dplyr::bind_rows(
+    d$team_season,
+    ps(
+      team = c(rep("Auburn", 3), rep("Oregon", 2)),
+      season = 2019:2023,
+      tier = 3L,
+      tier_label = "Power"
+    )
+  )
+  d$id_links <- ps(playerId = "60", linked_id = "61", gap_seasons = 0L)
+  d
+}
+
+test_that("a transfer's earlier id carries his NFL outcome (Bo Nix at Auburn)", {
+  d <- nix_inputs()
+  before <- run_roster(d)
+  auburn <- before[before$playerId == "60", ]
+  expect_false(any(auburn$nfl_entry_event))
+  expect_equal(auburn$status_end_of_season[3], "exhausted_undrafted")
+
+  out <- run_roster(d, id_links = d$id_links)
+  expect_equal(nrow(out), nrow(before))
+  nix <- out[out$person_id == "61", ]
+  # Each row keeps its own CFBD id; the person spans both.
+  expect_equal(nix$playerId, c(rep("60", 3), rep("61", 2)))
+  expect_equal(nix$season, 2019:2023)
+  expect_true(all(nix$nfl_entry_event))
+  expect_equal(unique(nix$gsis_id), "00-6")
+  expect_equal(unique(nix$first_roster_season), 2019L)
+  # Auburn's recruiting class dates the clock for his Oregon seasons too.
+  expect_equal(unique(nix$hs_grad_year), 2019L)
+  expect_false(any(nix$hs_year_imputed))
+  expect_equal(
+    nix$status_end_of_season,
+    c(rep("continuing", 4), "drafted")
+  )
+  expect_equal(nix$outcome_drafted_d, c(FALSE, FALSE, FALSE, FALSE, TRUE))
+  expect_equal(unique(nix$years_to_nfl_entry), 5L)
+  # Everyone else is their own person, labels unchanged.
+  others <- out[!out$playerId %in% c("60", "61"), ]
+  expect_equal(others$person_id, others$playerId)
+  expect_equal(others, before[!before$playerId %in% c("60", "61"), ])
+})
+
+test_that("contract_outcomes passes folded ids and checks the person grain", {
+  skip_if_not_installed("pointblank")
+  d <- nix_inputs()
+  out <- run_roster(d, id_links = d$id_links)
+  ok <- function(x) {
+    pointblank::all_passed(contract_outcomes(
+      x,
+      d$ps_pop,
+      d$picks_nfl,
+      roster = d$roster,
+      career = d$career,
+      stop_on_fail = FALSE
+    ))
+  }
+  expect_true(ok(out))
+  # Two rows of one person in one season.
+  bad <- out
+  bad$season[bad$playerId == "60" & bad$season == 2021L] <- 2022L
+  expect_false(ok(bad))
+})
+
+test_that("links that would put one person on two rows in a season abort", {
+  d <- nix_inputs()
+  d$id_links <- ps(playerId = "60", linked_id = "10", gap_seasons = 0L)
+  d$roster$season[d$roster$playerId == "60"] <- 2021:2023
+  d$ps_pop$season[d$ps_pop$playerId == "60"] <- 2021:2023
+  expect_error(run_roster(d, id_links = d$id_links))
+})

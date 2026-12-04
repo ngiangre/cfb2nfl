@@ -12,7 +12,8 @@ population_leaves(outcomes, roster_pos)
 \item{roster_pos}{One row per \verb{(playerId, season)} with \code{position}.}
 }
 \value{
-One row per player in \code{outcomes}: \code{playerId}, \code{final_season},
+One row per player in \code{outcomes}: \code{playerId} (the person's id),
+\code{final_season},
 \code{group} (factor), \code{leaf} (factor, \code{\link[=leaf_palette]{leaf_palette()}} order) and \code{round}.
 }
 \description{
@@ -22,7 +23,8 @@ population's endings. This puts each player on one, with drafted split by
 round, dated by the player's final season on a college roster. The
 position group is the first eligible season's for eligible players (as in
 \code{\link[=career_endings]{career_endings()}}), the NFL entry season's for those ruled out, and the
-final roster season's for the never eligible.
+final roster season's for the never eligible. A transfer CFBD split
+across two ids is one player, keyed by his \code{person_id} (decision 0057).
 }
 \examples{
 \dontrun{

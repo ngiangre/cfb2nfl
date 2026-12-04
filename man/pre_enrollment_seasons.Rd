@@ -72,6 +72,7 @@ Other outcomes stage:
 \code{\link[=ending_multinom]{ending_multinom()}},
 \code{\link[=min_or_na]{min_or_na()}},
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
-\code{\link[=outcomes_backbone]{outcomes_backbone()}}
+\code{\link[=outcomes_backbone]{outcomes_backbone()}},
+\code{\link[=with_person_id]{with_person_id()}}
 }
 \concept{outcomes stage}

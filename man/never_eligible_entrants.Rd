@@ -20,6 +20,8 @@ draft-eligible season (key \code{playerId}): \code{player}, \code{group} and \co
 Players who were drafted or signed before their first draft-eligible
 season by the clock (early entrants, or an estimated high-school year that
 runs late). They enter no risk set, so the ending curves leave them out.
+A transfer CFBD split across two ids is one player, keyed by his
+\code{person_id} (decision 0057).
 }
 \examples{
 \dontrun{
@@ -39,6 +41,7 @@ Other outcomes stage:
 \code{\link[=ending_multinom]{ending_multinom()}},
 \code{\link[=min_or_na]{min_or_na()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}},
-\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}}
+\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}},
+\code{\link[=with_person_id]{with_person_id()}}
 }
 \concept{outcomes stage}

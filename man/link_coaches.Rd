@@ -41,6 +41,7 @@ Other link stage:
 \code{\link[=link_recruiting]{link_recruiting()}},
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
+\code{\link[=link_transfer_ids]{link_transfer_ids()}},
 \code{\link[=name_variant]{name_variant()}},
 \code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},

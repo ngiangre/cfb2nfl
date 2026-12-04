@@ -70,9 +70,15 @@
 #'   is every roster player-season (decision 0050).
 #' @param team_season Optional team-season table ([build_team_season()]),
 #'   the source of each row's `tier`.
+#' @param id_links Optional transfer id links ([link_transfer_ids()],
+#'   decision 0057): each `playerId` is folded into its `linked_id`, so the
+#'   labels, the eligibility clock and the survival bookkeeping are built
+#'   over the person's seasons on both ids.
 #'
 #' @return A tibble, one row per `(playerId, season)` in
-#'   [outcomes_backbone()].
+#'   [outcomes_backbone()]. Each row keeps its own CFBD `playerId`;
+#'   `person_id` is the id the person's labels were built on (the NFL id for
+#'   a folded transfer id, else `playerId`).
 #' @family outcomes stage
 #' @export
 #' @examples
@@ -112,13 +118,44 @@ build_outcomes <- function(
   min_years_since_hs = 3L,
   last_complete_draft = last_complete_nfl_draft(),
   roster = NULL,
-  team_season = NULL
+  team_season = NULL,
+  id_links = NULL
 ) {
   # ---- backbone: one row per (playerId, season) ------------------------------
   ps_pop <- dplyr::collect(ps_pop)
   picks_nfl <- dplyr::collect(picks_nfl)
+  career <- dplyr::collect(career)
   if (!is.null(roster)) {
     roster <- dplyr::collect(roster)
+  }
+  # Each row keeps its own CFBD id; the labels are built per person, with a
+  # transfer's earlier id folded into his NFL id (decision 0057).
+  row_ids <- outcomes_backbone(ps_pop, roster, career) |>
+    dplyr::select("playerId", "season")
+  row_ids$person_id <- row_ids$playerId
+  if (!is.null(id_links) && nrow(id_links) > 0) {
+    to_person <- function(id) {
+      dplyr::coalesce(id_links$linked_id[match(id, id_links$playerId)], id)
+    }
+    row_ids$person_id <- to_person(row_ids$playerId)
+    # One person on two rows in a season is two people, not a transfer.
+    stopifnot(!anyDuplicated(row_ids[c("person_id", "season")]))
+    ps_pop$playerId <- to_person(ps_pop$playerId)
+    picks_nfl$playerId <- to_person(picks_nfl$playerId)
+    recruiting <- dplyr::mutate(
+      dplyr::collect(recruiting),
+      playerId = to_person(.data$playerId)
+    )
+    if (!is.null(roster)) {
+      roster$playerId <- to_person(roster$playerId)
+    }
+    career <- career |>
+      dplyr::mutate(playerId = to_person(.data$playerId)) |>
+      dplyr::summarise(
+        first_season = min(.data$first_season),
+        last_season = max(.data$last_season),
+        .by = "playerId"
+      )
   }
   backbone <- outcomes_backbone(ps_pop, roster, career)
 
@@ -161,7 +198,7 @@ build_outcomes <- function(
     # Roster-grain last season (may extend past the last stat season — a
     # no-stat final year still means "no further college season").
     dplyr::left_join(
-      dplyr::collect(career) |>
+      career |>
         dplyr::select(
           "playerId",
           career_first_season = "first_season",
@@ -190,25 +227,25 @@ build_outcomes <- function(
 
   # ---- eligibility clock ------------------------------------------------------
   # HS graduation year: name-guarded recruiting hs_class, else imputed.
-  hs <- players |>
-    dplyr::left_join(
-      dplyr::select(
-        recruiting,
-        "playerId",
-        recruit_name = "recruit_name",
-        "hs_class"
-      ),
+  # A person with folded ids can have a recruiting row on each; the
+  # earliest name-matched class wins.
+  hs_classes <- recruiting |>
+    dplyr::select("playerId", "recruit_name", "hs_class") |>
+    dplyr::inner_join(
+      dplyr::select(players, "playerId", "player"),
       by = "playerId"
     ) |>
+    dplyr::filter(
+      (normalize_name(.data$player) == normalize_name(.data$recruit_name)) %in%
+        TRUE
+    ) |>
+    dplyr::summarise(
+      hs_class_matched = min_or_na(stats::na.omit(.data$hs_class)),
+      .by = "playerId"
+    )
+  hs <- players |>
+    dplyr::left_join(hs_classes, by = "playerId") |>
     dplyr::mutate(
-      hs_matched = (!is.na(.data$recruit_name) &
-        normalize_name(.data$player) == normalize_name(.data$recruit_name)) %in%
-        TRUE,
-      hs_class_matched = dplyr::if_else(
-        .data$hs_matched,
-        .data$hs_class,
-        NA_integer_
-      ),
       hs_year_imputed = is.na(.data$hs_class_matched),
       # A recruiting class is the year a player enrolls (96% of matched
       # recruits' first roster season), so a direct enrollee's class is his
@@ -685,6 +722,14 @@ build_outcomes <- function(
     nrow(out) == nrow(backbone),
     !any(duplicated(out[c("playerId", "season")]))
   )
+  # Back to each row's own CFBD id, the person alongside.
+  out <- row_ids |>
+    dplyr::inner_join(
+      dplyr::rename(out, person_id = "playerId"),
+      by = c("person_id", "season")
+    ) |>
+    dplyr::relocate("playerId", "person_id")
+  stopifnot(nrow(out) == nrow(row_ids))
   out
 }
 
@@ -831,3 +876,25 @@ drop_pre_enrollment <- function(
 min_or_na <- function(x) if (length(x)) min(x) else NA_integer_
 #' @rdname min_or_na
 max_or_na <- function(x) if (length(x)) max(x) else NA_integer_
+
+#' Outcome rows with their person
+#'
+#' `outcomes` rows keep their own CFBD id; `person_id` groups a transfer
+#' CFBD split across two ids (decision 0057). This adds `person_id` as a copy
+#' of `playerId` when a table predates the column, so a builder can count
+#' people either way.
+#'
+#' @param outcomes Rows of the `outcomes` table ([build_outcomes()]).
+#' @return `outcomes` with a `person_id` column.
+#' @family outcomes stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' with_person_id(tibble::tibble(playerId = "101", season = 2025L))
+#' }
+with_person_id <- function(outcomes) {
+  if (!"person_id" %in% names(outcomes)) {
+    outcomes$person_id <- outcomes$playerId
+  }
+  outcomes
+}

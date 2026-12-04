@@ -160,10 +160,12 @@ leaf_palette <- function() {
 #' round, dated by the player's final season on a college roster. The
 #' position group is the first eligible season's for eligible players (as in
 #' [career_endings()]), the NFL entry season's for those ruled out, and the
-#' final roster season's for the never eligible.
+#' final roster season's for the never eligible. A transfer CFBD split
+#' across two ids is one player, keyed by his `person_id` (decision 0057).
 #'
 #' @inheritParams career_endings
-#' @return One row per player in `outcomes`: `playerId`, `final_season`,
+#' @return One row per player in `outcomes`: `playerId` (the person's id),
+#'   `final_season`,
 #'   `group` (factor), `leaf` (factor, [leaf_palette()] order) and `round`.
 #' @family card helpers
 #' @export
@@ -173,8 +175,11 @@ leaf_palette <- function() {
 #' population_leaves(example_target("outcomes"), roster_pos)
 #' }
 population_leaves <- function(outcomes, roster_pos) {
-  final <- outcomes |>
-    dplyr::summarise(final_season = max(.data$season), .by = "playerId")
+  # The final season is on the person's own id, so the roster position
+  # there joins on it.
+  final <- with_person_id(outcomes) |>
+    dplyr::summarise(final_season = max(.data$season), .by = "person_id") |>
+    dplyr::rename(playerId = "person_id")
   endings <- career_endings(outcomes, roster_pos) |>
     dplyr::transmute(
       .data$playerId,
