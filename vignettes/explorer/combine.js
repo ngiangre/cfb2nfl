@@ -112,7 +112,7 @@ export function combineTraces(points, {axes, measures, outcomes, colors, selecte
       customdata: idx, text: idx.map(i => hover(points[i])), hoverinfo: "text",
       marker: active
         ? {size: 6, color: colors.get(o.outcome) ?? "#9ca3af", opacity: 1, line: {color: "#111827", width: 1}}
-        : {size: 4, color: colors.get(o.outcome) ?? "#9ca3af", opacity: 0.85}
+        : {size: 4, color: colors.get(o.outcome) ?? "#9ca3af", opacity: 0.85, ...(o.stroke ? {line: {color: o.stroke, width: 1}} : {})}
     });
   }
   const s = points.findIndex(d => selected && String(d.athlete_id) === String(selected));

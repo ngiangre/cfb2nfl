@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   positionGroups, resolvePlayersPos, positionStats, formatStat, ordinal, swarmRows,
   beeswarm, careerRows, seasonForPlayer, careerPercentiles, searchPlayers, groupPlural,
-  hasStatLine
+  hasStatLine, laneOutcomes, outcomeLanes, withOutcomes
 } from "./players.js";
 
 const meta = {
@@ -112,4 +112,55 @@ test("hasStatLine tells a roster-only season from a stat season", () => {
   assert.equal(hasStatLine(rows[0], stats), true);
   assert.equal(hasStatLine({player_id: "4", season: 2017, passing_yds: null, passing_ypa: null}, stats), false);
   assert.equal(hasStatLine({player_id: "4", season: 2017}, stats), false);
+});
+
+const outcomeMeta = {
+  outcomes: [
+    {outcome: "r1", lane: "drafted"}, {outcome: "r2_3", lane: "drafted"},
+    {outcome: "r4_7", lane: "drafted"}, {outcome: "udfa", lane: "udfa"},
+    {outcome: "none", lane: "none"}, {outcome: "active", lane: "active"}
+  ],
+  outcome_lanes: [
+    {lane: "drafted", label: "Drafted"}, {lane: "udfa", label: "Undrafted free agent"},
+    {lane: "none", label: "No NFL"}, {lane: "active", label: "Still playing"}
+  ]
+};
+
+const laneRows = [
+  {player_id: "1", outcome: "r1"}, {player_id: "2", outcome: "none"},
+  {player_id: "3", outcome: "udfa"}, {player_id: "4", outcome: "r4_7"},
+  {player_id: "5", outcome: "active"}
+];
+
+test("laneOutcomes lists the outcome codes in the checked lanes", () => {
+  assert.deepEqual(laneOutcomes(outcomeMeta, ["drafted", "udfa"]), ["r1", "r2_3", "r4_7", "udfa"]);
+  assert.deepEqual(laneOutcomes(outcomeMeta, []), []);
+});
+
+test("withOutcomes keeps the shown outcomes, plus the selected player", () => {
+  const shown = laneOutcomes(outcomeMeta, ["drafted"]);
+  assert.deepEqual(withOutcomes(laneRows, shown).map(d => d.player_id), ["1", "4"]);
+  assert.deepEqual(withOutcomes(laneRows, shown, "2").map(d => d.player_id), ["1", "2", "4"]);
+});
+
+test("outcomeLanes splits dots into the checked lanes, in lane order", () => {
+  const lanes = outcomeLanes(laneRows, outcomeMeta, ["none", "drafted", "udfa"]);
+  assert.deepEqual(lanes.map(l => l.lane), ["drafted", "udfa", "none"]);
+  assert.deepEqual(lanes[0].rows.map(d => d.player_id), ["1", "4"]);
+  assert.equal(lanes[1].label, "Undrafted free agent");
+  // An empty checked lane stays, so the page can say why it is empty.
+  const empty = outcomeLanes(laneRows.slice(0, 1), outcomeMeta, ["drafted", "none"]);
+  assert.deepEqual(empty.map(l => l.rows.length), [1, 0]);
+});
+
+test("swarmRows narrows to shown outcomes but keeps the selected player", () => {
+  const r = [
+    {player_id: "1", season: 2019, tier: 3, outcome: "r1", passing_yds_pct: 90},
+    {player_id: "2", season: 2019, tier: 3, outcome: "none", passing_yds_pct: 50}
+  ];
+  const base = {season: 2019, key: "passing_yds", tiers: [3], player: null, outcomes: ["r1"]};
+  assert.deepEqual(swarmRows(r, base).map(d => d.player_id), ["1"]);
+  assert.deepEqual(swarmRows(r, {...base, player: "2"}).map(d => d.player_id), ["1", "2"]);
+  // No outcomes given: every outcome, as before.
+  assert.deepEqual(swarmRows(r, {...base, outcomes: undefined}).map(d => d.player_id), ["1", "2"]);
 });

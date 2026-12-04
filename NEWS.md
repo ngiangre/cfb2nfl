@@ -1,5 +1,24 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Explorer (feature F13, issue #189): **compare drafted, undrafted and no-NFL
+  players on the Players tab.** A new **Show** filter keeps the NFL outcomes
+  you tick, in the swarm and in the player search, and a **By outcome**
+  layout gives drafted players, undrafted free agents, players who never
+  reached the NFL and players still in college or waiting on a draft their
+  own rows on one axis, each with its player count, season by season.
+  Percentiles are still ranked among every player at the position. The
+  career chip now reads in full ("Drafted 2024, round 1, pick 12 (Denver)";
+  "Signed as an undrafted free agent, 2023 (Denver)", dated by the first NFL
+  roster season). A player whose next draft is not in the data yet is now
+  "Draft pending", never "No NFL" (`career_end_status()`'s
+  `right_censored`). The Players and Combine tabs now use the figure cards'
+  outcome colours: drafted green by round band, undrafted purple, pale grey
+  for No NFL
+  ([decision 0054](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0054-figure-cards-replace-dated-posts.md)),
+  and a sand no card uses for "Still playing or draft pending".
+  New helpers `explorer_outcome_lanes()`, `explorer_udfa_signings()` and
+  `explorer_nfl_team_cities()`.
+
 - Data (feature F22, issue #187): **a transfer CFBD split across two ids now
   carries his NFL outcome on both.** CFBD gave Bo Nix one id at Auburn and
   another at Oregon, so his Auburn seasons read as a player who never

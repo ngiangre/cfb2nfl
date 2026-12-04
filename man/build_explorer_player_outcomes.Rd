@@ -4,7 +4,12 @@
 \alias{build_explorer_player_outcomes}
 \title{Explorer player outcomes}
 \usage{
-build_explorer_player_outcomes(career_end, picks_nfl, current_season)
+build_explorer_player_outcomes(
+  career_end,
+  picks_nfl,
+  current_season,
+  udfa_signings = NULL
+)
 }
 \arguments{
 \item{career_end}{Output of \code{\link[=career_end_status]{career_end_status()}}.}
@@ -12,16 +17,20 @@ build_explorer_player_outcomes(career_end, picks_nfl, current_season)
 \item{picks_nfl}{CFBD picks bridged to nflverse (see \code{\link[=link_nfl_draft]{link_nfl_draft()}}).}
 
 \item{current_season}{The in-progress season (\code{\link[=explorer_default_season]{explorer_default_season()}}).}
+
+\item{udfa_signings}{Output of \code{\link[=explorer_udfa_signings]{explorer_udfa_signings()}}, to date and
+name each undrafted signing in its label, or \code{NULL} for the route alone.}
 }
 \value{
 A tibble, one row per career in \code{career_end} (key \code{playerId}),
 with \code{outcome} (an \code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}} code) and its
-\code{outcome_label}.
+\code{outcome_label} (e.g. "Drafted 2023, round 2, pick 40 (Chicago)").
 }
 \description{
 One row per player: the outcome chip at the end of a career. Drafted wins,
 then a signed undrafted free agent, then a player still on a current-season
-roster ("Still playing"); everyone else is "No NFL". The draft detail is
+roster ("Still playing") or whose next draft is not in the data yet
+(\code{right_censored}, "Draft pending"); everyone else is "No NFL". The draft detail is
 the player's first pick after their first roster season, the same rule as
 \code{\link[=career_end_status]{career_end_status()}}. A split transfer's earlier id (decision 0057) shows
 his person's pick.
@@ -54,6 +63,8 @@ Other explorer assets:
 \code{\link[=explorer_game_sides]{explorer_game_sides()}},
 \code{\link[=explorer_json]{explorer_json()}},
 \code{\link[=explorer_json_gzip_bytes]{explorer_json_gzip_bytes()}},
+\code{\link[=explorer_nfl_team_cities]{explorer_nfl_team_cities()}},
+\code{\link[=explorer_outcome_lanes]{explorer_outcome_lanes()}},
 \code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}},
 \code{\link[=explorer_percentile]{explorer_percentile()}},
 \code{\link[=explorer_player_groups]{explorer_player_groups()}},
@@ -64,6 +75,7 @@ Other explorer assets:
 \code{\link[=explorer_sources]{explorer_sources()}},
 \code{\link[=explorer_tier_at]{explorer_tier_at()}},
 \code{\link[=explorer_turnover_types]{explorer_turnover_types()}},
+\code{\link[=explorer_udfa_signings]{explorer_udfa_signings()}},
 \code{\link[=json_rows]{json_rows()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},

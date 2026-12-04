@@ -6,8 +6,13 @@ const meta = {default_season: 2026, seasons: [2024, 2025, 2026], default_team: 2
 
 test("empty hash gives the defaults", () => {
   assert.deepEqual(parseHash("", meta), {
-    tab: "teams", season: 2026, team: 251, game: null, pos: "QB", player: null
+    tab: "teams", season: 2026, team: 251, game: null, pos: "QB", player: null, layout: "one"
   });
+});
+
+test("layout is one swarm or by outcome, anything else one swarm", () => {
+  assert.equal(parseHash("#tab=players&layout=outcome", meta).layout, "outcome");
+  assert.equal(parseHash("#tab=players&layout=sideways", meta).layout, "one");
 });
 
 test("ids parse as integers, player stays a string", () => {
@@ -29,8 +34,8 @@ test("bad values fall back to defaults", () => {
 });
 
 test("toHash writes every non-null key in a fixed order", () => {
-  const s = {tab: "teams", season: 2026, team: 251, game: null, pos: "QB", player: null};
-  assert.equal(toHash(s), "#tab=teams&season=2026&team=251&pos=QB");
+  const s = {tab: "teams", season: 2026, team: 251, game: null, pos: "QB", player: null, layout: "one"};
+  assert.equal(toHash(s), "#tab=teams&season=2026&team=251&pos=QB&layout=one");
   assert.deepEqual(parseHash(toHash({...s, game: 7}), meta), {...s, game: 7});
 });
 

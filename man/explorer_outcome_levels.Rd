@@ -7,11 +7,16 @@
 explorer_outcome_levels()
 }
 \value{
-A tibble: \code{outcome} (code), \code{label}.
+A tibble: \code{outcome} (code), \code{label}, \code{lane} (an
+\code{\link[=explorer_outcome_lanes]{explorer_outcome_lanes()}} code), \code{color}, \code{stroke} (\code{NA} for none).
 }
 \description{
-Reader-facing NFL outcome labels for the Players and Combine tabs, in
-legend order.
+Reader-facing NFL outcome labels for the Players tab, in legend order,
+with the outcome lane each belongs to and its colour. Colours are the
+cards' (\code{\link[=ending_palette]{ending_palette()}}, decision 0054): drafted in shades of drafted
+green by round band (\code{\link[=leaf_palette]{leaf_palette()}}), undrafted purple, No NFL pale
+grey with a grey \code{stroke} so a dot shows on a white page. "Still playing"
+is not an ending, so it takes a sand no card or position uses.
 }
 \examples{
 \dontrun{
@@ -42,6 +47,8 @@ Other explorer assets:
 \code{\link[=explorer_game_sides]{explorer_game_sides()}},
 \code{\link[=explorer_json]{explorer_json()}},
 \code{\link[=explorer_json_gzip_bytes]{explorer_json_gzip_bytes()}},
+\code{\link[=explorer_nfl_team_cities]{explorer_nfl_team_cities()}},
+\code{\link[=explorer_outcome_lanes]{explorer_outcome_lanes()}},
 \code{\link[=explorer_percentile]{explorer_percentile()}},
 \code{\link[=explorer_player_groups]{explorer_player_groups()}},
 \code{\link[=explorer_player_url]{explorer_player_url()}},
@@ -51,6 +58,7 @@ Other explorer assets:
 \code{\link[=explorer_sources]{explorer_sources()}},
 \code{\link[=explorer_tier_at]{explorer_tier_at()}},
 \code{\link[=explorer_turnover_types]{explorer_turnover_types()}},
+\code{\link[=explorer_udfa_signings]{explorer_udfa_signings()}},
 \code{\link[=json_rows]{json_rows()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},

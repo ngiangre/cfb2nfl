@@ -13,7 +13,8 @@ build_explorer_meta(games)
 A list: \code{default_season}, \code{seasons}, \code{default_team} (Texas, CFBD
 team id 251), \code{sources}, \code{positions} (the Players tab's stats, from
 \code{\link[=explorer_positions]{explorer_positions()}}, with a reader-facing \code{qualifier}), \code{outcomes}
-(\code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}}), and the Combine tab's \code{combine_groups},
+(\code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}}), \code{outcome_lanes}
+(\code{\link[=explorer_outcome_lanes]{explorer_outcome_lanes()}}), and the Combine tab's \code{combine_groups},
 \code{combine_measures} and \code{combine_outcomes}.
 }
 \description{
@@ -49,6 +50,8 @@ Other explorer assets:
 \code{\link[=explorer_game_sides]{explorer_game_sides()}},
 \code{\link[=explorer_json]{explorer_json()}},
 \code{\link[=explorer_json_gzip_bytes]{explorer_json_gzip_bytes()}},
+\code{\link[=explorer_nfl_team_cities]{explorer_nfl_team_cities()}},
+\code{\link[=explorer_outcome_lanes]{explorer_outcome_lanes()}},
 \code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}},
 \code{\link[=explorer_percentile]{explorer_percentile()}},
 \code{\link[=explorer_player_groups]{explorer_player_groups()}},
@@ -59,6 +62,7 @@ Other explorer assets:
 \code{\link[=explorer_sources]{explorer_sources()}},
 \code{\link[=explorer_tier_at]{explorer_tier_at()}},
 \code{\link[=explorer_turnover_types]{explorer_turnover_types()}},
+\code{\link[=explorer_udfa_signings]{explorer_udfa_signings()}},
 \code{\link[=json_rows]{json_rows()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},
