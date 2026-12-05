@@ -365,8 +365,9 @@ acceptance criteria.
 - [x] [#128](https://github.com/ngiangre/cfb2nfl/issues/128) Explorer revisions: bolder team line, play-text players in game view, drop Team dropdown on Players/Combine, fix Combine 3D plot
 - [x] [PR #129](https://github.com/ngiangre/cfb2nfl/pull/129) feat(explorer): play-text players, bolder team line, hide Team on Players/Combine, size the Combine 3D plot (F13)
 - [x] [PR #130](https://github.com/ngiangre/cfb2nfl/pull/130) docs(product): mark F13 shipped after the #128 Explorer revisions (F13)
-- [ ] [#189](https://github.com/ngiangre/cfb2nfl/issues/189) Explorer Players tab: outcome lanes and filter to compare drafted, UDFA and no-NFL players
-- [ ] [PR #202](https://github.com/ngiangre/cfb2nfl/pull/202) feat(explorer): outcome lanes and Show filter on the Players tab (F13)
+- [x] [#189](https://github.com/ngiangre/cfb2nfl/issues/189) Explorer Players tab: outcome lanes and filter to compare drafted, UDFA and no-NFL players
+- [x] [PR #202](https://github.com/ngiangre/cfb2nfl/pull/202) feat(explorer): outcome lanes and Show filter on the Players tab (F13)
+- [x] [PR #204](https://github.com/ngiangre/cfb2nfl/pull/204) fix(explorer): key a split transfer's seasons on one person (F13)
 <!-- /tasks -->
 
 ### F06 · Team and conference geography
@@ -755,7 +756,7 @@ acceptance criteria.
 - [ ] [#197](https://github.com/ngiangre/cfb2nfl/issues/197) refactor(data): spelled-out names for the NFL play-level tables (F26 slice 8)
 - [ ] [#198](https://github.com/ngiangre/cfb2nfl/issues/198) refactor(model): person-season unit, labels out of feature tables, timing contract (F26 slice 9)
 - [ ] [#199](https://github.com/ngiangre/cfb2nfl/issues/199) refactor(data): semantic-layer views and retiring the compatibility views (F26 slice 10)
-- [ ] [PR #201](https://github.com/ngiangre/cfb2nfl/pull/201) docs(product): add F26 ontology-aligned data model card and plan (F26)
+- [x] [PR #201](https://github.com/ngiangre/cfb2nfl/pull/201) docs(product): add F26 ontology-aligned data model card and plan (F26)
 <!-- /tasks -->
 
 ## C2 · Stay current within the API budget
