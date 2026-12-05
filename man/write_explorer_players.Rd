@@ -17,7 +17,9 @@ The written paths.
 \description{
 One parquet file per position group, \verb{players/<pos>.parquet}, carrying
 only that group's stat columns, sorted by season. The team name is kept
-only for teams without an id (the page reads names from \code{teams.json}).
+only for teams without an id (the page reads names from \code{teams.json}), and
+the \code{person_id} only where it differs from \code{player_id} (a split transfer's
+earlier id; the page falls back to \code{player_id}).
 Files are uncompressed because GitHub Pages gzips them in transit, which
 beats snappy plus gzip. The directory is cleared first so a dropped group
 leaves no stale file.

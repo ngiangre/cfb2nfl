@@ -26,7 +26,7 @@ import {readShard, gameRows, playsShardPath, hyparquetUrl} from "./explorer/play
 import {
   TIERS, positionGroups, resolvePlayersPos, positionStats, formatStat, ordinal, swarmRows,
   beeswarm, careerRows, seasonForPlayer, careerPercentiles, searchPlayers, groupPlural,
-  hasStatLine, laneOutcomes, withOutcomes, outcomeLanes
+  hasStatLine, laneOutcomes, withOutcomes, outcomeLanes, personKey, personOf
 } from "./explorer/players.js"
 import {
   columnsToRows, resolveCombinePos, combinePoints, missingCount, formatMeasure, canOpenPlayer, combineTraces,
@@ -914,10 +914,10 @@ playerSearch = {
     for (const d of searchPlayers(withOutcomes(playersData.rows, shownOutcomes), box.value, playerTeam)) {
       const chip = html`<button type="button" class="explorer-chip" role="listitem">${playerLabel(d.name, jerseyPos(d.jersey, d.position))} <span>${playerTeam(d)} · ${d.season}</span></button>`;
       chip.onclick = () => {
-        const c = careerRows(playersData.rows, d.player_id);
+        const c = careerRows(playersData.rows, personKey(d));
         const s = seasonForPlayer(c, season);
         if (s !== season) pick.seasonOnly(s);
-        pick.player(d.player_id);
+        pick.player(personKey(d));
       };
       list.append(chip);
     }
@@ -945,7 +945,8 @@ swarm = {
   const r = 4;
   const byOutcome = layout === "outcome";
   const laneOf = new Map(outcomeLevels.map(o => [o.outcome, o.lane]));
-  const chosenRow = dots.find(d => String(d.player_id) === String(player));
+  const chosenPerson = personOf(playersData.rows, player);
+  const chosenRow = dots.find(d => personKey(d) === chosenPerson);
   // The selected player's row stays even when Show leaves it out.
   const laneKeys = chosenRow ? [...new Set([...showLanes, laneOf.get(chosenRow.outcome)])] : showLanes;
   const lanes = byOutcome ? outcomeLanes(dots, ready.meta, laneKeys) : [{lane: null, label: null, rows: dots}];
@@ -978,7 +979,7 @@ swarm = {
     yTop = mid + half;
   }
   const plotH = yTop + 24;
-  const chosen = placed.find(d => String(d.player_id) === String(player));
+  const chosen = placed.find(d => personKey(d) === chosenPerson);
   const chosenTeam = chosen ? ready.teamById.get(chosen.team_id) : null;
   const fig = Plot.plot(axisRoom({
     width: w, height: plotH + 30, marginLeft: ml, marginRight: mr, marginTop: 0, marginBottom: 30,
@@ -1009,7 +1010,7 @@ swarm = {
       }))
     ]
   }));
-  fig.addEventListener("click", () => { if (fig.value) pick.player(fig.value.player_id); });
+  fig.addEventListener("click", () => { if (fig.value) pick.player(personKey(fig.value)); });
   const how = byOutcome ? "one row per NFL outcome" : "one dot per player";
   const scroller = html`<div class="explorer-swarm" tabindex="0" aria-label="${`${groupPlural(playersGroup)}: ${stat.label.toLowerCase()} in ${season}, ${how}`}">${fig}</div>`;
   // Bring the selected player's dot into view in a swarm wider than the screen.

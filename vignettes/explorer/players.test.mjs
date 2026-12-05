@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   positionGroups, resolvePlayersPos, positionStats, formatStat, ordinal, swarmRows,
   beeswarm, careerRows, seasonForPlayer, careerPercentiles, searchPlayers, groupPlural,
-  hasStatLine, laneOutcomes, outcomeLanes, withOutcomes
+  hasStatLine, laneOutcomes, outcomeLanes, withOutcomes, personOf
 } from "./players.js";
 
 const meta = {
@@ -99,6 +99,43 @@ test("searchPlayers matches name starts first, then school, one row per player",
   assert.deepEqual(searchPlayers(rows, "ferris", team).map(d => d.player_id), ["2"]);
   assert.deepEqual(searchPlayers(rows, "lsu", team).map(d => d.player_id), ["1"]);
   assert.deepEqual(searchPlayers(rows, "b", team), []);
+});
+
+// Bo Nix as CFBD split him (decision 0057): Auburn on 4567218, Oregon on
+// 4426338, both rows keyed to the Oregon id as the person.
+const split = [
+  {player_id: "4567218", person_id: "4426338", name: "Bo Nix", season: 2021, tier: 3, team_id: 2, outcome: "r1", passing_yds: 2294, passing_yds_pct: 70},
+  {player_id: "4426338", person_id: "4426338", name: "Bo Nix", season: 2022, tier: 3, team_id: 3, outcome: "r1", passing_yds: 3593, passing_yds_pct: 90},
+  {player_id: "4426338", person_id: "4426338", name: "Bo Nix", season: 2023, tier: 3, team_id: 3, outcome: "r1", passing_yds: 4508, passing_yds_pct: 99},
+  {player_id: "9", person_id: "9", name: "Other Passer", season: 2021, tier: 3, team_id: 2, outcome: "none", passing_yds: 1500, passing_yds_pct: 40}
+];
+
+test("personOf resolves either id of a split transfer to the person", () => {
+  assert.equal(personOf(split, "4567218"), "4426338");
+  assert.equal(personOf(split, "4426338"), "4426338");
+  assert.equal(personOf(split, 9), "9");
+  // Rows without person_id (older shards) and unknown ids are their own person.
+  assert.equal(personOf(rows, "1"), "1");
+  assert.equal(personOf([{player_id: "5", person_id: null}], "5"), "5");
+  assert.equal(personOf(split, "123"), "123");
+  assert.equal(personOf(split, null), null);
+});
+
+test("careerRows joins a split transfer's two ids into one career", () => {
+  for (const id of ["4567218", "4426338"]) {
+    assert.deepEqual(careerRows(split, id).map(d => d.season), [2021, 2022, 2023]);
+  }
+});
+
+test("searchPlayers lists a split transfer once, on his latest season", () => {
+  const found = searchPlayers(split, "nix", () => "");
+  assert.deepEqual(found.map(d => [d.player_id, d.season]), [["4426338", 2023]]);
+});
+
+test("the selected split transfer stays in the swarm and the outcome filter", () => {
+  const dots = swarmRows(split, {season: 2021, key: "passing_yds", tiers: [3], player: "4426338", outcomes: ["none"]});
+  assert.deepEqual(dots.map(d => d.player_id), ["4567218", "9"]);
+  assert.deepEqual(withOutcomes(split, ["none"], "4426338").map(d => d.player_id), ["4567218", "4426338", "4426338", "9"]);
 });
 
 test("groupPlural reads naturally", () => {

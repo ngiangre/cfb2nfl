@@ -56,9 +56,10 @@ export function ordinal(n) {
 export function swarmRows(rows, {season, key, tiers, player, outcomes}) {
   const pct = `${key}_pct`;
   const shown = outcomes ? new Set(outcomes) : null;
+  const who = personOf(rows, player);
   return rows.filter(d => {
     if (d.season !== season || d[pct] === null || d[pct] === undefined) return false;
-    if (String(d.player_id) === String(player)) return true;
+    if (personKey(d) === who) return true;
     return tiers.includes(d.tier) && (!shown || shown.has(d.outcome));
   });
 }
@@ -73,7 +74,8 @@ export function laneOutcomes(meta, lanes) {
 // the swarm narrow together).
 export function withOutcomes(rows, outcomes, player = null) {
   const shown = new Set(outcomes);
-  return rows.filter(d => shown.has(d.outcome) || (player !== null && String(d.player_id) === String(player)));
+  const who = personOf(rows, player);
+  return rows.filter(d => shown.has(d.outcome) || personKey(d) === who);
 }
 
 // The "By outcome" rows: one per checked lane, in lane order, each with its
@@ -127,10 +129,29 @@ export function beeswarm(xs, r, maxOffset = Infinity) {
   return ys;
 }
 
-// One player's seasons in this group, oldest first.
+// A row's career key: the person (decision 0057), so a transfer CFBD split
+// across two ids is one player. The shard leaves person_id null where it is
+// the row's own id.
+export function personKey(d) {
+  return String(d.person_id ?? d.player_id);
+}
+
+// The person a picked id belongs to. The id can be either of a split
+// transfer's CFBD ids (a game's play card, an old link) or the person's own;
+// an id not in the rows is its own person.
+export function personOf(rows, player) {
+  if (player === null || player === undefined) return null;
+  const id = String(player);
+  const hit = rows.find(d => String(d.player_id) === id);
+  return hit ? personKey(hit) : id;
+}
+
+// One player's seasons in this group, oldest first, across every id the
+// person had.
 export function careerRows(rows, player) {
+  const who = personOf(rows, player);
   return rows
-    .filter(d => String(d.player_id) === String(player))
+    .filter(d => personKey(d) === who)
     .sort((a, b) => a.season - b.season);
 }
 
@@ -157,14 +178,14 @@ export function hasStatLine(row, stats) {
   return stats.some(s => row[s.key] !== null && row[s.key] !== undefined);
 }
 
-// Name or school search: one result per player (their latest season), best
+// Name or school search: one result per person (their latest season), best
 // matches first (a name that starts with the query beats one that contains it).
 export function searchPlayers(rows, query, teamName, limit = 8) {
   const q = String(query ?? "").trim().toLowerCase();
   if (q.length < 2) return [];
   const latest = new Map();
   for (const d of rows) {
-    const id = String(d.player_id);
+    const id = personKey(d);
     const prev = latest.get(id);
     if (!prev || d.season > prev.season) latest.set(id, d);
   }
