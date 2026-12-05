@@ -1,5 +1,14 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Explorer (feature F13, issue #189): **a transfer CFBD split across two ids
+  is now one player on the Players tab.** "Find a player" lists Bo Nix once,
+  under his latest team (Oregon), and his career plot runs from Auburn in
+  2019 to Oregon in 2023, from either id (a game's play card or an old
+  link). The players files carry the `person_id` from `outcomes`
+  ([decision 0057](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0057-fold-split-transfer-ids-in-outcomes.md))
+  where it differs from the season's own id, and the explorer contract
+  checks that no person has two ids in one season.
+
 - Explorer (feature F13, issue #189): **compare drafted, undrafted and no-NFL
   players on the Players tab.** A new **Show** filter keeps the NFL outcomes
   you tick, in the swarm and in the player search, and a **By outcome**

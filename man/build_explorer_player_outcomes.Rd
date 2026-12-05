@@ -23,8 +23,9 @@ name each undrafted signing in its label, or \code{NULL} for the route alone.}
 }
 \value{
 A tibble, one row per career in \code{career_end} (key \code{playerId}),
-with \code{outcome} (an \code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}} code) and its
-\code{outcome_label} (e.g. "Drafted 2023, round 2, pick 40 (Chicago)").
+with the \code{person_id} it belongs to, \code{outcome} (an
+\code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}} code) and its \code{outcome_label} (e.g.
+"Drafted 2023, round 2, pick 40 (Chicago)").
 }
 \description{
 One row per player: the outcome chip at the end of a career. Drafted wins,

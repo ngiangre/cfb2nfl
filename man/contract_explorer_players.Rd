@@ -30,8 +30,10 @@ The interrogated pointblank agent, invisibly.
 Guards \code{\link[=build_explorer_player_seasons]{build_explorer_player_seasons()}} and its files: every
 player-season-team with a headline stat line in a stat position group is
 kept (no silent loss against \code{player_stats}), NFL entrants' roster-only
-seasons and linemen come on top, no duplicates, every percentile in 0-100,
-every outcome a known code with a label, and one file per group under
+seasons and linemen come on top, no duplicates, every season keyed to a
+person with at most one CFBD id a season (decision 0057), every
+percentile in 0-100, every outcome a known code with a label, and one
+file per group under
 \code{max_bytes} (each is fetched whole).
 }
 \examples{

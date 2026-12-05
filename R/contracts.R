@@ -3872,8 +3872,10 @@ contract_explorer_plays_files <- function(
 #' Guards [build_explorer_player_seasons()] and its files: every
 #' player-season-team with a headline stat line in a stat position group is
 #' kept (no silent loss against `player_stats`), NFL entrants' roster-only
-#' seasons and linemen come on top, no duplicates, every percentile in 0-100,
-#' every outcome a known code with a label, and one file per group under
+#' seasons and linemen come on top, no duplicates, every season keyed to a
+#' person with at most one CFBD id a season (decision 0057), every
+#' percentile in 0-100, every outcome a known code with a label, and one
+#' file per group under
 #' `max_bytes` (each is fetched whole).
 #'
 #' @param player_seasons Output of [build_explorer_player_seasons()].
@@ -3939,6 +3941,13 @@ contract_explorer_players <- function(
     use.names = FALSE
   )
   pct <- pct[!is.na(pct)]
+  # A split transfer's two ids are one career, never two players at once.
+  ids_a_season <- player_seasons |>
+    dplyr::filter(!is.na(.data$person_id)) |>
+    dplyr::summarise(
+      n = dplyr::n_distinct(.data$player_id),
+      .by = c("pos", "person_id", "season")
+    )
   agent <- pointblank::create_agent(
     player_seasons,
     label = "explorer_players"
@@ -3946,6 +3955,7 @@ contract_explorer_players <- function(
     pointblank::col_vals_not_null(pointblank::vars(
       pos,
       player_id,
+      person_id,
       name,
       season,
       tier,
@@ -3965,6 +3975,7 @@ contract_explorer_players <- function(
       )) ==
         0L
     ) |>
+    check(all(ids_a_season$n == 1L)) |>
     check(all(pct >= 0L & pct <= 100L)) |>
     check(setequal(
       basename(paths),

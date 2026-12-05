@@ -21,7 +21,9 @@ build_explorer_player_seasons(
 \item{teams}{Explorer teams (\code{\link[=build_explorer_teams]{build_explorer_teams()}}): FBS and FCS names
 to \code{team_id}. Lower-division teams keep their name and have no id.}
 
-\item{player_outcomes}{Output of \code{\link[=build_explorer_player_outcomes]{build_explorer_player_outcomes()}}.}
+\item{player_outcomes}{Output of \code{\link[=build_explorer_player_outcomes]{build_explorer_player_outcomes()}}. Its
+\code{person_id} (decision 0057) keys a split transfer's seasons as one
+career; without it every id is its own person.}
 
 \item{roster}{Cleaned roster, for the season's jersey number (display
 only). A player-team-season row is matched first, then any jersey the
@@ -33,7 +35,8 @@ outcome row (no roster career).}
 \value{
 A tibble, one row per player-season with a stat line, plus the
 roster-only seasons of NFL entrants: \code{pos} (the Players-tab position
-code), \code{player_id}, \code{name}, roster \code{position}, \code{jersey}, \code{season}, \code{team},
+code), \code{player_id} (the season's CFBD id), \code{person_id} (the career
+key), \code{name}, roster \code{position}, \code{jersey}, \code{season}, \code{team},
 \code{team_id}, \code{conference}, \code{tier}, \code{outcome}, \code{outcome_label}, then each
 position's headline stat columns and their within-position percentiles
 (\verb{<stat>_pct}).

@@ -261,8 +261,9 @@ explorer_round_outcome <- function(round) {
 #' @param udfa_signings Output of [explorer_udfa_signings()], to date and
 #'   name each undrafted signing in its label, or `NULL` for the route alone.
 #' @return A tibble, one row per career in `career_end` (key `playerId`),
-#'   with `outcome` (an [explorer_outcome_levels()] code) and its
-#'   `outcome_label` (e.g. "Drafted 2023, round 2, pick 40 (Chicago)").
+#'   with the `person_id` it belongs to, `outcome` (an
+#'   [explorer_outcome_levels()] code) and its `outcome_label` (e.g.
+#'   "Drafted 2023, round 2, pick 40 (Chicago)").
 #' @family explorer assets
 #' @export
 #' @examples
@@ -344,7 +345,7 @@ build_explorer_player_outcomes <- function(
         TRUE ~ "No NFL"
       )
     ) |>
-    dplyr::select("playerId", "outcome", "outcome_label")
+    dplyr::select("playerId", "person_id", "outcome", "outcome_label")
 }
 
 #' Position group per player-season
@@ -459,7 +460,9 @@ explorer_percentile <- function(x, reverse = FALSE) {
 #' @param tiers Conference tiers.
 #' @param teams Explorer teams ([build_explorer_teams()]): FBS and FCS names
 #'   to `team_id`. Lower-division teams keep their name and have no id.
-#' @param player_outcomes Output of [build_explorer_player_outcomes()].
+#' @param player_outcomes Output of [build_explorer_player_outcomes()]. Its
+#'   `person_id` (decision 0057) keys a split transfer's seasons as one
+#'   career; without it every id is its own person.
 #' @param roster Cleaned roster, for the season's jersey number (display
 #'   only). A player-team-season row is matched first, then any jersey the
 #'   player wore that season (transfers).
@@ -467,7 +470,8 @@ explorer_percentile <- function(x, reverse = FALSE) {
 #'   outcome row (no roster career).
 #' @return A tibble, one row per player-season with a stat line, plus the
 #'   roster-only seasons of NFL entrants: `pos` (the Players-tab position
-#'   code), `player_id`, `name`, roster `position`, `jersey`, `season`, `team`,
+#'   code), `player_id` (the season's CFBD id), `person_id` (the career
+#'   key), `name`, roster `position`, `jersey`, `season`, `team`,
 #'   `team_id`, `conference`, `tier`, `outcome`, `outcome_label`, then each
 #'   position's headline stat columns and their within-position percentiles
 #'   (`<stat>_pct`).
@@ -662,11 +666,12 @@ build_explorer_player_seasons <- function(
       relationship = "many-to-one"
     ) |>
     dplyr::left_join(
-      player_outcomes,
+      with_person_id(player_outcomes),
       by = "playerId",
       relationship = "many-to-one"
     ) |>
     dplyr::mutate(
+      person_id = dplyr::coalesce(.data$person_id, .data$playerId),
       last_stat_season = max(.data$season),
       .by = "playerId"
     ) |>
@@ -689,6 +694,7 @@ build_explorer_player_seasons <- function(
     dplyr::select(
       "pos",
       player_id = "playerId",
+      "person_id",
       "name",
       "position",
       "jersey",
@@ -708,7 +714,9 @@ build_explorer_player_seasons <- function(
 #'
 #' One parquet file per position group, `players/<pos>.parquet`, carrying
 #' only that group's stat columns, sorted by season. The team name is kept
-#' only for teams without an id (the page reads names from `teams.json`).
+#' only for teams without an id (the page reads names from `teams.json`), and
+#' the `person_id` only where it differs from `player_id` (a split transfer's
+#' earlier id; the page falls back to `player_id`).
 #' Files are uncompressed because GitHub Pages gzips them in transit, which
 #' beats snappy plus gzip. The directory is cleared first so a dropped group
 #' leaves no stale file.
@@ -736,6 +744,7 @@ write_explorer_players <- function(
   defs <- explorer_positions()
   common <- c(
     "player_id",
+    "person_id",
     "name",
     "position",
     "jersey",
@@ -756,7 +765,12 @@ write_explorer_players <- function(
         season = as.integer(.data$season),
         jersey = as.integer(.data$jersey),
         team_id = as.integer(.data$team_id),
-        team = dplyr::if_else(is.na(.data$team_id), .data$team, NA_character_)
+        team = dplyr::if_else(is.na(.data$team_id), .data$team, NA_character_),
+        person_id = dplyr::if_else(
+          .data$person_id == .data$player_id,
+          NA_character_,
+          .data$person_id
+        )
       ) |>
       dplyr::arrange(.data$season, .data$player_id)
     path <- file.path(out_dir, paste0(p, ".parquet"))

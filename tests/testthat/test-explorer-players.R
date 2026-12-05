@@ -344,4 +344,59 @@ test_that("build_explorer_player_outcomes gives a split transfer's earlier id hi
     out$outcome_label,
     rep("Signed as an undrafted free agent, 2022 (Denver)", 2)
   )
+  # Both ids name the person, the key the Players tab draws one career on.
+  expect_equal(out$person_id, c("late", "late"))
+})
+
+test_that("build_explorer_player_seasons keys a split transfer's seasons on one person", {
+  ts <- build_explorer_team_season(
+    explorer_games_fixture(),
+    explorer_tiers_fixture()
+  )
+  # As if CFBD had split q3 in two: his 2024 roster-only season keeps the
+  # id q2, whose stat line is the 2025 Alabama season.
+  outcomes <- explorer_player_outcomes_fixture()
+  outcomes$person_id <- outcomes$playerId
+  outcomes$person_id[outcomes$playerId == "q2"] <- "q3"
+  ps <- build_explorer_player_seasons(
+    explorer_player_stats_fixture(),
+    explorer_tiers_fixture(),
+    build_explorer_teams(explorer_teams_fixture(), ts),
+    outcomes,
+    explorer_roster_fixture(),
+    current_season = 2026L
+  )
+  # Each season keeps its own CFBD id; the person is the career key.
+  expect_equal(unique(ps$person_id[ps$player_id == "q2"]), "q3")
+  expect_equal(unique(ps$person_id[ps$player_id == "q3"]), "q3")
+  # A player with no outcome row is his own person.
+  expect_equal(unique(ps$person_id[ps$player_id == "d2"]), "d2")
+  expect_false(anyNA(ps$person_id))
+  # The shard carries it only where it differs from the id (file size).
+  dir <- withr::local_tempdir()
+  write_explorer_players(ps, dir)
+  qb <- arrow::read_parquet(file.path(dir, "players", "QB.parquet"))
+  expect_equal(unique(qb$person_id[qb$player_id == "q2"]), "q3")
+  expect_true(all(is.na(qb$person_id[qb$player_id != "q2"])))
+  # The fixture outcomes have no person_id: everyone is their own person.
+  plain <- explorer_player_seasons_fixture()
+  expect_equal(plain$person_id, plain$player_id)
+})
+
+test_that("contract_explorer_players catches one person on two ids in a season", {
+  dir <- withr::local_tempdir()
+  ps <- explorer_player_seasons_fixture()
+  paths <- write_explorer_players(ps, dir)
+  stats <- explorer_player_stats_fixture()
+  # q1 and q2 both played QB in 2025: they can't be one person.
+  bad <- ps
+  bad$person_id[bad$player_id == "q2"] <- "q1"
+  expect_false(pointblank::all_passed(
+    contract_explorer_players(bad, stats, paths, stop_on_fail = FALSE)
+  ))
+  bad <- ps
+  bad$person_id[1] <- NA_character_
+  expect_false(pointblank::all_passed(
+    contract_explorer_players(bad, stats, paths, stop_on_fail = FALSE)
+  ))
 })
