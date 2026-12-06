@@ -2,7 +2,7 @@
 title: "Does a Power school's draft rate carry over from one five-year window to the next?"
 image: card-thumbs/draft-rate-across-windows.png
 image-alt: "Scatter plot with one dot per school, its draft rate in an early five-year window against its rate in a later window, with a dashed line marking no change. Power schools in dark grey sit close to the dashed line, with the three biggest Power movers labelled; Group of 5 schools in mid grey spread much wider around it."
-categories: ["Topic: Programs and conferences", "Position: All positions", "Population: Draft-eligible players", "Unit: Schools", "Figure: Scatter plot", "Question: What matters for going pro"]
+categories: ["Topic: Programs and conferences", "Position: All positions", "Population: Draft-eligible players", "Unit: Schools", "Figure: Scatter plot", "Question: What matters for going pro", "Question: Drafted forecast"]
 status: investigation
 graduated_to: null
 terms: [tier, power-tier, group-of-5-tier, draft-rate, win-pct, correlation, confidence-interval, eligible-player, team-season]

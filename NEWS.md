@@ -1,5 +1,11 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F17): "Are Power-conference players drafted more
+  often?" is now the second figure on "Which conference has the highest
+  draft rate at each position?" (its old address redirects), and the
+  program and school cards are tagged with the forecast questions they
+  support.
+
 - Investigations (feature F17): the career-shape cards (yardage across a
   career and by opponent, absences, benchings, the 2026 play-level regulars)
   are tagged with the forecast questions they could feed.

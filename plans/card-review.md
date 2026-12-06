@@ -127,6 +127,14 @@ ends on final-season-absence-by-ending (it compares how careers ended).
 | fan-nicknames-against-data | Q | none | keep |
 | fbs-realignment-waves | L: season-aware tiers | none | keep |
 
+**Approved 2026-12-06 and done:** power-conference-draft-rate merged into
+conference-draft-rate-by-position, which keeps its by-position figure as
+the tile; the pooled conference ranking is its second figure (the pooled
+card's table and season lines repeated this card's tier table and season
+panel and were dropped; URLs redirect). Tags applied as proposed, with
+undrafted-vs-drafted-by-school-position on Undrafted entry forecast
+(UDFA\|ND was replaced by decision 0059).
+
 ## Chunk 6 · Coaches (an input the forecast tests)
 
 | Card | Purpose | Proposed tags | Action |

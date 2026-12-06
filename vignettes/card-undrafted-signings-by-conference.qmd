@@ -2,7 +2,7 @@
 title: "Do Power conferences dominate undrafted signings as much as the draft?"
 image: card-thumbs/undrafted-signings-by-conference.png
 image-alt: "Dumbbell chart for each FBS conference, with the draft rate in dark grey and the undrafted rate in mid grey: the draft rates spread widely, with the Power conferences at the far right, while the undrafted rates sit much closer together. Further figures show every school in every division, coloured by FBS conference and shaped by division: its draft and undrafted rates, pooled and by position group, and beeswarms of its undrafted-minus-drafted and NFL entry gaps by position group."
-categories: ["Topic: Programs and conferences", "Position: All positions", "Position: By position group", "Population: Draft-eligible players", "Unit: Schools", "Figure: Scatter plot", "Figure: Distribution", "Question: What matters for going pro"]
+categories: ["Topic: Programs and conferences", "Position: All positions", "Position: By position group", "Population: Draft-eligible players", "Unit: Schools", "Figure: Scatter plot", "Figure: Distribution", "Question: What matters for going pro", "Question: Undrafted entry forecast"]
 status: investigation
 graduated_to: null
 terms: [eligible-player, draft-rate, undrafted-rate, signed-undrafted, nfl-entry, position-group, division, tier, power-tier, group-of-5-tier, conference]
