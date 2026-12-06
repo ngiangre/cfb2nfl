@@ -7,8 +7,8 @@ description: >
   tackled, sacked, broke up a pass, or kicked. athleteId is the shared CFBD
   athlete id, so it joins roster / player_stats / picks directly with no name
   guard. Pulled one game per call (the week grain caps at 2,000 rows): the
-  current season grows game by game each week (games from the last 8 days
-  are re-pulled once), and past seasons are backfilled on demand, so seasons
+  current season grows game by game each week (a published game is not
+  re-pulled), and past seasons are backfilled on demand, so seasons
   not yet pulled have no rows. Joins plays by playId == plays.id.
 columns:
   - name: gameId

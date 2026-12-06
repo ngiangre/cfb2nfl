@@ -713,69 +713,46 @@ play_stats_enabled <- function(
 #'
 #' Decision 0045. For the **current** season: every game with plays that the
 #' published `play_stats` does not have yet (a game CFBD had not posted stats
-#' for comes back empty, so it is retried on the next run), plus every game
-#' that kicked off in the last `settle_days` days, re-pulled once so a
-#' correction CFBD makes in the days after a game is picked up. For a **past**
-#' season: every game with plays, but only when `backfill` is `TRUE`
-#' ([play_stats_enabled()]); otherwise none.
+#' for comes back empty, so it is retried on the next run). A published game
+#' is not re-pulled: four weeks of measured re-pulls revised 0.1% of rows
+#' (issue #68). For a **past** season: every game with plays, but only when
+#' `backfill` is `TRUE` ([play_stats_enabled()]); otherwise none.
 #'
 #' @param season One season.
 #' @param plays_games Distinct `(season, gameId)` from `plays`.
-#' @param games Cleaned games (`id`, `startDate`).
 #' @param published_ids `gameId`s already in the published `play_stats`.
 #' @param backfill Pull a whole past season?
-#' @param settle_days Re-pull window, in days before `date`.
 #' @param date The date of the pull.
 #' @return An integer vector of game ids to query, in `plays_games` order:
-#'   for the current season, unpublished games plus games that kicked off
-#'   within `settle_days`; for a past season, all its games when `backfill`,
-#'   else none.
+#'   for the current season, the unpublished games; for a past season, all
+#'   its games when `backfill`, else none.
 #' @family refresh mode
 #' @keywords internal
 #' @examples
 #' \dontrun{
 #' plays_games <- tibble::tibble(season = 2025L, gameId = c(401L, 402L, 403L))
-#' games <- tibble::tibble(
-#'   id = c(401L, 402L, 403L),
-#'   startDate = c(
-#'     "2025-10-25T19:30:00.000Z",
-#'     "2025-11-08T19:30:00.000Z",
-#'     "2025-11-15T19:30:00.000Z"
-#'   )
-#' )
-#' # Game 401 is published and settled; 402 is published but recent; 403 is new.
+#' # Games 401 and 402 are published; 403 is new.
 #' play_stats_games_to_pull(
 #'   2025L,
 #'   plays_games,
-#'   games,
 #'   published_ids = c(401L, 402L),
 #'   date = as.Date("2025-11-16")
 #' )
 #' # A past season pulls nothing unless it is a backfill.
-#' play_stats_games_to_pull(
-#'   2025L,
-#'   plays_games,
-#'   games,
-#'   integer(),
-#'   date = as.Date("2026-09-15")
-#' )
+#' play_stats_games_to_pull(2025L, plays_games, integer(), date = as.Date("2026-09-15"))
 #' }
 play_stats_games_to_pull <- function(
   season,
   plays_games,
-  games,
   published_ids,
   backfill = FALSE,
-  settle_days = 8L,
   date = Sys.Date()
 ) {
   ids <- unique(plays_games$gameId[plays_games$season == season])
   if (season != current_season(date)) {
     return(if (isTRUE(backfill)) ids else integer())
   }
-  kickoff <- as.Date(substr(games$startDate, 1L, 10L))
-  recent <- games$id[!is.na(kickoff) & kickoff >= as.Date(date) - settle_days]
-  ids[!ids %in% published_ids | ids %in% recent]
+  ids[!ids %in% published_ids]
 }
 
 #' Build the published play-stats table
@@ -783,12 +760,8 @@ play_stats_games_to_pull <- function(
 #' Play stats grow game by game (decision 0045), so the pulled games replace
 #' exactly their own rows in the published table and every other game is kept
 #' as published. A game the pull returned nothing for keeps its published
-#' rows, so an empty response can never delete good data. For re-pulled
-#' games, the number of rows that changed is reported, and appended to the
-#' file named by `CFB2NFL_REVISION_LOG` when set: the measure of how often
-#' CFBD revises a game after the fact (decision 0045; temporary, removed once
-#' the rate is known). Before any pull exists, the empty typed table is
-#' written.
+#' rows, so an empty response can never delete good data. Before any pull
+#' exists, the empty typed table is written.
 #'
 #' @param raw Raw play stats for the pulled games, or `NULL` (nothing pulled).
 #' @param play_stat_types Cleaned dimension ([clean_play_stat_types()]).
@@ -810,7 +783,7 @@ play_stats_games_to_pull <- function(
 #' first <- splice_play_stats(pulled, types, path)
 #' first[c("gameId", "playId", "athleteId", "statType", "stat")]
 #' arrow::write_parquet(first, path)
-#' # A re-pull after CFBD revises the rush to 14 yards replaces the game's rows.
+#' # A backfill re-pull with the rush revised to 14 yards replaces the game's rows.
 #' revised <- dplyr::mutate(pulled, stat = c(14L, 1L))
 #' splice_play_stats(revised, types, path)[c("athleteId", "stat")]
 #' }
@@ -831,33 +804,5 @@ splice_play_stats <- function(raw, play_stat_types, path) {
     ))
   }
   pulled <- unique(fresh$gameId)
-  repulled <- intersect(pulled, old$gameId)
-  if (length(repulled)) {
-    before <- old[old$gameId %in% repulled, names(fresh)]
-    after <- fresh[fresh$gameId %in% repulled, ]
-    added <- dplyr::setdiff(after, before)
-    dropped <- dplyr::setdiff(before, after)
-    changed <- nrow(added) + nrow(dropped)
-    games_changed <- length(union(added$gameId, dropped$gameId))
-    cli::cli_inform(
-      "Re-pulled {length(repulled)} game{?s}: {changed} play-stat row{?s} changed in {games_changed} game{?s}."
-    )
-    log <- Sys.getenv("CFB2NFL_REVISION_LOG")
-    if (nzchar(log)) {
-      by_type <- dplyr::count(dplyr::bind_rows(added, dropped), .data$statType)
-      cat(
-        format(Sys.Date()),
-        length(repulled),
-        games_changed,
-        nrow(before),
-        changed,
-        paste(by_type$statType, by_type$n, sep = ":", collapse = ";"),
-        sep = "\t",
-        file = log,
-        append = TRUE
-      )
-      cat("\n", file = log, append = TRUE)
-    }
-  }
   dplyr::bind_rows(old[!old$gameId %in% pulled, ], fresh[, names(old)])
 }

@@ -50,10 +50,10 @@ combine, draft; `current`), `data-raw/refresh-historical.R <selector> --yes
 confirmation), `data-raw/refresh.R` / `data-refresh.yaml` (full rebuild, ~1,060
 calls, on demand only). **Play stats grow game by game** (decision 0045):
 `/plays/stats` costs one call per game (~1,700 per season). Every refresh
-pulls the *current* season's games not yet published plus a once-only
-re-pull of games from the last 8 days (~220-280 calls an in-season Sunday,
-reporting how many rows the re-pull changed), and the pulled games replace
-their own rows in `play_stats.parquet`. **Past seasons are opt-in**
+pulls the *current* season's games not yet published (~105-165 calls an
+in-season Sunday; a measured re-pull revised 0.1% of rows, so published
+games are not re-pulled), and the pulled games replace their own rows in
+`play_stats.parquet`. **Past seasons are opt-in**
 (decision 0031): `CFB2NFL_PLAYS_STATS=true` *and* an explicit season
 selection (the full window aborts), e.g. `CFB2NFL_PLAYS_STATS=true Rscript
 data-raw/refresh-historical.R 2025 --yes --publish`; backfill ad hoc, newest

@@ -38,7 +38,9 @@ in the first days after a game were not observed either way.
    recorded below and the re-pull is either kept (if games do change) or
    removed with its logging (if they do not). Tracked in issue #68. The
    two runs disagreed, so the measurement was extended through the
-   2026-11-29 and 2026-12-06 runs (weeks 12 and 13; see Outcome).
+   2026-11-29 and 2026-12-06 runs (weeks 12 and 13; see Outcome). Over the
+   four weeks 0.1% of rows changed, so on 2026-12-06 the re-pull was
+   **removed** with its logging: a refresh now pulls only unpublished games.
 4. **Past seasons** stay opt-in exactly as in 0031:
    `CFB2NFL_PLAYS_STATS=true` with an explicit season selection.
 5. The 2026 season to date (1,277 games) is caught up once, by a one-off run
@@ -105,5 +107,10 @@ Over the four weeks, one week was revised: 33 of 423 games (8%) and 100 of
 105,385 rows (0.1%), all rushing and touchdown credits. Each re-pull cost
 about 115 extra calls a Sunday.
 
-_To fill in:_ whether the re-pull was kept (dropping only the logging) or
-removed with its logging.
+The re-pull was removed with its logging (issue #68): `settle_days` in
+`play_stats_games_to_pull()`, the revision count in `splice_play_stats()`,
+`CFB2NFL_REVISION_LOG` and the run-summary step in `data-current.yaml`. An
+in-season Sunday now costs about 115 fewer calls (~105-165 for play stats).
+The cost of that choice is that a late CFBD correction, like week 11's, is
+picked up only if the season is backfilled again after it ends
+(`CFB2NFL_PLAYS_STATS=true`).

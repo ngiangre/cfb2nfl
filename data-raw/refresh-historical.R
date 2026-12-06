@@ -52,7 +52,7 @@ if (!all(file.exists(published))) {
     ". Run data-raw/pull-data.R first."
   )
 }
-# Play stats: the current season's new and recent games, plus every game of
+# Play stats: the current season's new games, plus every game of
 # a past season when CFB2NFL_PLAYS_STATS is on (decision 0045).
 plays_games <- arrow::read_parquet(
   "data/plays.parquet",
@@ -70,7 +70,6 @@ play_stats_games <- sum(vapply(
     length(play_stats_games_to_pull(
       s,
       plays_games,
-      arrow::read_parquet(games_path),
       published_ids,
       backfill = backfill
     ))

@@ -191,65 +191,39 @@ test_that("splice_play_stats replaces pulled games and keeps the rest", {
   # Not pulled (or an empty pull): the published file is kept as is.
   expect_equal(nrow(splice_play_stats(NULL, types, path)), 2L)
   expect_equal(nrow(splice_play_stats(tibble::tibble(), types, path)), 2L)
-  # A new game is appended; a re-pulled game replaces its own rows and the
-  # revision count is reported.
+  # A new game is appended; a re-pulled game replaces its own rows.
   other <- dplyr::mutate(raw, gameId = 402L, playId = "40210")
   revised <- dplyr::mutate(raw, stat = c(12L, 1L))
-  expect_message(
-    out <- splice_play_stats(
-      dplyr::bind_rows(revised, other),
-      types,
-      path
-    ),
-    "Re-pulled 1 game: 2 play-stat rows changed"
-  )
+  out <- splice_play_stats(dplyr::bind_rows(revised, other), types, path)
   expect_equal(nrow(out), 4L)
   expect_equal(out$stat[out$gameId == 401L], c(12, 1))
-  # The measurement is logged when CFB2NFL_REVISION_LOG is set.
-  log <- withr::local_tempfile(fileext = ".tsv")
-  withr::local_envvar(CFB2NFL_REVISION_LOG = log)
-  suppressMessages(splice_play_stats(revised, types, path))
-  line <- strsplit(readLines(log), "\t")[[1]]
-  expect_equal(line[2:5], c("1", "1", "2", "2"))
-  expect_equal(line[6], "Rush:2")
 })
 
-test_that("play_stats_games_to_pull: new and recent games now, past on demand", {
+test_that("play_stats_games_to_pull: new games now, past on demand", {
   d <- as.Date("2026-11-15")
   plays_games <- tibble::tibble(
     season = c(2026L, 2026L, 2026L, 2025L),
     gameId = c(1L, 2L, 3L, 9L)
   )
-  games <- tibble::tibble(
-    id = c(1L, 2L, 3L, 9L),
-    startDate = c(
-      "2026-10-31T19:00:00.000Z",
-      "2026-11-07T19:00:00.000Z",
-      "2026-11-14T19:00:00.000Z",
-      "2025-11-08T19:00:00.000Z"
-    )
-  )
-  # Game 1 is published and settled; game 2 is published but inside the
-  # re-pull window; game 3 is new.
+  # Games 1 and 2 are published, so only game 3 is pulled.
   expect_equal(
-    play_stats_games_to_pull(2026L, plays_games, games, c(1L, 2L), date = d),
-    c(2L, 3L)
+    play_stats_games_to_pull(2026L, plays_games, c(1L, 2L), date = d),
+    3L
   )
   # Nothing published yet: the whole season so far.
   expect_equal(
-    play_stats_games_to_pull(2026L, plays_games, games, NULL, date = d),
+    play_stats_games_to_pull(2026L, plays_games, NULL, date = d),
     c(1L, 2L, 3L)
   )
   # A past season only with the backfill flag.
   expect_length(
-    play_stats_games_to_pull(2025L, plays_games, games, NULL, date = d),
+    play_stats_games_to_pull(2025L, plays_games, NULL, date = d),
     0L
   )
   expect_equal(
     play_stats_games_to_pull(
       2025L,
       plays_games,
-      games,
       NULL,
       backfill = TRUE,
       date = d
