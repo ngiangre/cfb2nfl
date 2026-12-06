@@ -1,7 +1,7 @@
 ---
 title: "How does a draft-eligible college season end?"
 image: card-thumbs/end-of-season-status.png
-image-alt: "Bar chart of draft-eligible college seasons by how they end: still playing next season, exhausted eligibility undrafted, gone the next season for an unknown reason, signed as an undrafted free agent, or drafted; still playing is by far the longest bar and the two NFL outcomes are the shortest."
+image-alt: "Bar chart of draft-eligible college seasons by how they end: still playing next season, last college season undrafted, gone the next season for an unknown reason, signed as an undrafted free agent, or drafted; still playing is by far the longest bar and the two NFL outcomes are the shortest."
 categories: ["Topic: Draft outcomes", "Topic: Career shape", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart"]
 status: investigation
 graduated_to: null
@@ -44,7 +44,7 @@ status_tab <- risk |>
     status_label = recode(
       status_end_of_season,
       "continuing" = "Still playing next season",
-      "exhausted_undrafted" = "Exhausted eligibility undrafted",
+      "exhausted_undrafted" = "Last college season, undrafted",
       "left_data" = "Gone the next season, reason unknown",
       "signed_udfa" = "Signed as an undrafted free agent",
       "drafted" = "Drafted"
@@ -128,7 +128,7 @@ p_idx <- ggplot(
       "Drafted" = "#1B9E77",
       "Signed as an undrafted free agent" = "#7570B3",
       "Still playing next season" = "#D1D5DB",
-      "Exhausted eligibility undrafted" = "#6B7280",
+      "Last college season, undrafted" = "#6B7280",
       "Gone the next season, reason unknown" = "#111827"
     )
   ) +

@@ -1,5 +1,15 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Forecast framing (feature F17): **the undrafted path now asks the
+  question that matters.** "Undrafted if not drafted" mostly measured who
+  stays in college, so it is replaced by two questions: will a player's
+  college career end this season, and, if it ended undrafted, will he sign
+  with an NFL team (about one in ten do). A career ending is inferred from
+  the roster (no later roster season), and the end-of-season status once
+  labelled "Exhausted eligibility undrafted" now reads "Last college
+  season, undrafted", which is what the data shows
+  ([decision 0059](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0059-career-end-step.md)).
+
 - Investigations (feature F17): **three new cards behind the forecast
   questions.** Five-star recruits' eligible seasons end in a draft pick
   about 12 times as often as three-stars'; 38% of five-stars' picks come in

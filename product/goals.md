@@ -34,7 +34,7 @@ GitHub issues carry one label per goal or constraint they serve:
   question's status; every card feeds a modeling question, documents a
   data limit one relies on, or answers a fan question (decision 0058);
   each forecast question in `inst/cards/questions.yml` has its six-part
-  spec and at least one card tagged with it (when all five do, the framing
+  spec and at least one card tagged with it (when all six do, the framing
   phase ends, VISION §3).
 - **Not this goal:** a tour of everything the data contains (each card is
   one question and one figure, AGENTS.md "Figure cards").

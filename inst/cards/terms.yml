@@ -30,7 +30,7 @@ still-playing:
   label: Still playing next season
   definition: "Back on a college roster the next season; the season is one more turn of the eligibility clock, not an outcome."
 exhausted-undrafted:
-  label: Exhausted eligibility undrafted
+  label: Last college season, undrafted
   definition: "The player's last observed college season, with no draft selection and no NFL roster appearance after it."
 left-the-data:
   label: Gone the next season, reason unknown

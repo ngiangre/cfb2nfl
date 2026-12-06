@@ -18,7 +18,7 @@ tag.
 
 Forecast tags (`Question: <tag>`): **Entry** = NFL entry forecast,
 **Drafted** = Drafted forecast, **UDFA** = Undrafted entry forecast,
-**UDFA|ND** = Undrafted if not drafted, **Round** = Draft round.
+**UDFA|ND** = Undrafted if not drafted (replaced 2026-12-06 by **Career ends** and **Signs if career ended undrafted**, decision 0059; read UDFA|ND below as the latter), **Round** = Draft round.
 
 79 cards: 69 investigation, 9 sketch, 1 graduated.
 

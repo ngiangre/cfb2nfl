@@ -357,8 +357,8 @@ acceptance criteria.
   likely is a player to enter the NFL, be drafted or sign undrafted, and in
   which round. The 2027 draft is the first milestone (decision 0058).
 - **Acceptance criteria:**
-  - [ ] Each of the five forecast questions in `inst/cards/questions.yml`
-    has its six-part spec (decision 0058) and at least one card that
+  - [ ] Each of the six forecast questions in `inst/cards/questions.yml`
+    has its six-part spec (decisions 0058, 0059) and at least one card that
     justifies it.
   - [ ] The naive baseline (position, recruiting stars with "unrated" a
     category, conference tier, eligible-season index) is scored by rolling
@@ -367,9 +367,10 @@ acceptance criteria.
   - [ ] The NFL entry model, per position group with a declared training
     window per feature tier, is scored on the same folds and either beats
     the baseline or the card says by how much it falls short.
-  - [ ] The drafted, undrafted and round questions are scored only after
-    the rung above them passes, with the coherence check (direct vs
-    combined P(UDFA); P(entry) vs P(drafted) + P(UDFA)) reported.
+  - [ ] The drafted, undrafted, career-end and round questions are scored
+    only after the rung above them passes, with the coherence checks
+    (direct vs combined P(UDFA); P(career ends) ≥ P(drafted); P(entry) vs
+    P(drafted) + P(UDFA); decision 0059) reported.
   - [ ] Before the 2027 draft, the after-season forecast for every
     draft-eligible player is frozen as its own release
     (`forecast-2027-after-season`: predictions, training-table snapshot,
@@ -385,7 +386,8 @@ acceptance criteria.
 <!-- tasks F17 -->
 - [x] [#104](https://github.com/ngiangre/cfb2nfl/issues/104) Model population: roster player-seasons, matching outcomes
 - [x] [PR #117](https://github.com/ngiangre/cfb2nfl/pull/117) fix(outcomes): nickname pick links; model table on the roster population (F22, F17)
-- [ ] [PR #206](https://github.com/ngiangre/cfb2nfl/pull/206) docs(vision): rewrite the vision around the forecast ladder and the 2027 draft (F17)
+- [x] [PR #206](https://github.com/ngiangre/cfb2nfl/pull/206) docs(vision): rewrite the vision around the forecast ladder and the 2027 draft (F17)
+- [x] [PR #207](https://github.com/ngiangre/cfb2nfl/pull/207) docs(cards): gap cards behind the drafted, undrafted and round forecast questions (F17)
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one
