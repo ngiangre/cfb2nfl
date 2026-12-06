@@ -2,7 +2,7 @@
 title: "Do players with a known high-school recruiting profile reach the NFL more often?"
 image: card-thumbs/recruiting-record-gap.png
 image-alt: "Three line charts, drafted, signed undrafted and either NFL route, of the cumulative percent of eligible players reaching each route by eligible season, for players with a known high-school recruiting profile (solid) and without one (dashed); the solid line is higher in every panel, labelled with how many times as often by the third season."
-categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible players", "Figure: Line chart", "Question: What matters for going pro"]
+categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible players", "Figure: Line chart", "Question: What matters for going pro", "Question: NFL entry forecast"]
 status: investigation
 graduated_to: null
 terms: [career-eligible-season, matched-recruiting-record, cumulative-percent, at-risk, career-drafted, career-signed-undrafted, study-population, confidence-interval, seasons-and-players]

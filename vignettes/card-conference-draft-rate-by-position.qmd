@@ -2,7 +2,7 @@
 title: "Which conference has the highest draft rate at each position?"
 image: card-thumbs/conference-draft-rate-by-position.png
 image-alt: "Horizontal bar chart of the highest conference draft rate at each position group, each bar named with its conference: the SEC leads most of the position groups, and the Big Ten leads tight end, with bars running from short special-teams bars to the longest defensive-line bar."
-categories: ["Topic: Programs and conferences", "Position: By position group", "Population: Draft-eligible players", "Figure: Bar chart", "Question: Draft chance by position"]
+categories: ["Topic: Programs and conferences", "Position: By position group", "Population: Draft-eligible players", "Figure: Bar chart", "Question: Drafted forecast"]
 status: investigation
 graduated_to: null
 terms: [eligible-player, draft-rate, position-group, final-season, tier, power-tier, group-of-5-tier, conference]

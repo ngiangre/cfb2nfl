@@ -2,7 +2,7 @@
 title: "Which stats does the data record for each position, season after season?"
 image: card-thumbs/stats-recorded-by-position.png
 image-alt: "Heatmaps in a three-by-three grid, one per position group, with a column per player in three blocks (drafted, signed undrafted, still playing) and a row per stat, coloured by standard score and blank where no stat is recorded. The stats and groups are ordered so the recorded data steps down as the groups read left to right, top to bottom: quarterbacks fill the passing and rushing rows, running backs, tight ends and receivers the rushing, receiving and return rows, defenders the defensive and interception rows, and special teams the punting and kicking rows at the bottom."
-categories: ["Topic: Career shape", "Position: By position group", "Population: Stat-line seasons", "Figure: Heatmap"]
+categories: ["Topic: Career shape", "Position: By position group", "Population: Stat-line seasons", "Figure: Heatmap", "Question: NFL entry forecast"]
 status: sketch
 graduated_to: null
 terms: [stat-line, recorded-stat, standard-score, position-group, drafted, signed-undrafted, still-playing]

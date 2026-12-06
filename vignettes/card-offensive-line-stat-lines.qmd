@@ -2,7 +2,7 @@
 title: "Do offensive linemen appear in the stat records?"
 image: card-thumbs/offensive-line-stat-lines.png
 image-alt: "Bar chart of the share of roster player-seasons that carry a stat line, by position group: the offensive line, in dark grey, is the shortest bar by a wide margin, while running backs are the longest."
-categories: ["Topic: Programs and conferences", "Position: By position group", "Population: Roster seasons", "Figure: Bar chart"]
+categories: ["Topic: Programs and conferences", "Position: By position group", "Population: Roster seasons", "Figure: Bar chart", "Question: NFL entry forecast"]
 status: investigation
 graduated_to: null
 terms: [stat-line, player-season, position-group, draft-class, credited-pick, seasons-and-players]

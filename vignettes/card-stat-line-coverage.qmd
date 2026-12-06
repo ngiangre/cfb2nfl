@@ -2,7 +2,7 @@
 title: "Does the data record every school's players?"
 image: card-thumbs/stat-line-coverage.png
 image-alt: "Line chart of the share of teams in each division with at least one player stat line by season: the FBS line stays at the top throughout, the FCS line starts well below it and climbs to the top in the later seasons, and the Division II and below line stays near the bottom."
-categories: ["Topic: Programs and conferences", "Position: All positions", "Unit: Schools", "Figure: Line chart"]
+categories: ["Topic: Programs and conferences", "Position: All positions", "Unit: Schools", "Figure: Line chart", "Question: NFL entry forecast"]
 status: investigation
 graduated_to: null
 terms: [stat-line, division, team-season, player-season]
