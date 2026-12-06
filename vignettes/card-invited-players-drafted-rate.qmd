@@ -5,8 +5,10 @@ image-alt: "Two lines across draft years, invited draft-eligible seasons in dark
 categories: ["Topic: Combine", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Line chart", "Question: What matters for going pro"]
 status: investigation
 graduated_to: null
-terms: [combine, invitee, invitation-rate, drafted, eligible-season]
+terms: [combine, invitee, combine-link, invitation-rate, drafted, eligible-season]
 followups:
+  - text: "How much of the invited players' edge survives a link that uses only what is known before the draft?"
+    link: "F27"
   - text: "Separate invitation from scouting interest: do uninvited players who were later drafted differ from the invited ones at the same position?"
     link: "Question: What matters for going pro"
   - text: "Add pro-day results for invitees who skip combine drills, to separate a skipped drill from an unmeasured player."
@@ -43,12 +45,11 @@ combine <- DBI::dbReadTable(con, "combine") |>
     position_group = factor(combine_position_group(pos), pos_levels),
     drafted = !is.na(draft_round)
   )
-combine_span <- paste0(
-  min(combine$season),
-  " to ",
-  max(combine$season),
-  " combines"
-)
+# Undrafted invitees link to a college record less often than drafted ones
+# (no draft slot to link by, decision 0043); an unlinked invitee counts as
+# not invited here, which flatters the invited line.
+undrafted_unlinked <- mean(combine$link_method[!combine$drafted] == "unmatched")
+drafted_unlinked <- mean(combine$link_method[combine$drafted] == "unmatched")
 outcomes <- DBI::dbReadTable(con, "outcomes")
 roster_pos <- DBI::dbGetQuery(
   con,
@@ -67,6 +68,7 @@ by_year <- funnel |>
     drafted_uninv = mean(drafted[!invited]),
     .groups = "drop"
   )
+draft_span <- paste0("draft years ", min(by_year$draft_year), " to ", max(by_year$draft_year))
 by_pos_year <- funnel |>
   filter(position_group %in% pos_levels) |>
   group_by(position_group, draft_year) |>
@@ -101,15 +103,19 @@ p <- ggplot(rates_long, aes(draft_year, 100 * rate, colour = group)) +
   scale_y_continuous(labels = function(x) sprintf("%.0f%%", x), limits = c(0, 100)) +
   scale_x_continuous(breaks = seq(min(by_year$draft_year), max(by_year$draft_year), 2)) +
   labs(
-    title = "Are invited draft-eligible players drafted more often than uninvited ones?",
+    title = "Share drafted that year, invited against not invited",
     subtitle = paste0(
       "Share of draft-eligible seasons ending in a draft selection that year, ",
-      combine_span
+      draft_span
     ),
     x = "Draft year (shaded 2021: pro-day data)",
     y = "Drafted that year",
     colour = NULL,
-    caption = card_caption(release)
+    caption = paste0(
+      "Invitees we could not match count as not invited\n(", pct(undrafted_unlinked),
+      " of undrafted invitees, ", pct(drafted_unlinked), " of drafted ones).\n",
+      card_caption(release)
+    )
   ) +
   theme_card()
 
@@ -145,7 +151,7 @@ p_pos <- by_pos_year |>
     title = "Does the invited gap show up at every position group?",
     subtitle = paste0(
       "Share drafted that year, invited against not invited, by position group, ",
-      combine_span
+      draft_span
     ),
     x = "Draft year (shaded 2021: pro-day data)",
     y = "Drafted that year",

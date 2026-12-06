@@ -396,6 +396,7 @@ acceptance criteria.
 - [x] [PR #213](https://github.com/ngiangre/cfb2nfl/pull/213) docs(cards): card review chunk 4, tag the career-shape cards (F17)
 - [x] [PR #214](https://github.com/ngiangre/cfb2nfl/pull/214) docs(cards): card review chunk 5, programs, conferences and schools (F17)
 - [x] [PR #216](https://github.com/ngiangre/cfb2nfl/pull/216) docs(cards): card review chunk 6, coaches (F17)
+- [x] [PR #217](https://github.com/ngiangre/cfb2nfl/pull/217) docs(cards): card review chunk 7, movement and position (F17)
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one
