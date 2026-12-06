@@ -146,6 +146,13 @@ undrafted-vs-drafted-by-school-position on Undrafted entry forecast
 | top-coaches-position-mix | Q | (Head coach effect) | keep |
 | draftee-position-groups-by-coach | Q | none | merge candidate (into top-coaches-position-mix) |
 
+**Approved 2026-12-06 and done:** draftee-position-groups-by-coach merged
+into top-coaches-position-mix (its pooled bar was already the "All head
+coaches" bar; its every-coach chart is now a share-of-draftees dot plot
+with the pooled share as a tick; URL redirects). The review also caught
+the stacked bars ordering segments by tooltip text, fixed with
+`group = group`. coach-tenure-and-draftees carries Drafted forecast.
+
 ## Chunk 7 · Movement and position
 
 | Card | Purpose | Proposed tags | Action |

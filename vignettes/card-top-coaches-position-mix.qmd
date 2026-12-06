@@ -1,8 +1,9 @@
 ---
 title: "Do the head coaches with the most draftees send the same position groups to the draft?"
+aliases: [card-draftee-position-groups-by-coach.html]
 image: card-thumbs/top-coaches-position-mix.png
-image-alt: "Horizontal stacked bars of the position mix of the eight head coaches with the most draftees, with a pooled bar for all head coaches on top; each bar is a share of that coach's draftees, colored by position group, and the mixes differ from the pooled bar."
-categories: ["Topic: Coaches", "Position: By position group", "Population: Draft picks", "Figure: Bar chart", "Question: Head coach effect"]
+image-alt: "Horizontal stacked bars of the position mix of the eight head coaches with the most draftees, with a pooled bar for all head coaches on top; each bar is a share of that coach's draftees, colored by position group, and the mixes differ from the pooled bar. Further charts count the top coaches' draftees by group and plot every head coach's share of draftees in each group against the pooled share."
+categories: ["Topic: Coaches", "Position: By position group", "Population: Draft picks", "Figure: Bar chart", "Figure: Distribution", "Question: Head coach effect"]
 status: investigation
 graduated_to: null
 terms: [draftee-coach-pair, position-group, last-school-rule, draft-class]
@@ -90,14 +91,15 @@ p <- ggplot(bars, aes(share, coach_name, fill = group)) +
         "%s: %d of %d draftees are %s (%.0f%%)",
         coach_name, n, n_total, tolower(as.character(group)), 100 * share
       ),
-      data_id = paste(coach_name, group)
+      data_id = paste(coach_name, group),
+      group = group
     ),
     width = 0.75
   ) +
   scale_fill_manual(values = position_palette()) +
-  scale_x_continuous(labels = function(x) sprintf("%.0f%%", 100 * x), expand = expansion(mult = c(0, 0.02))) +
+  scale_x_continuous(labels = function(x) sprintf("%.0f%%", 100 * x), expand = expansion(mult = c(0, 0.05))) +
   labs(
-    title = "Which position groups do the top coaches' draftees come from?",
+    title = "Position mix of the eight coaches with the most draftees",
     subtitle = paste0(
       "Share of each coach's draftees by position group, ",
       window_label,
@@ -124,7 +126,8 @@ p_count <- ggplot(mix, aes(n, coach_name, fill = group)) +
   geom_col_interactive(
     aes(
       tooltip = sprintf("%s: %d %s draftees", coach_name, n, tolower(as.character(group))),
-      data_id = paste(coach_name, group)
+      data_id = paste(coach_name, group),
+      group = group
     ),
     width = 0.75
   ) +
@@ -139,6 +142,51 @@ p_count <- ggplot(mix, aes(n, coach_name, fill = group)) +
   ) +
   theme_card()
 card_interactive(p_count, width_svg = 13, height_svg = 7)
+```
+
+```{r}
+#| label: every-coach
+# Every head coach, not only the top eight: one point per coach and group, the
+# group's share of that coach's draftees; the tick is the pooled share.
+coach_group <- pairs |>
+  count(coach_name, group, name = "draftees") |>
+  mutate(share = draftees / sum(draftees), coach_total = sum(draftees), .by = coach_name) |>
+  mutate(group = factor(group, rev(group_order)))
+pooled_tick <- mutate(baseline, group = factor(group, rev(group_order)))
+p_every <- ggplot(coach_group, aes(share, group, colour = group)) +
+  geom_point_interactive(
+    aes(
+      tooltip = sprintf(
+        "%s: %d of %d draftees are %s (%.0f%%)",
+        coach_name, draftees, coach_total, tolower(as.character(group)), 100 * share
+      ),
+      data_id = coach_name
+    ),
+    position = position_jitter(height = 0.2, width = 0, seed = 1),
+    size = 2.2,
+    alpha = 0.6
+  ) +
+  geom_point(
+    data = pooled_tick,
+    aes(share, group),
+    inherit.aes = FALSE,
+    shape = "|",
+    size = 9,
+    colour = "#374151"
+  ) +
+  scale_colour_position() +
+  scale_x_continuous(labels = function(x) sprintf("%.0f%%", 100 * x)) +
+  labs(
+    title = "Every head coach's position mix",
+    subtitle = "One point per coach and position group; the dark tick is all head coaches pooled",
+    x = "Share of the coach's draftees",
+    y = NULL,
+    colour = NULL,
+    caption = "Last-school rule, 2014 classes on. A coach with no draftee in a group has no point there. Hover a point to light up that coach."
+  ) +
+  theme_card() +
+  theme(legend.position = "none")
+card_interactive(p_every, width_svg = 13, height_svg = 7)
 ```
 
 ```{r}
