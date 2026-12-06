@@ -1,7 +1,8 @@
 # Card review against decision 0058 (proposal)
 
-Status: **proposed** (2026-12-05), awaiting the owner's approval chunk by
-chunk. Nothing in `vignettes/` changes until a chunk is approved.
+Status: **done** (2026-12-06): all nine chunks approved and applied; the
+wall went from 79 cards (plus three gap cards) to 72. Still open: the gap
+cards for the fan questions on transfers and coaching changes (below).
 
 Decision 0058 item 8: every card must **feed a forecast question** (F),
 **document a data limit** a forecast question relies on (L), or **answer a
@@ -206,6 +207,14 @@ instead of carrying the after-season question tags.
 | game-player-epa-by-position-group | Q | none | keep or merge |
 
 Five cards on one game; none feeds a forecast question. Keep two or three?
+
+**Approved 2026-12-06 and done:** reduced to two fan cards.
+game-epa-running-total absorbs game-value-by-quarter and
+game-drive-outcomes (quarter bars by play size and the drive field);
+game-players-named-on-valuable-plays absorbs
+game-player-epa-by-position-group. Old URLs redirect, and
+`inst/cards/migration.yml` now points every retired card's sections at the
+card that absorbed it.
 
 ## Gaps: questions with too few cards behind them
 

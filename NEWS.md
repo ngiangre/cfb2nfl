@@ -1,5 +1,13 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F17): **the Georgia vs Missouri game is now two
+  cards, not five.** The game-flow card also shows each quarter's EPA by
+  play size and every drive on the field; the players card also shows EPA
+  per involvement by position group. The three old addresses redirect.
+  This finishes the card review: the wall has 72 cards, each feeding a
+  forecast question, documenting a data limit, or answering a fan question
+  ([decision 0058](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0058-vision-revision-and-forecast-framing.md)).
+
 - Data refresh (feature F04): **the weekly refresh no longer re-pulls last
   week's play stats.** Over four measured weeks (2026-11-15 to 2026-12-06),
   CFBD revised one week: 33 of 423 games and 100 of 105,385 play-stat rows

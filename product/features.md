@@ -397,6 +397,7 @@ acceptance criteria.
 - [x] [PR #214](https://github.com/ngiangre/cfb2nfl/pull/214) docs(cards): card review chunk 5, programs, conferences and schools (F17)
 - [x] [PR #216](https://github.com/ngiangre/cfb2nfl/pull/216) docs(cards): card review chunk 6, coaches (F17)
 - [x] [PR #217](https://github.com/ngiangre/cfb2nfl/pull/217) docs(cards): card review chunk 7, movement and position (F17)
+- [x] [PR #218](https://github.com/ngiangre/cfb2nfl/pull/218) docs(cards): card review chunk 8, the combine link gap (F17, F27)
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one
@@ -433,6 +434,7 @@ acceptance criteria.
   record if the combine link changes.
 - **Tasks:**
 <!-- tasks F27 -->
+- [x] [PR #218](https://github.com/ngiangre/cfb2nfl/pull/218) docs(cards): card review chunk 8, the combine link gap (F17, F27)
 <!-- /tasks -->
 
 ### F28 · Know who declared early for each draft
