@@ -2,7 +2,7 @@
 title: "Which schools send more players to the NFL undrafted than drafted, at each position?"
 image: card-thumbs/undrafted-vs-drafted-by-school-position.png
 image-alt: "Horizontal beeswarm with one row per position group and one dot per FBS school, placed at its undrafted rate minus its draft rate: green dots left of zero drafted more players than signed undrafted, purple dots right of zero signed more undrafted. Most schools sit right of zero at every position, while quarterbacks, running backs and defensive linemen have long tails of schools far to the drafted side. Scatter plots below show every school's two rates, pooled and by position group."
-categories: ["Topic: Programs and conferences", "Position: By position group", "Population: Draft-eligible players", "Unit: Schools", "Figure: Distribution", "Figure: Scatter plot", "Question: What matters for going pro"]
+categories: ["Topic: Programs and conferences", "Position: By position group", "Population: Draft-eligible players", "Unit: Schools", "Figure: Distribution", "Figure: Scatter plot", "Question: What matters for going pro", "Question: Undrafted entry forecast"]
 status: sketch
 graduated_to: null
 terms: [eligible-player, draft-rate, undrafted-rate, signed-undrafted, position-group]

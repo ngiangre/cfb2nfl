@@ -2,7 +2,7 @@
 title: "Does leaving out transfer-ins change how closely win % tracks draft rate?"
 image: card-thumbs/win-pct-without-transfer-ins.png
 image-alt: "Paired bars for each tier showing how closely school win % tracks draft rate, with all eligible players and with transfer-ins left out. The two bars in each tier are almost the same length, and the Power bars are the longer pair."
-categories: ["Topic: Programs and conferences", "Position: All positions", "Population: Draft-eligible players", "Unit: Schools", "Figure: Bar chart", "Question: What matters for going pro"]
+categories: ["Topic: Programs and conferences", "Position: All positions", "Population: Draft-eligible players", "Unit: Schools", "Figure: Bar chart", "Question: What matters for going pro", "Question: Drafted forecast"]
 status: investigation
 graduated_to: null
 terms: [transfer-in, eligible-player, final-season, tier, power-tier, group-of-5-tier, draft-rate, win-pct, correlation, confidence-interval]

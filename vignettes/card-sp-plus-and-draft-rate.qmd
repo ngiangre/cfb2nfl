@@ -2,7 +2,7 @@
 title: "Does SP+ track draft rate more closely than win %?"
 image: card-thumbs/sp-plus-and-draft-rate.png
 image-alt: "Dumbbell chart of the correlation with draft rate for Power and Group of 5 schools, one row each for win percentage and average SP+. In both tiers the SP+ dot sits further right than the win % dot, and the gap is widest in the Group of 5."
-categories: ["Topic: Programs and conferences", "Position: All positions", "Population: Draft-eligible players", "Unit: Schools", "Figure: Scatter plot", "Question: What matters for going pro"]
+categories: ["Topic: Programs and conferences", "Position: All positions", "Population: Draft-eligible players", "Unit: Schools", "Figure: Scatter plot", "Question: What matters for going pro", "Question: Drafted forecast"]
 status: investigation
 graduated_to: null
 terms: [sp-plus, win-pct, tier, power-tier, group-of-5-tier, draft-rate, correlation, confidence-interval]

@@ -2,7 +2,7 @@
 title: "Which schools send the most players to the NFL, at each position?"
 image: card-thumbs/nfl-entry-by-school-position.png
 image-alt: "Horizontal beeswarm with one row per position group and one dot per FBS school, placed at its rate of eligible players not entering the NFL minus its rate entering: nearly every dot sits right of zero in pale grey, and only a few schools, mostly at defensive line, tight end and running back, fall left of zero in dark grey, where most eligible players entered the NFL."
-categories: ["Topic: Programs and conferences", "Position: By position group", "Population: Draft-eligible players", "Unit: Schools", "Figure: Distribution", "Question: What matters for going pro"]
+categories: ["Topic: Programs and conferences", "Position: By position group", "Population: Draft-eligible players", "Unit: Schools", "Figure: Distribution", "Question: What matters for going pro", "Question: NFL entry forecast"]
 status: sketch
 graduated_to: null
 terms: [eligible-player, nfl-entry, drafted, signed-undrafted, position-group]
