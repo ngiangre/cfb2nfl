@@ -2,7 +2,7 @@
 title: "How many college athletes can be placed in a position group at each stage?"
 image: card-thumbs/position-linkage-funnel.png
 image-alt: "Horizontal bar chart of the share of college athlete ids placed at each stage, from every roster athlete down to the NFL position. Only a minority of athletes link to a high school recruit record, and fewer still link to an NFL draft record; the linked stages are dark and the rest pale."
-categories: ["Topic: Movement", "Position: All positions", "Population: College athletes", "Figure: Bar chart"]
+categories: ["Topic: Movement", "Position: All positions", "Population: College athletes", "Figure: Bar chart", "Question: NFL entry forecast"]
 status: investigation
 graduated_to: null
 terms: [linked-recruit, harmonized-position-group, recruiting-profile, roster-season, nfl-draft-link]

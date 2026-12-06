@@ -1,11 +1,13 @@
 {
   "id": "transfer-tier-moves",
-  "release": "2026-11-25",
-  "code_hash": "5db05080f7e6110223a63e5d554f9a6c",
+  "release": "2026-12-03",
+  "code_hash": "c7b6ecda1f42f04c0bb7d79711e581a3",
   "functions": {
+    "and_join": "dc55c6fdab7332bc4a191891c4e6c3e5",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "last_complete_cfb_season": "f279fba0ac2a12d60dd7965db5dd1f30",
     "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
+    "running_cast": "d7bf7a57f65209a6ee8b3250af8c3461",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
     "transfer_direction_levels": "8a564b60a63a731b00831c7e0a722701",

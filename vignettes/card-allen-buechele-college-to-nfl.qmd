@@ -1,12 +1,12 @@
 ---
 title: "How did Kyle Allen and Shane Buechele reach the NFL undrafted?"
-aliases: [2026-08-27-buechele-allen.html]
+aliases: [2026-08-27-buechele-allen.html, card-allen-buechele-recruiting-rank.html]
 image: card-thumbs/allen-buechele-college-to-nfl.png
-image-alt: "Timeline of two quarterbacks, one row each, one tile per college or NFL roster season, coloured by team. Each row has two college schools, then an unbroken run of NFL seasons with no draft pick in between."
-categories: ["Topic: Movement", "Position: Quarterback", "Population: Draft picks", "Figure: Flow chart"]
+image-alt: "Timeline of two quarterbacks, one row each, one tile per college or NFL roster season, coloured by team. Each row has two college schools, then an unbroken run of NFL seasons with no draft pick in between. A later chart places their recruiting ratings among every rated quarterback in their high-school classes: Allen a five-star at the top of his class, Buechele a four-star near the top of his."
+categories: ["Topic: Movement", "Position: Quarterback", "Population: College athletes", "Population: Recruits", "Figure: Flow chart", "Figure: Scatter plot"]
 status: investigation
 graduated_to: null
-terms: [roster-season, nfl-draft-link, stat-line-season]
+terms: [roster-season, nfl-draft-link, stat-line-season, recruiting-profile, linked-recruit]
 followups:
   - text: "Add more backup-quarterback career case studies to build a recurring cast for later cards."
     link: "F19"
@@ -115,30 +115,6 @@ path_summary <- spine |>
 ```
 
 ```{r}
-#| label: draft-table
-path_summary |>
-  transmute(
-    Player = as.character(who),
-    `Last college team` = last_college,
-    `Draft records found` = draft_rows,
-    `NFL roster seasons` = nfl_seasons,
-    `NFL clubs` = n_clubs,
-    `2026 club` = club_2026
-  ) |>
-  knitr::kable(
-    col.names = c(
-      "Player",
-      "Last college team",
-      "Draft records found",
-      "NFL roster seasons",
-      "NFL clubs",
-      "2026 club"
-    ),
-    caption = "NFL record through 2026. Draft records found counts matching rows in both the CFBD and nflverse draft-pick tables; both players have none."
-  )
-```
-
-```{r}
 #| label: figure
 # Each row is one player, each tile one roster season, coloured by team. A team
 # run (consecutive seasons at one school) is labelled once at its midpoint, so the
@@ -205,6 +181,127 @@ card_interactive(p_int)
 ```
 
 ```{r}
+#| label: recruiting
+# Their high-school recruiting profiles, against every rated quarterback in
+# their classes.
+con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  file.path(root, "data", "cfb2nfl.duckdb"),
+  read_only = TRUE
+)
+# Named players are keyed on the CFBD athlete id (decision 0013 on recruiting ids).
+rec_subjects <- running_cast()[c("Kyle Allen", "Shane Buechele")]
+recruits <- tbl(con, "recruiting") |>
+  filter(playerId %in% !!unname(rec_subjects)) |>
+  select(
+    playerId,
+    recruit_name,
+    hs_class,
+    committed_to,
+    recruit_position,
+    stars,
+    rating,
+    national_rank
+  ) |>
+  collect()
+# Every quarterback recruit in the two players' classes, ranked within each
+# class by composite rating, so each profile sits among its peers.
+qb_pool <- tbl(con, "recruiting") |>
+  filter(
+    hs_class %in% !!recruits$hs_class,
+    recruit_position %in% c("PRO", "DUAL"),
+    !is.na(rating)
+  ) |>
+  select(playerId, recruit_name, hs_class, committed_to, stars, rating, national_rank) |>
+  collect() |>
+  group_by(hs_class) |>
+  mutate(qb_rank = rank(desc(rating), ties.method = "min")) |>
+  ungroup() |>
+  mutate(
+    named = playerId %in% rec_subjects,
+    rec_tip = sprintf(
+      "%s (%s): %d-star, rating %.4f, quarterback %d in class, committed to %s",
+      recruit_name, hs_class, stars, rating, qb_rank, coalesce(committed_to, "unknown")
+    )
+  )
+DBI::dbDisconnect(con, shutdown = TRUE)
+# Each class's rated quarterback recruits, the two named players in the
+# quarterback orange, and the rest pale.
+labelled <- qb_pool |>
+  filter(named) |>
+  mutate(
+    label = sprintf(
+      "%s\n%d-star, quarterback %d of %d",
+      recruit_name,
+      stars,
+      qb_rank,
+      vapply(hs_class, \(cl) sum(qb_pool$hs_class == cl), integer(1))
+    )
+  )
+
+p_rec <- ggplot(qb_pool, aes(rating, factor(hs_class))) +
+  geom_point_interactive(
+    aes(tooltip = rec_tip, data_id = recruit_name),
+    data = filter(qb_pool, !named),
+    position = position_jitter(height = 0.18, width = 0, seed = 1),
+    colour = "gray75",
+    size = 2
+  ) +
+  geom_point_interactive(
+    aes(tooltip = rec_tip, data_id = recruit_name),
+    data = filter(qb_pool, named),
+    colour = "#D95F02",
+    size = 5
+  ) +
+  geom_label(
+    data = labelled,
+    aes(label = label),
+    vjust = -0.5,
+    hjust = 1,
+    size = 4.2,
+    lineheight = 0.9,
+    fill = "white",
+    label.size = 0
+  ) +
+  scale_y_discrete(expand = expansion(add = c(0.5, 0.9))) +
+  expand_limits(x = 1.03) +
+  labs(
+    title = "Quarterback recruits by rating",
+    subtitle = "Grey: other rated quarterbacks in their classes; orange: Allen and Buechele",
+    x = "Composite recruiting rating (0 to 1)",
+    y = "High-school class",
+    caption = card_caption(release)
+  ) +
+  theme_card()
+card_interactive(p_rec)
+```
+
+```{r}
+#| label: recruiting-table
+# What the plot above does not show: where each committed, the exact
+# composite rating and the national rank.
+recruits |>
+  arrange(desc(rating)) |>
+  transmute(
+    player = recruit_name,
+    hs_class = hs_class,
+    committed = committed_to,
+    rating = sprintf("%.4f", rating),
+    national = national_rank
+  ) |>
+  knitr::kable(
+    col.names = c(
+      "Player",
+      "High-school class",
+      "Committed to",
+      "Composite rating",
+      "National rank"
+    ),
+    caption = "The two recruiting profiles. National rank counts every recruit in the class; lower is better."
+  )
+```
+
+```{r}
 #| label: nfl-stints
 # One bar segment per contiguous stint with a club, placed on the season axis so
 # the order of arrival reads left to right.
@@ -260,6 +357,30 @@ p_nfl <- ggplot(stints) +
   theme_card() +
   theme(panel.grid = element_blank())
 card_interactive(p_nfl)
+```
+
+```{r}
+#| label: draft-table
+path_summary |>
+  transmute(
+    Player = as.character(who),
+    `Last college team` = last_college,
+    `Draft records found` = draft_rows,
+    `NFL roster seasons` = nfl_seasons,
+    `NFL clubs` = n_clubs,
+    `2026 club` = club_2026
+  ) |>
+  knitr::kable(
+    col.names = c(
+      "Player",
+      "Last college team",
+      "Draft records found",
+      "NFL roster seasons",
+      "NFL clubs",
+      "2026 club"
+    ),
+    caption = "NFL record through 2026. Draft records found counts matching rows in both the CFBD and nflverse draft-pick tables; both players have none."
+  )
 ```
 
 ```{r}

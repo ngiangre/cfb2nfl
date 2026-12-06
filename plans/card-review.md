@@ -167,6 +167,14 @@ the stacked bars ordering segments by tooltip text, fixed with
 | allen-buechele-college-to-nfl | Q: named UDFA story | none | keep |
 | allen-buechele-recruiting-rank | Q | none | merge candidate (into allen-buechele-college-to-nfl) |
 
+**Approved 2026-12-06 and done:** transfer-direction merged into
+transfer-tier-moves (pooled direction bar, in one grey since this card asks
+about the Group of Five row, plus the named-players table; URL redirects),
+and allen-buechele-recruiting-rank into allen-buechele-college-to-nfl (its
+rating plot and profile table, keyed on athlete id, now between the college
+timeline and the NFL stints; URL redirects). The two position-linkage cards
+carry NFL entry forecast.
+
 ## Chunk 8 · Combine (F27, pre-draft only)
 
 | Card | Purpose | Proposed tags | Action |
