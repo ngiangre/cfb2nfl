@@ -1,13 +1,15 @@
 ---
 title: "How many combine invitees can we follow back to their college seasons?"
 image: card-thumbs/combine-invitees-in-the-population.png
-image-alt: "Horizontal stacked bars, one per position group, of combine invitees split into draft-eligible population, linked outside the population, and no college id; the draft-eligible share is dark, the largest unlinked share is in the offensive line bar."
+image-alt: "Horizontal stacked bars, one per position group, of combine invitees split into draft-eligible population, linked outside the population, and unmatched; the draft-eligible share is dark, the largest unmatched share is in the offensive line bar. A later chart splits how invitees link by whether they were drafted, unmatched in the lightest grey: undrafted invitees go unmatched far more often."
 categories: ["Topic: Combine", "Position: By position group", "Population: Combine invitees", "Figure: Bar chart"]
 status: investigation
 graduated_to: null
 aliases: [2026-11-14-combine-measurables-funnel.html]
-terms: [combine, invitee, draft-eligible-population, linked-outside-population, no-college-id, eligible-season]
+terms: [combine, invitee, combine-link, draft-eligible-population, linked-outside-population, no-college-id, eligible-season]
 followups:
+  - text: "Measure the link with name and school only, as it would be before a draft, for drafted and undrafted invitees alike."
+    link: "F27"
   - text: "Link more unmatched invitees, mostly offensive linemen without a stat line, through roster names and schools."
     link: "Question: What matters for going pro"
   - text: "Add pro-day results for invitees who skip combine drills, to separate a skipped drill from an unmeasured player."
@@ -43,12 +45,12 @@ outcomes <- DBI::dbReadTable(con, "outcomes")
 status_levels <- c(
   "Draft-eligible population",
   "Linked, outside the population",
-  "No college id"
+  "Unmatched"
 )
 status_key <- c(
   eligible = "Draft-eligible population",
   outside_population = "Linked, outside the population",
-  unmatched = "No college id"
+  unmatched = "Unmatched"
 )
 combine_span <- paste0(
   min(combine$season),
@@ -75,15 +77,14 @@ p <- ggplot(placed, aes(n, forcats::fct_rev(position_group), fill = status)) +
     values = c(
       `Draft-eligible population` = "#374151",
       `Linked, outside the population` = "#9CA3AF",
-      `No college id` = "#D1D5DB"
+      Unmatched = "#D1D5DB"
     ),
-    labels = c("Draft-eligible", "Linked, outside", "Unlinked"),
+    labels = c("Draft-eligible", "Linked, outside", "Unmatched"),
     name = NULL
   ) +
   labs(
     title = "Invitees by position group and how they link to college seasons",
     subtitle = paste0(
-      "Combines ",
       combine_span,
       "; invitees placed in the draft-eligible population, outside it, or unlinked"
     ),
@@ -131,6 +132,57 @@ p_share <- ggplot(share_placed, aes(100 * share, position_group)) +
   ) +
   theme_card()
 card_interactive(p_share, width_svg = 13, height_svg = 7)
+```
+
+```{r}
+#| label: by-draft-outcome
+# The link depends on the outcome: only a drafted invitee has a draft slot to
+# link by (decision 0043), so undrafted invitees go unmatched more often.
+method_levels <- c(
+  draft_slot = "Draft slot",
+  name_school = "Name and school",
+  unmatched = "Unmatched"
+)
+by_outcome <- combine |>
+  mutate(
+    outcome = if_else(is.na(draft_ovr), "Undrafted invitees", "Drafted invitees"),
+    method = factor(unname(method_levels[link_method]), rev(unname(method_levels)))
+  ) |>
+  count(outcome, method, name = "invitees") |>
+  mutate(share = invitees / sum(invitees), total = sum(invitees), .by = outcome)
+stopifnot(!anyNA(by_outcome$method))
+unmatched_share <- by_outcome |>
+  filter(method == "Unmatched") |>
+  select(outcome, share)
+drafted_gap <- unmatched_share$share[unmatched_share$outcome == "Drafted invitees"]
+undrafted_gap <- unmatched_share$share[unmatched_share$outcome == "Undrafted invitees"]
+p_outcome <- ggplot(by_outcome, aes(100 * share, outcome, fill = method, group = method)) +
+  geom_col_interactive(
+    aes(
+      tooltip = sprintf("%s, %s: %s of %s (%s)", outcome, tolower(method), fmt(invitees), fmt(total), pct(share)),
+      data_id = paste(outcome, method)
+    ),
+    width = 0.6
+  ) +
+  scale_fill_manual(
+    values = c(`Draft slot` = "#374151", `Name and school` = "#9CA3AF", Unmatched = "#D1D5DB"),
+    breaks = unname(method_levels),
+    name = NULL
+  ) +
+  scale_x_continuous(labels = function(x) sprintf("%.0f%%", x), expand = expansion(mult = c(0, 0.02))) +
+  labs(
+    title = "How invitees link, drafted against undrafted",
+    subtitle = sprintf(
+      "Unmatched (lightest): %s of drafted, %s of undrafted invitees, %s",
+      pct(drafted_gap), pct(undrafted_gap), combine_span
+    ),
+    x = "Share of invitees",
+    y = NULL,
+    caption = card_caption(release)
+  ) +
+  theme_card() +
+  theme(legend.position = "top")
+card_interactive(p_outcome, width_svg = 13, height_svg = 5)
 ```
 
 ```{r}

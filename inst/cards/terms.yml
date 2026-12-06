@@ -153,6 +153,9 @@ combine:
 invitee:
   label: Combine invitee
   definition: "A player on the combine's list for a year, whether or not he took part in every drill."
+combine-link:
+  label: Combine link
+  definition: "How an invitee is matched to his college record: a drafted invitee by his draft slot, checked against his name and school; an undrafted one only by name, school and final season, and left unmatched when the match is missing or ambiguous. Because the draft slot exists only for drafted players, undrafted invitees go unmatched far more often. Before a draft, every invitee could only be matched by name, school and final season."
 recorded-measurable:
   label: Recorded measurable
   definition: "A combine measurable with a value for the invitee. A missing value usually means he chose not to do the drill."
@@ -172,7 +175,7 @@ linked-outside-population:
   label: Linked, outside the population
   definition: "Invitees linked to a college player id who were not draft-eligible in their draft year, such as a player whose eligible seasons are not in the roster data."
 no-college-id:
-  label: No college id
+  label: Unmatched
   definition: "Invitees the link could not match to a college player id, mostly offensive linemen, who rarely have a stat line."
 # ---- batch programs ----
 division:

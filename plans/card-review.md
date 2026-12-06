@@ -187,6 +187,14 @@ carry NFL entry forecast.
 | forty-yard-dash-drift | Q (and drift for F27) | none | keep |
 | combine-position-size-and-speed | Q | none | keep |
 
+**Approved 2026-12-06 and done:** combine-invitees-in-the-population gains
+a chart of how invitees link, drafted against undrafted (0.5% against
+25.7% unmatched), and invited-players-drafted-rate states that bias in its
+caption; a `combine-link` glossary term explains it. The proposed
+forecast tags were **not** applied: combine data enter only the pre-draft
+forecast (decision 0058), so these cards link to F27 through follow-ups
+instead of carrying the after-season question tags.
+
 ## Chunk 9 · One game (Georgia vs Missouri, F12)
 
 | Card | Purpose | Proposed tags | Action |

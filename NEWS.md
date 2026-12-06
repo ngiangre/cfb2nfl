@@ -1,5 +1,12 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F17): the combine cards now show the link gap the
+  pre-draft forecast (F27) must handle: drafted invitees link to their
+  college record by draft slot, so only 0.5% go unmatched, against 25.7% of
+  undrafted invitees, who then count as "not invited". A new "Combine
+  link" glossary term explains it, and "No college id" now reads
+  "Unmatched".
+
 - Investigations (feature F17): "Do most college transfers stay at the same
   competition level?" is now a chart on the tier-to-tier transfer card, and
   "How highly were Kyle Allen and Shane Buechele rated as recruits?" a
