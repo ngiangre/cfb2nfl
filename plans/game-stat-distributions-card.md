@@ -1,8 +1,8 @@
 # Spec: card `game-stat-distributions`
 
 Status: design approved 2026-11-29. Feature: F25 (figure card). This is the
-data-only first step toward the parked model in
-[`stat-distributions-model.md`](stat-distributions-model.md) (#169).
+data-only first step toward the model (dropped 2026-12-05) in
+[`stat-distributions-model.md`](stat-distributions-model.md).
 
 ## Question
 
@@ -20,7 +20,7 @@ the shape, and how it moves across seasons and conferences.
   recorded zeros (a defender with tackles but `PD = 0`). Negative yards are
   non-zero and are kept. Dropped earlier in design: a rostered × covered
   team-game cross that filled the zeros. The zero/participation layer belongs
-  to the model (#169), not this card.
+  to the model, not this card.
 - **Count stats only** (~25). Composite strings are split: `passing C/ATT` →
   completions and attempts, `kicking FG` / `XP` → made and attempted.
   Derived stats are dropped (`AVG`, `LONG`, `PCT`, `QBR`, kicking `TOT`):
@@ -93,16 +93,16 @@ position group`, `Population: Stat-line seasons`, `Figure: Distribution`;
 terms from the glossary (`stat-line`, `position-group`, plus a new
 `game-stat-value` if needed: a stat a player recorded in one game, non-zero;
 games with no line are not shown, and no line does not mean he did not
-play). Followup links to #169.
+play). Followup links to F17.
 
 ## Out of scope
 
 - Any model, fitted distribution, opponent adjustment or per-opportunity
-  rate (#169).
-- Zeros and participation (#169).
+  rate.
+- Zeros and participation.
 - Postseason games (#172).
 - A "games not played" validation plot: college data has no independent
-  record of who played (dropped 2026-11-29; see the parked plan).
+  record of who played (dropped 2026-11-29; see the dropped plan).
 
 ## Done when
 

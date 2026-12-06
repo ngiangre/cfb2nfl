@@ -1,8 +1,9 @@
 # Per-game stat distributions → draft-outcome model (parked)
 
-Status: **parked** (2026-11-29). The first step is a data-only card (see
-"Card first" below); return here before any modelling work. Feature: F17,
-tracked in issue #169.
+Status: **dropped** (2026-12-05). It feeds none of the five forecast
+questions of decision 0058, so its issue (#169) was deleted. Kept for the
+record; the data-only card it led to (`game-stat-distributions`) stays as a
+data-limit card. Feature: F17.
 
 ## The question
 

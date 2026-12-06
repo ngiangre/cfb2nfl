@@ -1,5 +1,14 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F17): **three new cards behind the forecast
+  questions.** Five-star recruits' eligible seasons end in a draft pick
+  about 12 times as often as three-stars'; 38% of five-stars' picks come in
+  the first round against 10% of three-stars'; and most undrafted first
+  eligible seasons are players still in college, so the undrafted-signing
+  share is shown both of every undrafted season and of the careers that
+  ended
+  ([decision 0058](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0058-vision-revision-and-forecast-framing.md)).
+
 - Vision (features F17, F27, F28): **the vision is rewritten around what
   the project is now**, a fan's reference for how college careers turn
   into NFL careers, with a forecast as its big initiative and the 2027 NFL

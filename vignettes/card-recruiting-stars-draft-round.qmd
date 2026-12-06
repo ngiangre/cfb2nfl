@@ -1,0 +1,164 @@
+---
+title: "Do higher-star recruits go in earlier rounds?"
+image: card-thumbs/recruiting-stars-draft-round.png
+image-alt: "Stacked percent bar chart, one bar per recruiting star grade among drafted players' eligible seasons, split into round 1, rounds 2 to 3 and rounds 4 to 7 in shades of green from dark for round 1 to light for the late rounds; the round-1 share is labelled on each bar and shrinks from five stars down, and the two bars without a star grade sit near the two- and three-star bars. A second panel splits the bars by the competition tier of the player's school."
+categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft picks", "Figure: Bar chart", "Question: Draft round"]
+status: sketch
+graduated_to: null
+terms: [drafted, recruiting-profile, matched-recruiting-record, competition-tier, eligible-season, known-outcome]
+followups:
+  - text: "Does the star gradient in round hold within each position group, where the round baseline is fit?"
+    link: "Question: Draft round"
+  - text: "How much does conference tier add to stars in the round baseline?"
+    link: "F17"
+---
+
+```{r}
+#| label: setup
+#| output: false
+#| message: false
+#| warning: false
+# Load the project's functions from the checkout (decision 0042) and read the
+# published data bundle, so this code reproduces the figure (decision 0040).
+root <- Sys.getenv("CFB2NFL_ROOT")
+if (!nzchar(root)) root <- pkgload::pkg_path()
+knitr::opts_knit$set(root.dir = root)
+pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
+library(ggplot2)
+library(ggiraph)
+
+con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  file.path(root, "data", "cfb2nfl.duckdb"),
+  read_only = TRUE
+)
+release <- data_release_date()
+# The conditional risk set of decision 0058: eligible seasons followed by a
+# pick. Ratings attach only through the name guard (decision 0013).
+picked <- eligible_risk_set(collect(tbl(con, "outcomes"))) |>
+  filter(outcome_drafted_d)
+picked <- link_recruiting(picked, collect(tbl(con, "recruiting")))
+band_levels <- c(
+  "Five stars", "Four stars", "Three stars", "Two stars",
+  "Recruiting record, no stars", "No recruiting record found"
+)
+round_levels <- c(r1 = "Round 1", r2_3 = "Rounds 2 to 3", r4_7 = "Rounds 4 to 7")
+picked <- picked |>
+  mutate(
+    band = case_when(
+      !recruit_matched ~ "No recruiting record found",
+      is.na(hs_stars) ~ "Recruiting record, no stars",
+      hs_stars >= 5 ~ "Five stars",
+      hs_stars == 4 ~ "Four stars",
+      hs_stars == 3 ~ "Three stars",
+      TRUE ~ "Two stars"
+    ),
+    band = factor(band, rev(band_levels)),
+    round_group = factor(unname(round_levels[outcome_draft_round_group_d]), rev(unname(round_levels)))
+  )
+stopifnot(!anyNA(picked$round_group))
+leaves <- leaf_palette()
+round_fill <- c(
+  "Round 1" = leaves[["Drafted, round 1"]],
+  "Rounds 2 to 3" = leaves[["Drafted, round 3"]],
+  "Rounds 4 to 7" = leaves[["Drafted, round 6"]]
+)
+min_picks <- 20
+round_shares <- function(d, by = character()) {
+  d |>
+    count(across(all_of(c(by, "band", "round_group"))), name = "picks") |>
+    mutate(total = sum(picks), share = picks / total, .by = all_of(c(by, "band"))) |>
+    filter(total >= min_picks)
+}
+```
+
+```{r}
+#| label: figure
+shares <- round_shares(picked)
+first_round <- shares |> filter(round_group == "Round 1")
+r1_five <- first_round$share[first_round$band == "Five stars"]
+r1_three <- first_round$share[first_round$band == "Three stars"]
+
+p <- ggplot(shares, aes(100 * share, band, fill = round_group, group = round_group)) +
+  geom_col_interactive(
+    aes(
+      tooltip = sprintf(
+        "%s: %s of %s picks in %s (%s)%s",
+        band, fmt(picks), fmt(total), tolower(round_group), pct(share),
+        if_else(band == "No recruiting record found", "; no record found is not the same as unrecruited", "")
+      ),
+      data_id = paste(band, round_group)
+    ),
+    width = 0.7
+  ) +
+  geom_text(
+    data = first_round,
+    hjust = -0.15,
+    size = 5.5,
+    inherit.aes = FALSE,
+    mapping = aes(x = 100, y = band, label = pct(share, 0))
+  ) +
+  scale_fill_manual(values = round_fill, breaks = unname(round_levels), name = NULL) +
+  scale_x_continuous(
+    breaks = c(0, 25, 50, 75, 100),
+    labels = \(x) sprintf("%.0f%%", x),
+    expand = expansion(mult = c(0, 0.16))
+  ) +
+  labs(
+    title = "Draft round by recruiting star grade",
+    subtitle = sprintf(
+      "%s of five-stars' picks go in the first round, %s of three-stars'; labels: first-round share",
+      pct(r1_five, 0), pct(r1_three, 0)
+    ),
+    x = "Share of picks",
+    y = NULL,
+    caption = card_caption(release)
+  ) +
+  theme_card() +
+  theme(legend.position = "top", legend.justification = "left", legend.location = "plot", legend.text = element_text(size = 15))
+
+card_thumbnail(p, "recruiting-stars-draft-round", release = release)
+card_interactive(p)
+```
+
+```{r}
+#| label: by-tier
+tier_shares <- round_shares(filter(picked, tier_label %in% c("Power", "Group of 5")), "tier_label") |>
+  mutate(tier_label = factor(if_else(tier_label == "Group of 5", "Group of Five", tier_label), c("Power", "Group of Five")))
+p_tier <- ggplot(tier_shares, aes(100 * share, band, fill = round_group, group = round_group)) +
+  geom_col_interactive(
+    aes(
+      tooltip = sprintf(
+        "%s, %s: %s of %s picks in %s (%s)",
+        tier_label, tolower(band), fmt(picks), fmt(total), tolower(round_group), pct(share)
+      ),
+      data_id = paste(tier_label, band, round_group)
+    ),
+    width = 0.7
+  ) +
+  facet_wrap(~tier_label, ncol = 2) +
+  scale_fill_manual(values = round_fill, breaks = unname(round_levels), name = NULL) +
+  scale_x_continuous(labels = \(x) sprintf("%.0f%%", x)) +
+  labs(
+    title = "Draft round by star grade, within each competition tier",
+    subtitle = "Share of picks in each round group, by the tier of the player's school that season",
+    x = "Share of picks",
+    y = NULL,
+    caption = paste0(
+      "Bars resting on fewer than ", min_picks, " picks are left out, as are schools below the Group of 5. ",
+      "Hover a segment for the counts."
+    )
+  ) +
+  theme_cfb2nfl() +
+  theme(legend.position = "top")
+card_interactive(p_tier, width_svg = 13, height_svg = 7)
+```
+
+```{r}
+#| label: card-footer
+#| echo: false
+#| output: asis
+cat(card_footer())
+DBI::dbDisconnect(con, shutdown = TRUE)
+```

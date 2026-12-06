@@ -1,0 +1,152 @@
+---
+title: "How much more often are higher-star recruits drafted?"
+image: card-thumbs/recruiting-stars-drafted-rate.png
+image-alt: "Bar chart of the share of draft-eligible college seasons followed by a draft pick for each recruiting star grade, five stars down to two, plus a recruiting record with no stars and no recruiting record found, with confidence intervals; the green bars climb steeply with the star grade, five stars far above the rest, and the two grey bars without a grade sit near the two-star bar. A second panel repeats the comparison within each position group."
+categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Drafted forecast"]
+status: sketch
+graduated_to: null
+terms: [eligible-season, known-outcome, drafted, recruiting-profile, matched-recruiting-record, position-group, confidence-interval]
+followups:
+  - text: "Does the star gradient hold within each conference tier, as the forecast baseline assumes?"
+    link: "F17"
+  - text: "Do higher-star recruits also go in earlier rounds?"
+    link: "Question: Draft round"
+---
+
+```{r}
+#| label: setup
+#| output: false
+#| message: false
+#| warning: false
+# Load the project's functions from the checkout (decision 0042) and read the
+# published data bundle, so this code reproduces the figure (decision 0040).
+root <- Sys.getenv("CFB2NFL_ROOT")
+if (!nzchar(root)) root <- pkgload::pkg_path()
+knitr::opts_knit$set(root.dir = root)
+pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
+library(ggplot2)
+library(ggiraph)
+
+con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  file.path(root, "data", "cfb2nfl.duckdb"),
+  read_only = TRUE
+)
+release <- data_release_date()
+risk <- eligible_risk_set(collect(tbl(con, "outcomes"))) |>
+  add_position_group(collect(select(tbl(con, "roster"), playerId, season, position))) |>
+  filter(group != "Position not recorded")
+# The recruiting id collides across people, so ratings attach only through
+# the name guard (decision 0013).
+rated <- link_recruiting(risk, collect(tbl(con, "recruiting")))
+stopifnot(nrow(rated) == nrow(risk))
+band_levels <- c(
+  "Five stars", "Four stars", "Three stars", "Two stars",
+  "Recruiting record, no stars", "No recruiting record found"
+)
+rated <- rated |>
+  mutate(
+    band = case_when(
+      !recruit_matched ~ "No recruiting record found",
+      is.na(hs_stars) ~ "Recruiting record, no stars",
+      hs_stars >= 5 ~ "Five stars",
+      hs_stars == 4 ~ "Four stars",
+      hs_stars == 3 ~ "Three stars",
+      TRUE ~ "Two stars"
+    ),
+    band = factor(band, rev(band_levels))
+  )
+band_fill <- c(
+  setNames(rep("#1B9E77", 4), band_levels[1:4]),
+  setNames(rep("grey65", 2), band_levels[5:6])
+)
+```
+
+```{r}
+#| label: figure
+star_rates <- rated |>
+  summarise(seasons = n(), drafted_ev = sum(outcome_drafted_d), .by = band) |>
+  mutate(
+    drafted = drafted_ev / seasons,
+    lo = 100 * vapply(seq_along(seasons), \(i) wilson(drafted_ev[i], seasons[i])[["lo"]], numeric(1)),
+    hi = 100 * vapply(seq_along(seasons), \(i) wilson(drafted_ev[i], seasons[i])[["hi"]], numeric(1))
+  )
+five_vs_three <- with(star_rates, drafted[band == "Five stars"] / drafted[band == "Three stars"])
+
+p <- ggplot(star_rates, aes(100 * drafted, band)) +
+  geom_col_interactive(
+    aes(
+      fill = band,
+      tooltip = sprintf(
+        "%s: %.1f%% drafted (%s of %s eligible seasons; 95%% CI %.1f%% to %.1f%%)",
+        band, 100 * drafted, fmt(drafted_ev), fmt(seasons), lo, hi
+      ),
+      data_id = band
+    ),
+    width = 0.7
+  ) +
+  geom_linerange(aes(xmin = lo, xmax = hi), linewidth = 0.8) +
+  geom_text(aes(x = hi + 0.6, label = pct(drafted)), hjust = 0, size = 5.5) +
+  expand_limits(x = max(star_rates$hi) + 6) +
+  scale_x_continuous(labels = \(x) sprintf("%.0f%%", x), expand = expansion(mult = c(0, 0.02))) +
+  scale_fill_manual(values = band_fill, guide = "none") +
+  labs(
+    title = "Drafted rate by recruiting star grade",
+    subtitle = sprintf(
+      "Drafts %s to %s: five-stars picked %s times as often as three-stars; grey: no star grade; lines: confidence intervals",
+      min(rated$draft_year), max(rated$draft_year), fmt(five_vs_three)
+    ),
+    x = "Eligible seasons drafted",
+    y = NULL,
+    caption = card_caption(release)
+  ) +
+  theme_card()
+
+card_thumbnail(p, "recruiting-stars-drafted-rate", release = release)
+card_interactive(p)
+```
+
+```{r}
+#| label: by-position
+group_rates <- rated |>
+  summarise(seasons = n(), drafted_ev = sum(outcome_drafted_d), .by = c(group, band)) |>
+  mutate(
+    drafted = drafted_ev / seasons,
+    lo = 100 * vapply(seq_along(seasons), \(i) wilson(drafted_ev[i], seasons[i])[["lo"]], numeric(1)),
+    hi = 100 * vapply(seq_along(seasons), \(i) wilson(drafted_ev[i], seasons[i])[["hi"]], numeric(1)),
+    group = factor(group, position_group_levels())
+  )
+p_group <- ggplot(group_rates, aes(100 * drafted, band, colour = band)) +
+  geom_linerange(aes(xmin = lo, xmax = hi), linewidth = 0.8) +
+  geom_point_interactive(
+    aes(
+      tooltip = sprintf(
+        "%s, %s: %.1f%% drafted (%s of %s eligible seasons; 95%% CI %.1f%% to %.1f%%)",
+        group, tolower(band), 100 * drafted, fmt(drafted_ev), fmt(seasons), lo, hi
+      ),
+      data_id = paste(group, band)
+    ),
+    size = 2.6
+  ) +
+  facet_wrap(~group, ncol = 3, labeller = labeller(group = label_wrap_gen(14))) +
+  scale_colour_manual(values = band_fill, guide = "none") +
+  scale_x_continuous(labels = \(x) sprintf("%.0f%%", x)) +
+  labs(
+    title = "Drafted rate by star grade, within each position group",
+    subtitle = "Share of eligible seasons ending in a draft pick; lines are confidence intervals",
+    x = "Eligible seasons drafted",
+    y = NULL,
+    caption = "Hover a point for the counts."
+  ) +
+  theme_cfb2nfl()
+card_interactive(p_group, width_svg = 13, height_svg = 11)
+```
+
+```{r}
+#| label: card-footer
+#| echo: false
+#| output: asis
+cat(card_footer())
+DBI::dbDisconnect(con, shutdown = TRUE)
+```

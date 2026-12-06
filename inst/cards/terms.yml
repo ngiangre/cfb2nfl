@@ -120,7 +120,7 @@ linked-recruit:
   definition: "A high-school recruiting record joined to a college athlete by name, or, when the college name is not on file, by the school he committed to and his class year. A link can join two different people, so the linking rule is checked by hand against a sample."
 recruiting-profile:
   label: Recruiting profile
-  definition: "The star grade (two to five), the composite rating and the national rank that a recruiting service gave a high-school prospect for his class."
+  definition: "The star grade (two to five), the composite rating and the national rank that a recruiting service gave a high-school prospect for his class. Some records carry a rating but no star grade."
 roster-season:
   label: Roster season
   definition: "A season in which the player appears on a college or NFL team's roster, whatever his role. It shows presence on a roster, not playing time or statistics."

@@ -1,0 +1,188 @@
+# Card review against decision 0058 (proposal)
+
+Status: **proposed** (2026-12-05), awaiting the owner's approval chunk by
+chunk. Nothing in `vignettes/` changes until a chunk is approved.
+
+Decision 0058 item 8: every card must **feed a forecast question** (F),
+**document a data limit** a forecast question relies on (L), or **answer a
+fan question** on its own (Q). A card that does none is a retire or merge
+candidate (X). The phase ends when each of the five forecast questions has
+its six-part spec (done, decision 0058) and at least one card tagged with
+it (G1 signal).
+
+**Tagging rule proposed here:** tag a forecast question only on a card that
+justifies part of its spec: the risk set, the outcome, a feature in the
+information set or its training window, or the evaluation (base rates, drift
+across classes). A Q card keeps its fan question tags and gets no forecast
+tag.
+
+Forecast tags (`Question: <tag>`): **Entry** = NFL entry forecast,
+**Drafted** = Drafted forecast, **UDFA** = Undrafted entry forecast,
+**UDFA|ND** = Undrafted if not drafted, **Round** = Draft round.
+
+79 cards: 69 investigation, 9 sketch, 1 graduated.
+
+## Chunk 1 · How seasons and careers end (outcome, risk set, hazard)
+
+The core of rung 1. Nine cards overlap heavily; see the merge question below.
+
+| Card | Purpose | Proposed tags | Action |
+|------|---------|---------------|--------|
+| outcome-ledger (graduated) | F: outcome definitions | Entry, Drafted, UDFA | keep |
+| career-study-population | F: risk set (who ever gets a shot) | Entry | keep |
+| end-of-season-status | F: the five end states, incl. `left_data` | Entry | keep or merge into outcome-ledger |
+| nfl-route-chance-by-season | F: the per-season hazard, drafted vs UDFA | Entry, Drafted, UDFA (drop Draft chance by position) | keep |
+| career-ending-chances-each-season (sketch) | F: per-season competing outcomes; its followups are the baseline | Entry, Drafted, UDFA | keep; revise to the 0058 baseline |
+| career-endings-by-position | F: endings by position by third eligible season | Entry, Drafted (drop Draft chance by position) | keep |
+| roster-player-leaves-by-season (sketch) | F: where every roster player goes | Entry | merge candidate (with career-ending-chances) |
+| early-stop-by-position | F: early stop as a competing ending | Entry | keep |
+| nfl-entry-routes | F: entry base rate, drafted vs undrafted | Entry, UDFA | keep |
+
+**Question for the owner:** keep all nine, or merge to about five
+(outcome-ledger absorbs end-of-season-status; career-ending-chances absorbs
+roster-player-leaves)?
+
+## Chunk 2 · Base rates by position, class and round
+
+| Card | Purpose | Proposed tags | Action |
+|------|---------|---------------|--------|
+| drafted-rate-by-position | F: drafted base rate by position | Drafted (drop Draft chance by position) | keep |
+| drafted-share-by-class | F: drift across classes (out-of-time evaluation) | Drafted, Entry | keep |
+| quarterback-drafted-chance | F: QB hazard per season | Drafted (drop Draft chance by position) | keep (fan framing) |
+| undrafted-share-by-position | F: UDFA share of entrants by position | UDFA, UDFA\|ND | keep |
+| average-pick-by-position | F: round by position | Round | keep |
+| first-round-share-by-position | F: first-round share by position | Round (drop Draft chance by position) | keep |
+| rookie-games | Q: NFL careers | (NFL careers) | keep |
+
+## Chunk 3 · Missing data: who shows up in the stats (MNAR)
+
+The data limits behind the per-tier training windows and the lineman rule.
+
+| Card | Purpose | Proposed tags | Action |
+|------|---------|---------------|--------|
+| stats-recorded-by-position (sketch) | L: which stats exist per position per season (defense from 2016) | Entry | keep; graduate candidate (it is the window table) |
+| stat-line-share-by-position | L: stat-line share by position | Entry | keep |
+| stat-line-share-by-class-year | L: stat-line share by class year | Entry | keep |
+| offensive-line-stat-lines | L: linemen have no stat lines | Entry | keep |
+| drafted-stat-line-share | L: stat-line presence relates to the outcome | Entry, Drafted | keep |
+| stat-line-coverage | L: school coverage | Entry | keep |
+| covered-game-observability | L: game coverage for full-time players | Entry | keep |
+| quarterback-game-coverage | L: QB game coverage | Entry | merge candidate (into covered-game-observability) |
+| postseason-lines-by-nfl-outcome (sketch) | L: whether NFL-bound players go without postseason stats (bowl opt-outs); if so, postseason stats leak the outcome | Entry, Drafted | keep; if the gap is real, the spec drops postseason stats from the information set |
+| game-stat-distributions (sketch) | L: zeros per game by position | Entry | keep |
+| game-player-attribution-sources (sketch) | L: where defenders' names come from | Entry | keep |
+| recruiting-record-gap | F/L: "unrated" is a category | Entry | keep |
+
+## Chunk 4 · Career shape: features from the whole career so far
+
+| Card | Purpose | Proposed tags | Action |
+|------|---------|---------------|--------|
+| yardage-across-career | F: career trajectory | Entry | keep |
+| yardage-by-opponent-strength | F: opponent adjustment | Entry | keep |
+| opponent-elo-bands | L: how opponent strength is banded | none | keep |
+| game-to-game-yardage-spread | Q (feature candidate: volatility) | none | keep |
+| absence-readable-by-position | L: is an absence visible at each position | Entry | keep |
+| benching-vs-injury-shape | F: usage decline vs absence | Entry | keep |
+| final-season-absence-by-ending | F: final-season absence by ending | Entry | keep |
+| redshirt-shaped-seasons | L: redshirt detection (eligibility clock) | none | keep |
+| season-player-epa-by-position-group (sketch) | F: the play-level tier for 2026 | Entry | keep; revise title when 2023–2025 land |
+
+## Chunk 5 · Programs, conferences and schools
+
+| Card | Purpose | Proposed tags | Action |
+|------|---------|---------------|--------|
+| power-conference-draft-rate | F: tier feature | Drafted | merge candidate (into conference-draft-rate-by-position) |
+| conference-draft-rate-by-position | F: tier feature by position | Drafted (drop Draft chance by position) | keep |
+| undrafted-signings-by-conference | F: tier feature for UDFA | UDFA | keep |
+| draft-rate-across-windows | F: program persistence (school effect) | Drafted | keep |
+| win-pct-and-draft-rate | F: team strength feature | Drafted | keep |
+| sp-plus-and-draft-rate | F: SP+ vs win % as the team-strength feature | Drafted | keep |
+| win-pct-without-transfer-ins | F: robustness of the team-strength feature | Drafted | keep |
+| schools-above-expected-draftees | F: school residual given players | Drafted | keep |
+| over-under-producers | Q: schools above or below their record | (What matters) | keep |
+| nfl-entry-by-school-position (sketch) | F: school × position entry | Entry | keep |
+| undrafted-vs-drafted-by-school-position (sketch) | F: school × position, UDFA vs drafted | UDFA\|ND | keep |
+| school-draft-concentration | Q | none | keep |
+| fcs-school-draft-picks | Q (and the FCS edge of the risk set) | none | keep |
+| fan-nicknames-against-data | Q | none | keep |
+| fbs-realignment-waves | L: season-aware tiers | none | keep |
+
+## Chunk 6 · Coaches (an input the forecast tests)
+
+| Card | Purpose | Proposed tags | Action |
+|------|---------|---------------|--------|
+| coach-counting-rules | L: how a draftee's coaches are counted | (Head coach effect) | keep |
+| coach-tenure-and-draftees | F: tenure as a feature | Drafted, (Head coach effect) | keep |
+| coaches-share-of-draftees | Q | (Head coach effect) | keep |
+| coach-draftees-by-school | Q | (Head coach effect) | keep |
+| top-coaches-position-mix | Q | (Head coach effect) | keep |
+| draftee-position-groups-by-coach | Q | none | merge candidate (into top-coaches-position-mix) |
+
+## Chunk 7 · Movement and position
+
+| Card | Purpose | Proposed tags | Action |
+|------|---------|---------------|--------|
+| transfer-share-by-season | L: transfer feature drift | none | keep |
+| transfer-direction | Q/F: transfer direction | none | merge candidate (with transfer-tier-moves) |
+| transfer-tier-moves | Q/F: tier-to-tier moves | none | keep |
+| transfer-direction-by-position | Q/F | none | keep |
+| position-group-college-to-nfl | L: NFL position differs, so group on the roster position | Entry | keep |
+| position-group-hs-to-college | Q | none | keep |
+| position-linkage-funnel | L: how many athletes get a position group | Entry | keep |
+| allen-buechele-college-to-nfl | Q: named UDFA story | none | keep |
+| allen-buechele-recruiting-rank | Q | none | merge candidate (into allen-buechele-college-to-nfl) |
+
+## Chunk 8 · Combine (F27, pre-draft only)
+
+| Card | Purpose | Proposed tags | Action |
+|------|---------|---------------|--------|
+| combine-invitees-in-the-population | L: the link gap (F27 criterion 3) | Drafted, UDFA | keep; revise to split linked share drafted vs undrafted under the pre-draft link rule |
+| combine-invitation-rate | F: invite base rate | Drafted | keep |
+| invited-players-drafted-rate | F: invite vs drafted | Drafted | keep; revise to note the link bias |
+| quarterback-skip-forty-drafted | F: skipping the forty as a feature | Drafted | keep |
+| combine-measurables-recorded | L: measurable missingness | Drafted | keep |
+| forty-yard-dash-drift | Q (and drift for F27) | none | keep |
+| combine-position-size-and-speed | Q | none | keep |
+
+## Chunk 9 · One game (Georgia vs Missouri, F12)
+
+| Card | Purpose | Proposed tags | Action |
+|------|---------|---------------|--------|
+| game-epa-running-total | Q | none | keep |
+| game-players-named-on-valuable-plays | Q (play attribution) | none | keep |
+| game-drive-outcomes | Q | none | merge candidate |
+| game-value-by-quarter | Q | none | merge candidate |
+| game-player-epa-by-position-group | Q | none | keep or merge |
+
+Five cards on one game; none feeds a forecast question. Keep two or three?
+
+## Gaps: questions with too few cards behind them
+
+| Forecast question | Cards proposed | Gap card to write |
+|-------------------|----------------|-------------------|
+| Entry | many | none needed |
+| Drafted | many | **Recruiting stars vs drafted, by position**: drafted on this branch as sketch `recruiting-stars-drafted-rate` (vignette-reviewer findings addressed) |
+| UDFA | 4 | none needed |
+| UDFA\|ND | 2 | **How undrafted eligible seasons end, by eligible season and position**: drafted on this branch as sketch `undrafted-signing-chance-by-season`. Finding for the spec: the "not drafted" risk set is mostly players still in college (71% of first eligible seasons); of careers that ended, 4% to 16% sign, so the conditional model is mostly a model of staying in school unless its risk set is narrowed |
+| Round | 2 | **Round group by recruiting stars and tier**: drafted on this branch as sketch `recruiting-stars-draft-round` |
+
+Fan questions in `personas.md` with no card: **"Do transfers get drafted
+more?"** (transfer cards describe moves, not outcomes) and **"Does a
+coaching change hurt a player's odds?"** (coach cards count draftees, not
+changes). Both are also features the forecast tests.
+
+## Housekeeping
+
+- Done on this branch: `plans/stat-distributions-model.md` is marked
+  dropped and `plans/game-stat-distributions-card.md` no longer points at
+  #169 (deleted 2026-12-05, it fed none of the five questions).
+- Retag the seven `Draft chance by position` cards (listed above) once the
+  chunks are approved; the question entry then becomes `answered` by the
+  Drafted forecast question or is retired.
+
+## Counts (as proposed)
+
+All 79 cards are classified: 35 feed a forecast question (34 F, 1 F/L),
+21 document a data limit, 23 answer a fan question (20 Q, 3 Q/F). 10 are
+merge (or keep-or-merge) candidates; none is proposed for retirement
+outright.
