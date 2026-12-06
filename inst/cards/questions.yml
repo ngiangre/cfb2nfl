@@ -4,7 +4,8 @@
 # cards. Filtering the Investigations wall by a question tag shows every card
 # behind it; the status board itself is F21.
 #
-# The first four are fan questions. The rest are the forecast questions
+# The first three are fan questions ("Draft chance by position" was retired
+# 2026-12-06: its cards now carry Drafted forecast, its modeling form). The rest are the forecast questions
 # (decisions 0058, 0059): four unconditional (every eligible player) and two
 # conditional on a past outcome (trained on that subset, combined with an
 # unconditional one to forecast). Each `forecast` names its model; `spec` is the six-part specification in
@@ -16,10 +17,6 @@
   question: "Does the head coach matter?"
   status: in progress
   note: "Answered as an input the forecast tests, not a model of its own (decision 0058)."
-- tag: Draft chance by position
-  question: "After each season, what is a player's chance of being drafted, by position?"
-  status: in progress
-  note: "The fan-facing form of the Drafted forecast question; its cards are retagged in the card review (decision 0058)."
 - tag: NFL careers
   question: "For players who reach the NFL, what do they go on to do, and how long do they last?"
   status: in progress

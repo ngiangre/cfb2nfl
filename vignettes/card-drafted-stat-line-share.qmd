@@ -2,7 +2,7 @@
 title: "Do drafted players show up in the box score more often than their teammates?"
 image: card-thumbs/drafted-stat-line-share.png
 image-alt: "Paired bar chart, by position group, of the average share of a team's games in which drafted and not-drafted rostered player-seasons logged a stat line; the green drafted bar is longer than the purple not-drafted bar in every position group except offensive line, where both bars are near zero."
-categories: ["Topic: Career shape", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: What matters for going pro"]
+categories: ["Topic: Career shape", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: What matters for going pro", "Question: NFL entry forecast", "Question: Drafted forecast"]
 status: investigation
 graduated_to: null
 terms: [drafted, eligible-season, appearance-rate, stat-line-season, position-group]

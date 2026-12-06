@@ -2,7 +2,7 @@
 title: "Where do the defenders' names on these game cards come from?"
 image: card-thumbs/game-player-attribution-sources.png
 image-alt: "Stacked bar chart of one game's player involvements on the offense and on the defense, each bar split into involvements named by the play-stats log and those named only by the play text; the defense bar's play-text share is larger than its log share."
-categories: ["Topic: Games", "Position: All positions", "Population: Games", "Figure: Bar chart"]
+categories: ["Topic: Games", "Position: All positions", "Population: Games", "Figure: Bar chart", "Question: NFL entry forecast"]
 status: sketch
 graduated_to: null
 terms: [involvement, scrimmage-play, play-text, play-stats-log]

@@ -8,7 +8,7 @@ graduated_to: null
 terms: [eligible-season, known-outcome, drafted, signed-undrafted, nfl-entry, draft-class, seasons-and-players]
 followups:
   - text: "At which positions do entrants most often arrive undrafted?"
-    link: "Question: Draft chance by position"
+    link: "Question: Drafted forecast"
 ---
 
 ```{r}

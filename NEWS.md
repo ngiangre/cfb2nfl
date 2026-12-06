@@ -1,5 +1,12 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F17): "In how many covered games does each
+  quarterback's season show a statistic?" is now the third figure on the
+  covered-game card (its old address redirects), and the cards on who shows
+  up in the stats are tagged with the forecast questions whose data limits
+  they document. The "Draft chance by position" question is retired: its
+  cards carry "Drafted forecast", the question it became.
+
 - Investigations (feature F17): the base-rate cards (drafted rate by
   position and by class, quarterback odds, undrafted share, pick and
   first-round share by position) are tagged with the forecast questions

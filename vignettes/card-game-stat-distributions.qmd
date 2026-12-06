@@ -2,7 +2,7 @@
 title: "How many passes, carries, catches and tackles does a player log in a game?"
 image: card-thumbs/game-stat-distributions.png
 image-alt: "Histograms in a two-by-four grid, one per position group, of the per-game value of that group's main stat in regular-season games where it was recorded: quarterback pass attempts, running back carries, receiver and tight end catches, defensive line, linebacker and defensive back total tackles, and special teams field-goal attempts. Each panel marks its median with a dark grey line. Quarterback attempts spread widely, carries and catches pile up at a few per game and thin out to the right, tackles cluster at one to five, and field-goal attempts sit mostly at one or two. Interactive views below show every box-score stat by position group and by conference, season by season."
-categories: ["Topic: Games", "Position: By position group", "Population: Games", "Figure: Distribution"]
+categories: ["Topic: Games", "Position: By position group", "Population: Games", "Figure: Distribution", "Question: NFL entry forecast"]
 status: sketch
 graduated_to: null
 terms: [per-game-value, recorded-stat, position-group, conference, fcs-and-below]

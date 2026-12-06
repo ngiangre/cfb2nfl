@@ -83,6 +83,13 @@ The data limits behind the per-tier training windows and the lineman rule.
 | game-player-attribution-sources (sketch) | L: where defenders' names come from | Entry | keep |
 | recruiting-record-gap | F/L: "unrated" is a category | Entry | keep |
 
+**Approved 2026-12-06 and done:** quarterback-game-coverage merged into
+covered-game-observability (its quarterback tiles are the third figure;
+URL redirects; its tiles now use the dark-grey "one game or none" marker
+of the figure above, not team colours); tags applied as proposed. "Draft chance by position" was
+retired the same day: its last card (conference-draft-rate-by-position,
+chunk 5) carries Drafted forecast instead.
+
 ## Chunk 4 · Career shape: features from the whole career so far
 
 | Card | Purpose | Proposed tags | Action |
