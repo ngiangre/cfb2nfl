@@ -16,7 +16,7 @@ A long tibble, one row per player-season-category-statType across
 }
 \description{
 Pulls \verb{/stats/player/season} per year. Returns \strong{long} data: one row per
-player-season-category-statType-stat (decision 0003 / VISION §4).
+player-season-category-statType-stat (decision 0003 / VISION §8).
 }
 \examples{
 \dontrun{

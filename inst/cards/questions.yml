@@ -1,17 +1,50 @@
-# The project's questions (VISION §1), each a "Question: <tag>" a card can
+# The project's questions (VISION §4), each a "Question: <tag>" a card can
 # carry (feature F25). Status is answered, in progress or not answerable; a
 # question that is not answerable carries a one-line reason, shown on its
 # cards. Filtering the Investigations wall by a question tag shows every card
 # behind it; the status board itself is F21.
+#
+# The first four are fan questions. The rest are the forecast questions
+# (decision 0058): three unconditional (every eligible player) and two
+# conditional on a past outcome (trained on that subset, combined with an
+# unconditional one to forecast). Each `forecast` names its model; `spec` is the six-part specification in
+# that decision.
 - tag: What matters for going pro
   question: "What about a player's time in football matters for becoming a pro?"
   status: in progress
 - tag: Head coach effect
   question: "Does the head coach matter?"
   status: in progress
+  note: "Answered as an input the forecast tests, not a model of its own (decision 0058)."
 - tag: Draft chance by position
   question: "After each season, what is a player's chance of being drafted, by position?"
   status: in progress
+  note: "The fan-facing form of the Drafted forecast question; its cards are retagged in the card review (decision 0058)."
 - tag: NFL careers
   question: "For players who reach the NFL, what do they go on to do, and how long do they last?"
   status: in progress
+- tag: NFL entry forecast
+  question: "After a season, will this player enter the NFL in the next draft?"
+  status: in progress
+  forecast: entry
+  spec: decisions/0058-vision-revision-and-forecast-framing.md
+- tag: Drafted forecast
+  question: "After a season, will this player be drafted in the next draft?"
+  status: in progress
+  forecast: drafted
+  spec: decisions/0058-vision-revision-and-forecast-framing.md
+- tag: Undrafted entry forecast
+  question: "After a season, will this player enter the NFL as an undrafted free agent?"
+  status: in progress
+  forecast: udfa
+  spec: decisions/0058-vision-revision-and-forecast-framing.md
+- tag: Undrafted if not drafted
+  question: "For a player who was not drafted, how likely are they to enter the NFL as an undrafted free agent?"
+  status: in progress
+  forecast: udfa_given_undrafted
+  spec: decisions/0058-vision-revision-and-forecast-framing.md
+- tag: Draft round
+  question: "For a player who is likely to be drafted, what round will they be drafted in?"
+  status: in progress
+  forecast: round_given_drafted
+  spec: decisions/0058-vision-revision-and-forecast-framing.md

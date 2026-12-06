@@ -22,7 +22,7 @@ Statuses: `idea` → `accepted` (passed the `feature-reviewer` agent) →
 shipped before 2026-11-22 were backfilled from the repo history and have no
 acceptance criteria.
 
-<!-- Next free ID: F27 -->
+<!-- Next free ID: F29 -->
 
 ## G1 · Answer the project's questions with evidence
 
@@ -342,9 +342,107 @@ acceptance criteria.
 ### F20 · Assistant-coach data feasibility post
 
 - **Goals:** G1 · **Personas:** P1 · **Status:** idea
-- **Links:** VISION §3
+- **Links:** VISION §9
 - **Tasks:**
 <!-- tasks F20 -->
+<!-- /tasks -->
+
+## G2 · Forecast draft outcomes honestly
+
+### F17 · Per-position draft forecast (explanatory and predictive)
+
+- **Goals:** G2 · **Personas:** P1, P2 · **Status:** idea
+- **Links:** VISION §5–§7, decision 0058; `R/model.R` is a placeholder
+- **Why:** the project's big initiative (VISION §1): after each season, how
+  likely is a player to enter the NFL, be drafted or sign undrafted, and in
+  which round. The 2027 draft is the first milestone (decision 0058).
+- **Acceptance criteria:**
+  - [ ] Each of the five forecast questions in `inst/cards/questions.yml`
+    has its six-part spec (decision 0058) and at least one card that
+    justifies it.
+  - [ ] The naive baseline (position, recruiting stars with "unrated" a
+    category, conference tier, eligible-season index) is scored by rolling
+    origin over the 2022–2026 classes: log loss, calibration and top-N
+    precision, each with its fold-to-fold spread.
+  - [ ] The NFL entry model, per position group with a declared training
+    window per feature tier, is scored on the same folds and either beats
+    the baseline or the card says by how much it falls short.
+  - [ ] The drafted, undrafted and round questions are scored only after
+    the rung above them passes, with the coherence check (direct vs
+    combined P(UDFA); P(entry) vs P(drafted) + P(UDFA)) reported.
+  - [ ] Before the 2027 draft, the after-season forecast for every
+    draft-eligible player is frozen as its own release
+    (`forecast-2027-after-season`: predictions, training-table snapshot,
+    manifest), and a card scores it after the draft.
+  - [ ] A fan can look up a named player and see their forecast
+    probabilities (Explorer or a card).
+- **Out of scope:** combine data (F27); pick-level prediction; causal
+  claims.
+- **Cost:** 0 CFBD calls for the models; the play-level tier relies on the
+  2023–2024 play-stats backfill (about 1,700 calls per season, spread over
+  months, F04).
+- **Tasks:**
+<!-- tasks F17 -->
+- [x] [#104](https://github.com/ngiangre/cfb2nfl/issues/104) Model population: roster player-seasons, matching outcomes
+- [x] [PR #117](https://github.com/ngiangre/cfb2nfl/pull/117) fix(outcomes): nickname pick links; model table on the roster population (F22, F17)
+- [ ] [PR #206](https://github.com/ngiangre/cfb2nfl/pull/206) docs(vision): rewrite the vision around the forecast ladder and the 2027 draft (F17)
+<!-- /tasks -->
+
+### F27 · A pre-draft forecast with combine data, set beside the after-season one
+
+- **Goals:** G2, C1 · **Personas:** P1, P2 · **Status:** idea
+- **Links:** decisions 0043, 0058; builds on F05 and F17
+- **Why:** between the end of the season and the draft, fans learn who was
+  invited to the combine and how they tested. P1 wants to know how much
+  that changes a player's chances; P2 wants to know what the combine adds
+  over in-career data alone. Decision 0058 sets two forecast moments
+  (after-season, pre-draft) and keeps combine data out of the first.
+- **Acceptance criteria:**
+  - [ ] For each forecast question that has passed the decision 0058 bar,
+    scored by rolling origin over 2022–2026 with and without the combine
+    tier on the same folds: log loss, calibration and top-N precision, each
+    with its fold-to-fold spread, shown on a card by position group.
+  - [ ] In the pre-draft training table, every eligible row has an invite
+    status (`invited` / `no record`, never NA), and measurables are
+    non-missing only for invitees (a contract checks both).
+  - [ ] In training and at forecast time, the combine feature uses only
+    links available before the draft (`name_school`, never `draft_slot`,
+    which needs the outcome). The card reports the linked share of invitees,
+    drafted vs undrafted, under that rule, and how much of the combine's
+    gain survives once the gap is accounted for.
+  - [ ] A fan can look up a named 2027 draft-eligible player and see the
+    after-season and pre-draft probabilities side by side, with the
+    combine's change highlighted.
+  - [ ] A pre-draft 2027 forecast is frozen as its own release
+    (`forecast-2027-pre-draft`) before the draft, beside F17's frozen
+    after-season release, and both are scored after it.
+- **Out of scope:** combine data in the after-season forecast; pro-day
+  results; pick-level prediction.
+- **Cost:** 0 CFBD calls (combine is nflverse); no new tables; a decision
+  record if the combine link changes.
+- **Tasks:**
+<!-- tasks F27 -->
+<!-- /tasks -->
+
+### F28 · Know who declared early for each draft
+
+- **Goals:** G2, C1 · **Personas:** P2 · **Status:** idea
+- **Links:** decisions 0032 (deferred `declared_early`), 0058
+- **Why:** the forecast predicts declaring and being picked together
+  because no source lists early declarations. A reliable list would let
+  the after-season forecast separate the two and score how well
+  declaring is predicted.
+- **Acceptance criteria:**
+  - [ ] A feasibility card states whether a public early-entrant list
+    (the NFL's annual accepted list, or a compilation of it) covers each
+    draft from 2011 on, how its players link to athlete ids, and what
+    share links.
+- **Out of scope:** building it into the pipeline before the feasibility
+  card says it is reliable.
+- **Cost:** 0 CFBD calls; a new source needs licensing checked and a
+  decision record.
+- **Tasks:**
+<!-- tasks F28 -->
 <!-- /tasks -->
 
 ## G3 · Let fans go from a question to an answer to the next question
@@ -368,6 +466,7 @@ acceptance criteria.
 - [x] [#189](https://github.com/ngiangre/cfb2nfl/issues/189) Explorer Players tab: outcome lanes and filter to compare drafted, UDFA and no-NFL players
 - [x] [PR #202](https://github.com/ngiangre/cfb2nfl/pull/202) feat(explorer): outcome lanes and Show filter on the Players tab (F13)
 - [x] [PR #204](https://github.com/ngiangre/cfb2nfl/pull/204) fix(explorer): key a split transfer's seasons on one person (F13)
+- [x] [PR #205](https://github.com/ngiangre/cfb2nfl/pull/205) docs(product): sync feature task lists after #204 (F13)
 <!-- /tasks -->
 
 ### F06 · Team and conference geography
@@ -392,7 +491,7 @@ acceptance criteria.
 
 - **Goals:** G3 · **Personas:** P1 · **Status:** deferred (2026-11-22, not
   for now)
-- **Links:** VISION §7
+- **Links:** goals.md G3 "Not this goal"
 - **Tasks:**
 <!-- tasks F18 -->
 <!-- /tasks -->
@@ -542,19 +641,6 @@ acceptance criteria.
 - **Links:** builds on F23
 - **Tasks:**
 <!-- tasks F19 -->
-<!-- /tasks -->
-
-## G2 · Forecast draft outcomes honestly
-
-### F17 · Per-position draft forecast (explanatory and predictive)
-
-- **Goals:** G2 · **Personas:** P1, P2 · **Status:** idea
-- **Links:** VISION §5, §6; `R/model.R` is a placeholder
-- **Tasks:**
-<!-- tasks F17 -->
-- [x] [#104](https://github.com/ngiangre/cfb2nfl/issues/104) Model population: roster player-seasons, matching outcomes
-- [x] [PR #117](https://github.com/ngiangre/cfb2nfl/pull/117) fix(outcomes): nickname pick links; model table on the roster population (F22, F17)
-- [ ] [#169](https://github.com/ngiangre/cfb2nfl/issues/169) Model per-game stat distributions to estimate career-ending chances and how much the data teaches (F17)
 <!-- /tasks -->
 
 ## C1 · Every number is trustworthy and reproducible

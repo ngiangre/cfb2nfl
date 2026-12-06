@@ -1,5 +1,20 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Vision (features F17, F27, F28): **the vision is rewritten around what
+  the project is now**, a fan's reference for how college careers turn
+  into NFL careers, with a forecast as its big initiative and the 2027 NFL
+  draft as its first milestone: a frozen forecast before the draft, scored
+  after it. The forecast is five questions on a ladder (NFL entry; drafted,
+  undrafted, undrafted if not drafted; round if drafted), each with a
+  six-part spec, framing rules (whole career so far, per position group,
+  a training window per feature tier, no causal claims) and a baseline it
+  must beat
+  ([decision 0058](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0058-vision-revision-and-forecast-framing.md)).
+  The forecast moves up to second priority (G1, G2, G3, G4), the five
+  questions join the Investigations question tags, and two new feature
+  cards cover a pre-draft forecast with combine data (F27) and an
+  early-declaration source (F28).
+
 - Explorer (feature F13, issue #189): **a transfer CFBD split across two ids
   is now one player on the Players tab.** "Find a player" lists Bo Nix once,
   under his latest team (Oregon), and his career plot runs from Auburn in

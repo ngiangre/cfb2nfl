@@ -205,7 +205,7 @@ ingest_picks <- function() {
 #' Ingest player season stats for one or more years
 #'
 #' Pulls `/stats/player/season` per year. Returns **long** data: one row per
-#' player-season-category-statType-stat (decision 0003 / VISION §4).
+#' player-season-category-statType-stat (decision 0003 / VISION §8).
 #'
 #' @param years Integer vector of seasons (default 2010:2026).
 #'

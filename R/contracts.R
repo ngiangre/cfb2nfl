@@ -1,4 +1,4 @@
-# Data contracts (decision 0005 / VISION §8). pointblank agents that assert the
+# Data contracts (decisions 0005, 0023). pointblank agents that assert the
 # schema, key integrity, and value ranges we depend on, run as pipeline targets
 # so broken assumptions fail fast. contract_conference_tiers() lives in
 # conference_tiers.R; these cover the other core datasets. Kept intentionally
