@@ -1,5 +1,12 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F17): the coaches' position-mix card now stacks
+  every coach's bar in the same position order (they were ordered by
+  tooltip text, so mixes could not be compared), and it absorbs "Which
+  position groups make up most of the draftees credited to head coaches?"
+  as a chart of every coach's mix against the pooled one (the old address
+  redirects).
+
 - Investigations (feature F17): "Are Power-conference players drafted more
   often?" is now the second figure on "Which conference has the highest
   draft rate at each position?" (its old address redirects), and the

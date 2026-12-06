@@ -2,7 +2,7 @@
 title: "Are head coaches who held the job longer likelier to produce a draftee?"
 image: card-thumbs/coach-tenure-and-draftees.png
 image-alt: "Bar chart of the share of head coaches who produced a draftee from the 2014 classes on, grouped by how many seasons they coached in the window; the share rises with tenure, from the shortest group to the longest."
-categories: ["Topic: Coaches", "Position: All positions", "Population: Head coaches", "Figure: Bar chart", "Question: Head coach effect"]
+categories: ["Topic: Coaches", "Position: All positions", "Population: Head coaches", "Figure: Bar chart", "Question: Head coach effect", "Question: Drafted forecast"]
 status: investigation
 graduated_to: null
 terms: [head-coach, head-coach-tenure, draft-class]
