@@ -20,7 +20,7 @@ read-only reviewer agents check each link. The registry lives in
 constraint. If work fits none, say so to the user before building it; adding
 a goal is their call (with a decision record), not yours.
 
-**Priority:** G1, G3, G4, then G2. Constraints C1 (trust) and C2 (API
+**Priority:** G1, G2, G3, then G4 (decision 0058). Constraints C1 (trust) and C2 (API
 budget) bind every feature. When asked what to build next, prefer the
 highest-priority goal with an `accepted` or `idea` feature.
 
@@ -90,8 +90,8 @@ Labels: every goal/constraint on the feature's Goals line.
 - An issue with no `Feature:` line, or one that closes no criterion
 - A feature whose only persona is "us" or "the pipeline" (name the persona
   it ultimately serves, or the constraint it protects)
-- Starting G2 work while a G1/G3/G4 feature the user accepted is waiting,
-  without saying so
+- Starting a lower-priority goal's work while a higher one's accepted
+  feature is waiting, without saying so
 - Marking a feature `shipped` with unticked criteria
 - Editing `goals.md` to make a feature fit
 - Hand-editing inside `<!-- tasks -->` markers (run the sync instead)

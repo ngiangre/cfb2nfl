@@ -1,6 +1,6 @@
 # Personas: who the site serves
 
-The people cfb2nfl is built for, drawn from [VISION.md](../VISION.md) §10 and
+The people cfb2nfl is built for, drawn from [VISION.md](../VISION.md) §2 and
 the user critiques recorded in [AGENTS.md](../AGENTS.md). Every goal in
 [goals.md](goals.md) and every feature in [features.md](features.md) names
 the persona(s) it serves. When the two personas pull in different
@@ -14,7 +14,10 @@ Edit this file when the audience changes; it is the single source of truth.
 
 - **Who:** follows college football closely, knows positions, schemes,
   conferences and the draft cycle. Not a coder or a statistician. Includes
-  the project's collaborator (VISION §11), who brings questions but not code.
+  the project's collaborator (VISION §2), who brings questions but not code.
+  Today the site's only regular reader is its owner, using it as a lab
+  notebook; P1 is the audience it grows toward, and writing for P1 serves
+  the owner too (decision 0058).
 - **Arrives with:** a question about a player or a pattern. "Do transfers get
   drafted more?" "Does a coaching change hurt a player's odds?" "What are a
   linebacker's chances after a big season?" "How did Cam Ward go from FCS to

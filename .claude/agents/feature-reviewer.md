@@ -30,7 +30,7 @@ Read first, in full:
   `product/features.md`
 - `.claude/skills/sdlc-alignment/SKILL.md`, "Feature card template": the
   fields a card must have
-- `VISION.md` §1–§6 and §10 (the purpose the goals restate)
+- `VISION.md` §1–§7, §9 and §10 (the purpose the goals restate)
 - Any decision record or plan the feature links
 
 ## Checks
@@ -59,7 +59,7 @@ Read first, in full:
 5. **Cost and order.** Does the card state CFBD call cost, new tables
    (decision 0041: derived tables start in a post) and decision records
    needed? Is something it depends on still an `idea`? Does it jump the
-   priority order (G1, G3, G4, G2) while higher-priority features wait? Say
+   priority order (G1, G2, G3, G4) while higher-priority features wait? Say
    so; that is the user's call, not a blocker.
 6. **Scope.** Is "Out of scope" stated? Could a smaller first slice reach the
    same persona sooner?

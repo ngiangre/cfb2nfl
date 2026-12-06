@@ -1,339 +1,223 @@
 # cfb2nfl — Project Vision
 
+Revised 2026-12-05 (decision 0058). Sections were renumbered then;
+decisions before 0058 cite the earlier layout, which is in the git history.
+
 ## 1. Purpose
 
-Explore what actually shapes a college football player's path to the NFL
-draft, and how well that path can be **forecast** from information available
-during a player's career.
+cfb2nfl is **a fan's reference for how college football careers turn into
+NFL careers**: a place to record what we understand about those careers,
+visualize it, and model it.
 
-The project is a collaboration driven by a running set of questions:
+Its big initiative is a **forecast**: from what is known during a player's
+career, predict who enters the NFL, and how (drafted or as an undrafted free
+agent, and in which round). A forecast is only as good as the questions and
+methods behind it, and both depend on knowing the data. So the project
+works in that order: understand the data, frame the questions precisely,
+then model.
 
-- What variables of a player's time in football actually matter for becoming
-  a pro?
-- Does the **head coach** matter? (v1) Later: offensive/defensive
-  coordinators, position coaches, strength & conditioning coaches, assistants.
-- After each season, what is a player's **percent chance of being drafted**,
-  by position?
-- For the players who *do* get drafted, what do they go on to do in the NFL —
-  the statistics they put up, and **how long they last** (decision 0014)?
+We want both an **explanatory** answer (which factors carry information,
+with uncertainty) and a **predictive** answer (honest out-of-time
+forecasts), side by side (§5).
 
-We want both an **explanatory** answer (which factors carry information, with
-uncertainty) and a **predictive** answer (honest out-of-time forecasting of
-draft outcomes).
+## 2. Who it is for
 
-## 2. Guiding philosophy
+- **Now:** the project owner, who is new to the domain and uses the site as
+  a lab notebook: every card records something learned about the data on
+  the way to the forecast. The collaborator brings questions and domain
+  ideas, not code.
+- **Growing toward:** the invested fan ([personas](product/personas.md),
+  P1), who can follow where the project is going, check back as it
+  develops, and find answers worth keeping an eye on. Writing for P1 now
+  serves the owner too: a card a fan can read is a card the owner can
+  reread in six months.
+- **Also:** the coder and researcher (P2), who wants the code, the database
+  and the study design.
 
-Framed by Breiman (2001), *Statistical Modeling: The Two Cultures*. We will
-deliberately use **both** cultures side by side:
+## 3. Phases and milestones
 
-- **Data models** for explanation and inference (e.g., Bayesian hierarchical /
-  mixed models with partial pooling by coach, team, position).
-- **Algorithmic models** for prediction and information discovery (tree
-  ensembles, etc.), interpreted with variable importance and local
-  explanations (LIME / Shapley values — TBD).
+The project runs in phases, each ending on a deliverable we can check.
+Exploration never ends; it keeps feeding the next phase, and existing cards
+get revised or retired as understanding improves (§4).
 
-The workflow is intentionally staged: describe first, make many simple (and
-admittedly weak) associations, then build a prediction methodology, engineer
-features, fit competing models, and finally evaluate against explicit
-hypotheses — judging performance, robustness, and forecasting ability.
+1. **Understand the data and frame the questions** (current phase). Done so
+   far: the outcome and NFL-entry definitions (decisions 0032, 0050), the
+   eligibility clock, which positions get stat lines and when, and how
+   defensive players are attributed to plays. **The phase ends when the
+   modeling questions in §4 are fully specified** in
+   [`inst/cards/questions.yml`](inst/cards/questions.yml) and decision
+   0058, each with the cards that justify it. Then the forecast (feature
+   F17) becomes the priority.
+2. **Forecast the 2027 NFL draft.** Before the 2027 draft (late April
+   2027), publish a **frozen forecast** for every draft-eligible player
+   after the 2026 season; after the draft, score it against what happened
+   in a card.
+3. **Next milestones** are set as each one lands (later drafts, finer rungs
+   of the ladder, NFL careers after entry).
 
-## 3. Scope
+## 4. The questions
 
-### v1
+Two kinds of question live on the site, and a card serves at least one of
+three purposes: it **feeds a modeling question**, it **documents a data
+limit** a modeling question relies on, or it **answers a fan question** on
+its own.
 
-- **Coaching**: head coach + program-level signal only (wins, `srs`, SP+
-  overall/offense/defense from the CFBD `/coaches` endpoint), plus
-  **coaching changes** — did the player's head coach change between seasons,
-  and did the player *follow* a coach (see decision 0003).
-- **Transfers**: whether a player changed schools between seasons, and the
-  **direction** of the move on a season-aware 3-tier scale (Power / Group of 5
-  / FCS-and-below; see decision 0003). Derivable today from `player_stats`
-  (~16% of players appear at ≥2 teams); optionally enriched via
-  `/player/portal`.
-- **Physical development**: intended as **weight gain/loss between seasons** from
-  `/roster`, but that endpoint reports a *static* weight per player (decision
-  0003 Outcome) — so v1 keeps the static roster weight only; a true
-  between-season delta needs another source.
-- **Longitudinal layer**: the above are **between-season change** features.
-  We link each player's seasons chronologically (by athlete id) and attach
-  lagged/delta features to the draft-eligible player-season row — a career
-  sequence, not independent snapshots.
-- **Outcome**: drafted (from the CFBD `/draft/picks` endpoint).
-- **NFL outcomes** (labels, not inputs): for drafted players, their NFL career
-  from nflverse — **how long they last** (distinct seasons on an NFL roster,
-  plus career games and last active season) and their NFL box-score statistics.
-  Linked to CFBD picks by draft slot, **right-censored** for recent classes, and
-  kept **off the model input path** — they are outcomes to describe/forecast,
-  not features (decision 0014).
-- **Population (denominator)**: every player with a college stat line, limited
-  to their **draft-eligible seasons**.
-- **Censoring** (still-enrolled players, transfers, early declares): handled
-  pragmatically.
+- **Fan questions** (G1, G3): what about a player's time in football matters
+  for becoming a pro; does the head coach matter; what do players who reach
+  the NFL go on to do, and how long do they last (G4). Answering one does not
+  need a model.
+- **Modeling questions**: the forecast ladder, each rung finer than the
+  one before:
+  1. **NFL entry:** after a season, will this player enter the NFL in the
+     next draft? The first priority.
+  2. **Drafted, undrafted:** after a season, will this player be drafted?
+     Will they enter as an undrafted free agent? And, for a player who was
+     not drafted, how likely are they to enter as one?
+  3. **Round:** for a player who is likely to be drafted, what round?
 
-### Later / stretch
+  Three of these are **unconditional**: they train on, and predict for,
+  every eligible player (entry, drafted, undrafted). Two are
+  **conditional**: they train only on the players with a past outcome
+  (undrafted given not drafted, round given drafted). The outcome picks the
+  training rows, never an input. To forecast, a conditional model is
+  combined with an unconditional one: P(undrafted) = (1 − P(drafted)) ×
+  P(undrafted | not drafted), and P(round) = P(drafted) × P(round |
+  drafted). The overlaps are a **coherence check**: the direct and the
+  combined P(undrafted) should agree, and P(entry) should be near
+  P(drafted) + P(undrafted).
 
-- Assistant-coach data (OC/DC, position coaches, S&C) sourced from
-  Wikipedia / Wikidata or other web sources — each sourcing effort begins as a
-  **feasibility blog post** before it enters the pipeline.
-- Alternative "pro" definitions (UDFA signings, any NFL appearance).
-- Injuries as a covariate.
+A modeling question is fully specified when six parts are written down
+(decision 0058): **unit** (player-season), **origin and horizon** (end of
+season *s*, the draft after it), **risk set** (draft-eligible roster
+players), **outcome** (an `outcome_*` column of `outcomes`), **information
+set** (what is known at the end of season *s*, by feature tier) and
+**evaluation** (folds, metrics and the bar it must clear).
 
-## 4. Data
+The head coach is not a headline question of its own: it is one input the
+forecast tests (does it improve held-out prediction; what is its adjusted
+association).
 
-### Sources
+## 5. Guiding philosophy
 
-CFBD API (`https://api.collegefootballdata.com`), key in `CFBD_API_KEY`:
+Framed by Breiman (2001), *Statistical Modeling: The Two Cultures*. We use
+**both** cultures side by side:
 
-- `/draft/picks` — historical NFL draft picks.
-- `/stats/player/season` — player season stats (currently **long** format:
-  one row per category/statType/stat).
-- `/coaches` — head coaches with per-season performance.
-- `/roster` (by year) — per-season height, **weight**, position, jersey, and
-  hometown, keyed by athlete `id`. Source for weight-change features and a
-  full player-season backbone (includes players with no qualifying stat line).
-- `/player/portal` (optional, recent years) — transfer-portal metadata
-  (stars, rating, transfer date) to enrich transfer detection.
+- **Data models** for explanation (e.g. Bayesian hierarchical / mixed models
+  with partial pooling by team and position).
+- **Algorithmic models** for prediction (tree ensembles and the like,
+  interpreted with variable importance and Shapley values for local
+  explanations), fit, resampled and evaluated with `tidymodels`.
 
-nflverse (`nflreadr`, no API key) — **post-draft NFL outcomes**, linked to CFBD
-picks by draft slot `(year, round, overall)` == `(season, round, pick)` (CFBD's
-`nflAthleteId` is a different id namespace, so it is never used for the join;
-decision 0014):
+**No causal claims.** "Does X matter?" means two things, reported together:
+does adding X improve held-out forecasts for a position, and what is X's
+association after adjusting for production. It never means "changing X
+would change the outcome". The order is deliberate: describe first, make
+many simple (and admittedly weak) associations, then frame, engineer
+features, fit competing models and evaluate them against a bar set in
+advance.
 
-- `load_draft_picks()` — the bridge to nflverse player ids (`gsis_id`,
-  `pfr_player_id`) plus a Pro-Football-Reference career summary (games, seasons
-  started, last active season, career box-score totals, Pro Bowl / All-Pro /
-  HOF).
-- `load_rosters()` — one row per player-season on an NFL roster; the source for
-  the primary longevity measure (distinct roster seasons).
-- `load_player_stats()` — weekly NFL stats, aggregated to the player-season
-  (regular season) grain.
+## 6. Framing rules for the forecast
 
-Plus future scraped sources for assistant coaches.
+Ratified in decision 0058; each modeling question inherits them.
 
-### Data model (ERD sketch)
+- **A per-season hazard.** A hazard is the chance an event happens in a
+  given period to someone it has not happened to yet. Here: the chance a
+  player still in college enters the NFL in the draft right after this
+  season. Each eligible season is a fresh chance; a player who returns
+  carries into the next season's row. "Eventually" is a later extension
+  once the core works.
+- **The whole career so far.** The information set is every season through
+  *s*, not just the last one: lagged and cumulative features, or a
+  time-series view of the career.
+- **Declaring is part of the prediction.** No source lists early
+  declarations, so the risk set is every draft-eligible roster player, and
+  the model predicts leaving and being picked together.
+- **Per position, on that season's roster position.** Positions are not
+  compared on performance; a team picks a position for its own needs. Each
+  position group gets its own model; probabilities are still on one scale,
+  so players can be set side by side. Linemen get roster, recruiting and
+  team features only (they have no stat lines).
+- **Missing stats are not missing at random.** Each feature tier (roster,
+  recruiting and team for every position and year; season stats; play-level
+  stats; combine) declares its own **training window**: defensive season
+  stats start in 2016, play-level stats in the backfilled seasons only.
+- **Two forecast moments.** An **after-season** forecast uses in-career
+  tiers only. A **pre-draft** forecast adds the combine tier: whether the
+  player was invited (no record is a category, not missing) and their
+  measurables. Both are frozen and scored; comparing them shows what the
+  combine adds.
+- **Teammates are correlated.** A throw needs a catch: resampling keeps a
+  team-season together (or the model carries a team effect), and each
+  class's predicted entrants should sum near its real total.
+- **Vanished players count as no entry.** A player absent the next season
+  without entering the NFL or exhausting eligibility (`left_data`, under 1%
+  of eligible rows) is a 0, with a censored version as a sensitivity check.
 
-Athlete `id` is the canonical player key (decision 0003): `player_stats.playerId`,
-`roster.id`, and (coerced to string) `picks.collegeAthleteId` share one
-namespace. A player's seasons are linked chronologically by that id to derive
-the longitudinal **change** features (`weight_delta`, `transferred`,
-`transfer_direction`, `hc_changed`, `followed_coach`).
+## 7. Evaluation and frozen forecasts
 
-```mermaid
-erDiagram
-    PLAYER_SEASON }o--|| TEAM_SEASON : "played for"
-    PLAYER_SEASON ||--|| ROSTER_SEASON : "has physicals"
-    PLAYER_SEASON ||--o| PLAYER_SEASON : "prior season (lag)"
-    TEAM_SEASON }o--|| HEAD_COACH_SEASON : "coached by"
-    PLAYER_SEASON ||--o| DRAFT_PICK : "may result in"
-    DRAFT_PICK ||--o| NFL_DRAFT_PICK : "bridges (draft slot) to"
-    NFL_DRAFT_PICK ||--o{ NFL_ROSTER_SEASON : "career on NFL rosters"
-    NFL_DRAFT_PICK ||--o{ NFL_PLAYER_SEASON : "NFL stats by season"
+- **Out-of-time only.** A model predicting a draft class sees only data
+  through the season before it. Test classes are scored one rolling origin
+  at a time (2022–2026 for the first rung; a feature tier only on origins
+  inside its training window).
+- **A bar set in advance.** A rung passes when it beats a naive baseline
+  (position, recruiting stars, conference tier, eligible-season index) on
+  held-out log loss, calibration, and precision among each class's top-N
+  predictions (N = that class's real number of entrants). A finer rung is
+  only attempted once the one above it passes.
+- **Frozen forecasts are immutable releases.** Each published forecast is
+  its own GitHub release on its own tag (e.g. `forecast-2027-after-season`), never
+  overwritten, carrying the predictions, a snapshot of the training table
+  (`data-latest` changes weekly) and a manifest (git SHA, model specs, data
+  cutoff, freeze time). The scoring card reads that release, not the live
+  data.
+- **Kept off the input path:** NFL data is an outcome, never a feature
+  (decision 0014). Combine data enters only the pre-draft forecast, never
+  the after-season one (decision 0043).
 
-    PLAYER_SEASON {
-        string playerId
-        string player
-        string position
-        string team
-        string conference
-        int season
-        string category
-        string statType
-        string stat
-        int weight "static roster weight (no per-season delta; decision 0003)"
-        bool transferred "derived: team(t) != team(t-1)"
-        string transfer_direction "derived: up / lateral / down (3-tier)"
-        bool hc_changed "derived: HC(t) != HC(t-1)"
-        bool followed_coach "derived: new HC == prior-team HC"
-    }
-    ROSTER_SEASON {
-        string id
-        int season
-        int weight
-        int height
-        string position
-        string homeState
-    }
-    DRAFT_PICK {
-        int collegeAthleteId
-        string name
-        string position
-        string collegeTeam
-        int year
-        int overall
-        int round
-        int pick
-        int height
-        int weight
-        int preDraftRanking
-        string hometownInfo_state
-    }
-    HEAD_COACH_SEASON {
-        int id
-        string firstName
-        string lastName
-        int seasons_teamId
-        string seasons_school
-        int seasons_year
-        double seasons_srs
-        double seasons_spOffense
-        double seasons_spDefense
-    }
-    NFL_DRAFT_PICK {
-        int season "draft slot key"
-        int round
-        int pick
-        string gsis_id "nflverse player key"
-        string pfr_player_id
-        int games "PFR career games"
-        int seasons_started
-        int to "last active NFL season"
-    }
-    NFL_ROSTER_SEASON {
-        string gsis_id
-        int season
-        string nfl_team
-        string position
-        int years_exp
-    }
-    NFL_PLAYER_SEASON {
-        string gsis_id
-        int season
-        int games
-        int pass_yards
-        int rush_yards
-        int rec_yards
-        double def_sacks
-    }
-```
+## 8. Data
 
-### Known data issues to resolve early
+CFBD (college rosters, stats, games, plays, recruiting, coaches, teams,
+draft picks) and nflverse (draft bridge, rosters, stats, play-by-play,
+combine), 2010–2026. The table list, grains, join keys and gotchas are in
+[AGENTS.md](AGENTS.md) and [`inst/data-model.md`](inst/data-model.md). The
+limits that shape the questions:
 
-- **Player linkage** (resolved — decision 0003): `picks.collegeAthleteId`
-  (int), `player_stats.playerId` (string), and `roster.id` (string) are the
-  **same athlete-id namespace**. Coerce `collegeAthleteId` to string and join
-  directly; ~98–100% of picks from draft year 2013 on carry an id (missing ids
-  are pre-2013, outside the 2010–2025 window). Name matching is retired to a
-  QA cross-check only.
-- **Conference tiers are season-aware**: build a `season × conference → tier`
-  lookup (Power / G5 / FCS-and-below) because names and memberships shift over
-  2010–2025 (Pac-12 collapse, Big East → AAC, realignment).
-- **Long stats**: `player_stats` must be pivoted into position-relevant
-  features; discovering which stats carry information is part of the work.
-- **Team/coach join keys**: link player-season → head-coach-season via
-  team + year.
+- **Rosters are complete; stat lines are not.** Stat lines miss linemen,
+  every defender before 2016, and seasons without a stat (decision 0050).
+- **Player-level play stats** exist for the current season (pulled weekly)
+  and backfilled seasons (2025 so far; 2024 and 2023 next). With 2023–2025
+  backfilled, the tier trains on three draft classes (2024–2026) and the
+  2027 forecast uses 2026 play stats: a thin but usable tier. A senior's
+  earlier seasons may predate it, so its career-so-far features are partial.
+- **The combine link depends on the outcome.** Drafted invitees link to a
+  player by draft slot (0.5% unmatched); undrafted invitees only by name
+  and school (26% unmatched, decision 0043). Until that gap closes, an
+  unmatched undrafted invitee looks "not invited", which flatters the
+  invite feature.
+- **No declaration list** and **no consensus big board**: early entry is
+  predicted, not observed, and pick-level prediction waits for a source.
+- **Recent classes are right-censored** for NFL careers.
 
-## 5. Temporal framing & evaluation
+## 9. Later, stretch and tabled
 
-- Model **draft-eligible seasons only**.
-- **Headline evaluation is out-of-time validation**: a model predicting a given
-  draft class may only use data available through the prior season. Train on
-  older draft classes, test on newer ones — no leakage.
-- Predictions are **per position**: probability of being drafted given
-  information available after a season.
+- **Pick-level prediction** (sequential, as the draft happens): tabled; at
+  most a look back at past drafts, never for 2027.
+- **Declarations data:** a feasibility check of public early-entrant lists.
+- **Entry "eventually"**, not just in the next cycle.
+- **NFL careers after entry** as forecast targets (G4).
+- Assistant coaches (feasibility card first), alternative "pro"
+  definitions, injuries as a covariate.
 
-## 6. Modeling approaches (candidates)
+## 10. How the project is run
 
-- Bayesian hierarchical / mixed models with partial pooling (coach, team,
-  position) — explanatory.
-- Tree ensembles / algorithmic models — predictive, with LIME / Shapley for
-  interpretation.
-- In-database ML via the `orbital` package where practical.
+The goals, personas and features are in [`product/`](product/README.md);
+ratified choices in [`decisions/`](decisions/README.md); multi-session work
+in `plans/`; the pipeline, data, site, testing and git conventions in
+[AGENTS.md](AGENTS.md).
 
-"Does factor X matter?" is answered **two ways, reported side by side**:
-predictive (does adding X improve held-out forecasting / calibration for a
-position?) and explanatory (effect size + uncertainty after adjusting for
-player production).
+## 11. Open questions
 
-## 7. Infrastructure
-
-- **Package workflow**: the repo is developed as an R package using the
-  `devtools` workflow (`load_all`, `document`, `test`, `check`). Reusable logic
-  (ingestion, cleaning, feature engineering, modeling helpers) lives in `R/`
-  with `roxygen2` documentation. That roxygen documentation is surfaced on the
-  Quarto website (e.g., via a pkgdown-style reference or `altdoc`) so the code
-  docs and the analysis narrative live in one place.
-- **Orchestration**: `targets` pipeline covering download → clean → feature
-  engineering → modeling → reporting.
-- **Storage**: DuckDB file (or partitioned parquet) published as a **GitHub
-  release asset**; CI reads it via `piggyback` / `gh release download`. Keeps
-  large data out of git history.
-- **Site**: Quarto website on **GitHub Pages**, built by **GitHub Actions**,
-  which also refreshes CFBD data on a schedule. Includes a blog, dedicated
-  description/analysis pages, and interactive visualizations (Observable JS or
-  similar).
-- **Possible companion app**: a `querychat` app hosted on Posit Connect Cloud.
-
-## 8. Quality: data contracts + TDD
-
-Testing covers **both logic and data**, enforced from the start and run inside
-the pipeline so broken assumptions fail fast:
-
-- **Function logic**: `testthat`.
-- **Data contracts**: `pointblank` (or equivalent) — expected years, expected
-  players/coaches/teams present, no silent row loss across joins, schema
-  stability, value ranges. The intent is to never discover *after* modeling
-  that variables, players, coaches, or years were missing or misrepresented.
-
-## 9. Decision & learning harness
-
-A durable record of decisions, hypotheses, and outcomes so the repo accumulates
-knowledge over time — what was tried, what worked, what didn't, and why. Implemented as an ADR-style
-log in [`decisions/`](decisions/) — numbered, dated Markdown entries with an
-"Outcome / what we learned" section revisited over time.
-
-## 10. Audience & deliverables
-
-- **Audience**: non-technical football fans *and* coders who love football
-  stats and R.
-- **Deliverables**: a Quarto website (blog + analysis pages + interactive
-  visualizations) on GitHub Pages, continuously updated via GitHub Actions.
-
-## 11. Git workflow
-
-Solo development (one coder; the collaborator contributes questions and domain
-ideas, not code). Goal: a **clean, readable `main` history** and a clear line
-between throwaway experiments and work we actually integrate. This is an area
-to learn as we go — treat the conventions below as a starting point, not fixed
-law.
-
-### Branching
-
-- `main` is always deployable; it is the branch GitHub Actions build from.
-- Do substantive work on **short-lived feature branches** off `main`
-  (`feat/player-linkage`, `data/scrape-coordinators`, `model/hier-baseline`).
-- Open a **pull request** when you want CI to run `testthat` tests and
-  `pointblank` data contracts before merging. For a solo repo the PR is a
-  self-check and CI gate, not a review handoff — direct merges are fine for
-  trivial changes, but let CI pass before merging anything data- or
-  model-touching.
-- **Squash-merge** so `main` gets one clean commit per feature; messy
-  work-in-progress commits stay on the branch. Keeps history linear and
-  bisectable.
-
-### Experiments vs. integration
-
-- **Experiments / spikes**: throwaway branches (`spike/…`) for "let's just try
-  it." Never merged; findings distilled into the decision log (§9).
-- **Integrated work**: tested, contract-checked, and documented (roxygen +
-  narrative) before it lands on `main`.
-
-### Commit messages
-
-Use [Conventional Commits](https://www.conventionalcommits.org):
-`type(scope): summary`. Suggested types: `feat`, `fix`, `data`, `model`,
-`docs`, `refactor`, `test`, `ci`, `chore`. Suggested scopes: `pipeline`,
-`data`, `model`, `site`. This keeps the log skimmable and can later drive an
-automated changelog / release notes.
-
-### CI triggers
-
-- **Push/merge to `main`** → build and deploy the Quarto site to GitHub Pages.
-- **Scheduled workflow** → refresh CFBD data and publish updated release
-  assets (kept separate from the site build).
-
-## 12. Open questions
-
-- Exact draft-eligibility rule to encode (seasons removed from HS vs. proxy).
-- Choice of local-explanation method (LIME vs. Shapley).
-- Final form of the decision/learning harness.
-- Feasibility and licensing for scraped assistant-coach data.
+- Whether a reliable early-declaration source exists, and how far back.
+- How to represent the career so far: lagged and cumulative features, or a
+  sequence model.
+- How to close the combine link gap for undrafted invitees.

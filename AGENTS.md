@@ -200,8 +200,8 @@ all of it. Years 2010–2026.
   data-touching code.
 - **Goals → features → tasks** (decision 0048): `product/personas.md` (who
   the site serves: P1 invested fan, primary; P2 coder & researcher),
-  `product/goals.md` (priority G1 questions, G3 fan self-serve, G4 NFL
-  careers, G2 forecast; constraints C1 trust, C2 API budget) and
+  `product/goals.md` (priority G1 questions, G2 forecast, G3 fan self-serve,
+  G4 NFL careers, decision 0058; constraints C1 trust, C2 API budget) and
   `product/features.md` (Fnn cards grouped by goal). **Tasks are GitHub
   issues**: each carries a `Feature: Fnn` line and its feature's
   `goal:Gn`/`constraint:*` labels; `sync_feature_tasks()`

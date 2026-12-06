@@ -6,7 +6,7 @@ traced to the one above it:
 ```
 personas.md   who the site serves (P1 invested fan, P2 coder & researcher)
    │
-goals.md      what the site is for, in priority order G1, G3, G4, G2,
+goals.md      what the site is for, in priority order G1, G2, G3, G4,
    │          plus constraints C1 (trust) and C2 (API budget)
    │  reviewed by the feature-reviewer agent
 features.md   capabilities (Fnn) grouped by goal, each card with acceptance

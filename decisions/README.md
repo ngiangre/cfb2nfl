@@ -5,7 +5,7 @@ crucially — **what actually worked and what didn't** as the project evolves.
 The goal is for the repo to accumulate knowledge over time so we don't relitigate
 settled questions or forget why something was tried and abandoned.
 
-This is the "decision & learning harness" from [VISION.md](../VISION.md) (§9).
+This is the "decision & learning harness" the [vision](../VISION.md) (§10) points to.
 
 ## How it works
 
@@ -27,6 +27,6 @@ This is the "decision & learning harness" from [VISION.md](../VISION.md) (§9).
 
 ## Relationship to git
 
-Spike/experiment branches (see VISION.md §11) are never merged; their findings
+Spike/experiment branches (see AGENTS.md "Git") are never merged; their findings
 should be **distilled into a decision entry** so the knowledge survives the
 branch being deleted.
