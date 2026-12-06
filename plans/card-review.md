@@ -59,6 +59,11 @@ with Career ends (decision 0059) added where a card shows careers ending.
 | first-round-share-by-position | F: first-round share by position | Round (drop Draft chance by position) | keep |
 | rookie-games | Q: NFL careers | (NFL careers) | keep |
 
+**Approved 2026-12-06 and done:** tags applied as proposed, except
+undrafted-share-by-position, which shows the undrafted share of NFL
+entrants and so carries Undrafted entry forecast only (UDFA\|ND was
+replaced by decision 0059).
+
 ## Chunk 3 · Missing data: who shows up in the stats (MNAR)
 
 The data limits behind the per-tier training windows and the lineman rule.

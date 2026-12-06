@@ -1,5 +1,11 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F17): the base-rate cards (drafted rate by
+  position and by class, quarterback odds, undrafted share, pick and
+  first-round share by position) are tagged with the forecast questions
+  they support, so filtering the wall by "Drafted forecast" or "Draft
+  round" finds them.
+
 - Investigations (feature F17): **the card review starts with how seasons
   and careers end.** "How does a draft-eligible college season end?" is now
   the second figure on the outcome ledger card, and "Where does every
