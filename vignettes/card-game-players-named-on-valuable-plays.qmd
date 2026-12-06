@@ -1,15 +1,18 @@
 ---
 title: "Which players averaged the most EPA per involvement among those named repeatedly?"
+aliases: [card-game-player-epa-by-position-group.html]
 image: card-thumbs/game-players-named-on-valuable-plays.png
-image-alt: "Horizontal bar chart of the five highest and five lowest average EPA per involvement among players named at least four times in one game, one bar per player labelled by surname and position and filled in their team's color; the leading receiver's bar is the longest and fully colored, and the lowest bars are defensive backs and linebackers."
-categories: ["Topic: Games", "Position: All positions", "Population: Games", "Figure: Bar chart"]
+image-alt: "Horizontal bar chart of the five highest and five lowest average EPA per involvement among players named at least four times in one game, one bar per player labelled by surname and position and filled in their team's color; the leading receiver's bar is the longest and fully colored, and the lowest bars are all defensive backs. Further charts average EPA per involvement by position group for each team, against the group's typical play, and plot every involvement of the ranked players in game order."
+categories: ["Topic: Games", "Position: All positions", "Position: By position group", "Population: Games", "Figure: Bar chart", "Figure: Scatter plot"]
 status: investigation
 graduated_to: null
-terms: [involvement, epa-per-involvement, epa-contributed, epa-ppa]
+terms: [involvement, epa-per-involvement, epa-contributed, typical-play, epa-ppa]
 followups:
   - text: "Does a player's EPA per involvement hold up across games, or does one game's sample flatter the leaders?"
     link: "F12"
   - text: "Which defenders the play text names only as tacklers, and how much of their credit depends on that text?"
+    link: "F12"
+  - text: "Do position-group averages hold across other games, or is one game's sample too small to separate the groups?"
     link: "F12"
 ---
 
@@ -142,6 +145,67 @@ card_interactive(p)
 ```
 
 ```{r}
+#| label: by-position-group
+# Georgia first in every legend; defenders are scored from the defense's side.
+group_inv <- game_group_typical(inv$involvement) |>
+  mutate(team = factor(team, team_levels))
+groups <- group_inv |>
+  distinct(group, typical) |>
+  mutate(row = factor(group, rev(levels(group))))
+groups_team <- group_inv |>
+  summarise(
+    involvements = n(),
+    per_inv = mean(epa_side),
+    median = median(epa_side),
+    .by = c(group, team)
+  ) |>
+  left_join(groups, by = "group") |>
+  mutate(vs_typical = per_inv - typical)
+p_groups <- ggplot(groups_team, aes(per_inv, row)) +
+  geom_vline(xintercept = 0, linewidth = 0.3) +
+  geom_point(
+    data = groups,
+    aes(typical, row),
+    shape = "|",
+    size = 9,
+    color = "black",
+    inherit.aes = FALSE
+  ) +
+  geom_point_interactive(
+    aes(
+      color = team,
+      tooltip = paste0(
+        "<b>",
+        team,
+        " ",
+        group,
+        "</b><br>",
+        involvements,
+        " involvements, ",
+        round(per_inv, 2),
+        " EPA per involvement<br>Typical play: ",
+        round(typical, 2)
+      ),
+      data_id = paste(group, team)
+    ),
+    size = 5
+  ) +
+  scale_color_team(teams, name = NULL) +
+  labs(
+    title = "EPA per involvement by position group",
+    subtitle = paste0(
+      matchup,
+      ";\ndots are team averages, ticks the typical play; defenders are scored from the defense's side"
+    ),
+    x = "EPA per involvement",
+    y = NULL,
+    caption = card_caption(release)
+  ) +
+  theme_card()
+card_interactive(p_groups)
+```
+
+```{r}
 #| label: explore
 # Every involvement of the players on the board, in game order: each dot is one
 # play a player was named on, colored by the play's EPA from the player's side.
@@ -178,7 +242,7 @@ p_timeline <- ggplot(timeline, aes(seq, row_lab)) +
   scale_fill_gradient2(
     low = "#2563eb",
     mid = "#f5f5f4",
-    high = "#ea580c",
+    high = "#991B1B",
     midpoint = 0,
     limits = c(-3, 3),
     oob = scales::squish,
