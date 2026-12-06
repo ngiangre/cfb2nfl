@@ -5,7 +5,7 @@
 # behind it; the status board itself is F21.
 #
 # The first four are fan questions. The rest are the forecast questions
-# (decision 0058): three unconditional (every eligible player) and two
+# (decisions 0058, 0059): four unconditional (every eligible player) and two
 # conditional on a past outcome (trained on that subset, combined with an
 # unconditional one to forecast). Each `forecast` names its model; `spec` is the six-part specification in
 # that decision.
@@ -38,11 +38,16 @@
   status: in progress
   forecast: udfa
   spec: decisions/0058-vision-revision-and-forecast-framing.md
-- tag: Undrafted if not drafted
-  question: "For a player who was not drafted, how likely are they to enter the NFL as an undrafted free agent?"
+- tag: Career ends
+  question: "After a season, will this player's college career end?"
   status: in progress
-  forecast: udfa_given_undrafted
-  spec: decisions/0058-vision-revision-and-forecast-framing.md
+  forecast: career_ends
+  spec: decisions/0059-career-end-step.md
+- tag: Signs if career ended undrafted
+  question: "For a player whose college career ended undrafted, how likely are they to sign with an NFL team?"
+  status: in progress
+  forecast: signs_given_ended_undrafted
+  spec: decisions/0059-career-end-step.md
 - tag: Draft round
   question: "For a player who is likely to be drafted, what round will they be drafted in?"
   status: in progress

@@ -1,6 +1,6 @@
 {
   "id": "stats-recorded-by-position",
-  "release": "2026-11-25",
+  "release": "2026-12-03",
   "code_hash": "7adab4e2418202a11cf72cf739c9fa5f",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
@@ -10,7 +10,7 @@
     "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
     "position_group_levels": "20e3516fb9bf8abbe12f3fd702d9d55f",
     "reporting_hover": "7e50169db9d9323d82d83c1c78d87fd6",
-    "reporting_outcome_labels": "7202f38cb9e22357880b3c6fdc1f38b0",
+    "reporting_outcome_labels": "5339000e1bc9182fdb928b8c57be755b",
     "reporting_outcome_palette": "400de8b6835ff3237ae74835c8d203b2",
     "reporting_z_colours": "082568119c2dc01f0c0098b105ad18e2",
     "seriate_reported_stats": "89df07a7a2eacaac9b2d7c51c6a5b234",

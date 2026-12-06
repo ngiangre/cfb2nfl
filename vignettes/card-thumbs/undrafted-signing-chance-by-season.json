@@ -1,7 +1,7 @@
 {
   "id": "undrafted-signing-chance-by-season",
   "release": "2026-12-03",
-  "code_hash": "46927fd5d4b436fabc6a976106d013e8",
+  "code_hash": "4e05ac6edb7ca4e25e97cc8c40891c35",
   "functions": {
     "add_position_group": "1da282ac9bc54c33518bf49d6a53a8d8",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",

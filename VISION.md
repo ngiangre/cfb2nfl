@@ -71,20 +71,28 @@ its own.
   1. **NFL entry:** after a season, will this player enter the NFL in the
      next draft? The first priority.
   2. **Drafted, undrafted:** after a season, will this player be drafted?
-     Will they enter as an undrafted free agent? And, for a player who was
-     not drafted, how likely are they to enter as one?
+     Will they enter as an undrafted free agent? Will their college career
+     end this season? And, for a player whose career ended undrafted, how
+     likely are they to sign?
   3. **Round:** for a player who is likely to be drafted, what round?
 
-  Three of these are **unconditional**: they train on, and predict for,
-  every eligible player (entry, drafted, undrafted). Two are
+  Four of these are **unconditional**: they train on, and predict for,
+  every eligible player (entry, drafted, undrafted, career ends). Two are
   **conditional**: they train only on the players with a past outcome
-  (undrafted given not drafted, round given drafted). The outcome picks the
-  training rows, never an input. To forecast, a conditional model is
-  combined with an unconditional one: P(undrafted) = (1 − P(drafted)) ×
-  P(undrafted | not drafted), and P(round) = P(drafted) × P(round |
+  (signs given the career ended undrafted, round given drafted). The
+  outcome picks the training rows, never an input. To forecast, a
+  conditional model is combined with unconditional ones: P(undrafted) =
+  (P(career ends) − P(drafted)) × P(signs | ended undrafted), since every
+  drafted player's career ends; and P(round) = P(drafted) × P(round |
   drafted). The overlaps are a **coherence check**: the direct and the
-  combined P(undrafted) should agree, and P(entry) should be near
-  P(drafted) + P(undrafted).
+  combined P(undrafted) should agree, P(career ends) should not fall below
+  P(drafted), and P(entry) should be near P(drafted) + P(undrafted).
+
+  **A career ending is inferred, not recorded** (decision 0059): it is a
+  season with no NFL outcome and no later college roster row. A stat line
+  is not needed to keep playing; a roster row is. The label is noisy where
+  rosters are: a transfer to an uncovered program or a missing roster
+  season looks like an ending.
 
 A modeling question is fully specified when six parts are written down
 (decision 0058): **unit** (player-season), **origin and horizon** (end of

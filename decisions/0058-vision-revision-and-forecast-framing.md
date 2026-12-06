@@ -1,6 +1,6 @@
 # 0058 — Vision revision: a reference site, a forecast ladder and its framing
 
-- **Status:** Accepted
+- **Status:** Accepted; item 2 and the rung specs amended by 0059 (career-end step)
 - **Date:** 2026-12-05
 
 ## Context

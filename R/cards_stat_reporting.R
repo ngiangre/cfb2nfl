@@ -47,7 +47,7 @@ reporting_outcome_labels <- function() {
   c(
     drafted = "Drafted",
     signed_udfa = "Signed as an undrafted free agent",
-    exhausted_undrafted = "Exhausted eligibility undrafted",
+    exhausted_undrafted = "Last college season, undrafted",
     left_data = "Gone the next season, reason unknown",
     continuing = "Still playing next season",
     censored = "Next draft still to come"

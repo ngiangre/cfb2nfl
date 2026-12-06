@@ -2,15 +2,15 @@
 title: "If a player is not drafted, how likely is he to sign undrafted?"
 image: card-thumbs/undrafted-signing-chance-by-season.png
 image-alt: "Stacked percent bar chart, one bar per eligible season number, splitting the draft-eligible college seasons not followed by a pick into signed as an undrafted free agent (purple), eligibility ended undrafted, gone the next season for an unknown reason, and still playing in college (pale greys); each bar is labelled with the purple share of the careers that ended that season, 4 to 16 percent, and the still-playing share is labelled where it is large; the purple share is smallest in the first eligible season, when most of the bar is still playing, and grows as the still-playing share shrinks. A second panel repeats it within each position group."
-categories: ["Topic: Draft outcomes", "Position: All positions", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Undrafted if not drafted"]
+categories: ["Topic: Draft outcomes", "Position: All positions", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Career ends", "Question: Signs if career ended undrafted"]
 status: sketch
 graduated_to: null
 terms: [eligible-season-number, known-outcome, drafted, signed-undrafted, exhausted-undrafted, left-the-data, still-playing, position-group]
 followups:
   - text: "Among undrafted players whose college career has ended, which in-career signals separate those who sign from those who do not?"
-    link: "Question: Undrafted if not drafted"
-  - text: "Does the conditional model need the chance of staying in college as its own step?"
-    link: "F17"
+    link: "Question: Signs if career ended undrafted"
+  - text: "How much of a career ending does the eligibility clock alone predict?"
+    link: "Question: Career ends"
 ---
 
 ```{r}
@@ -54,7 +54,7 @@ end_fill <- ending_palette()[unname(end_levels)]
 # Legend labels as the glossary names them (terms.yml).
 end_labels <- c(
   "Signed undrafted" = "Signed undrafted",
-  "Eligibility ended, undrafted" = "Exhausted eligibility undrafted",
+  "Eligibility ended, undrafted" = "Last college season, undrafted",
   "Left the data" = "Gone the next season, reason unknown",
   "Still playing" = "Still playing next season"
 )
