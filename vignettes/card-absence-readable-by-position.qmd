@@ -2,7 +2,7 @@
 title: "Can the box score show an injury-shaped absence at every position?"
 image: card-thumbs/absence-readable-by-position.png
 image-alt: "Horizontal bar chart of the share of each position group's rostered player-seasons in which a gap in the box score could be read, from 2016 on; running back is the longest bar at about 41 percent, most other positions sit between roughly 29 and 34 percent, and offensive line, in dark grey, is the bar almost at zero."
-categories: ["Topic: Career shape", "Position: By position group", "Population: Roster seasons", "Figure: Bar chart"]
+categories: ["Topic: Career shape", "Position: By position group", "Population: Roster seasons", "Figure: Bar chart", "Question: NFL entry forecast"]
 status: investigation
 graduated_to: null
 terms: [position-group, player-season, regular-player, injury-shaped-absence, stat-line-season]

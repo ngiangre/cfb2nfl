@@ -390,6 +390,8 @@ acceptance criteria.
 - [x] [PR #207](https://github.com/ngiangre/cfb2nfl/pull/207) docs(cards): gap cards behind the drafted, undrafted and round forecast questions (F17)
 - [x] [PR #208](https://github.com/ngiangre/cfb2nfl/pull/208) docs(forecast): split the undrafted path with a career-end step (F17)
 - [x] [PR #210](https://github.com/ngiangre/cfb2nfl/pull/210) docs(cards): card review chunk 1, how seasons and careers end (F17)
+- [x] [PR #211](https://github.com/ngiangre/cfb2nfl/pull/211) docs(cards): card review chunk 2, tag the base-rate cards (F17)
+- [x] [PR #212](https://github.com/ngiangre/cfb2nfl/pull/212) docs(cards): card review chunk 3, who shows up in the stats (F17)
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one

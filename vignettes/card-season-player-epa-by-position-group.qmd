@@ -2,7 +2,7 @@
 title: "Which 2026 regulars averaged the most EPA per involvement in each position group and competition tier?"
 image: card-thumbs/season-player-epa-by-position-group.png
 image-alt: "Dot plot in three panels, Power, Group of 5, and FCS and below, with one row per position group, quarterback through defensive back, of the 2026 season so far: twenty dots per row are the tier's involvement regulars with the highest EPA per involvement, the leader coloured and named, over a grey bar for a typical regular's middle half of plays and a tick at the group's typical play in that tier. In every tier the top regulars sit right of the tick, receivers and defensive linemen furthest."
-categories: ["Topic: Games", "Position: By position group", "Population: Games", "Figure: Distribution"]
+categories: ["Topic: Games", "Position: By position group", "Population: Games", "Figure: Distribution", "Question: NFL entry forecast"]
 status: sketch
 graduated_to: null
 terms: [involvement, epa-per-involvement, typical-play, involvement-regular, competition-tier, epa-ppa]

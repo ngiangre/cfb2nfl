@@ -2,7 +2,7 @@
 title: "Is a benching-shaped decline rarer than an injury-shaped absence at every position?"
 image: card-thumbs/benching-vs-injury-shape.png
 image-alt: "Paired horizontal bar chart, by position group, of the share of the seasons that can show each signal: a benching-shaped decline, in dark grey, against an injury-shaped absence, in pale grey; the pale injury bar is longer than the dark decline bar in every position group shown."
-categories: ["Topic: Career shape", "Position: By position group", "Position: Quarterback", "Population: Roster seasons", "Figure: Bar chart"]
+categories: ["Topic: Career shape", "Position: By position group", "Position: Quarterback", "Population: Roster seasons", "Figure: Bar chart", "Question: NFL entry forecast"]
 status: investigation
 graduated_to: null
 terms: [position-group, regular-player, injury-shaped-absence, benching-shaped-decline]
