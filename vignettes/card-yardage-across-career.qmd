@@ -3,7 +3,7 @@ title: "Does a player's yardage grow over his college career?"
 aliases: [2026-11-05-performance-arcs.html]
 image: card-thumbs/yardage-across-career.png
 image-alt: "Three line charts, one per position group, of the median signature yards by career season for quarterbacks, running backs and receivers; the quarterback passing line rises steadily across the career, the running back rushing line peaks mid-career and the receiving line rises slowly, with shaded middle-half ranges."
-categories: ["Topic: Career shape", "Position: By position group", "Position: Quarterback", "Population: Stat-line seasons", "Figure: Line chart"]
+categories: ["Topic: Career shape", "Position: By position group", "Position: Quarterback", "Population: Stat-line seasons", "Figure: Line chart", "Question: NFL entry forecast"]
 status: investigation
 graduated_to: null
 terms: [position-group, signature-stat, career-season, stat-line-season]

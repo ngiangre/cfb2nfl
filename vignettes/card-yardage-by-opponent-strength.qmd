@@ -2,7 +2,7 @@
 title: "Does a player's yardage fall against stronger opponents?"
 image: card-thumbs/yardage-by-opponent-strength.png
 image-alt: "Three bar charts, one per position group, of mean yards per game by opponent Elo band, from under 1400 to 1800 and up and unrated; the bars sit close to one another across the opponent bands within each position group, and each bar carries a range of one standard deviation that overlaps its neighbours."
-categories: ["Topic: Career shape", "Position: By position group", "Position: Quarterback", "Population: Stat-line seasons", "Figure: Bar chart"]
+categories: ["Topic: Career shape", "Position: By position group", "Position: Quarterback", "Population: Stat-line seasons", "Figure: Bar chart", "Question: NFL entry forecast"]
 status: investigation
 graduated_to: null
 terms: [position-group, signature-stat, opponent-band, elo, standard-deviation]

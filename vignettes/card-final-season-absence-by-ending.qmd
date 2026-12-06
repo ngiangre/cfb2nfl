@@ -2,7 +2,7 @@
 title: "Do early stops end in a season-ending absence more often than used-up careers?"
 image: card-thumbs/final-season-absence-by-ending.png
 image-alt: "Horizontal bar chart of the share of readable final seasons that end in a season-ending absence, for each way a stat-line career ended; the early-stop bar, in dark grey, is the longest at about 14 percent; changed-school and used-up endings follow at about 13 and 12 percent, and drafted careers sit near 6 percent."
-categories: ["Topic: Career shape", "Position: All positions", "Population: Stat-line seasons", "Figure: Bar chart"]
+categories: ["Topic: Career shape", "Position: All positions", "Population: Stat-line seasons", "Figure: Bar chart", "Question: NFL entry forecast", "Question: Career ends"]
 status: investigation
 graduated_to: null
 terms: [finished-career, stat-line-career, early-stop, injury-shaped-absence, eligible-season]

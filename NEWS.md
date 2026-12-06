@@ -1,5 +1,9 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F17): the career-shape cards (yardage across a
+  career and by opponent, absences, benchings, the 2026 play-level regulars)
+  are tagged with the forecast questions they could feed.
+
 - Investigations (feature F17): "In how many covered games does each
   quarterback's season show a statistic?" is now the third figure on the
   covered-game card (its old address redirects), and the cards on who shows

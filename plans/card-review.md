@@ -104,6 +104,9 @@ chunk 5) carries Drafted forecast instead.
 | redshirt-shaped-seasons | L: redshirt detection (eligibility clock) | none | keep |
 | season-player-epa-by-position-group (sketch) | F: the play-level tier for 2026 | Entry | keep; revise title when 2023–2025 land |
 
+**Approved 2026-12-06 and done:** tags applied as proposed, plus Career
+ends on final-season-absence-by-ending (it compares how careers ended).
+
 ## Chunk 5 · Programs, conferences and schools
 
 | Card | Purpose | Proposed tags | Action |

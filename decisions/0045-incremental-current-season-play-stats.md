@@ -89,15 +89,21 @@ Re-pull revisions, from the `data-current.yaml` run summaries:
 |---|---|---|---|---|---|---|
 | 2026-11-15 | 10 (2026-11-08) | 116 | 0 | 28,803 | 0 | none |
 | 2026-11-22 | 11 (2026-11-15) | 121 | 33 | 30,186 | 100 | Rush 29, Touchdown 71 |
+| 2026-11-29 | 12 (2026-11-22) | 121 | 0 | 30,161 | 0 | none |
+| 2026-12-06 | 13 (2026-11-29) | 65 | 0 | 16,235 | 0 | none |
+| **Total** | | **423** | **33** | **105,385** | **100** | |
 
 (The 2026-11-15 manual and scheduled runs reported the same row; it is
 counted once.) Week 10 did not change at all; in week 11 a quarter of the
 games were revised, but only 0.3% of rows, all rushing and touchdown
-credits. One week of each is not enough to set the rate, so the re-pull
-and its logging stay through two more runs:
+credits. The measurement ran two more weeks to set the rate. Weeks 12 and
+13 did not change either. Week 13 re-pulled only 65 of its 79 games with play
+stats because the 8-day window (kickoff on or after 2026-11-28) left out
+the 14 played Tuesday to Friday of Thanksgiving week.
 
-- 2026-11-29: re-pulls week 12 (first pulled 2026-11-22).
-- 2026-12-06: re-pulls week 13 (first pulled 2026-11-29).
+Over the four weeks, one week was revised: 33 of 423 games (8%) and 100 of
+105,385 rows (0.1%), all rushing and touchdown credits. Each re-pull cost
+about 115 extra calls a Sunday.
 
-_To fill in:_ those two runs' counts, and whether the re-pull was kept
-(dropping only the logging) or removed with its logging.
+_To fill in:_ whether the re-pull was kept (dropping only the logging) or
+removed with its logging.
