@@ -163,8 +163,8 @@ Five cards on one game; none feeds a forecast question. Keep two or three?
 | Entry | many | none needed |
 | Drafted | many | **Recruiting stars vs drafted, by position**: drafted on this branch as sketch `recruiting-stars-drafted-rate` (vignette-reviewer findings addressed) |
 | UDFA | 4 | none needed |
-| UDFA\|ND | 2 | **Among undrafted players, signing rate by position and eligible season** (the conditional risk set) |
-| Round | 2 | **Round group by recruiting stars and tier** (the round baseline) |
+| UDFA\|ND | 2 | **How undrafted eligible seasons end, by eligible season and position**: drafted on this branch as sketch `undrafted-signing-chance-by-season`. Finding for the spec: the "not drafted" risk set is mostly players still in college (71% of first eligible seasons); of careers that ended, 4% to 16% sign, so the conditional model is mostly a model of staying in school unless its risk set is narrowed |
+| Round | 2 | **Round group by recruiting stars and tier**: drafted on this branch as sketch `recruiting-stars-draft-round` |
 
 Fan questions in `personas.md` with no card: **"Do transfers get drafted
 more?"** (transfer cards describe moves, not outcomes) and **"Does a
