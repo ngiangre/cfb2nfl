@@ -2,7 +2,7 @@
 title: "At which positions do NFL entrants mostly arrive undrafted?"
 image: card-thumbs/undrafted-share-by-position.png
 image-alt: "Bar chart of the share of each position group's NFL entrants who arrived as undrafted free agents, with a dashed line at half; quarterbacks, highlighted orange, are the only group below half, and every other group is mostly undrafted."
-categories: ["Topic: Draft outcomes", "Position: By position group", "Position: Quarterback", "Population: Draft-eligible seasons", "Figure: Bar chart"]
+categories: ["Topic: Draft outcomes", "Position: By position group", "Position: Quarterback", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Undrafted entry forecast"]
 status: investigation
 graduated_to: null
 terms: [eligible-season, known-outcome, position-group, nfl-entry, signed-undrafted, drafted, draft-class]

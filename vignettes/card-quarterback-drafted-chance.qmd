@@ -2,7 +2,7 @@
 title: "What are a quarterback's odds of being drafted each year he stays in school?"
 image: card-thumbs/quarterback-drafted-chance.png
 image-alt: "Bar chart of quarterbacks' per-season chance of being drafted in each eligible season, each bar labelled with the quarterbacks drafted out of those still in college going in; the chance rises from the first eligible season to the third, and the last season rests on too few quarterbacks to read alone."
-categories: ["Topic: Draft outcomes", "Topic: Career shape", "Position: Quarterback", "Population: Draft-eligible players", "Figure: Bar chart", "Question: Draft chance by position"]
+categories: ["Topic: Draft outcomes", "Topic: Career shape", "Position: Quarterback", "Population: Draft-eligible players", "Figure: Bar chart", "Question: Drafted forecast"]
 status: investigation
 graduated_to: null
 terms: [career-eligible-season, at-risk, per-season-chance, career-drafted, career-signed-undrafted, eligibility-ended, career-still-playing, first-eligible-position]

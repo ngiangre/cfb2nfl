@@ -2,7 +2,7 @@
 title: "Is it getting harder to get drafted?"
 image: card-thumbs/drafted-share-by-class.png
 image-alt: "Line chart by draft class of the share of draft-eligible seasons ending drafted and ending in NFL entry, each with a confidence band; the drafted line holds near the same share through the 2021 class and then drops, while entry jumps at the 2016 class, when undrafted signings start being recorded."
-categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Line chart"]
+categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Line chart", "Question: Drafted forecast", "Question: NFL entry forecast"]
 status: investigation
 graduated_to: null
 terms: [eligible-season, known-outcome, draft-class, drafted, signed-undrafted, nfl-entry, confidence-interval]

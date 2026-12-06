@@ -389,6 +389,7 @@ acceptance criteria.
 - [x] [PR #206](https://github.com/ngiangre/cfb2nfl/pull/206) docs(vision): rewrite the vision around the forecast ladder and the 2027 draft (F17)
 - [x] [PR #207](https://github.com/ngiangre/cfb2nfl/pull/207) docs(cards): gap cards behind the drafted, undrafted and round forecast questions (F17)
 - [x] [PR #208](https://github.com/ngiangre/cfb2nfl/pull/208) docs(forecast): split the undrafted path with a career-end step (F17)
+- [x] [PR #210](https://github.com/ngiangre/cfb2nfl/pull/210) docs(cards): card review chunk 1, how seasons and careers end (F17)
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one
