@@ -161,7 +161,7 @@ Five cards on one game; none feeds a forecast question. Keep two or three?
 | Forecast question | Cards proposed | Gap card to write |
 |-------------------|----------------|-------------------|
 | Entry | many | none needed |
-| Drafted | many | **Recruiting stars vs drafted, by position** (the baseline's main term has no card) |
+| Drafted | many | **Recruiting stars vs drafted, by position**: drafted on this branch as sketch `recruiting-stars-drafted-rate` (vignette-reviewer findings addressed) |
 | UDFA | 4 | none needed |
 | UDFA\|ND | 2 | **Among undrafted players, signing rate by position and eligible season** (the conditional risk set) |
 | Round | 2 | **Round group by recruiting stars and tier** (the round baseline) |
