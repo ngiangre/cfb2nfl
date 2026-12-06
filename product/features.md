@@ -385,7 +385,7 @@ acceptance criteria.
 <!-- tasks F17 -->
 - [x] [#104](https://github.com/ngiangre/cfb2nfl/issues/104) Model population: roster player-seasons, matching outcomes
 - [x] [PR #117](https://github.com/ngiangre/cfb2nfl/pull/117) fix(outcomes): nickname pick links; model table on the roster population (F22, F17)
-- [ ] [#169](https://github.com/ngiangre/cfb2nfl/issues/169) Model per-game stat distributions to estimate career-ending chances and how much the data teaches (F17)
+- [ ] [PR #206](https://github.com/ngiangre/cfb2nfl/pull/206) docs(vision): rewrite the vision around the forecast ladder and the 2027 draft (F17)
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one
