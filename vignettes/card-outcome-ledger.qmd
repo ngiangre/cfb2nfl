@@ -1,15 +1,17 @@
 ---
 title: "How often does an eligible college season end in the draft or the NFL?"
-aliases: [2026-10-24-outcome-prevalence.html]
+aliases: [2026-10-24-outcome-prevalence.html, card-end-of-season-status.html]
 image: card-thumbs/outcome-ledger.png
-image-alt: "Bar chart of the share of draft-eligible college seasons that end drafted, signed as an undrafted free agent, or in NFL entry by either route, each with a confidence interval; the highlighted draft bar is about three in every hundred seasons, and NFL entry by either route about seven."
-categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart"]
+image-alt: "Bar chart of the share of draft-eligible college seasons that end drafted, signed as an undrafted free agent, or in NFL entry by either route, each with a confidence interval; the highlighted draft bar is about three in every hundred seasons, and NFL entry by either route about seven. Further charts split the draft by round and every eligible season by how it ended, still playing next season by far the most common."
+categories: ["Topic: Draft outcomes", "Topic: Career shape", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: NFL entry forecast", "Question: Drafted forecast", "Question: Undrafted entry forecast", "Question: Career ends", "Question: Draft round"]
 status: graduated
 graduated_to: analysis.html#how-often-eligible-seasons-end-in-the-nfl
-terms: [player-season, eligible-season, known-outcome, drafted, signed-undrafted, nfl-entry, confidence-interval, seasons-and-players]
+terms: [player-season, eligible-season, known-outcome, drafted, signed-undrafted, nfl-entry, still-playing, exhausted-undrafted, left-the-data, confidence-interval, seasons-and-players]
 followups:
   - text: "Score out-of-time forecasts with calibration, since the drafted share is rarer in later classes than in the training data."
     link: "F17"
+  - text: "How many seasons that leave the data early hide a transfer or an injury, rather than an unknown ending?"
+    link: "F22"
 ---
 
 ```{r}
@@ -87,6 +89,54 @@ p_round <- ggplot(by_round, aes(factor(round), per100)) +
   ) +
   theme_cfb2nfl()
 card_interactive(p_round)
+```
+
+```{r}
+#| label: by-status
+status_tab <- risk |>
+  count(status_end_of_season, name = "seasons") |>
+  mutate(
+    share = seasons / sum(seasons),
+    status_label = recode(
+      status_end_of_season,
+      "continuing" = "Still playing next season",
+      "exhausted_undrafted" = "Last college season, undrafted",
+      "left_data" = "Gone the next season, reason unknown",
+      "signed_udfa" = "Signed as an undrafted free agent",
+      "drafted" = "Drafted"
+    ),
+    route = case_when(
+      status_end_of_season == "drafted" ~ "drafted",
+      status_end_of_season == "signed_udfa" ~ "undrafted",
+      TRUE ~ "other"
+    ),
+    status_label = reorder(status_label, share)
+  )
+p_status <- ggplot(status_tab, aes(x = 100 * share, y = status_label)) +
+  geom_col_interactive(
+    aes(
+      fill = route,
+      tooltip = sprintf("%s: %s seasons (%.1f%%)", status_label, fmt(seasons), 100 * share),
+      data_id = status_label
+    ),
+    width = 0.7
+  ) +
+  geom_text(aes(label = pct(share)), hjust = -0.1, size = 5.5) +
+  scale_fill_manual(
+    values = c(drafted = "#1B9E77", undrafted = "#7570B3", other = "#D1D5DB"),
+    guide = "none"
+  ) +
+  expand_limits(x = 100 * max(status_tab$share) + 15) +
+  scale_x_continuous(labels = \(x) sprintf("%.0f%%", x)) +
+  labs(
+    title = "How every eligible season ends",
+    subtitle = "Share of eligible seasons by end-of-season status; drafted in green, signed undrafted in purple",
+    x = "Share of eligible seasons",
+    y = NULL,
+    caption = "Hover a bar for the count."
+  ) +
+  theme_cfb2nfl()
+card_interactive(p_status)
 ```
 
 ```{r}

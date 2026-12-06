@@ -2,7 +2,7 @@
 title: "Do more players reach the NFL through the draft or undrafted?"
 image: card-thumbs/nfl-entry-routes.png
 image-alt: "Bar chart of NFL entrants from draft-eligible college seasons by entry route: undrafted free agent, drafted in round 1, rounds 2 to 3 and rounds 4 to 7; the undrafted bar is the longest, more than half of all entrants."
-categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart"]
+categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: NFL entry forecast", "Question: Undrafted entry forecast"]
 status: investigation
 graduated_to: null
 terms: [eligible-season, known-outcome, drafted, signed-undrafted, nfl-entry, draft-class, seasons-and-players]

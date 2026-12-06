@@ -3,7 +3,7 @@ title: "Is an early stop the most common ending at every position?"
 aliases: [2026-11-07-absence-by-position.html]
 image: card-thumbs/early-stop-by-position.png
 image-alt: "Horizontal bar chart, one pair of bars per position group, of the share of finished stat-line careers that stopped with eligibility left against the next most common ending; the early-stop bar is the longer one in most position groups, with offensive line nearly even, and offensive line is the group with the fewest careers."
-categories: ["Topic: Career shape", "Position: By position group", "Population: Stat-line seasons", "Figure: Bar chart"]
+categories: ["Topic: Career shape", "Position: By position group", "Population: Stat-line seasons", "Figure: Bar chart", "Question: Career ends"]
 status: investigation
 graduated_to: null
 terms: [finished-career, stat-line-career, early-stop, position-group, eligible-season]

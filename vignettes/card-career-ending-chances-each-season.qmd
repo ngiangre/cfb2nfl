@@ -2,7 +2,7 @@
 title: "Of the players still playing each season, how many are drafted, sign, stop or play on?"
 image: card-thumbs/career-ending-chances-each-season.png
 image-alt: "Stacked bar chart, all positions, one bar per eligible season, splitting the players still playing going into that season into drafted, signed undrafted, eligibility ended undrafted and played on; the played-on share shrinks each season while eligibility ended grows to most of the bar, and each bar is labelled with its percent reaching the NFL; a second chart compares the cumulative NFL percent with a model that gives every season the same chance, which overstates the first season; a third chart compares each position group's observed cumulative NFL percent with a model adding a position-group term, the two close together in every group."
-categories: ["Topic: Draft outcomes", "Topic: Career shape", "Position: All positions", "Position: By position group", "Population: Draft-eligible players", "Figure: Bar chart", "Figure: Line chart"]
+categories: ["Topic: Draft outcomes", "Topic: Career shape", "Position: All positions", "Position: By position group", "Population: Draft-eligible players", "Figure: Bar chart", "Figure: Line chart", "Question: NFL entry forecast", "Question: Drafted forecast", "Question: Undrafted entry forecast", "Question: Career ends"]
 status: sketch
 graduated_to: null
 terms: [season-ending-chances, same-every-season, career-eligible-season, at-risk, study-population, career-drafted, career-signed-undrafted, eligibility-ended, cumulative-percent, first-eligible-position]
