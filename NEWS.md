@@ -1,5 +1,13 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F17): **the Georgia vs Missouri game is now two
+  cards, not five.** The game-flow card also shows each quarter's EPA by
+  play size and every drive on the field; the players card also shows EPA
+  per involvement by position group. The three old addresses redirect.
+  This finishes the card review: the wall has 72 cards, each feeding a
+  forecast question, documenting a data limit, or answering a fan question
+  ([decision 0058](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0058-vision-revision-and-forecast-framing.md)).
+
 - Investigations (feature F17): the combine cards now show the link gap the
   pre-draft forecast (F27) must handle: drafted invitees link to their
   college record by draft slot, so only 0.5% go unmatched, against 25.7% of

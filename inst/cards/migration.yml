@@ -13,8 +13,8 @@
 - post: 2026-10-24-outcome-prevalence
   section: "2.1 Every eligible season ends in exactly one of five statuses"
   fate: merged
-  card: end-of-season-status
-  reason: "The five status definitions are glossary terms on every card that uses them."
+  card: outcome-ledger
+  reason: "The five status definitions are glossary terms on every card that uses them. Merged into outcome-ledger on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-24-outcome-prevalence
   section: "2.2 The risk set counts seasons, while each NFL event falls on one season per player"
   fate: merged
@@ -33,8 +33,8 @@
 - post: 2026-10-24-outcome-prevalence
   section: "3.3 Most eligible seasons end with the player coming back, not with an outcome"
   fate: card
-  card: end-of-season-status
-  reason: "Figures moved; the status table restated the figure and was dropped."
+  card: outcome-ledger
+  reason: "Figures moved; the status table restated the figure and was dropped. Merged into outcome-ledger on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-24-outcome-prevalence
   section: "3.4 The chance of entry climbs steeply through the third eligible season, then levels off"
   fate: merged
@@ -165,8 +165,8 @@
 - post: 2026-10-24-transfers
   section: "3.2 Two transfers in five stay in the same tier, and more drop a tier than climb one"
   fate: card
-  card: transfer-direction
-  reason: "Direction bars and the by-season direction chart. Number change: the same-tier share through 2025 is 40.6% (the post showed 42%) because 2026 is excluded."
+  card: transfer-tier-moves
+  reason: "Direction bars and the by-season direction chart. Number change: the same-tier share through 2025 is 40.6% (the post showed 42%) because 2026 is excluded. Merged into transfer-tier-moves on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-24-transfers
   section: "3.3 FCS players climb as often as they stay, but Group of Five players drop more than they climb"
   fate: card
@@ -228,8 +228,8 @@
 - post: 2026-08-27-buechele-allen
   section: "3.1 Kyle Allen arrived as the far higher-rated recruit"
   fate: card
-  card: allen-buechele-recruiting-rank
-  reason: "The rating dot plot is the card; the profile table moved to its page. The quarterback ranks are within each class."
+  card: allen-buechele-college-to-nfl
+  reason: "The rating dot plot is the card; the profile table moved to its page. The quarterback ranks are within each class. Merged into allen-buechele-college-to-nfl on 2026-12-06 (card review, decision 0058)."
 - post: 2026-08-27-buechele-allen
   section: "3.2 Both quarterbacks left their first school and finished college at a second"
   fate: card
@@ -271,8 +271,8 @@
 - post: 2026-10-30-counting-coaches
   section: "3.2 Quarterback draftees are the smallest share of the draft among field positions"
   fate: card
-  card: draftee-position-groups-by-coach
-  reason: "Figures moved; the position table restated the figure and was dropped. WR and TE are now split on the card, where the post combined them."
+  card: top-coaches-position-mix
+  reason: "Figures moved; the position table restated the figure and was dropped. WR and TE are now split on the card, where the post combined them. Merged into top-coaches-position-mix on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-30-counting-coaches
   section: "3.3 Undrafted entry shrinks the quarterback share, it does not grow it"
   fate: merged
@@ -421,23 +421,23 @@
 - post: 2026-10-31-who-produces-draftees
   section: "2. Data"
   fate: merged
-  card: power-conference-draft-rate
-  reason: "The section heading only; its one subsection is recorded below."
+  card: conference-draft-rate-by-position
+  reason: "The section heading only; its one subsection is recorded below. Merged into conference-draft-rate-by-position on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-31-who-produces-draftees
   section: "2.1 An eligible player is one whose college career ended with a real shot at the draft"
   fate: merged
-  card: power-conference-draft-rate
-  reason: "The eligible-player, final-season, draft-rate and undrafted-rate definitions are glossary terms."
+  card: conference-draft-rate-by-position
+  reason: "The eligible-player, final-season, draft-rate and undrafted-rate definitions are glossary terms. Merged into conference-draft-rate-by-position on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-31-who-produces-draftees
   section: "3. Results"
   fate: merged
-  card: power-conference-draft-rate
-  reason: "The section heading only; each result is recorded below."
+  card: conference-draft-rate-by-position
+  reason: "The section heading only; each result is recorded below. Merged into conference-draft-rate-by-position on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-31-who-produces-draftees
   section: "3.1 Power-conference players were drafted at five times the Group of 5 rate"
   fate: card
-  card: power-conference-draft-rate
-  reason: "Figures moved. The card carries the 2026-10-31-who-produces-draftees alias."
+  card: conference-draft-rate-by-position
+  reason: "Figures moved. The card carries the 2026-10-31-who-produces-draftees alias. Merged into conference-draft-rate-by-position on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-31-who-produces-draftees
   section: "3.2 Undrafted signings are spread far more evenly, with Power players signing at about twice the Group of 5 rate"
   fate: card
@@ -551,18 +551,18 @@
 - post: 2026-11-18-game-flow-epa
   section: "3.2 Missouri's first quarter was a EPA hole with explosive plays, and its fourth quarter leaned on them"
   fate: card
-  card: game-value-by-quarter
-  reason: "The quarter-by-band bars are the thumbnail and the minute-by-minute stacked lines the page's exploratory figure; the plays-by-band table is kept for the counts. Quarter values are unchanged (Georgia 12.8, 3.1, 7.9, 4.0; Missouri -7.5, 4.0, 4.0, 4.2)."
+  card: game-epa-running-total
+  reason: "The quarter-by-band bars are the thumbnail and the minute-by-minute stacked lines the page's exploratory figure; the plays-by-band table is kept for the counts. Quarter values are unchanged (Georgia 12.8, 3.1, 7.9, 4.0; Missouri -7.5, 4.0, 4.0, 4.2). Merged into game-epa-running-total on 2026-12-06 (card review, decision 0058)."
 - post: 2026-11-18-game-flow-epa
   section: "3.3 Georgia's drives more often ended in touchdowns while Missouri's more often ended in nothing"
   fate: card
-  card: game-drive-outcomes
-  reason: "The drive field chart is the thumbnail, with arrows in each team's color and the outcome as the arrow's end marker (the outcome colors and the connectors are dropped); the tallies move to the subtitle. The drives-by-outcome table is kept because the prose counts it. Drive counts are unchanged (Georgia 12 drives, 6 touchdowns; Missouri 13, 3 touchdowns, 10 without points)."
+  card: game-epa-running-total
+  reason: "The drive field chart is the thumbnail, with arrows in each team's color and the outcome as the arrow's end marker (the outcome colors and the connectors are dropped); the tallies move to the subtitle. The drives-by-outcome table is kept because the prose counts it. Drive counts are unchanged (Georgia 12 drives, 6 touchdowns; Missouri 13, 3 touchdowns, 10 without points). Merged into game-epa-running-total on 2026-12-06 (card review, decision 0058)."
 - post: 2026-11-18-game-flow-epa
   section: "3.4 Georgia's players out-averaged Missouri's in every position group, defensive backs included"
   fate: card
-  card: game-player-epa-by-position-group
-  reason: "The position-group dot plot is the thumbnail and the box-and-swarm of every involvement the page's exploratory figure. The per-player scatter is dropped: it restates the player averages on the players-named card. Georgia out-averages Missouri in 7 of 7 groups (unchanged)."
+  card: game-players-named-on-valuable-plays
+  reason: "The position-group dot plot is the thumbnail and the box-and-swarm of every involvement the page's exploratory figure. The per-player scatter is dropped: it restates the player averages on the players-named card. Georgia out-averages Missouri in 7 of 7 groups (unchanged). Merged into game-players-named-on-valuable-plays on 2026-12-06 (card review, decision 0058)."
 - post: 2026-11-18-game-flow-epa
   section: "3.5 Among players named at least 4 times, the leading player averaged the most EPA per involvement"
   fate: card
@@ -745,38 +745,38 @@
 - post: 2026-10-16-expectation-checks
   section: "3.1 Arch Manning's Texas career shows one redshirt-shaped season, 2023"
   fate: merged
-  card: quarterback-game-coverage
-  reason: "The per-quarterback reading is one facet of the merged card, which shows all seven quarterbacks in one figure. The verdict sentence and expectation are dropped: cards carry no expectations."
+  card: covered-game-observability
+  reason: "The per-quarterback reading is one facet of the merged card, which shows all seven quarterbacks in one figure. The verdict sentence and expectation are dropped: cards carry no expectations. Merged into covered-game-observability on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-16-expectation-checks
   section: "3.2 Nicco Marchiol's freshman redshirt is recovered, his medical redshirt is not"
   fate: merged
-  card: quarterback-game-coverage
-  reason: "One facet of the merged quarterback card; the verdict is dropped (no expectations on cards)."
+  card: covered-game-observability
+  reason: "One facet of the merged quarterback card; the verdict is dropped (no expectations on cards). Merged into covered-game-observability on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-16-expectation-checks
   section: "3.3 Jordan Travis played at Louisville, and his roster record carries a duplicate 2021 row"
   fate: merged
-  card: quarterback-game-coverage
-  reason: "One facet of the merged quarterback card. The duplicate 2021 roster row is a data note; the roster is not corrected here and the verdict is dropped."
+  card: covered-game-observability
+  reason: "One facet of the merged quarterback card. The duplicate 2021 roster row is a data note; the roster is not corrected here and the verdict is dropped. Merged into covered-game-observability on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-16-expectation-checks
   section: "3.4 Cam Ward's three schools and first overall pick are confirmed, but his FCS years are thin"
   fate: merged
-  card: quarterback-game-coverage
-  reason: "One facet of the merged quarterback card. The school and pick check is the career summary, shown on the redshirt card's page; the verdict is dropped."
+  card: covered-game-observability
+  reason: "One facet of the merged quarterback card. The school and pick check is the career summary, shown on the redshirt card's page; the verdict is dropped. Merged into covered-game-observability on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-16-expectation-checks
   section: "3.5 Trinidad Chambliss's Division II championship season is missing from the record"
   fate: merged
-  card: quarterback-game-coverage
-  reason: "One facet of the merged quarterback card, where the season with no coverage shows as no coverage. The verdict and the Division II claim are dropped: the record cannot confirm the season."
+  card: covered-game-observability
+  reason: "One facet of the merged quarterback card, where the season with no coverage shows as no coverage. The verdict and the Division II claim are dropped: the record cannot confirm the season. Merged into covered-game-observability on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-16-expectation-checks
   section: "3.6 Joe Burrow's four quiet Ohio State seasons all look like redshirts"
   fate: merged
-  card: quarterback-game-coverage
-  reason: "One facet of the merged quarterback card; the verdict is dropped (no expectations on cards)."
+  card: covered-game-observability
+  reason: "One facet of the merged quarterback card; the verdict is dropped (no expectations on cards). Merged into covered-game-observability on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-16-expectation-checks
   section: "3.7 Malachi Nelson's USC redshirt is recovered by usage where stat presence missed it"
   fate: merged
-  card: quarterback-game-coverage
-  reason: "One facet of the merged quarterback card; the usage-based recovery is a follow-up (F17) on the redshirt card."
+  card: covered-game-observability
+  reason: "One facet of the merged quarterback card; the usage-based recovery is a follow-up (F17) on the redshirt card. Merged into covered-game-observability on 2026-12-06 (card review, decision 0058)."
 - post: 2026-10-16-expectation-checks
   section: "4. Summary"
   fate: dropped
