@@ -102,11 +102,11 @@ acceptance criteria.
 - **Tasks:**
 <!-- tasks F04 -->
 - [x] [#44](https://github.com/ngiangre/cfb2nfl/issues/44) feat(data): ingest CFBD play-by-play into the pipeline, assets, and data model
-- [ ] [#68](https://github.com/ngiangre/cfb2nfl/issues/68) Measure play-stats revisions (Nov 15 to Dec 6 runs), record, then remove the measurement
+- [x] [#68](https://github.com/ngiangre/cfb2nfl/issues/68) Measure play-stats revisions (Nov 15 to Dec 6 runs), record, then remove the measurement
 - [ ] [#95](https://github.com/ngiangre/cfb2nfl/issues/95) data(play_stats): backfill 2025 and 2024 in December, 2023 in January
 - [x] [PR #121](https://github.com/ngiangre/cfb2nfl/pull/121) docs(decisions): record the first play-stats re-pull counts, extend the measurement two weeks (F04)
 - [x] [PR #184](https://github.com/ngiangre/cfb2nfl/pull/184) data(play_stats): record the 2025 backfill (F04)
-- [ ] [PR #215](https://github.com/ngiangre/cfb2nfl/pull/215) data(refresh): stop re-pulling last week's play stats (F04)
+- [x] [PR #215](https://github.com/ngiangre/cfb2nfl/pull/215) data(refresh): stop re-pulling last week's play stats (F04)
 <!-- /tasks -->
 
 ### F05 · Combine measurables linked to college players
@@ -398,6 +398,7 @@ acceptance criteria.
 - [x] [PR #216](https://github.com/ngiangre/cfb2nfl/pull/216) docs(cards): card review chunk 6, coaches (F17)
 - [x] [PR #217](https://github.com/ngiangre/cfb2nfl/pull/217) docs(cards): card review chunk 7, movement and position (F17)
 - [x] [PR #218](https://github.com/ngiangre/cfb2nfl/pull/218) docs(cards): card review chunk 8, the combine link gap (F17, F27)
+- [x] [PR #219](https://github.com/ngiangre/cfb2nfl/pull/219) docs(cards): card review chunk 9, the Georgia vs Missouri game (F17)
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one
