@@ -1,14 +1,17 @@
 ---
 title: "Do Group of Five transfers drop more often than they climb?"
+aliases: [card-transfer-direction.html]
 image: card-thumbs/transfer-tier-moves.png
-image-alt: "Heatmap of transfers by the tier of the old school (rows) and the new school (columns). Each row sums to one hundred percent of that tier's transfers. Players leaving FCS and below can only stay or climb; the Group of Five row has its two moves outlined, a larger share down to FCS than up to the Power conferences."
-categories: ["Topic: Movement", "Position: All positions", "Population: Stat-line seasons", "Figure: Heatmap"]
+image-alt: "Heatmap of transfers by the tier of the old school (rows) and the new school (columns). Each row sums to one hundred percent of that tier's transfers. Players leaving FCS and below can only stay or climb; the Group of Five row has its two moves outlined, a larger share down to FCS than up to the Power conferences. A second chart pools every transfer by direction, and a table lists the named players' moves."
+categories: ["Topic: Movement", "Position: All positions", "Population: Stat-line seasons", "Figure: Heatmap", "Figure: Bar chart", "Figure: Line chart"]
 status: investigation
 graduated_to: null
 terms: [stat-line-season, transfer-event, competition-tier, transfer-direction]
 followups:
   - text: "Group of Five players drop to FCS more often than they climb to the Power conferences; check whether that holds once playing time at the old school is controlled."
     link: "F08"
+  - text: "Test whether a transfer season or its direction changes a player's draft chance, using the outcome labels."
+    link: "F17"
 ---
 
 ```{r}
@@ -111,6 +114,48 @@ card_interactive(p)
 ```
 
 ```{r}
+#| label: by-direction
+# Every transfer pooled by direction, sorted by share; one grey, since this
+# card's question is the Group of Five row above.
+dir_tab <- ev |>
+  count(direction, name = "moves") |>
+  mutate(
+    share = moves / sum(moves),
+    tip = sprintf(
+      "%s: %s transfers (%.1f%%)",
+      direction,
+      formatC(moves, big.mark = ",", format = "d"),
+      100 * share
+    ),
+    label = sprintf("%.1f%% (%s)", 100 * share, formatC(moves, big.mark = ",", format = "d"))
+  )
+
+p_dir <- ggplot(dir_tab, aes(100 * share, reorder(direction, share))) +
+  geom_col_interactive(
+    aes(
+      fill = "all",
+      tooltip = tip,
+      data_id = as.character(direction)
+    ),
+    width = 0.65
+  ) +
+  geom_text(aes(label = label), hjust = -0.05, size = 4.4) +
+  scale_fill_manual(values = c(all = "gray65")) +
+  guides(fill = "none") +
+  expand_limits(x = 60) +
+  scale_x_continuous(labels = function(x) sprintf("%.0f%%", x)) +
+  labs(
+    title = "Transfers by direction of tier change",
+    subtitle = sprintf("Share of every transfer, seasons %s to %s", min(ev$season), through),
+    x = "Share of transfers",
+    y = NULL,
+    caption = "Hover a bar for the count."
+  ) +
+  theme_card()
+card_interactive(p_dir)
+```
+
+```{r}
 #| label: origin-by-season
 # Each old tier's direction mix season by season, from 2016 when transfers
 # are counted well enough to split.
@@ -164,6 +209,26 @@ p_origin <- ggplot(
   ) +
   theme_card()
 card_interactive(p_origin)
+```
+
+```{r}
+#| label: cast-table
+# The recurring cast's transfers, keyed on the CFBD athlete id (never on name).
+cast <- running_cast()
+ev |>
+  filter(playerId %in% cast, season >= 2016) |>
+  arrange(player, season) |>
+  transmute(
+    player = player,
+    season = season,
+    from = prev_team,
+    to = team,
+    direction = as.character(direction)
+  ) |>
+  knitr::kable(
+    col.names = c("Player", "Season", "From", "To", "Direction"),
+    caption = paste0("Transfers from 2016 on by the players followed across the site (", and_join(names(cast)), "), with the direction of each move.")
+  )
 ```
 
 ```{r}

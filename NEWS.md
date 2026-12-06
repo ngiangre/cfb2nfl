@@ -1,5 +1,11 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F17): "Do most college transfers stay at the same
+  competition level?" is now a chart on the tier-to-tier transfer card, and
+  "How highly were Kyle Allen and Shane Buechele rated as recruits?" a
+  chart on their college-to-NFL card, which now reads recruit, college,
+  NFL; both old addresses redirect.
+
 - Investigations (feature F17): the coaches' position-mix card now stacks
   every coach's bar in the same position order (they were ordered by
   tooltip text, so mixes could not be compared), and it absorbs "Which

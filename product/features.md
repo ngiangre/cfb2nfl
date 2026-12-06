@@ -106,6 +106,7 @@ acceptance criteria.
 - [ ] [#95](https://github.com/ngiangre/cfb2nfl/issues/95) data(play_stats): backfill 2025 and 2024 in December, 2023 in January
 - [x] [PR #121](https://github.com/ngiangre/cfb2nfl/pull/121) docs(decisions): record the first play-stats re-pull counts, extend the measurement two weeks (F04)
 - [x] [PR #184](https://github.com/ngiangre/cfb2nfl/pull/184) data(play_stats): record the 2025 backfill (F04)
+- [ ] [PR #215](https://github.com/ngiangre/cfb2nfl/pull/215) data(refresh): stop re-pulling last week's play stats (F04)
 <!-- /tasks -->
 
 ### F05 · Combine measurables linked to college players
@@ -393,6 +394,8 @@ acceptance criteria.
 - [x] [PR #211](https://github.com/ngiangre/cfb2nfl/pull/211) docs(cards): card review chunk 2, tag the base-rate cards (F17)
 - [x] [PR #212](https://github.com/ngiangre/cfb2nfl/pull/212) docs(cards): card review chunk 3, who shows up in the stats (F17)
 - [x] [PR #213](https://github.com/ngiangre/cfb2nfl/pull/213) docs(cards): card review chunk 4, tag the career-shape cards (F17)
+- [x] [PR #214](https://github.com/ngiangre/cfb2nfl/pull/214) docs(cards): card review chunk 5, programs, conferences and schools (F17)
+- [x] [PR #216](https://github.com/ngiangre/cfb2nfl/pull/216) docs(cards): card review chunk 6, coaches (F17)
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one
