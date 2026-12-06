@@ -168,7 +168,6 @@ list(
       ids <- play_stats_games_to_pull(
         play_stats_grid,
         plays_games,
-        games,
         published_ids = published,
         backfill = play_stats_enabled()
       )

@@ -7,10 +7,8 @@
 play_stats_games_to_pull(
   season,
   plays_games,
-  games,
   published_ids,
   backfill = FALSE,
-  settle_days = 8L,
   date = Sys.Date()
 )
 }
@@ -19,58 +17,37 @@ play_stats_games_to_pull(
 
 \item{plays_games}{Distinct \verb{(season, gameId)} from \code{plays}.}
 
-\item{games}{Cleaned games (\code{id}, \code{startDate}).}
-
 \item{published_ids}{\code{gameId}s already in the published \code{play_stats}.}
 
 \item{backfill}{Pull a whole past season?}
-
-\item{settle_days}{Re-pull window, in days before \code{date}.}
 
 \item{date}{The date of the pull.}
 }
 \value{
 An integer vector of game ids to query, in \code{plays_games} order:
-for the current season, unpublished games plus games that kicked off
-within \code{settle_days}; for a past season, all its games when \code{backfill},
-else none.
+for the current season, the unpublished games; for a past season, all
+its games when \code{backfill}, else none.
 }
 \description{
 Decision 0045. For the \strong{current} season: every game with plays that the
 published \code{play_stats} does not have yet (a game CFBD had not posted stats
-for comes back empty, so it is retried on the next run), plus every game
-that kicked off in the last \code{settle_days} days, re-pulled once so a
-correction CFBD makes in the days after a game is picked up. For a \strong{past}
-season: every game with plays, but only when \code{backfill} is \code{TRUE}
-(\code{\link[=play_stats_enabled]{play_stats_enabled()}}); otherwise none.
+for comes back empty, so it is retried on the next run). A published game
+is not re-pulled: four weeks of measured re-pulls revised 0.1\% of rows
+(issue #68). For a \strong{past} season: every game with plays, but only when
+\code{backfill} is \code{TRUE} (\code{\link[=play_stats_enabled]{play_stats_enabled()}}); otherwise none.
 }
 \examples{
 \dontrun{
 plays_games <- tibble::tibble(season = 2025L, gameId = c(401L, 402L, 403L))
-games <- tibble::tibble(
-  id = c(401L, 402L, 403L),
-  startDate = c(
-    "2025-10-25T19:30:00.000Z",
-    "2025-11-08T19:30:00.000Z",
-    "2025-11-15T19:30:00.000Z"
-  )
-)
-# Game 401 is published and settled; 402 is published but recent; 403 is new.
+# Games 401 and 402 are published; 403 is new.
 play_stats_games_to_pull(
   2025L,
   plays_games,
-  games,
   published_ids = c(401L, 402L),
   date = as.Date("2025-11-16")
 )
 # A past season pulls nothing unless it is a backfill.
-play_stats_games_to_pull(
-  2025L,
-  plays_games,
-  games,
-  integer(),
-  date = as.Date("2026-09-15")
-)
+play_stats_games_to_pull(2025L, plays_games, integer(), date = as.Date("2026-09-15"))
 }
 }
 \seealso{

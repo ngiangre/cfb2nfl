@@ -1,5 +1,14 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Data refresh (feature F04): **the weekly refresh no longer re-pulls last
+  week's play stats.** Over four measured weeks (2026-11-15 to 2026-12-06),
+  CFBD revised one week: 33 of 423 games and 100 of 105,385 play-stat rows
+  (0.1%), all rushing and touchdown credits. Each in-season Sunday now
+  costs about 115 fewer CFBD calls. A late correction is picked up only
+  if the season is backfilled again after it ends
+  ([decision 0045](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0045-incremental-current-season-play-stats.md),
+  issue #68).
+
 - Investigations (feature F17): the combine cards now show the link gap the
   pre-draft forecast (F27) must handle: drafted invitees link to their
   college record by draft slot, so only 0.5% go unmatched, against 25.7% of

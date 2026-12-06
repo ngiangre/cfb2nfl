@@ -4,10 +4,9 @@ name: data-current
 # the incoming recruiting class), splice it into the published tables, and
 # republish everything to the single data-latest release. In season a run
 # makes ~40-55 CFBD calls (one /plays call per played week included) plus
-# ~220-280 /plays/stats calls: one per game not yet published and one per
-# game from the last 8 days, re-pulled once (decision 0045). A full refresh
-# (data-refresh.yaml, on demand only) is ~1,060 calls. Requires the
-# CFBD_API_KEY repository secret.
+# ~105-165 /plays/stats calls, one per game not yet published (decision
+# 0045). A full refresh (data-refresh.yaml, on demand only) is ~1,060 calls.
+# Requires the CFBD_API_KEY repository secret.
 #
 # Scheduled only when new data is expected (cron is fixed UTC). The minute is
 # off the hour on purpose: GitHub delays or drops scheduled runs queued at
@@ -43,8 +42,6 @@ jobs:
       CFB2NFL_REFRESH: "true"
       CFB2NFL_REFRESH_SEASONS: ${{ github.event.inputs.seasons || 'current' }}
       CFB2NFL_CALL_LOG: ${{ github.workspace }}/cfbd-calls.tsv
-      # Temporary (decision 0045): how many re-pulled play-stat rows changed.
-      CFB2NFL_REVISION_LOG: ${{ github.workspace }}/play-stats-revisions.tsv
     steps:
       - uses: actions/checkout@v5
 
@@ -101,21 +98,6 @@ jobs:
             cat(out, sep = "\n", file = Sys.getenv("GITHUB_STEP_SUMMARY"), append = TRUE)
             cat(out, sep = "\n")
           '
-
-      # Temporary (decision 0045): the play-stats revision measurement.
-      - name: Report play-stats revisions
-        if: always()
-        run: |
-          {
-            echo "### Play-stats re-pull (decision 0045)"
-            if [ -f play-stats-revisions.tsv ]; then
-              echo "| date | games re-pulled | games changed | rows before | rows changed | changed by stat type |"
-              echo "|---|---|---|---|---|---|"
-              sed 's/\t/ | /g; s/^/| /; s/$/ |/' play-stats-revisions.tsv
-            else
-              echo "No games were re-pulled this run."
-            fi
-          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Publish data as release asset
         run: |
