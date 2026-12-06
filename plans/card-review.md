@@ -38,9 +38,14 @@ The core of rung 1. Nine cards overlap heavily; see the merge question below.
 | early-stop-by-position | F: early stop as a competing ending | Entry | keep |
 | nfl-entry-routes | F: entry base rate, drafted vs undrafted | Entry, UDFA | keep |
 
-**Question for the owner:** keep all nine, or merge to about five
-(outcome-ledger absorbs end-of-season-status; career-ending-chances absorbs
-roster-player-leaves)?
+**Approved 2026-12-06 and done:** end-of-season-status merged into
+outcome-ledger (its status bar is the ledger's second figure; the by-season
+split it also had repeats career-ending-chances and was dropped);
+roster-player-leaves-by-season merged into career-study-population (its
+by-final-season bars are the flow chart's second figure; the by-path panel
+was dropped); career-ending-chances and undrafted-signing-chance-by-season
+both kept. Both retired URLs redirect through `aliases:`. Tags applied,
+with Career ends (decision 0059) added where a card shows careers ending.
 
 ## Chunk 2 · Base rates by position, class and round
 

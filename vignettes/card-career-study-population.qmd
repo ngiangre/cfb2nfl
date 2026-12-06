@@ -1,11 +1,12 @@
 ---
 title: "How many college players ever get a shot at the draft?"
+aliases: [card-roster-player-leaves-by-season.html]
 image: card-thumbs/career-study-population.png
-image-alt: "Flow chart from every player on a college roster down to the draft-eligible players with a recorded position, the study population, with side boxes for players never draft-eligible, players ruled out, and players with no position, and the study population split into its career endings: drafted, signed undrafted, eligibility ended undrafted and still playing, with drafted split again into one box per draft round, round 1 darkest green."
-categories: ["Topic: Draft outcomes", "Topic: Career shape", "Position: All positions", "Population: Draft-eligible players", "Figure: Flow chart"]
+image-alt: "Flow chart from every player on a college roster down to the draft-eligible players with a recorded position, the study population, with side boxes for players never draft-eligible, players ruled out, and players with no position, and the study population split into its career endings: drafted, signed undrafted, eligibility ended undrafted and still playing, with drafted split again into one box per draft round, round 1 darkest green. A second panel stacks every roster player by final college season, the same paths season by season."
+categories: ["Topic: Draft outcomes", "Topic: Career shape", "Position: All positions", "Population: Draft-eligible players", "Population: College athletes", "Figure: Flow chart", "Question: NFL entry forecast", "Question: Career ends"]
 status: investigation
 graduated_to: null
-terms: [career-eligible-season, study-population, ruled-out, first-eligible-position, career-drafted, draft-round, career-signed-undrafted, eligibility-ended, career-still-playing, awaiting-first-draft, missed-season, seasons-and-players]
+terms: [career-eligible-season, final-college-season, never-draft-eligible, study-population, ruled-out, first-eligible-position, career-drafted, draft-round, career-signed-undrafted, eligibility-ended, career-still-playing, awaiting-first-draft, missed-season, seasons-and-players]
 followups:
   - text: "Find the earlier college years of the NFL entrants ruled out, so their clocks start on time."
     link: "F22"
@@ -259,6 +260,136 @@ p <- ggplot() +
 
 card_thumbnail(p, "career-study-population", release = release, height = 7.5)
 card_interactive(p, height_svg = 9.5)
+```
+
+```{r}
+#| label: by-final-season
+leaves <- population_leaves(outcomes, select(roster_pos, -team))
+leaf_fill <- leaf_palette()
+leaf_fill <- leaf_fill[names(leaf_fill) %in% levels(droplevels(leaves$leaf))]
+seasons <- sort(unique(leaves$final_season))
+all_x <- max(seasons) + 3
+# The data's first seasons hold players whose earlier seasons it never saw,
+# so few of them could reach an eligible season in it.
+early <- leaves |>
+  summarise(
+    set_aside = mean(leaf %in% c("Never draft-eligible", "Ruled out")),
+    .by = "final_season"
+  ) |>
+  arrange(final_season) |>
+  filter(cumall(set_aside > 0.9)) |>
+  pull(final_season)
+# Seasons in which the data adds a quarter or more players over the season
+# before: new programs and deeper rosters bring many one-season players.
+coverage_jumps <- roster_pos |>
+  count(season) |>
+  arrange(season) |>
+  filter(n / lag(n) >= 1.25) |>
+  pull(season)
+current <- max(seasons)
+
+# Share of each leaf in each final season, plus one bar for every season.
+leaf_shares <- function(d, by = NULL) {
+  bind_rows(
+    count(d, across(all_of(by)), final_season, leaf),
+    count(d, across(all_of(by)), leaf) |> mutate(final_season = NA_integer_)
+  ) |>
+    mutate(
+      share = n / sum(n),
+      total = sum(n),
+      .by = all_of(c(by, "final_season"))
+    ) |>
+    mutate(
+      x = coalesce(final_season, all_x),
+      when = if_else(
+        is.na(final_season),
+        "All seasons",
+        paste("Final college season", final_season)
+      )
+    )
+}
+leaf_bars <- function(d) {
+  # Only the two palest leaves are outlined: an outline on every segment
+  # would hide the thin draft-round slivers. group = leaf keeps the stack in
+  # palette order (the tooltip would otherwise set the groups).
+  ggplot(d, aes(x, 100 * share, fill = leaf)) +
+    geom_col_interactive(
+      aes(
+        tooltip = tooltip,
+        data_id = leaf,
+        group = leaf,
+        colour = leaf %in% c("Still playing", "Position not recorded")
+      ),
+      width = 0.85,
+      linewidth = 0.3,
+      position = position_stack(reverse = TRUE)
+    ) +
+    scale_colour_manual(
+      values = c(`TRUE` = "#9CA3AF", `FALSE` = NA),
+      guide = "none"
+    ) +
+    scale_fill_manual(
+      values = leaf_fill,
+      breaks = names(leaf_fill),
+      drop = TRUE
+    ) +
+    scale_x_continuous(
+      breaks = c(seq(min(seasons), max(seasons), by = 4), all_x),
+      labels = c(seq(min(seasons), max(seasons), by = 4), "All"),
+      expand = expansion(add = 0.6)
+    ) +
+    scale_y_continuous(
+      labels = \(y) paste0(y, "%"),
+      expand = expansion(mult = c(0, 0.01))
+    ) +
+    guides(
+      fill = guide_legend(
+        ncol = 1,
+        reverse = TRUE,
+        override.aes = list(colour = "#9CA3AF")
+      )
+    )
+}
+
+overall <- leaf_shares(leaves) |>
+  mutate(
+    tooltip = sprintf(
+      "%s, %s: %s players, %s of the %s",
+      when,
+      tolower(leaf),
+      fmt(n),
+      pct(share),
+      fmt(total)
+    )
+  )
+drafted_all <- sum(overall$share[
+  is.na(overall$final_season) & grepl("^Drafted", overall$leaf)
+])
+
+p_leaves <- leaf_bars(overall) +
+  labs(
+    title = "Every college roster player, by how the path ended",
+    subtitle = paste0(
+      "By final college season; ",
+      pct(drafted_all),
+      " of all roster players were drafted, darker green for an earlier round"
+    ),
+    x = "Final college season",
+    y = "Share of players",
+    fill = NULL,
+    caption = paste0(
+      "Final season ",
+      paste(early, collapse = " or "),
+      ": too few seasons in the data to become eligible.\n",
+      current,
+      ", under way: never draft-eligible here is mostly not eligible yet.\n",
+      and_join(coverage_jumps),
+      ": a quarter or more players in the data than the season before. Hover a segment for the count."
+    )
+  ) +
+  theme_cfb2nfl() +
+  theme(legend.position = "right")
+card_interactive(p_leaves, width_svg = 12, height_svg = 7)
 ```
 
 ```{r}
