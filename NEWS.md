@@ -7,6 +7,27 @@
   ([decision 0045](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0045-incremental-current-season-play-stats.md)).
   2023 follows in January.
 
+- Investigations (feature F08): a new card asks whether players are drafted
+  more often in the season they transfer. Transfer seasons are drafted
+  less often than stayed seasons in every position group, and the gap holds
+  once the position and the eligible-season number are fixed. The card reads
+  it as an association, not a cause
+  ([decision 0058](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0058-vision-revision-and-forecast-framing.md)).
+  The transfer reading comes from the full roster, not the stat lines. The
+  card also gives the NFL-entry share by move, and reads a split transfer
+  (one player on two athlete ids) as one person. `roster_transfers()` flags a
+  move in every roster season, linemen and no-stat seasons included, and
+  `transfer_moves()`, `transfer_draft_rates()` and
+  `transfer_expected_drafted()` build the card's figures on it (issue #221).
+
+- Docs (feature F22): the dictionary and the `career_end_status()` help now
+  say how `exhausted_undrafted` (the last observed college season with no NFL
+  outcome, not checked against eligibility) differs from
+  `eligibility_exhausted` (the career-level clock). The glossary's
+  "Last college season, undrafted" definition says the same. No values
+  change; renaming the outcome value is the F26 follow-up
+  ([issue #200](https://github.com/ngiangre/cfb2nfl/issues/200)).
+
 - Investigations (feature F17): **the Georgia vs Missouri game is now two
   cards, not five.** The game-flow card also shows each quarter's EPA by
   play size and every drive on the field; the players card also shows EPA

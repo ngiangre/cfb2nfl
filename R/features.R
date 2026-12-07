@@ -257,6 +257,123 @@ add_change_features <- function(player_season) {
     dplyr::ungroup()
 }
 
+#' Read transfers on the roster backbone
+#'
+#' The transfer reading that covers every roster season, linemen and seasons
+#' with no stat line included. A player's roster seasons are sorted by season
+#' and each is compared with his previous roster season (`prev_team`,
+#' `prev_season`), so a season skipped in between (a redshirt, an injury
+#' absence) does not hide the move. [add_change_features()] reads the same
+#' move on the stat-line seasons only.
+#'
+#' The tier of each school is read from `team_season` in the season of the
+#' move, so a program that changed conference is placed where it stood. A
+#' player's first roster season has no prior season, so `transferred` is `NA`
+#' there, not `FALSE`.
+#'
+#' A split transfer (CFBD gives one athlete two ids, decision 0057) reads as one
+#' person when `person` maps both ids to the same `person_id`: the move is then
+#' seen between the two ids' seasons. Without a map each `playerId` is its own
+#' person. Where a person has two rows in one season (a mid-season second team,
+#' or two ids), the row with the first team name is kept, so the result does
+#' not depend on row order. The dropped id's season reads `NA`.
+#'
+#' @param roster Cleaned roster ([clean_roster()]) with `playerId`, `season`
+#'   and `team`.
+#' @param team_season Team-season table with `team`, `season` and `tier`
+#'   ([build_team_season()]).
+#' @param person Optional table with one row per `playerId` and its
+#'   `person_id`, such as `distinct(outcomes, playerId, person_id)`. `NULL`
+#'   (default) reads each `playerId` as its own person.
+#'
+#' @return One row per person-season (see above), with `playerId`, `person_id`,
+#'   `season`, `team`, `prev_season`, `prev_team`, `gap` (`TRUE` when the
+#'   previous roster season is more than one season back, so a consumer can
+#'   require consecutive seasons; `NA` in a first season), `transferred`
+#'   (`TRUE` when the team differs from the previous roster season, `NA` in a
+#'   first roster season), `tier`, `prev_tier`, and `transfer_direction`
+#'   (`up`, `lateral`, `down`; `NA` when not a transfer or a tier is unknown).
+#' @family features stage
+#' @export
+#' @examples
+#' \dontrun{
+#' # Dupree left Troy for LSU in 2024: a move up a tier, read from the roster.
+#' moves <- roster_transfers(
+#'   example_target("roster_enrolled"),
+#'   example_target("team_season")
+#' )
+#' moves[moves$playerId == "201", c("season", "team", "transfer_direction")]
+#' }
+roster_transfers <- function(roster, team_season, person = NULL) {
+  tiers <- team_season |>
+    dplyr::distinct(.data$team, .data$season, .keep_all = TRUE) |>
+    dplyr::select("team", "season", "tier")
+  prior_tiers <- tiers |>
+    dplyr::rename(
+      prev_team = "team",
+      prev_season = "season",
+      prev_tier = "tier"
+    )
+  if (is.null(person)) {
+    person <- roster |>
+      dplyr::distinct(.data$playerId) |>
+      dplyr::mutate(person_id = .data$playerId)
+  }
+  stopifnot(!anyDuplicated(person$playerId))
+  roster |>
+    dplyr::left_join(
+      dplyr::select(person, "playerId", "person_id"),
+      by = "playerId"
+    ) |>
+    dplyr::mutate(
+      person_id = dplyr::coalesce(.data$person_id, .data$playerId)
+    ) |>
+    # One row per person-season: ties go to the first team by name, so the
+    # result does not depend on the order the rows arrive in.
+    dplyr::arrange(.data$person_id, .data$season, .data$team, .data$playerId) |>
+    dplyr::distinct(.data$person_id, .data$season, .keep_all = TRUE) |>
+    dplyr::group_by(.data$person_id) |>
+    dplyr::mutate(
+      prev_season = dplyr::lag(.data$season),
+      prev_team = dplyr::lag(.data$team),
+      gap = dplyr::if_else(
+        is.na(.data$prev_season),
+        NA,
+        .data$season - .data$prev_season > 1L
+      ),
+      transferred = dplyr::if_else(
+        is.na(.data$prev_team),
+        NA,
+        .data$team != .data$prev_team
+      )
+    ) |>
+    dplyr::ungroup() |>
+    dplyr::left_join(tiers, by = c("team", "season")) |>
+    dplyr::left_join(prior_tiers, by = c("prev_team", "prev_season")) |>
+    dplyr::mutate(
+      transfer_direction = dplyr::case_when(
+        !(.data$transferred %in% TRUE) ~ NA_character_,
+        is.na(.data$prev_tier) | is.na(.data$tier) ~ NA_character_,
+        .data$tier > .data$prev_tier ~ "up",
+        .data$tier < .data$prev_tier ~ "down",
+        TRUE ~ "lateral"
+      )
+    ) |>
+    dplyr::select(
+      "playerId",
+      "person_id",
+      "season",
+      "team",
+      "prev_season",
+      "prev_team",
+      "gap",
+      "transferred",
+      "tier",
+      "prev_tier",
+      "transfer_direction"
+    )
+}
+
 #' Build the model table on the roster population
 #'
 #' One row per player-season of the outcome population (decision 0050;

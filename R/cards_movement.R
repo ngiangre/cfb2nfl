@@ -110,3 +110,185 @@ transfer_share_by_season <- function(ps_change, through) {
     ) |>
     dplyr::mutate(share = .data$transfers / .data$seasons)
 }
+
+#' Each eligible season's move: stayed, or the direction of its transfer
+#'
+#' Labels the risk set ([eligible_risk_set()], joined to
+#' [roster_transfers()]) by the move that began the season: `Stayed` when the
+#' player was at the same school as the previous roster season, otherwise
+#' [transfer_direction_levels()]. Seasons with no roster reading (`transferred`
+#' is `NA`), and transfers whose tier is unknown, are left out.
+#'
+#' @param risk The risk set with `transferred` and `transfer_direction` from
+#'   [roster_transfers()].
+#' @return `risk` with the seasons that have a move, and a `move` factor with
+#'   levels `Stayed` and [transfer_direction_levels()].
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' risk <- eligible_risk_set(example_target("outcomes"))
+#' moves <- transfer_moves(dplyr::left_join(
+#'   risk,
+#'   roster_transfers(example_target("roster_enrolled"), example_target("team_season")),
+#'   by = c("playerId", "season")
+#' ))
+#' table(moves$move)
+#' }
+transfer_moves <- function(risk) {
+  direction <- c(
+    up = "To a higher tier",
+    lateral = "Same tier",
+    down = "To a lower tier"
+  )
+  risk |>
+    dplyr::filter(!is.na(.data$transferred)) |>
+    dplyr::mutate(
+      move = dplyr::if_else(
+        .data$transferred %in% TRUE,
+        unname(direction[.data$transfer_direction]),
+        "Stayed"
+      ),
+      move = factor(
+        .data$move,
+        levels = c("Stayed", transfer_direction_levels())
+      )
+    ) |>
+    dplyr::filter(!is.na(.data$move))
+}
+
+#' Attach each risk-set season's roster move, by person and season
+#'
+#' Joins [roster_transfers()] to the risk set on `person_id` and `season`, so a
+#' split transfer (decision 0057) reads as the move on the second athlete id's
+#' first season. A season with no roster reading keeps `NA`.
+#'
+#' @param risk The risk set ([eligible_risk_set()]) with `person_id` and
+#'   `season`.
+#' @param transfers [roster_transfers()] output, with `person_id`.
+#' @return `risk`, one row per row of `risk`, with `transferred` and
+#'   `transfer_direction` added.
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' risk <- eligible_risk_set(example_target("outcomes"))
+#' transfers <- roster_transfers(
+#'   example_target("roster_enrolled"),
+#'   example_target("team_season"),
+#'   person = dplyr::distinct(example_target("outcomes"), playerId, person_id)
+#' )
+#' join_transfers(risk, transfers)
+#' }
+join_transfers <- function(risk, transfers) {
+  keys <- transfers |>
+    dplyr::select("person_id", "season", "transferred", "transfer_direction")
+  out <- dplyr::left_join(risk, keys, by = c("person_id", "season"))
+  stopifnot(nrow(out) == nrow(risk))
+  out
+}
+
+#' Drafted share of each move, with a 95% interval
+#'
+#' @param moves [transfer_moves()] output.
+#' @param outcome The logical `outcomes` label to count: `outcome_drafted_d`
+#'   (drafted) or `outcome_nfl_entry_d` (entered the NFL).
+#' @return One row per `move`: `seasons`, `drafted` (the count of `outcome`),
+#'   `share` and its Wilson interval `lo`/`hi`.
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' risk <- eligible_risk_set(example_target("outcomes"))
+#' moves <- transfer_moves(dplyr::left_join(
+#'   risk,
+#'   roster_transfers(example_target("roster_enrolled"), example_target("team_season")),
+#'   by = c("playerId", "season")
+#' ))
+#' transfer_draft_rates(moves)
+#' transfer_draft_rates(moves, outcome = "outcome_nfl_entry_d")
+#' }
+transfer_draft_rates <- function(moves, outcome = "outcome_drafted_d") {
+  rates <- moves |>
+    dplyr::group_by(.data$move, .drop = FALSE) |>
+    dplyr::summarise(
+      seasons = dplyr::n(),
+      drafted = sum(.data[[outcome]]),
+      .groups = "drop"
+    )
+  # A move with no seasons keeps its row, with no share or interval.
+  ci <- vapply(
+    seq_len(nrow(rates)),
+    \(i) {
+      if (rates$seasons[i] == 0L) {
+        return(c(lo = NA_real_, hi = NA_real_))
+      }
+      wilson(rates$drafted[i], rates$seasons[i])
+    },
+    numeric(2)
+  )
+  rates |>
+    dplyr::mutate(
+      share = dplyr::if_else(
+        .data$seasons > 0L,
+        .data$drafted / .data$seasons,
+        NA_real_
+      ),
+      lo = ci["lo", ],
+      hi = ci["hi", ]
+    )
+}
+
+#' Drafted seasons against the stayed rate of the same position and season number
+#'
+#' A transfer season's expected drafted count is the stayed rate for its own
+#' position group and eligible-season number, summed over the transfer
+#' seasons. Observed over expected then compares moves with the position and
+#' season-number mix held fixed (decision 0058: an adjusted association, not a
+#' cause). A transfer season with no stayed season in its cell is counted in
+#' `seasons` but not in `matched`, and is left out of `expected` and `ratio`.
+#'
+#' @param moves [transfer_moves()] output.
+#' @return One row per transfer `move`: `seasons` (all), `matched`, `drafted`
+#'   and `expected` (both over the matched seasons), and `ratio` (`drafted` over
+#'   `expected`, `NA` when nothing matched).
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' risk <- eligible_risk_set(example_target("outcomes"))
+#' moves <- transfer_moves(dplyr::left_join(
+#'   risk,
+#'   roster_transfers(example_target("roster_enrolled"), example_target("team_season")),
+#'   by = c("playerId", "season")
+#' ))
+#' moves <- add_position_group(moves, example_target("roster_enrolled"))
+#' transfer_expected_drafted(moves)
+#' }
+transfer_expected_drafted <- function(moves) {
+  stayed <- moves |>
+    dplyr::filter(.data$move == "Stayed") |>
+    dplyr::group_by(.data$group, .data$eligible_season_index) |>
+    dplyr::summarise(p = mean(.data$outcome_drafted_d), .groups = "drop")
+  transfers <- moves |>
+    dplyr::filter(.data$move != "Stayed") |>
+    dplyr::mutate(move = droplevels(.data$move)) |>
+    dplyr::left_join(stayed, by = c("group", "eligible_season_index")) |>
+    dplyr::mutate(matched = !is.na(.data$p), p = dplyr::coalesce(.data$p, 0))
+  transfers |>
+    dplyr::group_by(.data$move, .drop = FALSE) |>
+    dplyr::summarise(
+      seasons = dplyr::n(),
+      matched = sum(.data$matched),
+      drafted = sum(.data$outcome_drafted_d & .data$matched),
+      expected = sum(.data$p),
+      .groups = "drop"
+    ) |>
+    dplyr::mutate(
+      ratio = dplyr::if_else(
+        .data$expected > 0,
+        .data$drafted / .data$expected,
+        NA_real_
+      )
+    )
+}

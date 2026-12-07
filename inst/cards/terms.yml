@@ -31,7 +31,7 @@ still-playing:
   definition: "Back on a college roster the next season; the season is one more turn of the eligibility clock, not an outcome."
 exhausted-undrafted:
   label: Last college season, undrafted
-  definition: "The player's last observed college season, with no draft selection and no NFL roster appearance after it."
+  definition: "The player's last observed college season, with no draft selection and no NFL roster appearance after it. It does not check whether his eligibility was used up: a player who leaves early with eligibility left is counted here too. Eligibility used up is a separate career-level measure."
 left-the-data:
   label: Gone the next season, reason unknown
   definition: "Absent the next season although his record says a next season should exist (a transfer with sitting time, an injury retirement, or an unobserved departure); the outcome is unknown."
@@ -112,6 +112,12 @@ competition-tier:
 transfer-direction:
   label: Direction of a transfer
   definition: "Whether the new school sits in a higher tier, the same tier, or a lower tier than the old one. A move between two programs in the same tier is 'same tier' even when one program is far stronger."
+roster-transfer:
+  label: Roster transfer
+  definition: "A move between two successive roster seasons, read on every roster season, linemen and seasons with no stat line included. A season skipped in between, such as a redshirt year, does not hide the move. The transfer event reads only moves between two stat-line seasons, so the two agree on most moves; they differ when a move falls in a season with no stat line (the roster reading places it there, the transfer event at the next stat line) or when a player leaves and returns during such seasons."
+observed-over-expected:
+  label: Observed over expected
+  definition: "The drafted seasons a group of transfer seasons had, over the number its position groups and eligible-season numbers would give at the stayed rate. Below 1 means fewer drafted seasons than that mix predicts. It holds the mix fixed, so it is an association, not a cause."
 harmonized-position-group:
   label: Position group (across sources)
   definition: "One of eleven shared groups that map the position codes of the recruiting, college roster and NFL draft records onto each other. Athlete means the player is listed only as ATH, with no group to carry; Position not recorded covers blank or unknown codes."

@@ -89,6 +89,10 @@ NFL rosters for undrafted players, decision 0013/0014) and the combined
 the entry year;
 \item \strong{survival bookkeeping}: event time, event indicator, end-of-season
 status, and administrative right-censoring (\code{outcome_observed_d}).
+\code{status_end_of_season = "exhausted_undrafted"} marks the last observed
+season with no draft or NFL roster, without checking eligibility. It
+differs from the career-level \code{eligibility_exhausted} in
+\code{\link[=career_end_status]{career_end_status()}}, which counts the clock across the whole career.
 }
 
 An NFL entry later than the draft after the player's latest row before it

@@ -184,3 +184,138 @@ test_that("build_model_table keys on every roster player-season, one row each", 
     FALSE
   )
 })
+
+test_that("roster_transfers reads moves between consecutive roster seasons", {
+  roster <- tibble::tibble(
+    playerId = c("1", "1", "1", "2", "2"),
+    season = c(2021L, 2022L, 2023L, 2021L, 2022L),
+    team = c("Boise State", "USC", "USC", "Alabama", "Alabama")
+  )
+  team_season <- tidyr::expand_grid(
+    team = c("Boise State", "USC", "Alabama"),
+    season = 2021:2023
+  ) |>
+    dplyr::mutate(tier = dplyr::if_else(team == "Boise State", 2L, 3L))
+  # One row per roster season, with the move between seasons flagged.
+  out <- roster_transfers(roster, team_season)
+
+  expect_equal(nrow(out), nrow(roster))
+  moved <- out[out$playerId == "1" & out$season == 2022L, ]
+  expect_true(moved$transferred)
+  expect_equal(moved$prev_team, "Boise State")
+  expect_equal(moved$transfer_direction, "up")
+  expect_equal(moved$prev_tier, 2L)
+  expect_equal(moved$tier, 3L)
+
+  # The first roster season has no prior, so it is NA, not "stayed".
+  expect_true(is.na(out$transferred[out$playerId == "1" & out$season == 2021L]))
+  expect_true(is.na(out$transfer_direction[
+    out$playerId == "1" & out$season == 2021L
+  ]))
+  # A season at the same school is not a transfer, and its direction is NA.
+  stayed <- out[out$playerId == "1" & out$season == 2023L, ]
+  expect_false(stayed$transferred)
+  expect_true(is.na(stayed$transfer_direction))
+  expect_false(out$transferred[out$playerId == "2" & out$season == 2022L])
+})
+
+test_that("roster_transfers counts a move across a gap season and labels tiers", {
+  roster <- tibble::tibble(
+    playerId = c("3", "3", "4", "4"),
+    season = c(2021L, 2023L, 2021L, 2022L),
+    team = c("LSU", "Troy", "Troy", "Troy")
+  )
+  team_season <- tidyr::expand_grid(
+    team = c("LSU", "Troy"),
+    season = 2021:2023
+  ) |>
+    dplyr::mutate(tier = dplyr::if_else(team == "LSU", 3L, 2L))
+  out <- roster_transfers(roster, team_season)
+
+  # Left LSU in 2021, skipped 2022 and returned to Troy: a move down.
+  back <- out[out$playerId == "3" & out$season == 2023L, ]
+  expect_true(back$transferred)
+  expect_equal(back$prev_season, 2021L)
+  expect_equal(back$transfer_direction, "down")
+  expect_false(out$transferred[out$playerId == "4" & out$season == 2022L])
+})
+
+test_that("roster_transfers leaves direction NA when a tier is unknown", {
+  roster <- tibble::tibble(
+    playerId = c("5", "5"),
+    season = c(2021L, 2022L),
+    team = c("Nowhere State", "Troy")
+  )
+  team_season <- tibble::tibble(
+    team = "Troy",
+    season = 2021:2022,
+    tier = 2L
+  )
+  out <- roster_transfers(roster, team_season)
+  expect_true(out$transferred[out$season == 2022L])
+  expect_true(is.na(out$transfer_direction[out$season == 2022L]))
+})
+
+test_that("roster_transfers reads a split transfer once, per person", {
+  # One person, two athlete ids: Auburn under A1, Oregon under A2 (decision 0057).
+  roster <- tibble::tibble(
+    playerId = c("A1", "A1", "A2", "A2"),
+    season = c(2019L, 2020L, 2021L, 2022L),
+    team = c("Auburn", "Auburn", "Oregon", "Oregon")
+  )
+  team_season <- tidyr::expand_grid(
+    team = c("Auburn", "Oregon"),
+    season = 2019:2022
+  ) |>
+    dplyr::mutate(tier = 3L)
+  person <- tibble::tibble(playerId = c("A1", "A2"), person_id = "P")
+
+  out <- roster_transfers(roster, team_season, person = person)
+  moved <- out[out$playerId == "A2" & out$season == 2021L, ]
+  expect_true(moved$transferred)
+  expect_equal(moved$prev_team, "Auburn")
+  expect_equal(moved$prev_season, 2020L)
+  expect_false(moved$gap)
+  expect_equal(unique(out$person_id), "P")
+
+  # Without the map the second id starts a career, so its move is lost.
+  alone <- roster_transfers(roster, team_season)
+  expect_true(is.na(alone$transferred[
+    alone$playerId == "A2" & alone$season == 2021L
+  ]))
+})
+
+test_that("roster_transfers keeps the same team whatever the row order", {
+  roster <- tibble::tibble(
+    playerId = c("7", "7", "7"),
+    season = c(2021L, 2021L, 2022L),
+    team = c("Troy", "Alabama", "Alabama")
+  )
+  team_season <- tidyr::expand_grid(
+    team = c("Troy", "Alabama"),
+    season = 2021:2022
+  ) |>
+    dplyr::mutate(tier = 2L)
+  forward <- roster_transfers(roster, team_season)
+  reversed <- roster_transfers(roster[3:1, ], team_season)
+  expect_equal(forward$team, reversed$team)
+  expect_equal(nrow(forward), 2L)
+  expect_equal(forward$team[forward$season == 2021L], "Alabama")
+})
+
+test_that("roster_transfers flags a gap season without hiding the move", {
+  roster <- tibble::tibble(
+    playerId = c("3", "3", "4", "4"),
+    season = c(2021L, 2023L, 2021L, 2022L),
+    team = c("LSU", "Troy", "Troy", "Troy")
+  )
+  team_season <- tidyr::expand_grid(
+    team = c("LSU", "Troy"),
+    season = 2021:2023
+  ) |>
+    dplyr::mutate(tier = 2L)
+  out <- roster_transfers(roster, team_season)
+  expect_true(out$gap[out$playerId == "3" & out$season == 2023L])
+  expect_false(out$gap[out$playerId == "4" & out$season == 2022L])
+  expect_true(is.na(out$gap[out$playerId == "3" & out$season == 2021L]))
+})
