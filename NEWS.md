@@ -1,5 +1,16 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F09): "Are players drafted less often after their
+  head coach changes?" is a card. Eligible FBS seasons are read against the
+  player's own school: a season is a coaching change when the school's head
+  coach differs from the season before or the school had two head coaches
+  that season, and a transfer is not counted as a change at the old school.
+  The card compares drafted and NFL-entry rates with 95% intervals across
+  stayed, transferred and followed-coach seasons, and by competition tier.
+  The result is an association, not an effect: a coach often leaves a
+  program that is already losing. The new `coach_change_reading()` reads
+  the roster backbone; `coach_change_rates()` gives the per-route rates.
+
 - Investigations (feature F17): **the Georgia vs Missouri game is now two
   cards, not five.** The game-flow card also shows each quarter's EPA by
   play size and every drive on the field; the players card also shows EPA
