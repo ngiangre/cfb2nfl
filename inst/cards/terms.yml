@@ -31,7 +31,7 @@ still-playing:
   definition: "Back on a college roster the next season; the season is one more turn of the eligibility clock, not an outcome."
 exhausted-undrafted:
   label: Last college season, undrafted
-  definition: "The player's last observed college season, with no draft selection and no NFL roster appearance after it."
+  definition: "The player's last observed college season, with no draft selection and no NFL roster appearance after it. It does not check whether his eligibility was used up: a player who leaves early with eligibility left is counted here too. Eligibility used up is a separate career-level measure."
 left-the-data:
   label: Gone the next season, reason unknown
   definition: "Absent the next season although his record says a next season should exist (a transfer with sitting time, an injury retirement, or an unobserved departure); the outcome is unknown."
@@ -112,6 +112,12 @@ competition-tier:
 transfer-direction:
   label: Direction of a transfer
   definition: "Whether the new school sits in a higher tier, the same tier, or a lower tier than the old one. A move between two programs in the same tier is 'same tier' even when one program is far stronger."
+roster-transfer:
+  label: Roster transfer
+  definition: "A move between two successive roster seasons, read on every roster season, linemen and seasons with no stat line included. A season skipped in between, such as a redshirt year, does not hide the move. The transfer event reads only moves between two stat-line seasons, so the two agree on most moves; they differ when a move falls in a season with no stat line (the roster reading places it there, the transfer event at the next stat line) or when a player leaves and returns during such seasons."
+observed-over-expected:
+  label: Observed over expected
+  definition: "The drafted seasons a group of transfer seasons had, over the number its position groups and eligible-season numbers would give at the stayed rate. Below 1 means fewer drafted seasons than that mix predicts. It holds the mix fixed, so it is an association, not a cause."
 harmonized-position-group:
   label: Position group (across sources)
   definition: "One of eleven shared groups that map the position codes of the recruiting, college roster and NFL draft records onto each other. Athlete means the player is listed only as ATH, with no group to carry; Position not recorded covers blank or unknown codes."
@@ -405,7 +411,7 @@ coach-change:
   definition: "For a player who stayed at his school, a season in which the school's head coach differs from the season before, or in which the school had two head coaches, one replacing the other midseason. Any season with two head coaches counts as a change, so a midseason change can count in two seasons when the coach set differs from the season before. A transfer is not counted as a change at the old school."
 followed-coach:
   label: Followed the coach
-  definition: "A transfer to a school whose head coach in that season also coached the player's previous school the season before, so the player moved with a coach he already had."
+  definition: "A transfer to a school whose head coach in that season also coached the player's previous school in his previous roster season, so the player moved with a coach he already had."
 coach-reading:
   label: Season with a coach reading
-  definition: "An eligible season on an FBS roster that can be read against the head coach: the player's school had a head-coach record in that season and in the season before, and he was on its roster in both. FCS schools have no head-coach record here, and a season after a gap in the roster has no prior season, so those eligible seasons are not in the coach cards. The counts in each card say how many are left out."
+  definition: "An eligible season that can be read against the head coach: the player's school had a head-coach record in that season and in the player's previous roster season, which may be a season or more earlier (a gap year is kept and compared with that last roster season). A first roster season has no previous season. FCS schools have no head-coach record here, so those seasons are not read. The counts in each card say how many are left out."

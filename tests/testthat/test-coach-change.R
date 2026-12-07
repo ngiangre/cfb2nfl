@@ -11,9 +11,34 @@ toy_coaches <- function() {
   )
 }
 
+# Gap years in the coach record: Alpha is coached by 3 in 2022, Gamma by 5 in
+# 2023.
+toy_coaches_gap <- function() {
+  dplyr::bind_rows(
+    toy_coaches(),
+    tibble::tibble(
+      coach_id = c(3L, 5L),
+      coach_name = c("C", "E"),
+      school = c("Alpha", "Gamma"),
+      season = c(2022L, 2023L),
+      games = 12L
+    )
+  )
+}
+
+# The roster rows (playerId, season, team) read as moves, then the coach
+# columns added: the same two steps the transfer card runs.
+read_moves <- function(roster, coaches, person = NULL) {
+  team_season <- roster |>
+    dplyr::distinct(.data$team, .data$season) |>
+    dplyr::mutate(tier = 3L)
+  roster_transfers(roster, team_season, person = person) |>
+    coach_change_reading(coaches)
+}
+
 test_that("a stayed season with the same head coach is not a coach change", {
-  ps <- tibble::tibble(
-    person_id = c("p", "p"),
+  roster <- tibble::tibble(
+    playerId = c("p", "p"),
     season = c(2021L, 2022L),
     team = c("Gamma", "Gamma")
   )
@@ -24,20 +49,20 @@ test_that("a stayed season with the same head coach is not a coach change", {
     season = c(2021L, 2022L),
     games = 12L
   )
-  out <- coach_change_reading(ps, co)
+  out <- read_moves(roster, co)
   row <- out[out$season == 2022L, ]
-  expect_true(row$stayed)
+  expect_false(row$transferred)
   expect_false(row$coach_change)
   expect_equal(row$route, "stayed, same coach")
 })
 
 test_that("a stayed season with a new head coach is a coach change", {
-  ps <- tibble::tibble(
-    person_id = c("p", "p"),
+  roster <- tibble::tibble(
+    playerId = c("p", "p"),
     season = c(2020L, 2021L),
     team = c("Alpha", "Alpha")
   )
-  out <- coach_change_reading(ps, toy_coaches())
+  out <- read_moves(roster, toy_coaches())
   row <- out[out$season == 2021L, ]
   expect_true(row$coach_change)
   expect_equal(row$route, "stayed, coach changed")
@@ -46,12 +71,12 @@ test_that("a stayed season with a new head coach is a coach change", {
 
 test_that("a transfer that keeps the previous school's coach is followed", {
   # Coach 1 (A) is at Delta in 2021 and was at Alpha in 2020: followed him.
-  ps <- tibble::tibble(
-    person_id = c("p", "p"),
+  roster <- tibble::tibble(
+    playerId = c("p", "p"),
     season = c(2020L, 2021L),
     team = c("Alpha", "Delta")
   )
-  out <- coach_change_reading(ps, toy_coaches())
+  out <- read_moves(roster, toy_coaches())
   row <- out[out$season == 2021L, ]
   expect_true(row$transferred)
   expect_true(row$followed_coach)
@@ -60,13 +85,29 @@ test_that("a transfer that keeps the previous school's coach is followed", {
   expect_true(is.na(row$coach_change))
 })
 
+test_that("a split transfer (two athlete ids) reads as one person's move", {
+  # Decision 0057: the same player on ids 1 (Alpha) and 2 (Delta). With the
+  # person map the move is seen between the two ids' seasons.
+  roster <- tibble::tibble(
+    playerId = c("1", "2"),
+    season = c(2020L, 2021L),
+    team = c("Alpha", "Delta")
+  )
+  person <- tibble::tibble(playerId = c("1", "2"), person_id = "p")
+  out <- read_moves(roster, toy_coaches(), person = person)
+  row <- out[out$playerId == "2", ]
+  expect_equal(row$person_id, "p")
+  expect_true(row$followed_coach)
+  expect_equal(row$route, "transferred, followed coach")
+})
+
 test_that("a transfer to a school with a different coach is not followed", {
-  ps <- tibble::tibble(
-    person_id = c("p", "p"),
+  roster <- tibble::tibble(
+    playerId = c("p", "p"),
     season = c(2020L, 2021L),
     team = c("Beta", "Gamma")
   )
-  out <- coach_change_reading(ps, toy_coaches())
+  out <- read_moves(roster, toy_coaches())
   row <- out[out$season == 2021L, ]
   expect_true(row$transferred)
   expect_false(row$followed_coach)
@@ -77,12 +118,12 @@ test_that("a midseason change counts, and a school with two coaches in both seas
   # Alpha 2020 had A then B (two head coaches); 2021 has C alone. A player who
   # stayed at Alpha sees a change in 2021 (B's set to C's), and the midseason
   # flag is set in 2020, the season the two coaches shared.
-  ps <- tibble::tibble(
-    person_id = c("p", "p"),
+  roster <- tibble::tibble(
+    playerId = c("p", "p"),
     season = c(2020L, 2021L),
     team = c("Alpha", "Alpha")
   )
-  out <- coach_change_reading(ps, toy_coaches())
+  out <- read_moves(roster, toy_coaches())
   expect_true(out$mid_season_change[out$season == 2020L])
   expect_true(out$coach_change[out$season == 2021L])
 
@@ -95,48 +136,57 @@ test_that("a midseason change counts, and a school with two coaches in both seas
     season = c(2020L, 2020L, 2021L, 2021L),
     games = c(6L, 6L, 6L, 6L)
   )
-  ps2 <- tibble::tibble(
-    person_id = c("q", "q"),
+  roster2 <- tibble::tibble(
+    playerId = c("q", "q"),
     season = c(2020L, 2021L),
     team = "Omega"
   )
-  out2 <- coach_change_reading(ps2, co)
+  out2 <- read_moves(roster2, co)
   expect_true(out2$coach_change[out2$season == 2021L])
 })
 
-test_that("a season with no prior roster season, or a gap, has no reading", {
-  ps <- tibble::tibble(
-    person_id = c("p", "p", "q"),
+test_that("a gap year is read against the last observed roster season", {
+  # p was at Alpha in 2020 and again in 2022 (2021 is a skipped roster season):
+  # the 2022 coach (3) is not the 2020 coach set (1 and 2), so a change.
+  # q was at Gamma in 2021 and 2023 with the same coach: stayed, same coach.
+  roster <- tibble::tibble(
+    playerId = c("p", "p", "q", "q"),
+    season = c(2020L, 2022L, 2021L, 2023L),
+    team = c("Alpha", "Alpha", "Gamma", "Gamma")
+  )
+  out <- read_moves(roster, toy_coaches_gap())
+  p22 <- out[out$playerId == "p" & out$season == 2022L, ]
+  expect_true(p22$gap)
+  expect_equal(p22$prev_season, 2020L)
+  expect_equal(p22$route, "stayed, coach changed")
+  q23 <- out[out$playerId == "q" & out$season == 2023L, ]
+  expect_true(q23$gap)
+  expect_equal(q23$route, "stayed, same coach")
+})
+
+test_that("a first roster season has no reading, and rows are kept", {
+  roster <- tibble::tibble(
+    playerId = c("p", "p", "q"),
     season = c(2020L, 2022L, 2021L),
     team = c("Alpha", "Alpha", "Gamma")
   )
-  out <- coach_change_reading(ps, toy_coaches())
-  expect_true(all(is.na(out$route[out$person_id == "p"])))
-  expect_true(is.na(out$route[out$person_id == "q"]))
-  expect_false(any(out$stayed[out$person_id == "p"], na.rm = TRUE))
+  out <- read_moves(roster, toy_coaches())
+  expect_equal(nrow(out), nrow(roster))
+  expect_true(is.na(out$route[out$playerId == "q"]))
+  expect_true(is.na(out$route[out$playerId == "p" & out$season == 2020L]))
 })
 
 test_that("missing coach records leave the reading NA, and rows are kept", {
-  ps <- tibble::tibble(
-    person_id = c("p", "p", "p"),
+  roster <- tibble::tibble(
+    playerId = c("p", "p", "p"),
     season = c(2020L, 2021L, 2022L),
     team = c("Nowhere", "Nowhere", "Alpha")
   )
-  out <- coach_change_reading(ps, toy_coaches())
-  expect_equal(nrow(out), nrow(ps))
+  out <- read_moves(roster, toy_coaches())
+  expect_equal(nrow(out), nrow(roster))
   expect_true(is.na(out$route[out$season == 2021L]))
   expect_true(is.na(out$route[out$season == 2022L]))
   expect_false(anyDuplicated(out[c("person_id", "season")]) > 0)
-})
-
-test_that("the key column is configurable", {
-  ps <- tibble::tibble(
-    playerId = c("1", "1"),
-    season = c(2020L, 2021L),
-    team = c("Alpha", "Alpha")
-  )
-  out <- coach_change_reading(ps, toy_coaches(), key = "playerId")
-  expect_equal(out$route[out$season == 2021L], "stayed, coach changed")
 })
 
 test_that("coach_change_rates counts seasons and flags thin cells", {

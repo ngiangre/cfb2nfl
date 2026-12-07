@@ -257,60 +257,175 @@ add_change_features <- function(player_season) {
     dplyr::ungroup()
 }
 
-#' Read each season for a head-coach change, on the player's own school
+#' Read transfers on the roster backbone
 #'
-#' For each player-season, compares the season with the player's previous
-#' season on a roster, and reads what happened to his head coach. Only a
-#' consecutive prior season counts: a season after a gap, or the first season,
-#' has no reading (`route` is `NA`).
+#' The transfer reading that covers every roster season, linemen and seasons
+#' with no stat line included. A player's roster seasons are sorted by season
+#' and each is compared with his previous roster season (`prev_team`,
+#' `prev_season`), so a season skipped in between (a redshirt, an injury
+#' absence) does not hide the move. [add_change_features()] reads the same
+#' move on the stat-line seasons only.
 #'
-#' - **Stayed** (same school as the prior season): `coach_change` is `TRUE`
-#'   when the school's head-coach set differs from the prior season's, or when
-#'   the school had more than one head coach this season (a midseason change).
-#'   The set is the `coaches` rows of `(school, season)`, so a school with two
-#'   head coaches in a season (the `link_coaches()` many-to-many) counts as
-#'   one set, not as duplicate rows.
-#' - **Transferred** (a different school): a coaching change is not read at the
-#'   old school, so `coach_change` is `NA`. `followed_coach` is `TRUE` when a
-#'   head coach of the new school in this season also coached the old school
-#'   in the prior season; otherwise the player moved to another coach.
+#' The tier of each school is read from `team_season` in the season of the
+#' move, so a program that changed conference is placed where it stood. A
+#' player's first roster season has no prior season, so `transferred` is `NA`
+#' there, not `FALSE`.
 #'
-#' A row with no coach record for its school-season (or the prior one) has
-#' `NA` readings, never a made-up "same coach". The output has the input's
-#' rows, in the input's order. The transfer rule (a different school in the
-#' consecutive season) is the one [add_change_features()] uses, applied to the
-#' roster backbone.
+#' A split transfer (CFBD gives one athlete two ids, decision 0057) reads as one
+#' person when `person` maps both ids to the same `person_id`: the move is then
+#' seen between the two ids' seasons. Without a map each `playerId` is its own
+#' person. Where a person has two rows in one season (a mid-season second team,
+#' or two ids), the row with the first team name is kept, so the result does
+#' not depend on row order. The dropped id's season reads `NA`.
 #'
-#' @param player_season Player-seasons with `season` and `team`, one row per
-#'   `key` and `season` (for example `outcomes`, keyed by `person_id`).
-#' @param coaches Head-coach-seasons (`coach_id`, `school`, `season`; the
-#'   `coaches` table). Rows with a missing `school` or `coach_id` are ignored.
-#' @param key The person key: `"person_id"` (default) or `"playerId"`.
+#' @param roster Cleaned roster ([clean_roster()]) with `playerId`, `season`
+#'   and `team`.
+#' @param team_season Team-season table with `team`, `season` and `tier`
+#'   ([build_team_season()]).
+#' @param person Optional table with one row per `playerId` and its
+#'   `person_id`, such as `distinct(outcomes, playerId, person_id)`. `NULL`
+#'   (default) reads each `playerId` as its own person.
 #'
-#' @return `player_season` with the same rows, plus `prev_season`,
-#'   `prev_team`, `stayed`, `transferred`, `followed_coach`, `coach_change`
-#'   (`TRUE`, `FALSE` or `NA`; stayed seasons only), `mid_season_change` (the
-#'   school had more than one head coach in the season), `coach_set` and
-#'   `prev_coach_set` (the school-season's head-coach ids joined by `|`, this
-#'   season and the prior one), and `route`: `"stayed, same coach"`,
-#'   `"stayed, coach changed"`, `"transferred, followed coach"`,
-#'   `"transferred, other coach"`, or `NA`.
+#' @return One row per person-season (see above), with `playerId`, `person_id`,
+#'   `season`, `team`, `prev_season`, `prev_team`, `gap` (`TRUE` when the
+#'   previous roster season is more than one season back, so a consumer can
+#'   require consecutive seasons; `NA` in a first season), `transferred`
+#'   (`TRUE` when the team differs from the previous roster season, `NA` in a
+#'   first roster season), `tier`, `prev_tier`, and `transfer_direction`
+#'   (`up`, `lateral`, `down`; `NA` when not a transfer or a tier is unknown).
 #' @family features stage
 #' @export
 #' @examples
 #' \dontrun{
-#' out <- coach_change_reading(
-#'   example_target("outcomes"),
-#'   example_coaches()
+#' # Dupree left Troy for LSU in 2024: a move up a tier, read from the roster.
+#' moves <- roster_transfers(
+#'   example_target("roster_enrolled"),
+#'   example_target("team_season")
 #' )
-#' out[out$person_id == "101", c("season", "team", "route")]
+#' moves[moves$playerId == "201", c("season", "team", "transfer_direction")]
 #' }
-coach_change_reading <- function(
-  player_season,
-  coaches,
-  key = c("person_id", "playerId")
-) {
-  key <- rlang::arg_match(key)
+roster_transfers <- function(roster, team_season, person = NULL) {
+  tiers <- team_season |>
+    dplyr::distinct(.data$team, .data$season, .keep_all = TRUE) |>
+    dplyr::select("team", "season", "tier")
+  prior_tiers <- tiers |>
+    dplyr::rename(
+      prev_team = "team",
+      prev_season = "season",
+      prev_tier = "tier"
+    )
+  if (is.null(person)) {
+    person <- roster |>
+      dplyr::distinct(.data$playerId) |>
+      dplyr::mutate(person_id = .data$playerId)
+  }
+  stopifnot(!anyDuplicated(person$playerId))
+  roster |>
+    dplyr::left_join(
+      dplyr::select(person, "playerId", "person_id"),
+      by = "playerId"
+    ) |>
+    dplyr::mutate(
+      person_id = dplyr::coalesce(.data$person_id, .data$playerId)
+    ) |>
+    # One row per person-season: ties go to the first team by name, so the
+    # result does not depend on the order the rows arrive in.
+    dplyr::arrange(.data$person_id, .data$season, .data$team, .data$playerId) |>
+    dplyr::distinct(.data$person_id, .data$season, .keep_all = TRUE) |>
+    dplyr::group_by(.data$person_id) |>
+    dplyr::mutate(
+      prev_season = dplyr::lag(.data$season),
+      prev_team = dplyr::lag(.data$team),
+      gap = dplyr::if_else(
+        is.na(.data$prev_season),
+        NA,
+        .data$season - .data$prev_season > 1L
+      ),
+      transferred = dplyr::if_else(
+        is.na(.data$prev_team),
+        NA,
+        .data$team != .data$prev_team
+      )
+    ) |>
+    dplyr::ungroup() |>
+    dplyr::left_join(tiers, by = c("team", "season")) |>
+    dplyr::left_join(prior_tiers, by = c("prev_team", "prev_season")) |>
+    dplyr::mutate(
+      transfer_direction = dplyr::case_when(
+        !(.data$transferred %in% TRUE) ~ NA_character_,
+        is.na(.data$prev_tier) | is.na(.data$tier) ~ NA_character_,
+        .data$tier > .data$prev_tier ~ "up",
+        .data$tier < .data$prev_tier ~ "down",
+        TRUE ~ "lateral"
+      )
+    ) |>
+    dplyr::select(
+      "playerId",
+      "person_id",
+      "season",
+      "team",
+      "prev_season",
+      "prev_team",
+      "gap",
+      "transferred",
+      "tier",
+      "prev_tier",
+      "transfer_direction"
+    )
+}
+
+#' Read each roster season for a head-coach change, on the player's own school
+#'
+#' Adds the head-coach columns to [roster_transfers()] output. The move (stayed
+#' or transferred, the previous roster season, gaps) is read there; this
+#' function only compares the school's head coaches across that same pair of
+#' seasons.
+#'
+#' - **Stayed** (`transferred` is `FALSE`): `coach_change` is `TRUE` when the
+#'   school's head-coach set in this season differs from its set in the
+#'   previous roster season, or when the school had more than one head coach
+#'   this season (a midseason change). The set is the `coaches` rows of
+#'   `(school, season)`, so a school with two head coaches in a season (the
+#'   `link_coaches()` many-to-many) counts as one set, not as duplicate rows.
+#' - **Transferred** (`transferred` is `TRUE`): a coaching change is not read
+#'   at the old school, so `coach_change` is `NA`. `followed_coach` is `TRUE`
+#'   when a head coach of the new school in this season also coached the old
+#'   school in the previous roster season; otherwise the player moved to
+#'   another coach.
+#' - **Gap seasons** are read like any other: when the previous roster season
+#'   is more than one season back (`gap` is `TRUE`), the coach comparison is
+#'   still against that previous observed season's school coaches. Filter on
+#'   `gap` to drop them.
+#'
+#' A first roster season (no previous roster season) has no reading, and so
+#' does a row with no coach record for its school-season (or the previous
+#' one): those readings are `NA`, never a made-up "same coach". The output has
+#' the input's rows, in the input's order.
+#'
+#' @param transfers [roster_transfers()] output: `person_id`, `season`, `team`,
+#'   `prev_season`, `prev_team`, `transferred` and `gap`.
+#' @param coaches Head-coach-seasons (`coach_id`, `school`, `season`; the
+#'   `coaches` table). Rows with a missing `school` or `coach_id` are ignored.
+#'
+#' @return `transfers` with the same rows, plus `coach_set` and
+#'   `prev_coach_set` (the school-season's head-coach ids joined by `|`, this
+#'   season and the previous roster season), `coach_change` (`TRUE`, `FALSE`
+#'   or `NA`; stayed seasons only), `mid_season_change` (the school had more
+#'   than one head coach this season), `followed_coach`, and `route`:
+#'   `"stayed, same coach"`, `"stayed, coach changed"`,
+#'   `"transferred, followed coach"`, `"transferred, other coach"`, or `NA`.
+#' @family features stage
+#' @export
+#' @examples
+#' \dontrun{
+#' transfers <- roster_transfers(
+#'   example_target("roster_enrolled"),
+#'   example_target("team_season")
+#' )
+#' out <- coach_change_reading(transfers, example_coaches())
+#' out[out$playerId == "201", c("season", "team", "route")]
+#' }
+coach_change_reading <- function(transfers, coaches) {
   heads <- coaches |>
     dplyr::filter(!is.na(.data$school), !is.na(.data$coach_id)) |>
     dplyr::distinct(
@@ -327,34 +442,8 @@ coach_change_reading <- function(
       .groups = "drop"
     )
 
-  rows <- player_season |>
+  rows <- transfers |>
     dplyr::mutate(.row = dplyr::row_number()) |>
-    dplyr::arrange(.data[[key]], .data$season) |>
-    dplyr::group_by(.data[[key]]) |>
-    dplyr::mutate(
-      prior_season = dplyr::lag(.data$season),
-      prior_team = dplyr::lag(.data$team)
-    ) |>
-    dplyr::ungroup() |>
-    dplyr::mutate(
-      prev_season = dplyr::if_else(
-        !is.na(.data$prior_season) & .data$season - .data$prior_season == 1L,
-        .data$prior_season,
-        NA_integer_
-      ),
-      prev_team = dplyr::if_else(
-        !is.na(.data$prev_season),
-        .data$prior_team,
-        NA_character_
-      ),
-      stayed = !is.na(.data$prev_team) &
-        !is.na(.data$team) &
-        .data$team == .data$prev_team,
-      transferred = !is.na(.data$prev_team) &
-        !is.na(.data$team) &
-        .data$team != .data$prev_team
-    ) |>
-    dplyr::select(-dplyr::all_of(c("prior_season", "prior_team"))) |>
     dplyr::left_join(
       dplyr::rename(sets, coach_set_now = "coach_set", heads_now = "heads"),
       by = c("team", "season")
@@ -370,11 +459,12 @@ coach_change_reading <- function(
       by = c("prev_team", "prev_season")
     ) |>
     dplyr::rename(coach_set = "coach_set_now")
+  stayed <- !is.na(rows$transferred) & !rows$transferred
 
   # A transfer keeps the coach when a head coach of the new school this season
-  # also coached the old school in the prior season.
+  # also coached the old school in the previous roster season.
   moved <- rows |>
-    dplyr::filter(.data$transferred) |>
+    dplyr::filter(dplyr::coalesce(.data$transferred, FALSE)) |>
     dplyr::select(".row", "team", "season", "prev_team", "prev_season") |>
     dplyr::inner_join(heads, by = c("team", "season")) |>
     dplyr::inner_join(
@@ -384,9 +474,9 @@ coach_change_reading <- function(
 
   rows |>
     dplyr::mutate(
-      followed_coach = .data$.row %in% moved$.row & .data$transferred,
+      followed_coach = .data$.row %in% moved$.row,
       coach_change = dplyr::case_when(
-        !.data$stayed ~ NA,
+        !stayed ~ NA,
         is.na(.data$coach_set) | is.na(.data$prev_coach_set) ~ NA,
         TRUE ~ .data$coach_set != .data$prev_coach_set |
           dplyr::coalesce(.data$heads_now > 1L, FALSE)
@@ -394,10 +484,10 @@ coach_change_reading <- function(
       mid_season_change = .data$heads_now > 1L,
       route = dplyr::case_when(
         is.na(.data$coach_set) | is.na(.data$prev_coach_set) ~ NA_character_,
-        .data$stayed & .data$coach_change ~ "stayed, coach changed",
-        .data$stayed ~ "stayed, same coach",
+        stayed & .data$coach_change ~ "stayed, coach changed",
+        stayed ~ "stayed, same coach",
         .data$followed_coach ~ "transferred, followed coach",
-        .data$transferred ~ "transferred, other coach",
+        dplyr::coalesce(.data$transferred, FALSE) ~ "transferred, other coach",
         TRUE ~ NA_character_
       )
     ) |>

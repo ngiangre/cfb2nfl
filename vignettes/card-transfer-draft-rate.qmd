@@ -1,0 +1,346 @@
+---
+title: "Are players drafted more often in the season they transfer?"
+image: card-thumbs/transfer-draft-rate.png
+image-alt: "Horizontal bar chart of the share of eligible seasons ending in a draft pick, for seasons that began at the same school and for transfer seasons split by whether the new school is a higher tier, the same tier or a lower tier. The solid dark stayed bar is the highest; the three hollow transfer bars are lower, and the lower-tier move is the lowest, close to zero, with intervals drawn on each bar."
+categories: ["Topic: Movement", "Position: All positions", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: What matters for going pro", "Question: NFL entry forecast", "Question: Drafted forecast"]
+status: investigation
+graduated_to: null
+terms: [eligible-season, known-outcome, drafted, roster-transfer, transfer-direction, transfer-event, stat-line-season, position-group, observed-over-expected, confidence-interval, eligible-season-number]
+followups:
+  - text: "Does the transfer pattern hold once the position and the eligible-season number are in the forecast?"
+    link: "F17"
+---
+
+```{r}
+#| label: setup
+#| output: false
+#| message: false
+#| warning: false
+# Load the project's functions from the checkout (decision 0042) and read the
+# published data bundle, so this code reproduces the figure (decision 0040).
+root <- Sys.getenv("CFB2NFL_ROOT")
+if (!nzchar(root)) root <- pkgload::pkg_path()
+knitr::opts_knit$set(root.dir = root)
+pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
+library(ggplot2)
+library(ggiraph)
+
+con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  file.path(root, "data", "cfb2nfl.duckdb"),
+  read_only = TRUE
+)
+release <- data_release_date()
+outcomes <- collect(tbl(con, "outcomes"))
+roster <- collect(select(tbl(con, "roster"), playerId, season, team, position))
+team_season <- collect(select(tbl(con, "team_season"), team, season, tier))
+stat_lines <- collect(select(tbl(con, "ps_change"), playerId, season, transferred))
+DBI::dbDisconnect(con, shutdown = TRUE)
+
+# The roster backbone reads every roster season, so a lineman or a season with
+# no stat line can transfer; the risk set is the eligible seasons with a known
+# outcome (decision 0058). Position not recorded is left out, as on the
+# position cards.
+# The roster is read in the outcome seasons only: a player's pre-enrollment
+# copy (decision 0052) would otherwise read as a move.
+# A split transfer (decision 0057) is one person across two ids, so the move is
+# joined on person_id and season: the second id's first season reads as the move.
+transfers <- roster |>
+  semi_join(outcomes, by = c("playerId", "season")) |>
+  roster_transfers(team_season, person = distinct(outcomes, playerId, person_id))
+risk <- eligible_risk_set(outcomes) |>
+  join_transfers(transfers) |>
+  add_position_group(roster) |>
+  filter(group != "Position not recorded")
+moves <- transfer_moves(risk)
+```
+
+```{r}
+#| label: figure
+# Each move's drafted share. Solid dark grey = stayed; hollow = transfer seasons.
+rates <- transfer_draft_rates(moves) |>
+  mutate(
+    move = factor(as.character(move), levels = levels(moves$move)),
+    label = dplyr::recode(
+      as.character(move),
+      Stayed = "Stayed at school",
+      `Same tier` = "To the same tier",
+      .default = as.character(move)
+    ),
+    kind = if_else(move == "Stayed", "reference", "transfer")
+  )
+years <- range(moves$season)
+stayed_rate <- rates$share[rates$move == "Stayed"]
+
+p <- ggplot(rates, aes(100 * share, factor(label, levels = rev(unique(label))))) +
+  geom_col_interactive(
+    aes(
+      fill = kind,
+      tooltip = sprintf(
+        "%s: %s of %s eligible seasons drafted (%.1f%%, 95%% CI %.1f%% to %.1f%%)",
+        label, fmt(drafted), fmt(seasons), 100 * share, 100 * lo, 100 * hi
+      ),
+      data_id = as.character(label)
+    ),
+    width = 0.65,
+    colour = "#374151",
+    linewidth = 0.8
+  ) +
+  geom_linerange(aes(xmin = 100 * lo, xmax = 100 * hi), linewidth = 0.8) +
+  geom_vline(xintercept = 100 * stayed_rate, linetype = "dashed", colour = "grey40") +
+  geom_label(
+    aes(x = 100 * hi + 0.3, label = pct(share)),
+    hjust = 0,
+    size = 6,
+    fill = "white",
+    label.size = 0
+  ) +
+  scale_fill_manual(
+    values = c(reference = "#374151", transfer = "white"),
+    guide = "none"
+  ) +
+  scale_x_continuous(
+    labels = \(x) sprintf("%.0f%%", x),
+    expand = expansion(mult = c(0, 0.12))
+  ) +
+  labs(
+    title = "Drafted rate in transfer seasons and seasons at the same school",
+    subtitle = sprintf(
+      paste(
+        "Eligible seasons from %d to %d ending in a draft pick. Dashed line: the",
+        "stayed rate. Thin black lines: ninety-five percent confidence intervals."
+      ),
+      years[1], years[2]
+    ),
+    x = "Eligible seasons drafted",
+    y = NULL,
+    caption = card_caption(release)
+  ) +
+  theme_card()
+
+card_thumbnail(p, "transfer-draft-rate", release = release)
+card_interactive(p)
+```
+
+```{r}
+#| label: entry
+# The same moves on the NFL-entry label (drafted or signed as an undrafted free
+# agent), so the card answers the forecast question as well as the draft one.
+entry <- transfer_draft_rates(moves, outcome = "outcome_nfl_entry_d") |>
+  mutate(
+    label = dplyr::recode(
+      as.character(move),
+      Stayed = "Stayed at school",
+      `Same tier` = "To the same tier",
+      .default = as.character(move)
+    )
+  )
+both <- rates |>
+  transmute(move = label, seasons, drafted, share) |>
+  left_join(
+    transmute(
+      entry,
+      move = label,
+      entered = drafted,
+      entry_share = share,
+      entry_lo = lo,
+      entry_hi = hi
+    ),
+    by = "move"
+  ) |>
+  transmute(
+    move,
+    seasons,
+    drafted,
+    share = pct(share),
+    entered,
+    entry_share = pct(entry_share),
+    entry_ci = sprintf("%s to %s", pct(entry_lo), pct(entry_hi))
+  )
+knitr::kable(
+  both,
+  col.names = c(
+    "Move that began the season",
+    "Eligible seasons",
+    "Drafted",
+    "Drafted share",
+    "Entered the NFL",
+    "NFL entry share",
+    "NFL entry 95% CI"
+  ),
+  format.args = list(big.mark = ","),
+  caption = paste(
+    "Drafted and NFL-entry shares of the eligible seasons that began with each move.",
+    "NFL entry runs the other way: moves up or within a tier enter the NFL more often",
+    "than stayed seasons, while drafting runs the other way."
+  )
+)
+```
+
+```{r}
+#| label: by-position
+# Each position group's stayed and transferred seasons, transfers pooled over
+# every direction. A group is left out when either column has fewer than 100
+# seasons, so a rate built on a handful of players does not read as a finding.
+min_seasons <- 100L
+by_group <- moves |>
+  mutate(kind = if_else(move == "Stayed", "Stayed", "Transferred")) |>
+  group_by(group, kind) |>
+  summarise(
+    seasons = n(),
+    drafted = sum(outcome_drafted_d),
+    .groups = "drop"
+  )
+thin <- by_group |>
+  group_by(group) |>
+  filter(min(seasons) < min_seasons) |>
+  pull(group) |>
+  unique()
+by_group <- by_group |>
+  filter(!group %in% thin) |>
+  mutate(
+    share = drafted / seasons,
+    lo = vapply(seq_len(n()), \(i) wilson(drafted[i], seasons[i])[["lo"]], numeric(1)),
+    hi = vapply(seq_len(n()), \(i) wilson(drafted[i], seasons[i])[["hi"]], numeric(1)),
+    kind = factor(kind, levels = c("Stayed", "Transferred"))
+  )
+# Groups ordered by their stayed rate, so the figure reads top to bottom.
+order_groups <- by_group |>
+  filter(kind == "Stayed") |>
+  arrange(share) |>
+  pull(group)
+by_group <- mutate(by_group, group = factor(group, levels = order_groups))
+
+p_group <- ggplot(by_group, aes(100 * share, group, colour = kind, shape = kind)) +
+  geom_linerange(
+    aes(xmin = 100 * lo, xmax = 100 * hi),
+    linewidth = 0.9,
+    position = position_dodge(width = 0.5)
+  ) +
+  geom_point_interactive(
+    aes(
+      tooltip = sprintf(
+        "%s, %s: %.1f%% drafted (%s of %s eligible seasons; 95%% CI %.1f%% to %.1f%%)",
+        group, tolower(as.character(kind)), 100 * share,
+        fmt(drafted), fmt(seasons), 100 * lo, 100 * hi
+      ),
+      data_id = paste(group, kind)
+    ),
+    size = 3.2,
+    position = position_dodge(width = 0.5)
+  ) +
+  scale_colour_manual(
+    values = c(Stayed = "#374151", Transferred = "#374151"),
+    name = NULL
+  ) +
+  scale_shape_manual(values = c(Stayed = 16, Transferred = 1), name = NULL) +
+  scale_x_continuous(labels = \(x) sprintf("%.0f%%", x)) +
+  labs(
+    title = "Drafted rate by position group, stayed and transferred",
+    subtitle = paste(
+      "Share of eligible seasons ending in a draft pick, within each position group;",
+      "transferred pools every direction. Lines are confidence intervals."
+    ),
+    x = "Eligible seasons drafted",
+    y = NULL,
+    caption = sprintf(
+      "Hover a point for the counts. Groups with fewer than %d seasons in a column are left out.",
+      min_seasons
+    )
+  ) +
+  theme_card()
+card_interactive(p_group)
+```
+
+```{r}
+#| label: expected
+# Observed against expected: a transfer season's expected drafted count is the
+# stayed rate for its own position group and eligible-season number, so the
+# comparison holds that mix fixed (decision 0058).
+expected <- transfer_expected_drafted(moves) |>
+  transmute(
+    move = dplyr::recode(
+      as.character(move),
+      Stayed = "Stayed at school",
+      `Same tier` = "To the same tier",
+      .default = as.character(move)
+    ),
+    seasons = seasons,
+    matched = matched,
+    drafted = drafted,
+    expected = round(expected, 1),
+    ratio = round(ratio, 2)
+  )
+knitr::kable(
+  expected,
+  format.args = list(big.mark = ","),
+  col.names = c(
+    "Move that began the season",
+    "Transfer seasons",
+    "Seasons with a stayed match",
+    "Drafted",
+    "Expected at the stayed rate",
+    "Observed over expected"
+  ),
+  caption = "Transfer seasons against the stayed rate of their own position group and eligible-season number. Below 1: fewer drafted than the mix predicts."
+)
+```
+
+```{r}
+#| label: reconciliation
+#| output: asis
+# The roster reading and the stat-line transfer event count moves differently
+# (glossary: roster-transfer). Both are counted over the same eligible seasons.
+stat <- stat_lines |>
+  group_by(playerId, season) |>
+  summarise(
+    stat_line = TRUE,
+    stat_moved = any(transferred %in% TRUE),
+    .groups = "drop"
+  )
+rec <- risk |>
+  filter(!is.na(transferred)) |>
+  left_join(stat, by = c("playerId", "season")) |>
+  mutate(
+    stat_line = coalesce(stat_line, FALSE),
+    stat_moved = coalesce(stat_moved, FALSE),
+    roster_moved = transferred %in% TRUE
+  )
+reconcile <- tibble::tibble(
+  count = c(
+    "Roster transfers",
+    "Roster transfers with a stat line, also flagged by the transfer event",
+    "Roster transfers with a stat line, not flagged by the transfer event",
+    "Roster transfers with no stat line",
+    "Transfer events (stat-line reading)",
+    "Transfer events that are also a roster transfer in that season",
+    "Transfer events that are not a roster transfer in that season"
+  ),
+  seasons = c(
+    sum(rec$roster_moved),
+    sum(rec$roster_moved & rec$stat_moved),
+    sum(rec$roster_moved & rec$stat_line & !rec$stat_moved),
+    sum(rec$roster_moved & !rec$stat_line),
+    sum(rec$stat_moved),
+    sum(rec$stat_moved & rec$roster_moved),
+    sum(rec$stat_moved & !rec$roster_moved)
+  )
+)
+cat('::: {.callout-note collapse="true" title="Why the roster and stat-line transfer counts differ"}\n\n')
+cat(knitr::kable(
+  reconcile,
+  col.names = c("Count", "Eligible seasons"),
+  format.args = list(big.mark = ","),
+  caption = "The roster reading and the stat-line transfer event over the same eligible seasons.",
+  format = "html"
+))
+writeLines(c("", ":::"))
+```
+
+```{r}
+#| label: card-footer
+#| echo: false
+#| output: asis
+cat(card_footer())
+```

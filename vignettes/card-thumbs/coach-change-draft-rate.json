@@ -1,14 +1,15 @@
 {
   "id": "coach-change-draft-rate",
   "release": "2026-12-06",
-  "code_hash": "0635a8f8680049af0c7d8e8cf1f77b23",
+  "code_hash": "c376b8b3e99d792c30167ea4eb0cf162",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "coach_change_rates": "ca44824d0ec95466af00c34ccea87198",
-    "coach_change_reading": "71cb42d3dc81576a8c78fc86e70538af",
+    "coach_change_reading": "c8d5a5705854a75ad12a33609bcaaaa3",
     "eligible_risk_set": "454454253743138b58529b8ff72e9fa8",
     "fmt": "d4c89f195c447af907ba425a860522de",
     "pct": "3413c026fc8c907293b2fb1d96080440",
+    "roster_transfers": "2681b8022733b28d1a9fec031aca7062",
     "share_difference": "016521bb526109b3df0f3d3aa205ebe8",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",

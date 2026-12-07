@@ -115,8 +115,16 @@ coach_tenure <- function(coaches, producer_ids, from = 2013L, to = 2025L) {
 #' @export
 #' @examples
 #' \dontrun{
-#' rd <- coach_change_reading(example_target("outcomes"), example_coaches())
-#' coach_change_rates(eligible_risk_set(rd), by = "tier", min_at_risk = 1L)
+#' rd <- coach_change_reading(
+#'   roster_transfers(example_target("roster_enrolled"), example_target("team_season")),
+#'   example_coaches()
+#' )
+#' risk <- dplyr::left_join(
+#'   eligible_risk_set(example_target("outcomes")),
+#'   dplyr::select(rd, "person_id", "season", "route"),
+#'   by = c("person_id", "season")
+#' )
+#' coach_change_rates(risk, by = "tier", min_at_risk = 1L)
 #' }
 coach_change_rates <- function(risk, by = character(), min_at_risk = 30L) {
   risk <- dplyr::filter(risk, !is.na(.data$route))

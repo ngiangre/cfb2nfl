@@ -25,6 +25,10 @@
 #'   the entry year;
 #' - **survival bookkeeping**: event time, event indicator, end-of-season
 #'   status, and administrative right-censoring (`outcome_observed_d`).
+#'   `status_end_of_season = "exhausted_undrafted"` marks the last observed
+#'   season with no draft or NFL roster, without checking eligibility. It
+#'   differs from the career-level `eligibility_exhausted` in
+#'   [career_end_status()], which counts the clock across the whole career.
 #'
 #' An NFL entry later than the draft after the player's latest row before it
 #' (a season off every roster, or a roster that skips seasons) lands on that

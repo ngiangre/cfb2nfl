@@ -213,4 +213,12 @@ columns:
       right-censored; `left_data` (absent from the next season but not at the
       roster backbone's last observed season) is informative censoring
       (transfers, injuries, early departures) to be treated deliberately.
+      `exhausted_undrafted` is set on the player's last observed season
+      (`season == last_season`) that is not censored, with no draft and no NFL
+      roster. It does NOT test the eligibility clock, so a player who leaves
+      after two seasons with eligibility left is `exhausted_undrafted` here.
+      The career-level `eligibility_exhausted` in `career_end_status()` counts
+      calendar seasons from the first to the last roster season (minus 2020)
+      against five, and is the measure for "used up eligibility". The two
+      disagree mainly when a player leaves with eligibility left.
     provenance: derived

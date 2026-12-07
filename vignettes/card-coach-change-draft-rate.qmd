@@ -38,14 +38,30 @@ con <- DBI::dbConnect(
 release <- data_release_date()
 outcomes <- DBI::dbReadTable(con, "outcomes")
 coaches <- DBI::dbReadTable(con, "coaches")
+roster <- DBI::dbReadTable(con, "roster") |>
+  select("playerId", "season", "team")
+team_season <- DBI::dbReadTable(con, "team_season") |>
+  select("team", "season", "tier")
 DBI::dbDisconnect(con, shutdown = TRUE)
 
-# Every draft-eligible roster season (decision 0058), read against the head
-# coach of the player's school in that season and the one before
-# (coach_change_reading()). The coaches table covers FBS head coaches, so FCS
-# seasons have no reading and drop out.
-readings <- coach_change_reading(outcomes, coaches)
-risk <- eligible_risk_set(readings)
+# The move is read on the roster, as the transfer card reads it: the roster is
+# read in the outcome seasons only (decision 0052), and a split transfer
+# (decision 0057) is one person across two ids. Each roster season's move is
+# then read against the school's head coaches (coach_change_reading()); a gap
+# year is compared with the last observed roster season and kept.
+transfers <- roster |>
+  semi_join(outcomes, by = c("playerId", "season")) |>
+  roster_transfers(team_season, person = distinct(outcomes, playerId, person_id))
+readings <- coach_change_reading(transfers, coaches)
+# Every draft-eligible roster season (decision 0058) with its route. The
+# coaches table covers FBS head coaches, so FCS seasons have no route and drop
+# out.
+risk <- eligible_risk_set(outcomes) |>
+  left_join(
+    select(readings, "person_id", "season", "route"),
+    by = c("person_id", "season")
+  )
+stopifnot(nrow(risk) == nrow(eligible_risk_set(outcomes)))
 seasons <- range(risk$season[!is.na(risk$route)])
 rates <- coach_change_rates(risk)
 n_all <- nrow(risk)

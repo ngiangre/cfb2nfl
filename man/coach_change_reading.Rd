@@ -2,62 +2,64 @@
 % Please edit documentation in R/features.R
 \name{coach_change_reading}
 \alias{coach_change_reading}
-\title{Read each season for a head-coach change, on the player's own school}
+\title{Read each roster season for a head-coach change, on the player's own school}
 \usage{
-coach_change_reading(player_season, coaches, key = c("person_id", "playerId"))
+coach_change_reading(transfers, coaches)
 }
 \arguments{
-\item{player_season}{Player-seasons with \code{season} and \code{team}, one row per
-\code{key} and \code{season} (for example \code{outcomes}, keyed by \code{person_id}).}
+\item{transfers}{\code{\link[=roster_transfers]{roster_transfers()}} output: \code{person_id}, \code{season}, \code{team},
+\code{prev_season}, \code{prev_team}, \code{transferred} and \code{gap}.}
 
 \item{coaches}{Head-coach-seasons (\code{coach_id}, \code{school}, \code{season}; the
 \code{coaches} table). Rows with a missing \code{school} or \code{coach_id} are ignored.}
-
-\item{key}{The person key: \code{"person_id"} (default) or \code{"playerId"}.}
 }
 \value{
-\code{player_season} with the same rows, plus \code{prev_season},
-\code{prev_team}, \code{stayed}, \code{transferred}, \code{followed_coach}, \code{coach_change}
-(\code{TRUE}, \code{FALSE} or \code{NA}; stayed seasons only), \code{mid_season_change} (the
-school had more than one head coach in the season), \code{coach_set} and
+\code{transfers} with the same rows, plus \code{coach_set} and
 \code{prev_coach_set} (the school-season's head-coach ids joined by \code{|}, this
-season and the prior one), and \code{route}: \code{"stayed, same coach"},
-\code{"stayed, coach changed"}, \code{"transferred, followed coach"},
-\code{"transferred, other coach"}, or \code{NA}.
+season and the previous roster season), \code{coach_change} (\code{TRUE}, \code{FALSE}
+or \code{NA}; stayed seasons only), \code{mid_season_change} (the school had more
+than one head coach this season), \code{followed_coach}, and \code{route}:
+\code{"stayed, same coach"}, \code{"stayed, coach changed"},
+\code{"transferred, followed coach"}, \code{"transferred, other coach"}, or \code{NA}.
 }
 \description{
-For each player-season, compares the season with the player's previous
-season on a roster, and reads what happened to his head coach. Only a
-consecutive prior season counts: a season after a gap, or the first season,
-has no reading (\code{route} is \code{NA}).
+Adds the head-coach columns to \code{\link[=roster_transfers]{roster_transfers()}} output. The move (stayed
+or transferred, the previous roster season, gaps) is read there; this
+function only compares the school's head coaches across that same pair of
+seasons.
 }
 \details{
 \itemize{
-\item \strong{Stayed} (same school as the prior season): \code{coach_change} is \code{TRUE}
-when the school's head-coach set differs from the prior season's, or when
-the school had more than one head coach this season (a midseason change).
-The set is the \code{coaches} rows of \verb{(school, season)}, so a school with two
-head coaches in a season (the \code{link_coaches()} many-to-many) counts as
-one set, not as duplicate rows.
-\item \strong{Transferred} (a different school): a coaching change is not read at the
-old school, so \code{coach_change} is \code{NA}. \code{followed_coach} is \code{TRUE} when a
-head coach of the new school in this season also coached the old school
-in the prior season; otherwise the player moved to another coach.
+\item \strong{Stayed} (\code{transferred} is \code{FALSE}): \code{coach_change} is \code{TRUE} when the
+school's head-coach set in this season differs from its set in the
+previous roster season, or when the school had more than one head coach
+this season (a midseason change). The set is the \code{coaches} rows of
+\verb{(school, season)}, so a school with two head coaches in a season (the
+\code{link_coaches()} many-to-many) counts as one set, not as duplicate rows.
+\item \strong{Transferred} (\code{transferred} is \code{TRUE}): a coaching change is not read
+at the old school, so \code{coach_change} is \code{NA}. \code{followed_coach} is \code{TRUE}
+when a head coach of the new school in this season also coached the old
+school in the previous roster season; otherwise the player moved to
+another coach.
+\item \strong{Gap seasons} are read like any other: when the previous roster season
+is more than one season back (\code{gap} is \code{TRUE}), the coach comparison is
+still against that previous observed season's school coaches. Filter on
+\code{gap} to drop them.
 }
 
-A row with no coach record for its school-season (or the prior one) has
-\code{NA} readings, never a made-up "same coach". The output has the input's
-rows, in the input's order. The transfer rule (a different school in the
-consecutive season) is the one \code{\link[=add_change_features]{add_change_features()}} uses, applied to the
-roster backbone.
+A first roster season (no previous roster season) has no reading, and so
+does a row with no coach record for its school-season (or the previous
+one): those readings are \code{NA}, never a made-up "same coach". The output has
+the input's rows, in the input's order.
 }
 \examples{
 \dontrun{
-out <- coach_change_reading(
-  example_target("outcomes"),
-  example_coaches()
+transfers <- roster_transfers(
+  example_target("roster_enrolled"),
+  example_target("team_season")
 )
-out[out$person_id == "101", c("season", "team", "route")]
+out <- coach_change_reading(transfers, example_coaches())
+out[out$playerId == "201", c("season", "team", "route")]
 }
 }
 \seealso{
@@ -96,6 +98,7 @@ Other features stage:
 \code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=playoff_teams]{playoff_teams()}},
 \code{\link[=reused_ids]{reused_ids()}},
+\code{\link[=roster_transfers]{roster_transfers()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},
 \code{\link[=team_record]{team_record()}},

@@ -71,6 +71,7 @@ Other card helpers:
 \code{\link[=check_card_style]{check_card_style()}},
 \code{\link[=check_cards_style]{check_cards_style()}},
 \code{\link[=chunk_lines]{chunk_lines()}},
+\code{\link[=coach_change_rates]{coach_change_rates()}},
 \code{\link[=coach_draftee_links]{coach_draftee_links()}},
 \code{\link[=coach_tenure]{coach_tenure()}},
 \code{\link[=conference_palette]{conference_palette()}},
@@ -111,6 +112,7 @@ Other card helpers:
 \code{\link[=game_stat_values]{game_stat_values()}},
 \code{\link[=gap_beeswarm]{gap_beeswarm()}},
 \code{\link[=highlight_colors]{highlight_colors()}},
+\code{\link[=join_transfers]{join_transfers()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=label_text_colour]{label_text_colour()}},
 \code{\link[=last_known]{last_known()}},
@@ -152,7 +154,10 @@ Other card helpers:
 \code{\link[=thin_position_groups]{thin_position_groups()}},
 \code{\link[=tier_palette]{tier_palette()}},
 \code{\link[=transfer_direction_levels]{transfer_direction_levels()}},
+\code{\link[=transfer_draft_rates]{transfer_draft_rates()}},
 \code{\link[=transfer_events]{transfer_events()}},
+\code{\link[=transfer_expected_drafted]{transfer_expected_drafted()}},
+\code{\link[=transfer_moves]{transfer_moves()}},
 \code{\link[=transfer_share_by_season]{transfer_share_by_season()}},
 \code{\link[=transfer_tier_levels]{transfer_tier_levels()}}
 }

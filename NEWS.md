@@ -8,8 +8,30 @@
   The card compares drafted and NFL-entry rates with 95% intervals across
   stayed, transferred and followed-coach seasons, and by competition tier.
   The result is an association, not an effect: a coach often leaves a
-  program that is already losing. The new `coach_change_reading()` reads
-  the roster backbone; `coach_change_rates()` gives the per-route rates.
+  program that is already losing. The move comes from `roster_transfers()`
+  (the same reading as the transfer card, gap years kept); the new
+  `coach_change_reading()` adds the head-coach columns to it, and
+  `coach_change_rates()` gives the per-route rates.
+- Investigations (feature F08): a new card asks whether players are drafted
+  more often in the season they transfer. Transfer seasons are drafted
+  less often than stayed seasons in every position group, and the gap holds
+  once the position and the eligible-season number are fixed. The card reads
+  it as an association, not a cause
+  ([decision 0058](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0058-vision-revision-and-forecast-framing.md)).
+  The transfer reading comes from the full roster, not the stat lines. The
+  card also gives the NFL-entry share by move, and reads a split transfer
+  (one player on two athlete ids) as one person. `roster_transfers()` flags a
+  move in every roster season, linemen and no-stat seasons included, and
+  `transfer_moves()`, `transfer_draft_rates()` and
+  `transfer_expected_drafted()` build the card's figures on it (issue #221).
+
+- Docs (feature F22): the dictionary and the `career_end_status()` help now
+  say how `exhausted_undrafted` (the last observed college season with no NFL
+  outcome, not checked against eligibility) differs from
+  `eligibility_exhausted` (the career-level clock). The glossary's
+  "Last college season, undrafted" definition says the same. No values
+  change; renaming the outcome value is the F26 follow-up
+  ([issue #200](https://github.com/ngiangre/cfb2nfl/issues/200)).
 
 - Investigations (feature F17): **the Georgia vs Missouri game is now two
   cards, not five.** The game-flow card also shows each quarter's EPA by
