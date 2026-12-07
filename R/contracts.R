@@ -3050,6 +3050,72 @@ contract_dimension_identifier <- function(
   enforce_contract(agent, "dimension_identifier", stop_on_fail)
 }
 
+#' Contract for the one-row-per-person table
+#'
+#' Validates [build_dimension_person()] output: exactly one row per component
+#' of the identifier table, a unique non-null `person_key`, and an
+#' `identifier_count` that matches the ids the identifier table holds for the
+#' person.
+#'
+#' @param person Output of [build_dimension_person()].
+#' @param identifier Output of [build_dimension_identifier()] the person table
+#'   was built from.
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' tables <- list(picks = example_picks())
+#' identifier <- build_dimension_identifier(tables)
+#' person <- build_dimension_person(identifier, tables)
+#' pointblank::all_passed(contract_dimension_person(person, identifier, stop_on_fail = FALSE))
+#' }
+contract_dimension_person <- function(
+  person,
+  identifier,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the person data contract."
+  )
+  person <- dplyr::collect(person)
+  identifier <- dplyr::collect(identifier)
+  ids_per_person <- dplyr::count(identifier, .data$person_key, name = "n_ids")
+  checked <- person |>
+    dplyr::left_join(ids_per_person, by = "person_key") |>
+    dplyr::mutate(
+      in_identifier = .data$person_key %in% identifier$person_key,
+      count_matches = !is.na(.data$n_ids) &
+        .data$identifier_count == .data$n_ids,
+      one_per_component = nrow(person) ==
+        dplyr::n_distinct(identifier$person_key)
+    )
+
+  agent <- pointblank::create_agent(checked, label = "dimension_person") |>
+    pointblank::col_exists(c(
+      "person_key",
+      "full_name",
+      "name_source",
+      "identifier_count",
+      "merged_reused_identifier"
+    )) |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      person_key,
+      identifier_count,
+      merged_reused_identifier
+    )) |>
+    pointblank::rows_distinct(pointblank::vars(person_key)) |>
+    pointblank::col_vals_equal("in_identifier", TRUE) |>
+    pointblank::col_vals_equal("count_matches", TRUE) |>
+    pointblank::col_vals_equal("one_per_component", TRUE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "dimension_person", stop_on_fail)
+}
+
 # ---- person-period outcome table (decision 0032) ---------------------------
 
 #' Contract for the person-period outcome table

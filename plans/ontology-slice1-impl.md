@@ -114,13 +114,13 @@ the AGENTS.md layer list (collected in Task 11).
 
 ## Task 4: `build_dimension_person()` (test first)
 
-- [ ] Tests: one row per component; `person_key` anchor by namespace
+- [x] Tests: one row per component; `person_key` anchor by namespace
   precedence then lowest value; `name_source` order roster, picks,
   nflverse, recruiting, combine, coaches; `merged_reused_identifier`.
-- [ ] Implement; no height/weight/hometown.
-- [ ] Contract `contract_dimension_person()`: exactly one row per component
+- [x] Implement; no height/weight/hometown.
+- [x] Contract `contract_dimension_person()`: exactly one row per component
   of `dimension_identifier`; `person_key` unique and non-null.
-- [ ] Report the person count in #190. Measure the D2 effect (what live
+- [x] Report the person count in #190. Measure the D2 effect (what live
   `nflreadr::load_players()` would add) once in a scratch script, not
   committed, and report it in #190 only.
 

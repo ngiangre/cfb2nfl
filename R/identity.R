@@ -39,7 +39,7 @@ identifier_columns <- function() {
   list(
     roster = c(playerId = ns$athlete),
     player_stats = c(playerId = ns$athlete),
-    game_player_stats = c(athleteId = ns$athlete),
+    game_player_stats = c(playerId = ns$athlete),
     play_stats = c(athleteId = ns$athlete),
     picks = c(
       collegeAthleteId = ns$athlete,
@@ -546,4 +546,217 @@ build_dimension_identifier <- function(tables, transfer_links = NULL) {
       "first_source_table"
     ) |>
     dplyr::arrange(.data$person_key, .data$namespace, .data$identifier_value)
+}
+
+# Name of a person from each published source, in the order the person's
+# name is taken: roster, picks, nflverse, recruiting, combine, coaches.
+#' Names of each identifier, by source table
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#'   identifier_name_sources(list(picks = example_picks()))
+#' }
+#' @param tables Named list of cleaned published tables.
+#' @return Tibble: `namespace`, `identifier_value`, `full_name`, `name_source`,
+#'   `source_order` (one row per identifier per source that names it).
+identifier_name_sources <- function(tables) {
+  ns <- as.list(identifier_namespaces)
+  join_name <- function(first, last) {
+    full <- trimws(paste(
+      tidyr::replace_na(first, ""),
+      tidyr::replace_na(last, "")
+    ))
+    dplyr::na_if(full, "")
+  }
+  specs <- list(
+    list(
+      table = "roster",
+      namespace = ns$athlete,
+      id = "playerId",
+      name = \(x) join_name(x$first_name, x$last_name),
+      source = "roster"
+    ),
+    list(
+      table = "picks",
+      namespace = ns$athlete,
+      id = "collegeAthleteId",
+      name = \(x) x$name,
+      source = "picks"
+    ),
+    list(
+      table = "picks",
+      namespace = ns$nfl_athlete,
+      id = "nflAthleteId",
+      name = \(x) x$name,
+      source = "picks"
+    ),
+    list(
+      table = "nfl_draft_picks",
+      namespace = ns$gsis,
+      id = "gsis_id",
+      name = \(x) x$pfr_player_name,
+      source = "nflverse"
+    ),
+    list(
+      table = "nfl_draft_picks",
+      namespace = ns$pfr,
+      id = "pfr_player_id",
+      name = \(x) x$pfr_player_name,
+      source = "nflverse"
+    ),
+    list(
+      table = "nfl_draft_picks",
+      namespace = ns$sports_reference,
+      id = "cfb_player_id",
+      name = \(x) x$pfr_player_name,
+      source = "nflverse"
+    ),
+    list(
+      table = "nfl_rosters",
+      namespace = ns$gsis,
+      id = "gsis_id",
+      name = \(x) x$player_name,
+      source = "nflverse"
+    ),
+    list(
+      table = "nfl_rosters_weekly",
+      namespace = ns$gsis,
+      id = "gsis_id",
+      name = \(x) x$full_name,
+      source = "nflverse"
+    ),
+    list(
+      table = "nfl_rosters_weekly",
+      namespace = ns$pfr,
+      id = "pfr_id",
+      name = \(x) x$full_name,
+      source = "nflverse"
+    ),
+    list(
+      table = "nfl_snap_counts",
+      namespace = ns$pfr,
+      id = "pfr_player_id",
+      name = \(x) x$player,
+      source = "nflverse"
+    ),
+    list(
+      table = "nfl_player_stats",
+      namespace = ns$gsis,
+      id = "gsis_id",
+      name = \(x) x$player_name,
+      source = "nflverse"
+    ),
+    list(
+      table = "recruiting",
+      namespace = ns$recruit,
+      id = "playerId",
+      name = \(x) x$recruit_name,
+      source = "recruiting"
+    ),
+    list(
+      table = "combine",
+      namespace = ns$athlete,
+      id = "athlete_id",
+      name = \(x) x$player_name,
+      source = "combine"
+    ),
+    list(
+      table = "combine",
+      namespace = ns$pfr,
+      id = "pfr_id",
+      name = \(x) x$player_name,
+      source = "combine"
+    ),
+    list(
+      table = "combine",
+      namespace = ns$sports_reference,
+      id = "cfb_id",
+      name = \(x) x$player_name,
+      source = "combine"
+    ),
+    list(
+      table = "coaches",
+      namespace = ns$coach,
+      id = "coach_id",
+      name = \(x) x$coach_name,
+      source = "coaches"
+    )
+  )
+  out <- list()
+  for (i in seq_along(specs)) {
+    spec <- specs[[i]]
+    x <- tables[[spec$table]]
+    if (is.null(x) || !spec$id %in% names(x)) {
+      next
+    }
+    out[[length(out) + 1L]] <- tibble::tibble(
+      namespace = spec$namespace,
+      identifier_value = id_text(x[[spec$id]]),
+      full_name = spec$name(x),
+      name_source = spec$source,
+      source_order = i
+    ) |>
+      dplyr::filter(!is.na(.data$identifier_value), !is.na(.data$full_name)) |>
+      dplyr::distinct(.data$namespace, .data$identifier_value, .keep_all = TRUE)
+  }
+  dplyr::bind_rows(out)
+}
+
+#' One row per person, from the resolved identifiers
+#'
+#' One row per component of [build_dimension_identifier()]. The name is taken
+#' from the first source, in the order roster, picks, nflverse, recruiting,
+#' combine, coaches, that names any of the person's ids; within a source the
+#' ids are taken in namespace precedence, then lowest value. `identifier_count`
+#' counts the person's ids, and `merged_reused_identifier` is TRUE when one of
+#' them is a recycled CFBD id (decision 0022). Height, weight and hometown are
+#' left out: they belong to membership and assessment facts (design doc
+#' section 6).
+#'
+#' @param identifier Output of [build_dimension_identifier()].
+#' @param tables The same named list of cleaned tables the identifier was built
+#'   from, for the names.
+#'
+#' @return A tibble: `person_key`, `full_name`, `name_source`,
+#'   `identifier_count`, `merged_reused_identifier`.
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#'   tables <- list(picks = example_picks())
+#'   build_dimension_person(build_dimension_identifier(tables), tables)
+#' }
+build_dimension_person <- function(identifier, tables) {
+  name_src <- identifier_name_sources(tables)
+  named <- identifier |>
+    dplyr::select("person_key", "namespace", "identifier_value") |>
+    dplyr::inner_join(
+      name_src,
+      by = c("namespace", "identifier_value"),
+      relationship = "many-to-many"
+    ) |>
+    dplyr::mutate(.rank = match(.data$namespace, identifier_namespaces)) |>
+    dplyr::arrange(
+      .data$source_order,
+      .data$.rank,
+      .data$identifier_value
+    ) |>
+    dplyr::distinct(.data$person_key, .keep_all = TRUE) |>
+    dplyr::select("person_key", "full_name", "name_source")
+  identifier |>
+    dplyr::summarise(
+      identifier_count = dplyr::n(),
+      merged_reused_identifier = any(.data$reused_identifier %in% TRUE),
+      .by = "person_key"
+    ) |>
+    dplyr::left_join(named, by = "person_key") |>
+    dplyr::select(
+      "person_key",
+      "full_name",
+      "name_source",
+      "identifier_count",
+      "merged_reused_identifier"
+    ) |>
+    dplyr::arrange(.data$person_key)
 }

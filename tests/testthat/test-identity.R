@@ -120,7 +120,7 @@ test_that("lazy game and play stats contribute the same ids as eager tables", {
   )
   game_player_stats <- tibble::tibble(
     gameId = c(1L, 1L),
-    athleteId = c(5002L, 5003L)
+    playerId = c(5002L, 5003L)
   )
   eager <- build_dimension_identifier(
     list(play_stats = play_stats, game_player_stats = game_player_stats)
@@ -360,4 +360,128 @@ test_that("contract_dimension_identifier catches a conflicting gsis id that is n
     merged,
     stop_on_fail = FALSE
   )))
+})
+
+person_table <- function(
+  tables = toy_tables(),
+  transfer_links = toy_transfers()
+) {
+  identifier <- build_dimension_identifier(
+    tables,
+    transfer_links = transfer_links
+  )
+  list(
+    identifier = identifier,
+    person = build_dimension_person(identifier, tables)
+  )
+}
+
+test_that("build_dimension_person has one row per identifier component", {
+  x <- person_table()
+  expect_equal(nrow(x$person), dplyr::n_distinct(x$identifier$person_key))
+  expect_equal(anyDuplicated(x$person$person_key), 0L)
+  expect_setequal(x$person$person_key, x$identifier$person_key)
+})
+
+test_that("identifier_count counts each id the person holds", {
+  x <- person_table()
+  counts <- dplyr::count(x$identifier, .data$person_key, name = "n")
+  joined <- dplyr::left_join(x$person, counts, by = "person_key")
+  expect_equal(joined$identifier_count, joined$n)
+})
+
+test_that("a transfer split is one person anchored on the lowest CFBD id", {
+  x <- person_table()
+  key <- person_of(x$identifier, athlete, "402")
+  expect_equal(key, person_of(x$identifier, athlete, "401"))
+  expect_equal(key, paste0(athlete, ":401"))
+  row <- x$person[x$person$person_key == key, ]
+  expect_equal(row$full_name, "Owen Reyes")
+  expect_equal(row$identifier_count, 4L)
+})
+
+test_that("a roster name wins over a picks name for the same person", {
+  tables <- toy_tables()
+  tables$picks$name[tables$picks$collegeAthleteId == 402L] <- "O. Reyes"
+  x <- person_table(tables)
+  row <- x$person[x$person$person_key == paste0(athlete, ":401"), ]
+  expect_equal(row$full_name, "Owen Reyes")
+  expect_equal(row$name_source, "roster")
+})
+
+test_that("a name falls through to the next source when earlier ones lack one", {
+  tables <- toy_tables()
+  tables$roster <- tables$roster[tables$roster$playerId != "602", ]
+  x <- person_table(tables)
+  row <- x$person[
+    x$person$person_key == person_of(x$identifier, athlete, "602"),
+  ]
+  expect_equal(row$full_name, "Jalen Smith")
+  expect_equal(row$name_source, "picks")
+})
+
+test_that("a gsis-only person is named from nflverse", {
+  x <- person_table()
+  key <- person_of(x$identifier, gsis, "00-0099201")
+  row <- x$person[x$person$person_key == key, ]
+  expect_equal(row$full_name, "Cole Dupree")
+  expect_equal(row$name_source, "nflverse")
+})
+
+test_that("a pick with only an NFL athlete id is named from the pick", {
+  tables <- toy_tables()
+  tables$picks$collegeAthleteId[1] <- NA_integer_
+  x <- person_table(tables)
+  nfl_id <- as.character(tables$picks$nflAthleteId[1])
+  row <- x$person[
+    x$person$person_key == person_of(x$identifier, nfl_athlete, nfl_id),
+  ]
+  expect_equal(row$full_name, tables$picks$name[1])
+  expect_equal(row$name_source, "picks")
+})
+
+test_that("a person known only by a Sports Reference id takes the combine name", {
+  x <- person_table()
+  key <- person_of(x$identifier, sports_ref, "sam-ortiz-2")
+  row <- x$person[x$person$person_key == key, ]
+  expect_false(is.na(row$full_name))
+  expect_equal(row$name_source, "combine")
+})
+
+test_that("merged_reused_identifier is TRUE only for people holding a recycled id", {
+  x <- person_table()
+  reused_keys <- unique(x$identifier$person_key[x$identifier$reused_identifier])
+  expect_equal(
+    x$person$person_key[x$person$merged_reused_identifier],
+    reused_keys
+  )
+})
+
+test_that("the person table carries no measurements or places", {
+  x <- person_table()
+  expect_false(any(c("height", "weight", "hometown") %in% names(x$person)))
+})
+
+test_that("contract_dimension_person passes the toy world", {
+  skip_if_not_installed("pointblank")
+  x <- person_table()
+  expect_true(pointblank::all_passed(contract_dimension_person(
+    x$person,
+    x$identifier,
+    stop_on_fail = FALSE
+  )))
+})
+
+test_that("contract_dimension_person catches a duplicated or missing person", {
+  skip_if_not_installed("pointblank")
+  x <- person_table()
+  ok <- function(p) {
+    pointblank::all_passed(contract_dimension_person(
+      p,
+      x$identifier,
+      stop_on_fail = FALSE
+    ))
+  }
+  expect_false(ok(dplyr::bind_rows(x$person, x$person[1, ])))
+  expect_false(ok(x$person[-1, ]))
 })

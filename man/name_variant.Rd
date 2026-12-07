@@ -42,11 +42,13 @@ name_variant("Mo Hurst", "Maurice Hurst", initials = FALSE)
 \seealso{
 Other link stage:
 \code{\link[=build_dimension_identifier]{build_dimension_identifier()}},
+\code{\link[=build_dimension_person]{build_dimension_person()}},
 \code{\link[=build_player_season]{build_player_season()}},
 \code{\link[=build_player_trajectory]{build_player_trajectory()}},
 \code{\link[=id_text]{id_text()}},
 \code{\link[=identifier_columns]{identifier_columns()}},
 \code{\link[=identifier_edges]{identifier_edges()}},
+\code{\link[=identifier_name_sources]{identifier_name_sources()}},
 \code{\link[=identifier_nodes]{identifier_nodes()}},
 \code{\link[=identifier_roots]{identifier_roots()}},
 \code{\link[=link_coaches]{link_coaches()}},
