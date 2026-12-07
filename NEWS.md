@@ -1,13 +1,13 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
 - Investigations (feature F08): a new card asks whether players are drafted
-  more often in the seasons after they transfer. Transfer seasons are drafted
+  more often in the season they transfer. Transfer seasons are drafted
   less often than stayed seasons in every position group, and the gap holds
   once the position and the eligible-season number are fixed. The card reads
   it as an association, not a cause
   ([decision 0058](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0058-vision-revision-and-forecast-framing.md)).
-  The transfer reading comes from the full roster, not the stat lines:
-  The card also gives the NFL-entry share by move, and reads a split transfer
+  The transfer reading comes from the full roster, not the stat lines. The
+  card also gives the NFL-entry share by move, and reads a split transfer
   (one player on two athlete ids) as one person. `roster_transfers()` flags a
   move in every roster season, linemen and no-stat seasons included, and
   `transfer_moves()`, `transfer_draft_rates()` and

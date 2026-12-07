@@ -58,25 +58,30 @@ moves <- transfer_moves(risk)
 
 ```{r}
 #| label: figure
-# Each move's drafted share. The stayed bar is the reference; transfer bars are
-# the drafted share, in drafted green.
+# Each move's drafted share. Solid dark grey = stayed; hollow = transfer seasons.
 rates <- transfer_draft_rates(moves) |>
   mutate(
     move = factor(as.character(move), levels = levels(moves$move)),
+    label = dplyr::recode(
+      as.character(move),
+      Stayed = "Stayed at school",
+      `Same tier` = "To the same tier",
+      .default = as.character(move)
+    ),
     kind = if_else(move == "Stayed", "reference", "transfer")
   )
 years <- range(moves$season)
 stayed_rate <- rates$share[rates$move == "Stayed"]
 
-p <- ggplot(rates, aes(100 * share, factor(move, levels = rev(levels(move))))) +
+p <- ggplot(rates, aes(100 * share, factor(label, levels = rev(unique(label))))) +
   geom_col_interactive(
     aes(
       fill = kind,
       tooltip = sprintf(
         "%s: %s of %s eligible seasons drafted (%.1f%%, 95%% CI %.1f%% to %.1f%%)",
-        move, fmt(drafted), fmt(seasons), 100 * share, 100 * lo, 100 * hi
+        label, fmt(drafted), fmt(seasons), 100 * share, 100 * lo, 100 * hi
       ),
-      data_id = as.character(move)
+      data_id = as.character(label)
     ),
     width = 0.65,
     colour = "#374151",
@@ -94,11 +99,11 @@ p <- ggplot(rates, aes(100 * share, factor(move, levels = rev(levels(move))))) +
     expand = expansion(mult = c(0, 0.12))
   ) +
   labs(
-    title = "Drafted rate by the move that began the season",
+    title = "Drafted rate in transfer seasons and seasons at the same school",
     subtitle = sprintf(
       paste(
-        "Eligible seasons from %d to %d ending in a draft pick, by the move",
-        "that began the season. Dashed line: the stayed rate. Lines: confidence intervals."
+        "Eligible seasons from %d to %d ending in a draft pick. Dashed line: the",
+        "stayed rate. Thin black lines: ninety-five percent confidence intervals."
       ),
       years[1], years[2]
     ),
@@ -116,11 +121,19 @@ card_interactive(p)
 #| label: entry
 # The same moves on the NFL-entry label (drafted or signed as an undrafted free
 # agent), so the card answers the forecast question as well as the draft one.
-entry <- transfer_draft_rates(moves, outcome = "outcome_nfl_entry_d")
+entry <- transfer_draft_rates(moves, outcome = "outcome_nfl_entry_d") |>
+  mutate(
+    label = dplyr::recode(
+      as.character(move),
+      Stayed = "Stayed at school",
+      `Same tier` = "To the same tier",
+      .default = as.character(move)
+    )
+  )
 both <- rates |>
-  transmute(move = as.character(move), seasons, drafted, share) |>
+  transmute(move = label, seasons, drafted, share) |>
   left_join(
-    transmute(entry, move = as.character(move), entered = drafted, entry_share = share),
+    transmute(entry, move = label, entered = drafted, entry_share = share),
     by = "move"
   ) |>
   transmute(
@@ -228,7 +241,12 @@ card_interactive(p_group)
 # comparison holds that mix fixed (decision 0058).
 expected <- transfer_expected_drafted(moves) |>
   transmute(
-    move = as.character(move),
+    move = dplyr::recode(
+      as.character(move),
+      Stayed = "Stayed at school",
+      `Same tier` = "To the same tier",
+      .default = as.character(move)
+    ),
     seasons = seasons,
     matched = matched,
     drafted = drafted,
