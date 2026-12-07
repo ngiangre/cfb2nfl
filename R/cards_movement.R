@@ -160,8 +160,10 @@ transfer_moves <- function(risk) {
 #' Drafted share of each move, with a 95% interval
 #'
 #' @param moves [transfer_moves()] output.
-#' @return One row per `move`: `seasons`, `drafted`, `share` and its Wilson
-#'   interval `lo`/`hi`.
+#' @param outcome The logical `outcomes` label to count: `outcome_drafted_d`
+#'   (drafted) or `outcome_nfl_entry_d` (entered the NFL).
+#' @return One row per `move`: `seasons`, `drafted` (the count of `outcome`),
+#'   `share` and its Wilson interval `lo`/`hi`.
 #' @family card helpers
 #' @export
 #' @examples
@@ -173,13 +175,14 @@ transfer_moves <- function(risk) {
 #'   by = c("playerId", "season")
 #' ))
 #' transfer_draft_rates(moves)
+#' transfer_draft_rates(moves, outcome = "outcome_nfl_entry_d")
 #' }
-transfer_draft_rates <- function(moves) {
+transfer_draft_rates <- function(moves, outcome = "outcome_drafted_d") {
   rates <- moves |>
     dplyr::group_by(.data$move, .drop = FALSE) |>
     dplyr::summarise(
       seasons = dplyr::n(),
-      drafted = sum(.data$outcome_drafted_d),
+      drafted = sum(.data[[outcome]]),
       .groups = "drop"
     )
   # A move with no seasons keeps its row, with no share or interval.

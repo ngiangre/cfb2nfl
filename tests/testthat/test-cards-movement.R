@@ -115,3 +115,24 @@ test_that("transfer_expected_drafted compares transfers with stayed seasons of t
   expect_equal(down$seasons, 1L)
   expect_true(is.na(down$ratio))
 })
+
+test_that("transfer_draft_rates counts the outcome it is given", {
+  risk <- transfer_risk_fixture() |>
+    dplyr::mutate(
+      outcome_nfl_entry_d = c(
+        TRUE,
+        TRUE,
+        FALSE,
+        FALSE,
+        FALSE,
+        FALSE,
+        FALSE,
+        FALSE,
+        FALSE
+      )
+    )
+  rates <- transfer_moves(risk) |>
+    transfer_draft_rates(outcome = "outcome_nfl_entry_d")
+  expect_equal(rates$drafted[rates$move == "Stayed"], 2L)
+  expect_equal(rates$drafted[rates$move == "To a higher tier"], 0L)
+})
