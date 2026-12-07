@@ -1,7 +1,7 @@
 ---
 title: "Are players drafted less often after their head coach changes?"
 image: card-thumbs/coach-change-draft-rate.png
-image-alt: "Bars for four routes of draft-eligible FBS seasons: drafted in green and NFL entry in dark grey, each with a 95 percent interval. Seasons that stayed with the same head coach show a higher share drafted than seasons that stayed through a new head coach; the two transfer routes are faded and their intervals are wide because they rest on far fewer seasons."
+image-alt: "Bars for four routes of draft-eligible FBS seasons: drafted in green and NFL entry in dark grey, each with a 95 percent interval. Seasons that stayed with the same head coach show a higher share drafted than seasons that stayed through a new head coach; a line separates the two stayed routes from the two transfer routes, whose intervals are wide because they rest on far fewer seasons."
 categories: ["Topic: Coaches", "Topic: Movement", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Head coach effect", "Question: NFL entry forecast", "Question: Drafted forecast"]
 status: investigation
 graduated_to: null
@@ -79,8 +79,6 @@ d <- rates |>
   mutate(
     route_f = factor(route_lab[route], levels = rev(route_lab)),
     outcome_f = factor(outcome, levels = c("drafted", "nfl entry")),
-    # Transfer routes rest on few seasons, so their bars are faded.
-    shade = if_else(startsWith(route, "transferred"), 0.4, 1),
     tip = sprintf(
       "%s, %s: %s of %s eligible seasons (%.2f%%, 95%% CI %.2f%% to %.2f%%)",
       route_lab[route],
@@ -126,20 +124,22 @@ caption_text <- paste0(
 )
 p <- ggplot(d, aes(100 * share, route_f, fill = outcome_f)) +
   geom_col_interactive(
-    aes(tooltip = tip, data_id = paste(route, outcome), alpha = shade),
+    aes(tooltip = tip, data_id = paste(route, outcome)),
     position = position_dodge(width = 0.75),
     width = 0.65
   ) +
-  scale_alpha_identity() +
+  # Splits the two stayed routes (above) from the two transfer routes (below).
+  geom_hline(yintercept = 2.5, colour = "grey70", linewidth = 0.6) +
   geom_linerange(
     aes(xmin = 100 * lo, xmax = 100 * hi),
     position = position_dodge(width = 0.75),
     linewidth = 0.8
   ) +
   geom_text(
-    aes(x = 100 * hi + 0.6, label = pct(share, 1)),
+    aes(x = 100 * hi + 1.5, label = pct(share, 1)),
     position = position_dodge(width = 0.75),
     hjust = 0,
+    vjust = 0.5,
     size = 5.2
   ) +
   scale_fill_manual(
