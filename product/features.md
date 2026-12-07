@@ -45,6 +45,8 @@ acceptance criteria.
 - **Tasks:**
 <!-- tasks F08 -->
 - [x] [#49](https://github.com/ngiangre/cfb2nfl/issues/49) feat(analysis): position stability from high school to college to the NFL
+- [x] [#221](https://github.com/ngiangre/cfb2nfl/issues/221) Card: are players drafted more often in the seasons after they transfer? (F08)
+- [x] [PR #225](https://github.com/ngiangre/cfb2nfl/pull/225) docs(cards): transfer seasons and the drafted rate (F08)
 <!-- /tasks -->
 
 ### F09 · Posts: coaches and programs
@@ -56,6 +58,8 @@ acceptance criteria.
 <!-- tasks F09 -->
 - [x] [#106](https://github.com/ngiangre/cfb2nfl/issues/106) Revise F09 posts for the roster population of outcomes
 - [x] [PR #118](https://github.com/ngiangre/cfb2nfl/pull/118) docs(posts): revise outcome posts for the roster population; Explorer lists NFL entrants without a stat line
+- [x] [#222](https://github.com/ngiangre/cfb2nfl/issues/222) Card: are players drafted less often after their head coach changes? (F09)
+- [x] [PR #224](https://github.com/ngiangre/cfb2nfl/pull/224) docs(cards): head-coach change and draft rate card (F09)
 <!-- /tasks -->
 
 ### F10 · Posts: career shape
@@ -107,6 +111,7 @@ acceptance criteria.
 - [x] [PR #121](https://github.com/ngiangre/cfb2nfl/pull/121) docs(decisions): record the first play-stats re-pull counts, extend the measurement two weeks (F04)
 - [x] [PR #184](https://github.com/ngiangre/cfb2nfl/pull/184) data(play_stats): record the 2025 backfill (F04)
 - [x] [PR #215](https://github.com/ngiangre/cfb2nfl/pull/215) data(refresh): stop re-pulling last week's play stats (F04)
+- [x] [PR #226](https://github.com/ngiangre/cfb2nfl/pull/226) data(play_stats): backfill 2024 (F04)
 <!-- /tasks -->
 
 ### F05 · Combine measurables linked to college players
@@ -399,6 +404,9 @@ acceptance criteria.
 - [x] [PR #217](https://github.com/ngiangre/cfb2nfl/pull/217) docs(cards): card review chunk 7, movement and position (F17)
 - [x] [PR #218](https://github.com/ngiangre/cfb2nfl/pull/218) docs(cards): card review chunk 8, the combine link gap (F17, F27)
 - [x] [PR #219](https://github.com/ngiangre/cfb2nfl/pull/219) docs(cards): card review chunk 9, the Georgia vs Missouri game (F17)
+- [x] [PR #220](https://github.com/ngiangre/cfb2nfl/pull/220) docs(product): sync feature task lists after the card review (F17)
+- [x] [#221](https://github.com/ngiangre/cfb2nfl/issues/221) Card: are players drafted more often in the seasons after they transfer? (F08)
+- [x] [#222](https://github.com/ngiangre/cfb2nfl/issues/222) Card: are players drafted less often after their head coach changes? (F09)
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one
@@ -514,8 +522,8 @@ acceptance criteria.
 
 ### F22 · NFL outcome labels: draft-slot bridge, longevity, outcomes table over every roster player-season
 
-- **Goals:** G4, G2, C1 · **Personas:** P1, P2 · **Status:** accepted
-  (reopened 2026-11-24 for the roster population)
+- **Goals:** G4, G2, C1 · **Personas:** P1, P2 · **Status:** shipped
+  (2026-12-07; reopened 2026-11-24 for the roster population)
 - **Links:** decisions 0014, 0032
 - **Why:** the `outcomes` population is player-seasons with a stat line, so
   the denominator a fan reads ("how many players like him get drafted?")
@@ -534,7 +542,7 @@ acceptance criteria.
     in `outcomes`, linemen and pre-2016 defenders included.
   - [x] No drafted row's `draft_year` differs from the pick's draft year
     (234 today; Kenyon Green, 2022 pick on his 2019 row, is a test case).
-  - [ ] A pick whose name differs from the college name only by a nickname
+  - [x] A pick whose name differs from the college name only by a nickname
     or spelling links to the player (Mitchell/Mitch Trubisky, Mo/Maurice
     Hurst, Obo/Ogbonnia Okoronkwo, Dawaune/Dawuane Smoot, Cam/Cameron
     Sutton as tests), and none is labeled undrafted.
@@ -584,8 +592,10 @@ acceptance criteria.
 - [x] [PR #119](https://github.com/ngiangre/cfb2nfl/pull/119) fix(outcomes): the eligibility clock follows the NFL three-year rule for unrecruited players (F22)
 - [x] [PR #123](https://github.com/ngiangre/cfb2nfl/pull/123) fix(roster): drop roster seasons listed before a matched recruiting class (F22)
 - [x] [#187](https://github.com/ngiangre/cfb2nfl/issues/187) fix(outcomes): a transfer's earlier CFBD id is not linked to his NFL id (Bo Nix at Auburn)
-- [ ] [#200](https://github.com/ngiangre/cfb2nfl/issues/200) docs(outcomes): tell exhausted_undrafted apart from eligibility_exhausted (F22)
+- [x] [#200](https://github.com/ngiangre/cfb2nfl/issues/200) docs(outcomes): tell exhausted_undrafted apart from eligibility_exhausted (F22)
 - [x] [PR #203](https://github.com/ngiangre/cfb2nfl/pull/203) fix(outcomes): fold a transfer's split CFBD id into his NFL id (F22)
+- [x] [PR #223](https://github.com/ngiangre/cfb2nfl/pull/223) docs(outcomes): tell exhausted_undrafted apart from eligibility_exhausted (F22)
+- [x] [PR #227](https://github.com/ngiangre/cfb2nfl/pull/227) fix(check): declare person_id as a global variable
 <!-- /tasks -->
 
 ### F23 · NFL play, snap and roster-status data, 2022 on
