@@ -295,3 +295,147 @@ update_schema_history <- function(audit_log, path) {
 slim_audit_log <- function(audit_log) {
   dplyr::select(audit_log, -dplyr::any_of("na_by_col"))
 }
+
+#' Snapshot every published surface for a parity check
+#'
+#' Records one fact per item as a `(section, id, value)` row, so two builds can
+#' be compared row by row (F26 slice 1, Task 1). Sections: `contract` (each
+#' `ok_*` result), `audit` (per audited step: rows out, schema hash, NA cells,
+#' contract outcome), `explorer` (hash of each file under
+#' `vignettes/explorer-data`), `outcomes` (row count) and `card` (hash of each
+#' frozen card's rendered markdown, so figure text and tables both count).
+#' A missing surface is skipped.
+#'
+#' @param root Project root holding `vignettes/` and `_quarto/`.
+#' @param contracts Named list or logical vector of `ok_*` contract results.
+#' @param audit_log The `audit_log` target, or `NULL`.
+#' @param outcomes The `outcomes` table, or `NULL`.
+#'
+#' @return A tibble with character columns `section`, `id` and `value`.
+#' @family audit
+#' @export
+#' @examples
+#' \dontrun{
+#' parity_snapshot(
+#'   contracts = list(ok_roster = TRUE),
+#'   audit_log = audit_step(example_roster(), "clean_roster", "clean")
+#' )
+#' }
+parity_snapshot <- function(
+  root = ".",
+  contracts = NULL,
+  audit_log = NULL,
+  outcomes = NULL
+) {
+  facts <- list()
+  if (length(contracts)) {
+    facts$contract <- tibble::tibble(
+      section = "contract",
+      id = names(contracts),
+      value = as.character(unlist(contracts, use.names = FALSE))
+    )
+  }
+  if (!is.null(audit_log)) {
+    facts$audit <- tibble::tibble(
+      section = "audit",
+      id = audit_log$step,
+      value = paste(
+        audit_log$n_rows_out,
+        audit_log$schema_hash,
+        audit_log$n_na_cells,
+        audit_log$contract_passed,
+        sep = "|"
+      )
+    )
+  }
+  explorer_dir <- file.path(root, "vignettes", "explorer-data")
+  if (dir.exists(explorer_dir)) {
+    files <- sort(list.files(explorer_dir, recursive = TRUE, full.names = TRUE))
+    facts$explorer <- tibble::tibble(
+      section = "explorer",
+      id = sub(paste0("^", root, "/?"), "", files),
+      value = vapply(files, rlang::hash_file, character(1), USE.NAMES = FALSE)
+    )
+  }
+  if (!is.null(outcomes)) {
+    facts$outcomes <- tibble::tibble(
+      section = "outcomes",
+      id = "rows",
+      value = as.character(n_rows(outcomes))
+    )
+  }
+  freeze <- file.path(root, "_quarto", "_freeze", "vignettes")
+  cards <- list.files(
+    freeze,
+    pattern = "^html\\.json$",
+    recursive = TRUE,
+    full.names = TRUE
+  )
+  cards <- cards[grepl(
+    "^card-.*/execute-results/html\\.json$",
+    sub(paste0("^", freeze, "/"), "", cards)
+  )]
+  if (length(cards)) {
+    facts$card <- tibble::tibble(
+      section = "card",
+      id = basename(dirname(dirname(cards))),
+      value = vapply(
+        cards,
+        \(f) rlang::hash(jsonlite::read_json(f)$result$markdown),
+        character(1),
+        USE.NAMES = FALSE
+      )
+    )
+  }
+  dplyr::bind_rows(facts) |>
+    dplyr::mutate(section = as.character(section))
+}
+
+#' Compare two parity snapshots
+#'
+#' Matches facts on `(section, id)` (a repeated id, such as two audit rows for
+#' one step, is matched by its order). Returns only the facts that differ:
+#' `changed` for an existing fact whose value moved, `added` for one only in
+#' `after`, `removed` for one only in `before`.
+#'
+#' @param before,after Snapshots from [parity_snapshot()].
+#'
+#' @return A tibble with `section`, `id`, `status`, `before` and `after`; zero
+#'   rows when the two snapshots agree.
+#' @family audit
+#' @export
+#' @examples
+#' \dontrun{
+#' a <- tibble::tibble(section = "contract", id = "ok_a", value = "TRUE")
+#' b <- tibble::tibble(section = "contract", id = "ok_a", value = "FALSE")
+#' parity_diff(a, b)
+#' }
+parity_diff <- function(before, after) {
+  key <- function(x) {
+    x <- dplyr::mutate(
+      x,
+      occurrence = stats::ave(seq_along(id), id, section, FUN = seq_along)
+    )
+    dplyr::mutate(x, key = paste(section, id, occurrence, sep = "\r"))
+  }
+  b <- key(before)
+  a <- key(after)
+  both <- dplyr::full_join(
+    dplyr::select(b, key, section, id, before = value),
+    dplyr::select(a, key, section_a = section, id_a = id, after = value),
+    by = "key"
+  )
+  out <- dplyr::mutate(
+    both,
+    section = dplyr::coalesce(section, section_a),
+    id = dplyr::coalesce(id, id_a),
+    status = dplyr::case_when(
+      is.na(before) ~ "added",
+      is.na(after) ~ "removed",
+      before != after ~ "changed",
+      .default = "same"
+    )
+  )
+  dplyr::filter(out, status != "same") |>
+    dplyr::select(section, id, status, before, after)
+}
