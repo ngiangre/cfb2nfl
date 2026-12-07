@@ -1,0 +1,21 @@
+{
+  "id": "transfer-draft-rate",
+  "release": "2026-12-06",
+  "code_hash": "c759cf2afbdd2b58181a6cdb0287a6f8",
+  "functions": {
+    "add_position_group": "1da282ac9bc54c33518bf49d6a53a8d8",
+    "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
+    "eligible_risk_set": "454454253743138b58529b8ff72e9fa8",
+    "fmt": "d4c89f195c447af907ba425a860522de",
+    "pct": "3413c026fc8c907293b2fb1d96080440",
+    "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
+    "roster_transfers": "e3bdefbc73b8a5cecdc379005b6b8e12",
+    "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
+    "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
+    "transfer_direction_levels": "8a564b60a63a731b00831c7e0a722701",
+    "transfer_draft_rates": "2658dc7349b08180181128787d688ab7",
+    "transfer_expected_drafted": "ac032fac02a4e7756011bafe73ba0c62",
+    "transfer_moves": "f27408be09ee14bb8e5cff22fa0efa67",
+    "wilson": "65af8ccc8d3f2b6cdd25b54bc520f7d4"
+  }
+}
