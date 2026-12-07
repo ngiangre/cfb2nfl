@@ -21,6 +21,7 @@ utils::globalVariables(c(
   "round",
   "overall",
   "playerId",
+  "person_id",
   "seasons",
   "has_stats",
   "redshirt_season",
