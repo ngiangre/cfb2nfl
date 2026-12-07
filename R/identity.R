@@ -1,0 +1,549 @@
+# F26 slice 1: one identifier per row, and the people they resolve to.
+
+# Concept codes for the identifier namespaces (design doc section 3), in
+# person_key precedence order.
+identifier_namespaces <- c(
+  athlete = "college_football_data_athlete",
+  gsis = "national_football_league_game_stats_and_info_service",
+  pfr = "pro_football_reference",
+  sports_reference = "sports_reference_college_football",
+  nfl_athlete = "college_football_data_national_football_league_athlete",
+  recruit = "college_football_data_recruit",
+  coach = "college_football_data_coach"
+)
+
+# Link methods in priority order: the strongest method on a node's edges wins.
+identifier_methods <- c(
+  "transfer_link",
+  "draft_slot",
+  "name_guard",
+  "name_and_school",
+  "undrafted_name_match",
+  "same_source_row",
+  "native",
+  "unlinked"
+)
+
+# Id columns per published table. Lazy tables are read with distinct_values().
+#' Id columns of each published table, by namespace
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#'   identifier_columns()$picks
+#' }
+#' @return A named list, one element per published table, each a named character
+#'   vector of namespaces keyed by id column.
+identifier_columns <- function() {
+  ns <- as.list(identifier_namespaces)
+  list(
+    roster = c(playerId = ns$athlete),
+    player_stats = c(playerId = ns$athlete),
+    game_player_stats = c(athleteId = ns$athlete),
+    play_stats = c(athleteId = ns$athlete),
+    picks = c(
+      collegeAthleteId = ns$athlete,
+      nflAthleteId = ns$nfl_athlete
+    ),
+    nfl_draft_picks = c(
+      gsis_id = ns$gsis,
+      pfr_player_id = ns$pfr,
+      cfb_player_id = ns$sports_reference
+    ),
+    combine = c(
+      athlete_id = ns$athlete,
+      pfr_id = ns$pfr,
+      cfb_id = ns$sports_reference
+    ),
+    recruiting = c(playerId = ns$recruit),
+    coaches = c(coach_id = ns$coach),
+    nfl_rosters = c(gsis_id = ns$gsis),
+    nfl_rosters_weekly = c(gsis_id = ns$gsis, pfr_id = ns$pfr),
+    nfl_player_stats = c(gsis_id = ns$gsis),
+    nfl_snap_counts = c(pfr_player_id = ns$pfr),
+    outcomes = c(playerId = ns$athlete, gsis_id = ns$gsis)
+  )
+}
+
+# Ids as text. Doubles print without scientific notation; NA stays NA.
+#' Render ids as text
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#'   id_text(c(101L, NA))
+#' }
+#' @param x Ids as text, integer or double.
+#' @return Character vector, `NA` where `x` is `NA`.
+id_text <- function(x) {
+  out <- if (is.double(x)) {
+    format(x, scientific = FALSE, trim = TRUE, digits = 15)
+  } else {
+    as.character(x)
+  }
+  out[is.na(x)] <- NA_character_
+  out
+}
+
+# Every distinct id value in each supplied table, under its namespace.
+#' Every distinct id value in the supplied tables
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#'   identifier_nodes(list(picks = example_picks()))
+#' }
+#' @param tables Named list of cleaned published tables.
+#' @return Tibble: `namespace`, `identifier_value`, `first_source_table`.
+identifier_nodes <- function(tables) {
+  map <- identifier_columns()
+  out <- list()
+  for (tbl in intersect(names(tables), names(map))) {
+    for (col in names(map[[tbl]])) {
+      vals <- id_text(distinct_values(tables[[tbl]], col))
+      vals <- vals[!is.na(vals) & nzchar(vals)]
+      out[[length(out) + 1L]] <- tibble::tibble(
+        namespace = map[[tbl]][[col]],
+        identifier_value = vals,
+        first_source_table = tbl
+      )
+    }
+  }
+  dplyr::bind_rows(out) |>
+    dplyr::distinct(.data$namespace, .data$identifier_value, .keep_all = TRUE)
+}
+
+# One edge per pair of ids; pairs with a missing side add nothing.
+#' Edges between two id columns of one source
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#'   pair_edges("a", c("1", NA), "b", c("2", "3"), "native", "native", NA, "k", "t")
+#' }
+#' @param a_ns,b_ns Namespaces of the two sides.
+#' @param a,b Id vectors on the two sides.
+#' @param la,lb Link methods for the two sides (scalar or per row).
+#' @param fn Function that made the link (scalar or per row).
+#' @param kind Edge kind, for the conflict rule.
+#' @param table Source table name.
+#' @return Tibble of edges (`a_key`, `b_key`, `la`, `lb`, `fn`, `kind`, `table`), one per pair with both ids present.
+pair_edges <- function(a_ns, a, b_ns, b, la, lb, fn, kind, table) {
+  a <- id_text(a)
+  b <- id_text(b)
+  keep <- !is.na(a) & !is.na(b) & nzchar(a) & nzchar(b)
+  n <- length(a)
+  tibble::tibble(
+    a_key = paste(a_ns, a)[keep],
+    b_key = paste(b_ns, b)[keep],
+    a_ns = a_ns,
+    b_ns = b_ns,
+    la = rep_len(la, n)[keep],
+    lb = rep_len(lb, n)[keep],
+    fn = rep_len(fn, n)[keep],
+    kind = kind,
+    table = table
+  )
+}
+
+#' Edges from the existing linkers and the same-row pairs
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#'   identifier_edges(list(picks = example_picks()))
+#' }
+#' @param tables Named list of cleaned published tables.
+#' @param transfer_links Optional transfer links table.
+#' @return Tibble of all edges, with one row per linked pair.
+identifier_edges <- function(tables, transfer_links = NULL) {
+  ns <- as.list(identifier_namespaces)
+  picks <- tables$picks
+  ndp <- tables$nfl_draft_picks
+  combine <- tables$combine
+  roster <- tables$roster
+  recruiting <- tables$recruiting
+  outcomes <- tables$outcomes
+
+  out <- list()
+  if (!is.null(picks)) {
+    out$picks_row <- pair_edges(
+      ns$athlete,
+      picks$collegeAthleteId,
+      ns$nfl_athlete,
+      picks$nflAthleteId,
+      "native",
+      "same_source_row",
+      NA_character_,
+      "same_row",
+      "picks"
+    )
+  }
+  if (!is.null(ndp)) {
+    out$nfl_row <- dplyr::bind_rows(
+      pair_edges(
+        ns$gsis,
+        ndp$gsis_id,
+        ns$pfr,
+        ndp$pfr_player_id,
+        "same_source_row",
+        "same_source_row",
+        NA_character_,
+        "same_row",
+        "nfl_draft_picks"
+      ),
+      pair_edges(
+        ns$gsis,
+        ndp$gsis_id,
+        ns$sports_reference,
+        ndp$cfb_player_id,
+        "same_source_row",
+        "same_source_row",
+        NA_character_,
+        "same_row",
+        "nfl_draft_picks"
+      )
+    )
+  }
+  if (!is.null(picks) && !is.null(ndp)) {
+    # Only the name-guarded slot match (link_nfl_draft) carries a link.
+    linked <- link_nfl_draft(picks, ndp) |>
+      dplyr::filter(!is.na(.data$gsis_id))
+    out$draft_slot <- dplyr::bind_rows(
+      pair_edges(
+        ns$athlete,
+        linked$collegeAthleteId,
+        ns$gsis,
+        linked$gsis_id,
+        "native",
+        "draft_slot",
+        "link_nfl_draft",
+        "draft",
+        "picks"
+      ),
+      pair_edges(
+        ns$athlete,
+        linked$collegeAthleteId,
+        ns$pfr,
+        linked$pfr_player_id,
+        "native",
+        "draft_slot",
+        "link_nfl_draft",
+        "draft",
+        "picks"
+      )
+    )
+  }
+  if (!is.null(combine) && "athlete_id" %in% names(combine)) {
+    method <- c(
+      draft_slot = "draft_slot",
+      name_school = "name_and_school",
+      unmatched = "unlinked"
+    )[combine$link_method]
+    out$combine <- dplyr::bind_rows(
+      pair_edges(
+        ns$athlete,
+        combine$athlete_id,
+        ns$pfr,
+        combine$pfr_id,
+        "native",
+        method,
+        "link_combine",
+        "combine",
+        "combine"
+      ),
+      pair_edges(
+        ns$athlete,
+        combine$athlete_id,
+        ns$sports_reference,
+        combine$cfb_id,
+        "native",
+        method,
+        "link_combine",
+        "combine",
+        "combine"
+      )
+    )
+  }
+  if (!is.null(roster) && !is.null(recruiting)) {
+    player_season <- roster |>
+      dplyr::distinct(.data$playerId, .data$first_name, .data$last_name) |>
+      dplyr::mutate(player = paste(.data$first_name, .data$last_name))
+    matched <- link_recruiting(player_season, recruiting) |>
+      dplyr::filter(.data$recruit_matched)
+    out$recruiting <- pair_edges(
+      ns$recruit,
+      matched$playerId,
+      ns$athlete,
+      matched$playerId,
+      "name_guard",
+      "native",
+      "link_recruiting",
+      "recruiting",
+      "recruiting"
+    )
+  }
+  if (!is.null(transfer_links)) {
+    out$transfer <- pair_edges(
+      ns$athlete,
+      transfer_links$playerId,
+      ns$athlete,
+      transfer_links$linked_id,
+      "transfer_link",
+      "native",
+      "link_transfer_ids",
+      "transfer",
+      "transfer_links"
+    )
+  }
+  if (!is.null(outcomes) && "gsis_id" %in% names(outcomes)) {
+    pairs <- outcomes |>
+      dplyr::distinct(.data$playerId, .data$gsis_id)
+    out$outcomes <- pair_edges(
+      ns$athlete,
+      pairs$playerId,
+      ns$gsis,
+      pairs$gsis_id,
+      "undrafted_name_match",
+      "undrafted_name_match",
+      "resolve_nfl_outcome",
+      "outcome",
+      "outcomes"
+    )
+  }
+  template <- tibble::tibble(
+    a_key = character(),
+    b_key = character(),
+    a_ns = character(),
+    b_ns = character(),
+    la = character(),
+    lb = character(),
+    fn = character(),
+    kind = character(),
+    table = character()
+  )
+  dplyr::bind_rows(c(list(template), out))
+}
+
+# Union-find over node indices 1..n: a root for every node.
+#' Connected-component roots by union-find
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#'   identifier_roots(3L, 1L, 2L)
+#' }
+#' @param n Number of nodes.
+#' @param i,j Integer node indices joined by each edge.
+#' @return Integer vector of length `n`: each node's component root.
+identifier_roots <- function(n, i, j) {
+  parent <- seq_len(n)
+  find <- function(x) {
+    while (parent[x] != x) {
+      parent[x] <<- parent[parent[x]]
+      x <- parent[x]
+    }
+    x
+  }
+  for (k in seq_along(i)) {
+    a <- find(i[k])
+    b <- find(j[k])
+    if (a != b) {
+      parent[max(a, b)] <- min(a, b)
+    }
+  }
+  vapply(seq_len(n), find, integer(1))
+}
+
+# Ids reused across people: a roster span over the reuse limit (reused_ids())
+# or a picks id on draft years more than max_span apart, or two picks in one
+# draft (decision 0022).
+#' CFBD ids reused across people
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#'   reused_identifiers(picks = example_picks())
+#' }
+#' @param roster Optional cleaned roster.
+#' @param picks Optional cleaned picks.
+#' @param max_span Maximum plausible career span in seasons.
+#' @return Character vector of reused ids.
+reused_identifiers <- function(roster = NULL, picks = NULL, max_span = 7L) {
+  from_roster <- if (is.null(roster)) character() else reused_ids(roster)
+  from_picks <- if (is.null(picks)) {
+    character()
+  } else {
+    picks |>
+      dplyr::group_by(.data$collegeAthleteId) |>
+      dplyr::summarise(
+        span = max(.data$year) - min(.data$year),
+        dup = anyDuplicated(.data$year) > 0L,
+        .groups = "drop"
+      ) |>
+      dplyr::filter(.data$span > .env$max_span | .data$dup) |>
+      dplyr::pull(.data$collegeAthleteId) |>
+      id_text()
+  }
+  unique(c(as.character(from_roster), from_picks))
+}
+
+#' Resolve every published identifier to the person it identifies
+#'
+#' One row per `(namespace, identifier_value)` across the supplied tables. Ids
+#' are nodes and links are edges (design doc section 6): an id that a `link_*()`
+#' function nulled adds no edge. Each connected component is one person,
+#' named by its anchor id (CFBD athlete first, then the namespace order in
+#' `identifier_namespaces`, lowest value first).
+#'
+#' A gsis id matched by name to several CFBD ids that `transfer_links` does not
+#' join gets no edges; the gsis id and each of those CFBD ids are flagged
+#' `conflicting_link` and keep their own people. Recycled CFBD ids are flagged
+#' `reused_identifier` and still merge (decision 0022).
+#'
+#' @param tables Named list of cleaned published tables (names as in the
+#'   pipeline). Tables not supplied are skipped, so a caller can pass only the
+#'   tables it needs.
+#' @param transfer_links Optional `transfer_links` table (`playerId`,
+#'   `linked_id`), from [link_transfer_ids()].
+#'
+#' @return A tibble: `person_key`, `namespace`, `identifier_value`,
+#'   `link_method`, `link_function`, `reused_identifier`, `conflicting_link`,
+#'   `first_source_table`.
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#'   out <- build_dimension_identifier(list(picks = example_picks()))
+#'   out
+#' }
+build_dimension_identifier <- function(tables, transfer_links = NULL) {
+  nodes <- identifier_nodes(tables)
+  edges <- identifier_edges(tables, transfer_links)
+
+  endpoints <- dplyr::bind_rows(
+    tibble::tibble(
+      namespace = edges$a_ns,
+      identifier_value = sub("^[^ ]* ", "", edges$a_key),
+      first_source_table = edges$table
+    ),
+    tibble::tibble(
+      namespace = edges$b_ns,
+      identifier_value = sub("^[^ ]* ", "", edges$b_key),
+      first_source_table = edges$table
+    )
+  )
+  nodes <- dplyr::bind_rows(nodes, endpoints) |>
+    dplyr::distinct(.data$namespace, .data$identifier_value, .keep_all = TRUE)
+  nodes$key <- paste(nodes$namespace, nodes$identifier_value)
+  n <- nrow(nodes)
+  index <- function(keys) match(keys, nodes$key)
+
+  # Conflicts: a gsis id matched by name to CFBD ids that transfer_links does
+  # not join. Such edges are claimed but not added.
+  tr <- edges[edges$kind == "transfer", ]
+  troot <- identifier_roots(n, index(tr$a_key), index(tr$b_key))
+  out_edges <- edges[edges$kind == "outcome", ]
+  claims <- dplyr::summarise(
+    out_edges,
+    roots = dplyr::n_distinct(troot[index(.data$a_key)]),
+    .by = "b_key"
+  )
+  conflicted_gsis <- claims$b_key[claims$roots > 1L]
+  conflicted_edge <- edges$kind == "outcome" & edges$b_key %in% conflicted_gsis
+  edges$added <- !conflicted_edge
+  conflict_keys <- unique(c(
+    edges$b_key[conflicted_edge],
+    edges$a_key[conflicted_edge]
+  ))
+  nodes$conflicting_link <- nodes$key %in% conflict_keys
+
+  added <- edges[edges$added, ]
+  root <- identifier_roots(n, index(added$a_key), index(added$b_key))
+  nodes$root <- root
+
+  # Link method per node: the strongest label on its edges. A conflicting
+  # node keeps the labels it claimed.
+  labels <- dplyr::bind_rows(
+    tibble::tibble(
+      key = edges$a_key,
+      method = edges$la,
+      fn = edges$fn,
+      added = edges$added
+    ),
+    tibble::tibble(
+      key = edges$b_key,
+      method = edges$lb,
+      fn = edges$fn,
+      added = edges$added
+    )
+  ) |>
+    dplyr::filter(.data$added | .data$key %in% conflict_keys) |>
+    dplyr::mutate(priority = match(.data$method, identifier_methods)) |>
+    dplyr::arrange(.data$priority) |>
+    dplyr::distinct(.data$key, .keep_all = TRUE)
+  nodes <- nodes |>
+    dplyr::left_join(
+      dplyr::select(
+        labels,
+        key = "key",
+        link_method = "method",
+        link_function = "fn"
+      ),
+      by = "key"
+    )
+
+  # A component with no CFBD person was never linked to one.
+  cfbd_roots <- unique(nodes$root[
+    nodes$namespace %in%
+      identifier_namespaces[c("athlete", "recruit", "coach")]
+  ])
+  primary <- nodes$namespace %in%
+    identifier_namespaces[c("athlete", "recruit", "coach")]
+  nodes$link_method <- dplyr::case_when(
+    !nodes$root %in% cfbd_roots ~ "unlinked",
+    !is.na(nodes$link_method) ~ nodes$link_method,
+    primary ~ "native",
+    .default = "unlinked"
+  )
+  nodes$link_function <- dplyr::if_else(
+    nodes$link_method %in% c("native", "same_source_row", "unlinked"),
+    NA_character_,
+    nodes$link_function
+  )
+
+  # Anchor per person: namespace precedence, then the lowest value.
+  rank <- match(nodes$namespace, identifier_namespaces)
+  num <- suppressWarnings(as.numeric(nodes$identifier_value))
+  anchor <- nodes |>
+    dplyr::mutate(.rank = rank, .num = num) |>
+    dplyr::arrange(.data$.rank, .data$.num, .data$identifier_value) |>
+    dplyr::distinct(.data$root, .keep_all = TRUE) |>
+    dplyr::select("root", anchor_key = "key")
+  nodes <- nodes |>
+    dplyr::left_join(anchor, by = "root") |>
+    dplyr::mutate(
+      person_key = paste0(
+        sub(" .*$", "", .data$anchor_key),
+        ":",
+        sub("^[^ ]* ", "", .data$anchor_key)
+      ),
+      reused_identifier = .data$namespace ==
+        identifier_namespaces[["athlete"]] &
+        .data$identifier_value %in%
+          reused_identifiers(tables$roster, tables$picks)
+    )
+
+  nodes |>
+    dplyr::select(
+      "person_key",
+      "namespace",
+      "identifier_value",
+      "link_method",
+      "link_function",
+      "reused_identifier",
+      "conflicting_link",
+      "first_source_table"
+    ) |>
+    dplyr::arrange(.data$person_key, .data$namespace, .data$identifier_value)
+}

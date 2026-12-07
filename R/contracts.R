@@ -2949,6 +2949,107 @@ contract_transfer_links <- function(
   enforce_contract(agent, "transfer_links", stop_on_fail)
 }
 
+# ---- dimension_identifier (F26 slice 1) ------------------------------------
+
+#' Contract for the identifier-to-person table
+#'
+#' Validates [build_dimension_identifier()] output. `(namespace,
+#' identifier_value)` is unique and every id has a namespace, a link method
+#' and a source. A person may hold two ids of one namespace only when the
+#' design doc's rules explain it: a CFBD athlete id in a `transfer_links` pair
+#' (rule 2), or a person that holds a recycled CFBD id (rule 4). A gsis id
+#' matched by name to several CFBD ids is flagged `conflicting_link` and
+#' stands alone (rule 3). Only gsis and CFBD athlete ids may be flagged, and
+#' only CFBD athlete ids may be recycled.
+#'
+#' @param identifier Output of [build_dimension_identifier()].
+#' @param transfer_links Optional `transfer_links` table (`playerId`,
+#'   `linked_id`) the identifier was built with.
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' out <- build_dimension_identifier(list(picks = example_picks()))
+#' pointblank::all_passed(contract_dimension_identifier(out, stop_on_fail = FALSE))
+#' }
+contract_dimension_identifier <- function(
+  identifier,
+  transfer_links = NULL,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the identifier data contract."
+  )
+  identifier <- dplyr::collect(identifier)
+  athlete_ns <- identifier_namespaces[["athlete"]]
+  gsis_ns <- identifier_namespaces[["gsis"]]
+  transfer_ids <- unique(c(transfer_links$playerId, transfer_links$linked_id))
+
+  checked <- identifier |>
+    dplyr::mutate(
+      in_transfer = .data$namespace == athlete_ns &
+        .data$identifier_value %in% transfer_ids,
+      recycled = .data$namespace == athlete_ns &
+        .data$reused_identifier %in% TRUE
+    ) |>
+    dplyr::mutate(
+      person_recycled = any(.data$recycled),
+      ids_in_person = dplyr::n(),
+      .by = "person_key"
+    ) |>
+    dplyr::mutate(
+      ids_in_person_ns = dplyr::n(),
+      .by = c("person_key", "namespace")
+    ) |>
+    dplyr::mutate(
+      unexplained_multi = .data$ids_in_person_ns > 1L &
+        !(.data$in_transfer | .data$person_recycled),
+      bad_conflict = .data$conflicting_link &
+        !.data$namespace %in% c(gsis_ns, athlete_ns),
+      conflict_not_alone = .data$conflicting_link &
+        .data$namespace == gsis_ns &
+        .data$ids_in_person > 1L,
+      bad_reuse = .data$reused_identifier %in%
+        TRUE &
+        .data$namespace != athlete_ns
+    )
+
+  agent <- pointblank::create_agent(checked, label = "dimension_identifier") |>
+    pointblank::col_exists(c(
+      "person_key",
+      "namespace",
+      "identifier_value",
+      "link_method",
+      "link_function",
+      "reused_identifier",
+      "conflicting_link",
+      "first_source_table"
+    )) |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      person_key,
+      namespace,
+      identifier_value,
+      link_method,
+      reused_identifier,
+      conflicting_link,
+      first_source_table
+    )) |>
+    pointblank::col_vals_in_set("namespace", unname(identifier_namespaces)) |>
+    pointblank::col_vals_in_set("link_method", identifier_methods) |>
+    pointblank::rows_distinct(pointblank::vars(namespace, identifier_value)) |>
+    pointblank::col_vals_equal("unexplained_multi", FALSE) |>
+    pointblank::col_vals_equal("bad_conflict", FALSE) |>
+    pointblank::col_vals_equal("conflict_not_alone", FALSE) |>
+    pointblank::col_vals_equal("bad_reuse", FALSE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "dimension_identifier", stop_on_fail)
+}
+
 # ---- person-period outcome table (decision 0032) ---------------------------
 
 #' Contract for the person-period outcome table

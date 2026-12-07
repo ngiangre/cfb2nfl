@@ -30,8 +30,14 @@ link_school_key(nflverse) == link_school_key(cfbd)
 }
 \seealso{
 Other link stage:
+\code{\link[=build_dimension_identifier]{build_dimension_identifier()}},
 \code{\link[=build_player_season]{build_player_season()}},
 \code{\link[=build_player_trajectory]{build_player_trajectory()}},
+\code{\link[=id_text]{id_text()}},
+\code{\link[=identifier_columns]{identifier_columns()}},
+\code{\link[=identifier_edges]{identifier_edges()}},
+\code{\link[=identifier_nodes]{identifier_nodes()}},
+\code{\link[=identifier_roots]{identifier_roots()}},
 \code{\link[=link_coaches]{link_coaches()}},
 \code{\link[=link_coaches_picks]{link_coaches_picks()}},
 \code{\link[=link_combine]{link_combine()}},
@@ -43,8 +49,10 @@ Other link stage:
 \code{\link[=name_variant]{name_variant()}},
 \code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
+\code{\link[=pair_edges]{pair_edges()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
-\code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}
+\code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}},
+\code{\link[=reused_identifiers]{reused_identifiers()}}
 }
 \concept{link stage}
 \keyword{internal}

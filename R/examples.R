@@ -276,7 +276,15 @@ example_nfl_player_stats <- function() {
 }
 
 #' @rdname example_roster
-example_combine <- function() clean_combine(example_combine_raw())
+example_combine <- function() {
+  link_combine(
+    clean_combine(example_combine_raw()),
+    example_picks(),
+    example_player_stats(),
+    example_roster(),
+    example_nfl_draft_picks()
+  )
+}
 
 #' @rdname example_roster
 example_nfl_players <- function() {

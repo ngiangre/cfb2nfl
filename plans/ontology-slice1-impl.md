@@ -94,18 +94,23 @@ the fan view is F29.
 New file `R/identity.R`, link stage. Add it to the decision 0056 table and
 the AGENTS.md layer list (collected in Task 11).
 
-- [ ] Tests (failing first): every id column of every published table except
+- [x] Tests (failing first): every id column of every published table except
   `nfl_pbp` / `nfl_participation` appears once per
   `(namespace, identifier_value)`; lazy input via `as_lazy()`; `link_method`
   and `link_function` set per section 6; `reused_identifier` from extended
   `reused_ids()`; `conflicting_link` on the gsis case; nulled links add no
   edge.
-- [ ] Implement: collect `(namespace, value)` nodes, edges from the
+  Note: `reused_ids()` itself was not extended. `reused_identifiers()`
+  (`R/identity.R`) wraps it and adds the picks rule, so the career and model
+  tables and the parity baseline are unchanged.
+- [x] Implement: collect `(namespace, value)` nodes, edges from the
   linkers, connected components (igraph or a small union-find in R;
   prefer no new dependency if union-find is under ~30 lines).
-- [ ] Contract `contract_dimension_identifier()`: a component holds two ids
+  Union-find in `identifier_roots()`, no new dependency.
+- [x] Contract `contract_dimension_identifier()`: a component holds two ids
   of one namespace only when rules 2-4 explain it; `(namespace,
-  identifier_value)` unique.
+  identifier_value)` unique. In `R/contracts.R`; tests in
+  `tests/testthat/test-identity.R`.
 
 ## Task 4: `build_dimension_person()` (test first)
 
