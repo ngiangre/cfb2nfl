@@ -319,3 +319,12 @@ test_that("roster_transfers flags a gap season without hiding the move", {
   expect_false(out$gap[out$playerId == "4" & out$season == 2022L])
   expect_true(is.na(out$gap[out$playerId == "3" & out$season == 2021L]))
 })
+
+test_that("reused_ids() flags a picks id drafted far apart or twice in one year", {
+  picks <- tibble::tibble(
+    collegeAthleteId = c(5L, 5L, 6L, 6L, 7L),
+    year = c(2010L, 2020L, 2015L, 2015L, 2018L)
+  )
+  expect_equal(reused_ids(picks = picks), c("5", "6"))
+  expect_equal(reused_ids(), character())
+})

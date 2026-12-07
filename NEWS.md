@@ -1,5 +1,20 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Identity (feature F26, issue #190): **same-school split ids link through
+  the draft.** `link_transfer_ids()` gained a branch for a draft pick whose
+  CFBD id has no roster seasons: it links to an earlier roster id on the same
+  name, the same school and an adjacent season (a sit-out year allowed),
+  hometown checked when both sides have one. Ids seen only in the stat tables
+  are never candidates, an earlier id already linked to a roster NFL id is
+  excluded (no three-id chains), and the contract adds
+  `earlier_entrant`/`earlier_draft`/`chain` checks. On the current data the
+  link set grows from 144 to 215 and the identifier contract's
+  `unexplained_multi` step falls from 192 persons to 34
+  ([decision 0057](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0057-fold-split-transfer-ids-in-outcomes.md)).
+  `reused_identifiers()` is merged into `reused_ids()`, which now also flags
+  picks-side id reuse via a `picks` argument
+  ([decision 0022](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0022-cfbd-athlete-id-reuse.md)).
+
 - Investigations (feature F09): "Are players drafted less often after their
   head coach changes?" is a card. Eligible FBS seasons are read against the
   player's own school: a season is a coaching change when the school's head

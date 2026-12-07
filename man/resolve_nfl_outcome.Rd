@@ -88,7 +88,6 @@ Other link stage:
 \code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=pair_edges]{pair_edges()}},
-\code{\link[=recruit_link_method]{recruit_link_method()}},
-\code{\link[=reused_identifiers]{reused_identifiers()}}
+\code{\link[=recruit_link_method]{recruit_link_method()}}
 }
 \concept{link stage}

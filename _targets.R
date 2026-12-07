@@ -844,6 +844,7 @@ list(
       contract_transfer_links(
         transfer_links,
         outcomes_unlinked,
+        picks = picks,
         stop_on_fail = FALSE
       )
     )
@@ -1289,7 +1290,7 @@ list(
   ),
   tar_target(
     transfer_links,
-    link_transfer_ids(outcomes_unlinked, roster_enrolled)
+    link_transfer_ids(outcomes_unlinked, roster_enrolled, picks = picks)
   ),
   tar_target(
     outcomes_file,

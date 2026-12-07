@@ -55,8 +55,7 @@ Other link stage:
 \code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
-\code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}},
-\code{\link[=reused_identifiers]{reused_identifiers()}}
+\code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}
 }
 \concept{link stage}
 \keyword{internal}

@@ -945,7 +945,8 @@ example_target_defs <- list(
   transfer_links = function() {
     link_transfer_ids(
       example_target("outcomes_unlinked"),
-      example_target("roster_enrolled")
+      example_target("roster_enrolled"),
+      picks = example_target("picks")
     )
   },
   outcomes = function() {

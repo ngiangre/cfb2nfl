@@ -31,6 +31,13 @@ anyway. Diagnoses:
 - **Id reuse:** players whose roster span exceeds 7 seasons (`reused_ids()`,
   new helper) are treated as **multiple real people sharing an id** and are
   **excluded from the career and model populations**:
+  - (2026-12-07) `reused_ids()` also flags picks-side reuse: a
+    `collegeAthleteId` drafted in two seasons more than `max_span` apart, or
+    drafted twice in one draft. This absorbed the former
+    `reused_identifiers()` (which had flagged the same ids from the
+    identifier table); the one caller now passes
+    `reused_ids(roster, picks = picks)`. Roster-only callers are unaffected
+    (`picks` defaults to `NULL`).
   - `career_summary(roster, max_span = 7L)` drops them before collapsing, so
     its contract (1-7 seasons) holds by construction.
   - A `ps_pop` target filters `ps_draft` to non-reused ids before

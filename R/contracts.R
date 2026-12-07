@@ -2881,11 +2881,15 @@ contract_player_usage <- function(
 #' id and every NFL id takes at most one earlier id, no link chains (an NFL
 #' id is never itself folded away), the gap stays within the junior-college
 #' bound and the span within one career (decision 0022), and the earlier id
-#' never entered the NFL on its own.
+#' never entered the NFL on its own, unless its NFL id is a draft-only id
+#' (a same-school split, which has no roster seasons). A draft id is never the
+#' earlier id.
 #'
 #' @param links Transfer id links ([link_transfer_ids()]).
 #' @param outcomes The outcome rows the links were found in (`playerId`,
 #'   `nfl_entry_event`).
+#' @param picks Optional cleaned picks the links were found with, which admit
+#'   draft-only NFL ids.
 #' @param max_gap Most seasons off every roster between the two ids.
 #' @param max_span Most seasons from the earlier id's first to the later id's
 #'   last.
@@ -2919,16 +2923,34 @@ contract_player_usage <- function(
 contract_transfer_links <- function(
   links,
   outcomes,
+  picks = NULL,
   max_gap = 2L,
   max_span = 7L,
   stop_on_fail = TRUE
 ) {
   rlang::check_installed("pointblank")
-  entrants <- dplyr::collect(outcomes) |>
+  outcomes <- dplyr::collect(outcomes)
+  outcome_ids <- unique(outcomes$playerId)
+  entrants <- outcomes |>
     dplyr::filter(.data$nfl_entry_event %in% TRUE) |>
     dplyr::pull("playerId") |>
     unique()
-  agent <- pointblank::create_agent(links, label = "transfer_links") |>
+  draft_ids <- if (is.null(picks)) {
+    character()
+  } else {
+    unique(as.character(dplyr::collect(picks)$collegeAthleteId))
+  }
+  checked <- links |>
+    dplyr::mutate(
+      # A draft-only NFL id has no roster seasons, so a roster id may be its
+      # earlier id even when the roster id itself carries the NFL flag.
+      earlier_entrant = .data$playerId %in%
+        entrants &
+        .data$linked_id %in% outcome_ids,
+      earlier_draft = .data$playerId %in% draft_ids,
+      chain = .data$playerId %in% .data$linked_id
+    )
+  agent <- pointblank::create_agent(checked, label = "transfer_links") |>
     pointblank::col_vals_not_null(
       pointblank::vars(playerId, linked_id, gap_seasons, span_seasons)
     ) |>
@@ -2940,11 +2962,13 @@ contract_transfer_links <- function(
       max_gap
     ) |>
     pointblank::col_vals_lte(pointblank::vars(span_seasons), max_span) |>
-    pointblank::col_vals_not_in_set(
-      pointblank::vars(playerId),
-      unique(c(links$linked_id, entrants))
+    pointblank::col_vals_equal(pointblank::vars(chain), FALSE) |>
+    pointblank::col_vals_equal(pointblank::vars(earlier_entrant), FALSE) |>
+    pointblank::col_vals_equal(pointblank::vars(earlier_draft), FALSE) |>
+    pointblank::col_vals_in_set(
+      pointblank::vars(linked_id),
+      unique(c(entrants, draft_ids))
     ) |>
-    pointblank::col_vals_in_set(pointblank::vars(linked_id), entrants) |>
     pointblank::interrogate()
   enforce_contract(agent, "transfer_links", stop_on_fail)
 }

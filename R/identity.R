@@ -355,39 +355,6 @@ identifier_roots <- function(n, i, j) {
   vapply(seq_len(n), find, integer(1))
 }
 
-# Ids reused across people: a roster span over the reuse limit (reused_ids())
-# or a picks id on draft years more than max_span apart, or two picks in one
-# draft (decision 0022).
-#' CFBD ids reused across people
-#' @family link stage
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#'   reused_identifiers(picks = example_picks())
-#' }
-#' @param roster Optional cleaned roster.
-#' @param picks Optional cleaned picks.
-#' @param max_span Maximum plausible career span in seasons.
-#' @return Character vector of reused ids.
-reused_identifiers <- function(roster = NULL, picks = NULL, max_span = 7L) {
-  from_roster <- if (is.null(roster)) character() else reused_ids(roster)
-  from_picks <- if (is.null(picks)) {
-    character()
-  } else {
-    picks |>
-      dplyr::group_by(.data$collegeAthleteId) |>
-      dplyr::summarise(
-        span = max(.data$year) - min(.data$year),
-        dup = anyDuplicated(.data$year) > 0L,
-        .groups = "drop"
-      ) |>
-      dplyr::filter(.data$span > .env$max_span | .data$dup) |>
-      dplyr::pull(.data$collegeAthleteId) |>
-      id_text()
-  }
-  unique(c(as.character(from_roster), from_picks))
-}
-
 #' Resolve every published identifier to the person it identifies
 #'
 #' One row per `(namespace, identifier_value)` across the supplied tables. Ids
@@ -531,7 +498,7 @@ build_dimension_identifier <- function(tables, transfer_links = NULL) {
       reused_identifier = .data$namespace ==
         identifier_namespaces[["athlete"]] &
         .data$identifier_value %in%
-          reused_identifiers(tables$roster, tables$picks)
+          reused_ids(tables$roster, picks = tables$picks)
     )
 
   nodes |>

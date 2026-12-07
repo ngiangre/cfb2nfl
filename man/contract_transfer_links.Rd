@@ -7,6 +7,7 @@
 contract_transfer_links(
   links,
   outcomes,
+  picks = NULL,
   max_gap = 2L,
   max_span = 7L,
   stop_on_fail = TRUE
@@ -17,6 +18,9 @@ contract_transfer_links(
 
 \item{outcomes}{The outcome rows the links were found in (\code{playerId},
 \code{nfl_entry_event}).}
+
+\item{picks}{Optional cleaned picks the links were found with, which admit
+draft-only NFL ids.}
 
 \item{max_gap}{Most seasons off every roster between the two ids.}
 
@@ -34,7 +38,9 @@ Validates \code{\link[=link_transfer_ids]{link_transfer_ids()}} output: every ea
 id and every NFL id takes at most one earlier id, no link chains (an NFL
 id is never itself folded away), the gap stays within the junior-college
 bound and the span within one career (decision 0022), and the earlier id
-never entered the NFL on its own.
+never entered the NFL on its own, unless its NFL id is a draft-only id
+(a same-school split, which has no roster seasons). A draft id is never the
+earlier id.
 }
 \examples{
 \dontrun{

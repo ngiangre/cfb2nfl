@@ -4,7 +4,7 @@
 \alias{link_transfer_ids}
 \title{Link a transfer's earlier CFBD id to his NFL id}
 \usage{
-link_transfer_ids(outcomes, roster, max_gap = 2L, max_span = 7L)
+link_transfer_ids(outcomes, roster, max_gap = 2L, max_span = 7L, picks = NULL)
 }
 \arguments{
 \item{outcomes}{Outcome rows built without links (\code{\link[=build_outcomes]{build_outcomes()}}):
@@ -17,12 +17,17 @@ link_transfer_ids(outcomes, roster, max_gap = 2L, max_span = 7L)
 
 \item{max_span}{Most seasons from the earlier id's first to the later id's
 last.}
+
+\item{picks}{Optional cleaned picks (\code{\link[=clean_picks]{clean_picks()}}) for same-school
+splits. \code{NULL} links roster-to-roster splits only.}
 }
 \value{
 A tibble, one row per linked earlier id: \code{playerId} (the earlier
 id), \code{linked_id} (the NFL entrant's id), \code{player}, \code{last_season},
-\code{linked_first_season}, \code{gap_seasons}, \code{span_seasons} (first to last
-season over both ids) and \code{hometown}.
+\code{linked_first_season} (\code{NA} for a picks-only NFL id, which has no roster
+seasons), \code{gap_seasons}, \code{span_seasons} (first to last season over both
+ids; for a picks-only id, the first season to the season before the
+draft) and \code{hometown}.
 }
 \description{
 CFBD sometimes gives a transfer a new athlete id at his new school (Bo Nix
@@ -36,6 +41,19 @@ and the two together span at most \code{max_span} seasons (the
 recycled-id bound of decision 0022). Only a match that is unique both ways
 is kept; an ambiguous namesake, or a player with no hometown, is left
 alone.
+}
+\details{
+A same-school split is the case where CFBD gives one player at one school
+two ids, and the draft record carries the second one (Jonah Williams at
+Alabama, \code{-1000822} on the roster and \code{4040726} on the 2019 picks). With
+\code{picks}, a picks id that has no roster seasons is linked to an earlier
+roster id by name, by the school that id last played for (the picks
+\code{collegeTeam}) and by the season before the draft (\code{max_gap} applies to the
+seasons between them). A hometown is compared only when both sides have one.
+An earlier id that already links to a roster NFL id is not also linked to a
+draft-only id: that three-id chain is left split, since a link chain is not
+one link (decision 0057). Ids seen only in the game or play stat tables are
+never candidates.
 }
 \examples{
 \dontrun{
@@ -74,7 +92,6 @@ Other link stage:
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=pair_edges]{pair_edges()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
-\code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}},
-\code{\link[=reused_identifiers]{reused_identifiers()}}
+\code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}
 }
 \concept{link stage}
