@@ -7,10 +7,11 @@
   it as an association, not a cause
   ([decision 0058](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0058-vision-revision-and-forecast-framing.md)).
   The transfer reading comes from the full roster, not the stat lines:
-  `roster_transfers()` flags a move in every roster season, linemen and
-  no-stat seasons included, and `transfer_moves()`, `transfer_draft_rates()`
-  and `transfer_expected_drafted()` build the card's figures on it (issue
-  #221).
+  The card also gives the NFL-entry share by move, and reads a split transfer
+  (one player on two athlete ids) as one person. `roster_transfers()` flags a
+  move in every roster season, linemen and no-stat seasons included, and
+  `transfer_moves()`, `transfer_draft_rates()` and
+  `transfer_expected_drafted()` build the card's figures on it (issue #221).
 
 - Investigations (feature F17): **the Georgia vs Missouri game is now two
   cards, not five.** The game-flow card also shows each quarter's EPA by
