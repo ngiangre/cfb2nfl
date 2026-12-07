@@ -1,7 +1,7 @@
 ---
 title: "Are players drafted more often in the season they transfer?"
 image: card-thumbs/transfer-draft-rate.png
-image-alt: "Horizontal bar chart of the share of eligible seasons ending in a draft pick, for seasons that began at the same school and for transfer seasons split by whether the new school is a higher tier, the same tier or a lower tier. The pale grey stayed bar is the highest; the three dark transfer bars are lower, and the lower-tier move is the lowest, close to zero, with intervals drawn on each bar."
+image-alt: "Horizontal bar chart of the share of eligible seasons ending in a draft pick, for seasons that began at the same school and for transfer seasons split by whether the new school is a higher tier, the same tier or a lower tier. The solid dark stayed bar is the highest; the three hollow transfer bars are lower, and the lower-tier move is the lowest, close to zero, with intervals drawn on each bar."
 categories: ["Topic: Movement", "Position: All positions", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: What matters for going pro", "Question: NFL entry forecast", "Question: Drafted forecast"]
 status: investigation
 graduated_to: null
@@ -44,13 +44,13 @@ DBI::dbDisconnect(con, shutdown = TRUE)
 # position cards.
 # The roster is read in the outcome seasons only: a player's pre-enrollment
 # copy (decision 0052) would otherwise read as a move.
-# A split transfer (decision 0057) is one person across two ids.
+# A split transfer (decision 0057) is one person across two ids, so the move is
+# joined on person_id and season: the second id's first season reads as the move.
 transfers <- roster |>
   semi_join(outcomes, by = c("playerId", "season")) |>
-  roster_transfers(team_season, person = distinct(outcomes, playerId, person_id)) |>
-  select(playerId, season, transferred, transfer_direction)
+  roster_transfers(team_season, person = distinct(outcomes, playerId, person_id))
 risk <- eligible_risk_set(outcomes) |>
-  left_join(transfers, by = c("playerId", "season")) |>
+  join_transfers(transfers) |>
   add_position_group(roster) |>
   filter(group != "Position not recorded")
 moves <- transfer_moves(risk)
@@ -78,13 +78,15 @@ p <- ggplot(rates, aes(100 * share, factor(move, levels = rev(levels(move))))) +
       ),
       data_id = as.character(move)
     ),
-    width = 0.65
+    width = 0.65,
+    colour = "#374151",
+    linewidth = 0.8
   ) +
   geom_linerange(aes(xmin = 100 * lo, xmax = 100 * hi), linewidth = 0.8) +
   geom_vline(xintercept = 100 * stayed_rate, linetype = "dashed", colour = "grey40") +
   geom_text(aes(x = 100 * hi + 0.3, label = pct(share)), hjust = 0, size = 6) +
   scale_fill_manual(
-    values = c(reference = "#9CA3AF", transfer = "#374151"),
+    values = c(reference = "#374151", transfer = "white"),
     guide = "none"
   ) +
   scale_x_continuous(
@@ -112,7 +114,6 @@ card_interactive(p)
 
 ```{r}
 #| label: entry
-#| output: asis
 # The same moves on the NFL-entry label (drafted or signed as an undrafted free
 # agent), so the card answers the forecast question as well as the draft one.
 entry <- transfer_draft_rates(moves, outcome = "outcome_nfl_entry_d")
@@ -130,7 +131,7 @@ both <- rates |>
     entered,
     entry_share = pct(entry_share)
   )
-cat(knitr::kable(
+knitr::kable(
   both,
   col.names = c(
     "Move that began the season",
@@ -142,7 +143,7 @@ cat(knitr::kable(
   ),
   format.args = list(big.mark = ","),
   caption = "Drafted and NFL-entry shares of the eligible seasons that began with each move."
-))
+)
 ```
 
 ```{r}
@@ -179,7 +180,7 @@ order_groups <- by_group |>
   pull(group)
 by_group <- mutate(by_group, group = factor(group, levels = order_groups))
 
-p_group <- ggplot(by_group, aes(100 * share, group, colour = kind)) +
+p_group <- ggplot(by_group, aes(100 * share, group, colour = kind, shape = kind)) +
   geom_linerange(
     aes(xmin = 100 * lo, xmax = 100 * hi),
     linewidth = 0.9,
@@ -198,9 +199,10 @@ p_group <- ggplot(by_group, aes(100 * share, group, colour = kind)) +
     position = position_dodge(width = 0.5)
   ) +
   scale_colour_manual(
-    values = c(Stayed = "#9CA3AF", Transferred = "#374151"),
+    values = c(Stayed = "#374151", Transferred = "#374151"),
     name = NULL
   ) +
+  scale_shape_manual(values = c(Stayed = 16, Transferred = 1), name = NULL) +
   scale_x_continuous(labels = \(x) sprintf("%.0f%%", x)) +
   labs(
     title = "Drafted rate by position group, stayed and transferred",
@@ -292,7 +294,8 @@ cat(knitr::kable(
   reconcile,
   col.names = c("Count", "Eligible seasons"),
   format.args = list(big.mark = ","),
-  caption = "The roster reading and the stat-line transfer event over the same eligible seasons."
+  caption = "The roster reading and the stat-line transfer event over the same eligible seasons.",
+  format = "html"
 ))
 cat("\n:::\n")
 ```
