@@ -257,6 +257,90 @@ add_change_features <- function(player_season) {
     dplyr::ungroup()
 }
 
+#' Read transfers on the roster backbone
+#'
+#' The transfer reading that covers every roster season, linemen and seasons
+#' with no stat line included. A player's roster seasons are sorted by season
+#' and each is compared with his previous roster season (`prev_team`,
+#' `prev_season`), so a season skipped in between (a redshirt, an injury
+#' absence) does not hide the move. [add_change_features()] reads the same
+#' move on the stat-line seasons only.
+#'
+#' The tier of each school is read from `team_season` in the season of the
+#' move, so a program that changed conference is placed where it stood. A
+#' player's first roster season has no prior season, so `transferred` is `NA`
+#' there, not `FALSE`.
+#'
+#' @param roster Cleaned roster ([clean_roster()]) with `playerId`, `season`
+#'   and `team`; one row per player-season.
+#' @param team_season Team-season table with `team`, `season` and `tier`
+#'   ([build_team_season()]).
+#'
+#' @return One row per roster player-season, with `playerId`, `season`,
+#'   `team`, `prev_season`, `prev_team`, `transferred` (`TRUE` when the team
+#'   differs from the previous roster season, `NA` in a first roster season),
+#'   `tier`, `prev_tier`, and `transfer_direction` (`up`, `lateral`, `down`;
+#'   `NA` when not a transfer or a tier is unknown).
+#' @family features stage
+#' @export
+#' @examples
+#' \dontrun{
+#' # Dupree left Troy for LSU in 2024: a move up a tier, read from the roster.
+#' moves <- roster_transfers(
+#'   example_target("roster_enrolled"),
+#'   example_target("team_season")
+#' )
+#' moves[moves$playerId == "201", c("season", "team", "transfer_direction")]
+#' }
+roster_transfers <- function(roster, team_season) {
+  tiers <- team_season |>
+    dplyr::distinct(.data$team, .data$season, .keep_all = TRUE) |>
+    dplyr::select("team", "season", "tier")
+  prior_tiers <- tiers |>
+    dplyr::rename(
+      prev_team = "team",
+      prev_season = "season",
+      prev_tier = "tier"
+    )
+  roster |>
+    # A duplicated player-season (a mid-season second team) keeps its first row.
+    dplyr::distinct(.data$playerId, .data$season, .keep_all = TRUE) |>
+    dplyr::arrange(.data$playerId, .data$season) |>
+    dplyr::group_by(.data$playerId) |>
+    dplyr::mutate(
+      prev_season = dplyr::lag(.data$season),
+      prev_team = dplyr::lag(.data$team),
+      transferred = dplyr::if_else(
+        is.na(.data$prev_team),
+        NA,
+        .data$team != .data$prev_team
+      )
+    ) |>
+    dplyr::ungroup() |>
+    dplyr::left_join(tiers, by = c("team", "season")) |>
+    dplyr::left_join(prior_tiers, by = c("prev_team", "prev_season")) |>
+    dplyr::mutate(
+      transfer_direction = dplyr::case_when(
+        !(.data$transferred %in% TRUE) ~ NA_character_,
+        is.na(.data$prev_tier) | is.na(.data$tier) ~ NA_character_,
+        .data$tier > .data$prev_tier ~ "up",
+        .data$tier < .data$prev_tier ~ "down",
+        TRUE ~ "lateral"
+      )
+    ) |>
+    dplyr::select(
+      "playerId",
+      "season",
+      "team",
+      "prev_season",
+      "prev_team",
+      "transferred",
+      "tier",
+      "prev_tier",
+      "transfer_direction"
+    )
+}
+
 #' Build the model table on the roster population
 #'
 #' One row per player-season of the outcome population (decision 0050;

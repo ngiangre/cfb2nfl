@@ -42,3 +42,76 @@ test_that("transfer_share_by_season reports the share of each season's players",
   expect_equal(share$transfers, c(2L, 1L))
   expect_equal(share$share, c(1, 1 / 3))
 })
+
+transfer_risk_fixture <- function() {
+  tibble::tibble(
+    playerId = c("s1", "s2", "s3", "s4", "t1", "t2", "t3", "t4", "t5"),
+    season = 2022L,
+    group = c(
+      "Quarterback",
+      "Quarterback",
+      "Receiver",
+      "Receiver",
+      "Quarterback",
+      "Quarterback",
+      "Quarterback",
+      "Quarterback",
+      "Quarterback"
+    ),
+    eligible_season_index = c(1L, 1L, 1L, 1L, 1L, 2L, 1L, 1L, 1L),
+    transferred = c(FALSE, FALSE, FALSE, FALSE, TRUE, TRUE, TRUE, TRUE, NA),
+    transfer_direction = c(NA, NA, NA, NA, "up", "down", NA, NA, NA),
+    outcome_drafted_d = c(
+      TRUE,
+      FALSE,
+      FALSE,
+      FALSE,
+      TRUE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE
+    )
+  )
+}
+
+test_that("transfer_moves labels each season as stayed or its transfer direction", {
+  moves <- transfer_moves(transfer_risk_fixture())
+  expect_equal(as.character(moves$move[1:4]), rep("Stayed", 4))
+  expect_equal(as.character(moves$move[5]), "To a higher tier")
+  expect_equal(as.character(moves$move[6]), "To a lower tier")
+  # A transfer with no tier, and a season with no roster reading, are left out.
+  expect_equal(nrow(moves), 6L)
+  expect_true(all(
+    levels(moves$move) == c("Stayed", transfer_direction_levels())
+  ))
+})
+
+test_that("transfer_draft_rates gives each move's drafted share with a Wilson interval", {
+  rates <- transfer_moves(transfer_risk_fixture()) |> transfer_draft_rates()
+  stayed <- rates[rates$move == "Stayed", ]
+  expect_equal(stayed$seasons, 4L)
+  expect_equal(stayed$drafted, 1L)
+  expect_equal(stayed$share, 0.25)
+  expect_equal(stayed$lo, wilson(1, 4)[["lo"]])
+  expect_equal(stayed$hi, wilson(1, 4)[["hi"]])
+  up <- rates[rates$move == "To a higher tier", ]
+  expect_equal(up$seasons, 1L)
+  expect_equal(up$share, 1)
+})
+
+test_that("transfer_expected_drafted compares transfers with stayed seasons of the same group and season number", {
+  out <- transfer_moves(transfer_risk_fixture()) |> transfer_expected_drafted()
+  expect_false("Stayed" %in% as.character(out$move))
+  up <- out[out$move == "To a higher tier", ]
+  # Stayed quarterbacks in season 1 were drafted half the time, so one
+  # transfer season is expected to give 0.5 drafted and gave 1.
+  expect_equal(up$expected, 0.5)
+  expect_equal(up$drafted, 1L)
+  expect_equal(up$ratio, 2)
+  # The season-2 quarterback transfer has no stayed reference cell.
+  down <- out[out$move == "To a lower tier", ]
+  expect_equal(down$matched, 0L)
+  expect_equal(down$seasons, 1L)
+  expect_true(is.na(down$ratio))
+})
