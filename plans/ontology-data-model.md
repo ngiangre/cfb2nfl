@@ -350,7 +350,7 @@ pre-draft grades (slice 6), hometown (slice 3) and the NFL career block
 - a NEWS entry
 - `CFB2NFL_CALL_LOG` set on the build, showing 0 CFBD calls
 
-**Decision record 0058** covers:
+**Decision record 0060** covers (numbered 0058 when planned; 0058 and 0059 went to the forecast framing):
 - the person-resolution rules above
 - the 0041 amendment: in F26, a table becomes a base table because the
   model needs it, not because a second card asks for it
