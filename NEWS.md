@@ -1,5 +1,12 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Data (feature F04, issue #95): **play-by-play athlete credits for 2024.**
+  `play_stats` now covers 2024 as well as 2025 and 2026: 1,602 of the 1,610
+  games with plays (315,904 rows). The other 8 are FCS games for which CFBD
+  has no play stats. The backfill cost 1,671 CFBD calls, as estimated
+  ([decision 0045](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0045-incremental-current-season-play-stats.md)).
+  2023 follows in January.
+
 - Investigations (feature F17): **the Georgia vs Missouri game is now two
   cards, not five.** The game-flow card also shows each quarter's EPA by
   play size and every drive on the field; the players card also shows EPA

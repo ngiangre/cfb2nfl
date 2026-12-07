@@ -85,6 +85,14 @@ plays, plus 67 re-pulling the season's other tables); about 50 minutes at the
 in one game, every `athleteId` on a roster. The same 27 stat types occur as
 in 2026, again with no `Tackle` credits.
 
+2026-12-06 past-season backfill of 2024 (issue #95, same command with
+`2024`): 1,671 calls, exactly the estimate (1,610 `/plays/stats`, one per
+game with plays, plus 61 re-pulling the season's other tables). 1,602 of the
+1,610 games returned rows: 315,904 play-stat rows, at most 333 in one game,
+every `athleteId` on a roster. The 8 games with no rows are all FCS home
+games (6 FCS vs FCS, 2 FCS vs Division II), for which CFBD returned an empty
+response; 25 stat types occur, again with no `Tackle` credits.
+
 Re-pull revisions, from the `data-current.yaml` run summaries:
 
 | Run | Week re-pulled (first pulled) | Games re-pulled | Games changed | Rows before | Rows changed | Changed by stat type |
