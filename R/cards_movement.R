@@ -157,6 +157,37 @@ transfer_moves <- function(risk) {
     dplyr::filter(!is.na(.data$move))
 }
 
+#' Attach each risk-set season's roster move, by person and season
+#'
+#' Joins [roster_transfers()] to the risk set on `person_id` and `season`, so a
+#' split transfer (decision 0057) reads as the move on the second athlete id's
+#' first season. A season with no roster reading keeps `NA`.
+#'
+#' @param risk The risk set ([eligible_risk_set()]) with `person_id` and
+#'   `season`.
+#' @param transfers [roster_transfers()] output, with `person_id`.
+#' @return `risk`, one row per row of `risk`, with `transferred` and
+#'   `transfer_direction` added.
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' risk <- eligible_risk_set(example_target("outcomes"))
+#' transfers <- roster_transfers(
+#'   example_target("roster_enrolled"),
+#'   example_target("team_season"),
+#'   person = dplyr::distinct(example_target("outcomes"), playerId, person_id)
+#' )
+#' join_transfers(risk, transfers)
+#' }
+join_transfers <- function(risk, transfers) {
+  keys <- transfers |>
+    dplyr::select("person_id", "season", "transferred", "transfer_direction")
+  out <- dplyr::left_join(risk, keys, by = c("person_id", "season"))
+  stopifnot(nrow(out) == nrow(risk))
+  out
+}
+
 #' Drafted share of each move, with a 95% interval
 #'
 #' @param moves [transfer_moves()] output.

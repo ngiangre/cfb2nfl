@@ -136,3 +136,42 @@ test_that("transfer_draft_rates counts the outcome it is given", {
   expect_equal(rates$drafted[rates$move == "Stayed"], 2L)
   expect_equal(rates$drafted[rates$move == "To a higher tier"], 0L)
 })
+
+test_that("join_transfers reads a split transfer on the second id's first season", {
+  # One person on two ids: Auburn under A1, Oregon under A2 (decision 0057).
+  outcomes <- tibble::tibble(
+    playerId = c("A1", "A1", "A2", "A2"),
+    person_id = "P",
+    season = c(2019L, 2020L, 2021L, 2022L),
+    draft_eligible = TRUE,
+    outcome_observed_d = TRUE,
+    outcome_drafted_d = FALSE,
+    outcome_signed_udfa_d = FALSE,
+    outcome_nfl_entry_d = FALSE
+  )
+  roster <- tibble::tibble(
+    playerId = c("A1", "A1", "A2", "A2"),
+    season = c(2019L, 2020L, 2021L, 2022L),
+    team = c("Auburn", "Auburn", "Oregon", "Oregon")
+  )
+  team_season <- tidyr::expand_grid(
+    team = c("Auburn", "Oregon"),
+    season = 2019:2022
+  ) |>
+    dplyr::mutate(tier = 3L)
+  transfers <- roster_transfers(
+    roster,
+    team_season,
+    person = tibble::tibble(playerId = c("A1", "A2"), person_id = "P")
+  )
+
+  risk <- eligible_risk_set(outcomes) |> join_transfers(transfers)
+  expect_equal(nrow(risk), 4L)
+  moved <- risk[risk$playerId == "A2" & risk$season == 2021L, ]
+  expect_true(moved$transferred)
+  expect_equal(moved$transfer_direction, "lateral")
+  expect_false(risk$transferred[risk$playerId == "A2" & risk$season == 2022L])
+  expect_true(is.na(risk$transferred[
+    risk$playerId == "A1" & risk$season == 2019L
+  ]))
+})
