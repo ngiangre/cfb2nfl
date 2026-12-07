@@ -4,21 +4,27 @@
 \alias{roster_transfers}
 \title{Read transfers on the roster backbone}
 \usage{
-roster_transfers(roster, team_season)
+roster_transfers(roster, team_season, person = NULL)
 }
 \arguments{
 \item{roster}{Cleaned roster (\code{\link[=clean_roster]{clean_roster()}}) with \code{playerId}, \code{season}
-and \code{team}; one row per player-season.}
+and \code{team}.}
 
 \item{team_season}{Team-season table with \code{team}, \code{season} and \code{tier}
 (\code{\link[=build_team_season]{build_team_season()}}).}
+
+\item{person}{Optional table with one row per \code{playerId} and its
+\code{person_id}, such as \code{distinct(outcomes, playerId, person_id)}. \code{NULL}
+(default) reads each \code{playerId} as its own person.}
 }
 \value{
-One row per roster player-season, with \code{playerId}, \code{season},
-\code{team}, \code{prev_season}, \code{prev_team}, \code{transferred} (\code{TRUE} when the team
-differs from the previous roster season, \code{NA} in a first roster season),
-\code{tier}, \code{prev_tier}, and \code{transfer_direction} (\code{up}, \code{lateral}, \code{down};
-\code{NA} when not a transfer or a tier is unknown).
+One row per person-season (see above), with \code{playerId}, \code{person_id},
+\code{season}, \code{team}, \code{prev_season}, \code{prev_team}, \code{gap} (\code{TRUE} when the
+previous roster season is more than one season back, so a consumer can
+require consecutive seasons; \code{NA} in a first season), \code{transferred}
+(\code{TRUE} when the team differs from the previous roster season, \code{NA} in a
+first roster season), \code{tier}, \code{prev_tier}, and \code{transfer_direction}
+(\code{up}, \code{lateral}, \code{down}; \code{NA} when not a transfer or a tier is unknown).
 }
 \description{
 The transfer reading that covers every roster season, linemen and seasons
@@ -33,6 +39,13 @@ The tier of each school is read from \code{team_season} in the season of the
 move, so a program that changed conference is placed where it stood. A
 player's first roster season has no prior season, so \code{transferred} is \code{NA}
 there, not \code{FALSE}.
+
+A split transfer (CFBD gives one athlete two ids, decision 0057) reads as one
+person when \code{person} maps both ids to the same \code{person_id}: the move is then
+seen between the two ids' seasons. Without a map each \code{playerId} is its own
+person. Where a person has two rows in one season (a mid-season second team,
+or two ids), the row with the first team name is kept, so the result does
+not depend on row order. The dropped id's season reads \code{NA}.
 }
 \examples{
 \dontrun{

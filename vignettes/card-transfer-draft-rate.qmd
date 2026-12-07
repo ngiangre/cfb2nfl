@@ -335,7 +335,7 @@ cat(knitr::kable(
   caption = "The roster reading and the stat-line transfer event over the same eligible seasons.",
   format = "html"
 ))
-cat("\n:::\n")
+writeLines(c("", ":::"))
 ```
 
 ```{r}

@@ -4,14 +4,17 @@
 \alias{transfer_draft_rates}
 \title{Drafted share of each move, with a 95\% interval}
 \usage{
-transfer_draft_rates(moves)
+transfer_draft_rates(moves, outcome = "outcome_drafted_d")
 }
 \arguments{
 \item{moves}{\code{\link[=transfer_moves]{transfer_moves()}} output.}
+
+\item{outcome}{The logical \code{outcomes} label to count: \code{outcome_drafted_d}
+(drafted) or \code{outcome_nfl_entry_d} (entered the NFL).}
 }
 \value{
-One row per \code{move}: \code{seasons}, \code{drafted}, \code{share} and its Wilson
-interval \code{lo}/\code{hi}.
+One row per \code{move}: \code{seasons}, \code{drafted} (the count of \code{outcome}),
+\code{share} and its Wilson interval \code{lo}/\code{hi}.
 }
 \description{
 Drafted share of each move, with a 95\% interval
@@ -25,6 +28,7 @@ moves <- transfer_moves(dplyr::left_join(
   by = c("playerId", "season")
 ))
 transfer_draft_rates(moves)
+transfer_draft_rates(moves, outcome = "outcome_nfl_entry_d")
 }
 }
 \seealso{
@@ -87,6 +91,7 @@ Other card helpers:
 \code{\link[=game_stat_values]{game_stat_values()}},
 \code{\link[=gap_beeswarm]{gap_beeswarm()}},
 \code{\link[=highlight_colors]{highlight_colors()}},
+\code{\link[=join_transfers]{join_transfers()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=label_text_colour]{label_text_colour()}},
 \code{\link[=last_known]{last_known()}},

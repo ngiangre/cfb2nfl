@@ -80,6 +80,7 @@ Other card helpers:
 \code{\link[=game_stat_values]{game_stat_values()}},
 \code{\link[=gap_beeswarm]{gap_beeswarm()}},
 \code{\link[=highlight_colors]{highlight_colors()}},
+\code{\link[=join_transfers]{join_transfers()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=last_known]{last_known()}},
 \code{\link[=leaf_palette]{leaf_palette()}},
@@ -121,7 +122,10 @@ Other card helpers:
 \code{\link[=tier_palette]{tier_palette()}},
 \code{\link[=top_group_players]{top_group_players()}},
 \code{\link[=transfer_direction_levels]{transfer_direction_levels()}},
+\code{\link[=transfer_draft_rates]{transfer_draft_rates()}},
 \code{\link[=transfer_events]{transfer_events()}},
+\code{\link[=transfer_expected_drafted]{transfer_expected_drafted()}},
+\code{\link[=transfer_moves]{transfer_moves()}},
 \code{\link[=transfer_share_by_season]{transfer_share_by_season()}},
 \code{\link[=transfer_tier_levels]{transfer_tier_levels()}}
 }

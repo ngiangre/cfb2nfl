@@ -92,6 +92,7 @@ Other card helpers:
 \code{\link[=game_stat_values]{game_stat_values()}},
 \code{\link[=gap_beeswarm]{gap_beeswarm()}},
 \code{\link[=highlight_colors]{highlight_colors()}},
+\code{\link[=join_transfers]{join_transfers()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=label_text_colour]{label_text_colour()}},
 \code{\link[=last_known]{last_known()}},

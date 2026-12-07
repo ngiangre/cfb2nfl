@@ -80,6 +80,15 @@ the last, minus the 2020 season (NCAA's COVID-19 waiver did not count it),
 compared against \code{eligibility_seasons} (5). Medical hardship waivers and
 redshirt-year rules are not observable, so "exhausted" can be wrong for an
 athlete who received one.
+
+\strong{Not the same as \code{exhausted_undrafted}.} The \code{status_end_of_season} column
+of \code{\link[=build_outcomes]{build_outcomes()}} has an \code{exhausted_undrafted} value, set on the player's
+last observed season that is not censored, with no draft or NFL entry. It
+never checks the clock, so a player who leaves after two seasons is
+\code{exhausted_undrafted} there but typically \code{early_stop} or
+\code{transferred_then_stopped} here. Use this function's
+\code{career_end} for "used up eligibility", and the outcome column for "last
+college season, undrafted".
 }
 \examples{
 \dontrun{

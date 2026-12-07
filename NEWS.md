@@ -13,6 +13,14 @@
   `transfer_moves()`, `transfer_draft_rates()` and
   `transfer_expected_drafted()` build the card's figures on it (issue #221).
 
+- Docs (feature F22): the dictionary and the `career_end_status()` help now
+  say how `exhausted_undrafted` (the last observed college season with no NFL
+  outcome, not checked against eligibility) differs from
+  `eligibility_exhausted` (the career-level clock). The glossary's
+  "Last college season, undrafted" definition says the same. No values
+  change; renaming the outcome value is the F26 follow-up
+  ([issue #200](https://github.com/ngiangre/cfb2nfl/issues/200)).
+
 - Investigations (feature F17): **the Georgia vs Missouri game is now two
   cards, not five.** The game-flow card also shows each quarter's EPA by
   play size and every drive on the field; the players card also shows EPA
