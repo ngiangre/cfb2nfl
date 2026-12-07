@@ -409,6 +409,29 @@ example_roster_raw <- function() {
     ),
     homeState = "AL",
     season = c(2023:2025, 2024:2026, 2022:2025, 2022:2025)
+  ) |>
+    dplyr::bind_rows(example_roster_edge_raw())
+}
+
+# Roster rows for the F26 slice 1 edge cases: a transfer split across two CFBD
+# ids (401 at Troy, then 402 at LSU, same name and hometown), and a second
+# Jalen Smith at Oregon (603) who shares a name and school with the drafted
+# Oregon player (602, the pick below).
+#' @rdname example_roster_raw
+example_roster_edge_raw <- function() {
+  tibble::tibble(
+    id = c(401L, 401L, 402L, 402L, 603L, 603L),
+    firstName = c("Owen", "Owen", "Owen", "Owen", "Jalen", "Jalen"),
+    lastName = c("Reyes", "Reyes", "Reyes", "Reyes", "Smith", "Smith"),
+    team = c("Troy", "Troy", "LSU", "LSU", "Oregon", "Oregon"),
+    position = c("WR", "WR", "WR", "WR", "CB", "CB"),
+    height = 74L,
+    weight = 200L,
+    jersey = c(3L, 3L, 3L, 3L, 22L, 22L),
+    class_year = c(1L, 2L, 3L, 4L, 1L, 2L),
+    homeCity = c("Tyler", "Tyler", "Tyler", "Tyler", "Eugene", "Eugene"),
+    homeState = c("TX", "TX", "TX", "TX", "OR", "OR"),
+    season = c(2022L, 2023L, 2024L, 2025L, 2024L, 2025L)
   )
 }
 
@@ -610,6 +633,30 @@ example_picks_raw <- function() {
     hometownInfo_latitude = c(30.695, 32.645),
     hometownInfo_longitude = c(-88.040, -85.378),
     hometownInfo_countyFips = c("01097", "01081")
+  ) |>
+    dplyr::bind_rows(example_picks_edge_raw())
+}
+
+# Pick rows for the F26 slice 1 edge cases. 402 is the NFL id of the split
+# transfer; 501 is the slot whose name guard fails (the slot is Jordan Smyth);
+# 602 is a drafted Jalen Smith, slot 41; 1998 has no CFBD id (pre-2004).
+#' @rdname example_roster_raw
+example_picks_edge_raw <- function() {
+  tibble::tibble(
+    collegeAthleteId = c(402L, 501L, 602L, NA_integer_),
+    collegeTeam = c("LSU", "Troy", "Oregon", NA_character_),
+    collegeConference = c("SEC", "Sun Belt", "Pac-12", NA_character_),
+    year = c(2026L, 2026L, 2026L, 1998L),
+    overall = c(150L, 80L, 41L, 1L),
+    round = c(5L, 3L, 2L, 1L),
+    pick = c(6L, 16L, 9L, 1L),
+    name = c("Owen Reyes", "Joe Mahoney", "Jalen Smith", "Pat Hadley"),
+    position = c("Wide Receiver", "Tight End", "Cornerback", "Quarterback"),
+    height = c(74L, 76L, 72L, 75L),
+    weight = c(200L, 240L, 190L, 220L),
+    hometownInfo_city = c("Tyler", "Troy", "Eugene", "Hadley"),
+    hometownInfo_state = c("TX", "AL", "OR", "MA"),
+    hometownInfo_country = "USA"
   )
 }
 
@@ -694,6 +741,28 @@ example_nfl_draft_picks_raw <- function() {
     def_solo_tackles = 0L,
     def_ints = 0L,
     def_sacks = 0
+  ) |>
+    dplyr::bind_rows(example_nfl_draft_picks_edge_raw())
+}
+
+# NFL slots for the F26 slice 1 edge cases: 150 is the split transfer's
+# slot, and 80 is the slot whose name guard fails (Jordan Smyth, not Joe
+# Mahoney, drafted there).
+#' @rdname example_roster_raw
+example_nfl_draft_picks_edge_raw <- function() {
+  tibble::tibble(
+    season = 2026L,
+    round = c(5L, 3L),
+    pick = c(150L, 80L),
+    team = c("LV", "NYJ"),
+    gsis_id = c("00-0099402", "00-0099501"),
+    pfr_player_id = c("ReyeOw00", "SmytJo00"),
+    pfr_player_name = c("Owen Reyes", "Jordan Smyth"),
+    position = c("WR", "TE"),
+    side = "O",
+    college = c("LSU", "Michigan"),
+    age = 22L,
+    to = 2026L
   )
 }
 

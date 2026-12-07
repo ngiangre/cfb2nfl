@@ -81,11 +81,11 @@ the fan view is F29.
 
 ## Task 2: Extend the example world
 
-- [ ] In `R/examples.R`, add: a transfer split across two CFBD ids (Nix
+- [x] In `R/examples.R`, add: a transfer split across two CFBD ids (Nix
   pattern) with a `transfer_links` row; a recycled CFBD id on two picks
   far apart; a gsis id name-matched to two unrelated CFBD ids; a pre-2004
   pick with no CFBD id; a slot where the name guard fails.
-- [ ] The new rows must not change any existing test's expected counts;
+- [x] The new rows must not change any existing test's expected counts;
   update `test-example-data.R` only for the additions, then run
   `devtools::test()`.
 

@@ -36,7 +36,7 @@ test_that("the toy /plays responses clean into the published schemas", {
 
 test_that("the toy source tables clean to their documented grains", {
   roster <- example_roster()
-  expect_equal(nrow(roster), 14L)
+  expect_equal(nrow(roster), 20L)
   expect_equal(anyDuplicated(roster[c("playerId", "season")]), 0L)
   expect_true(is.na(roster$weight[roster$playerId == "102"][1]))
   expect_equal(nrow(example_teams()), 3L)
@@ -77,7 +77,10 @@ test_that("the toy pipeline ends each career a different way", {
     )
   )
   expect_equal(nrow(example_target("model_table")), nrow(example_roster()))
-  expect_setequal(example_target("exits")$playerId, c("101", "201", "301"))
+  expect_setequal(
+    example_target("exits")$playerId,
+    c("101", "201", "301", "401", "402", "603")
+  )
 })
 
 test_that("the toy DuckDB bundle holds the tables the app and cards read", {
@@ -126,4 +129,28 @@ test_that("the remaining toy tables keep their documented keys", {
     c("nflverse_game_id", "play_id")
   ))
   expect_equal(nrow(example_nfl_pbp()), 3L)
+})
+
+test_that("the toy world holds the F26 slice 1 identity edge cases", {
+  # a transfer split across two CFBD ids links on name and hometown
+  links <- example_target("transfer_links")
+  expect_equal(links$linked_id[links$playerId == "401"], "402")
+  # a slot whose name guard fails gets no NFL link
+  picks <- example_target("picks_nfl")
+  expect_false(picks$nfl_matched[
+    picks$collegeAthleteId == 501 & !is.na(picks$collegeAthleteId)
+  ])
+  # a pre-2004 pick has no CFBD id and no NFL slot
+  old <- picks[picks$year == 1998, ]
+  expect_true(is.na(old$collegeAthleteId))
+  expect_false(old$nfl_matched)
+  # two CFBD ids share one drafted name and school
+  expect_equal(
+    sum(
+      example_roster()$playerId %in%
+        c("602", "603") |
+        example_roster()$playerId == "603"
+    ),
+    2L
+  )
 })

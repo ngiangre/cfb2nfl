@@ -2,19 +2,24 @@
 % Please edit documentation in R/examples.R
 \name{example_roster_raw}
 \alias{example_roster_raw}
+\alias{example_roster_edge_raw}
 \alias{example_player_stats_raw}
 \alias{example_coaches_raw}
 \alias{example_teams_raw}
 \alias{example_recruiting_raw}
 \alias{example_picks_raw}
+\alias{example_picks_edge_raw}
 \alias{example_games_raw}
 \alias{example_nfl_draft_picks_raw}
+\alias{example_nfl_draft_picks_edge_raw}
 \alias{example_nfl_rosters_raw}
 \alias{example_nfl_player_stats_raw}
 \alias{example_combine_raw}
 \title{Toy raw source tables}
 \usage{
 example_roster_raw()
+
+example_roster_edge_raw()
 
 example_player_stats_raw()
 
@@ -26,9 +31,13 @@ example_recruiting_raw()
 
 example_picks_raw()
 
+example_picks_edge_raw()
+
 example_games_raw()
 
 example_nfl_draft_picks_raw()
+
+example_nfl_draft_picks_edge_raw()
 
 example_nfl_rosters_raw()
 
