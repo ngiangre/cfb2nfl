@@ -1,6 +1,6 @@
 {
   "id": "game-players-named-on-valuable-plays",
-  "release": "2026-12-03",
+  "release": "2026-12-07",
   "code_hash": "c33935dda0deabe39f75c59b3b06d03c",
   "functions": {
     "build_play_involvement": "d09387e1430e13c5018ce4e0be4e56b6",

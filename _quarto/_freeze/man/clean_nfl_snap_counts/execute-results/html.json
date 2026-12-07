@@ -1,0 +1,15 @@
+{
+  "hash": "2685396fbc5b87354739084f7d80d889",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Clean NFL snap counts (nflverse) {.unnumbered}\n\n\n### Description\n\nConforms to <code>inst/dict/nfl_snap_counts.yml</code> and drops rows with no\n<code>pfr_player_id</code> (they cannot be tied to a player).\n\n\n\n### Usage\n\n<pre><code class='language-R'>clean_nfl_snap_counts(nfl_snap_counts)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"nfl_snap_counts\">nfl_snap_counts</code></td>\n<td>\nRaw tibble from <code>ingest_nfl_snap_counts()</code>.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per player-game (unique on <code>game_id</code>,\n<code>pfr_player_id</code>), with the columns and types of\n<code>inst/dict/nfl_snap_counts.yml</code>; rows with no <code>pfr_player_id</code> are dropped.\n\n\n\n### See Also\n\nOther clean stage:\n<code>build_conference_tiers()</code>,\n<code>clean_coaches()</code>,\n<code>clean_combine()</code>,\n<code>clean_game_player_stats()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_games()</code>,\n<code>clean_nfl_draft_picks()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_pbp()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters()</code>,\n<code>clean_nfl_rosters_weekly()</code>,\n<code>clean_picks()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_stats()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_roster()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nsnaps <- tibble::tibble(\n  game_id = \"2026_01_KC_LAC\",\n  season = 2026L,\n  pfr_player_id = c(\"BrooAv00\", NA),\n  player = c(\"Avery Brooks\", \"Unknown\"),\n  offense_snaps = c(31, 4)\n)\nclean_nfl_snap_counts(snaps)[c(\n  \"game_id\",\n  \"pfr_player_id\",\n  \"player\",\n  \"offense_snaps\"\n)]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

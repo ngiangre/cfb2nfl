@@ -1,0 +1,15 @@
+{
+  "hash": "dd9791f7eb31f5ad2502766ab85a876b",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Ingest team metadata (logos, colors, conference) {.unnumbered}\n\n\n### Description\n\nPulls <code style=\"white-space: pre;\">/teams</code> — the team <strong>dimension</strong> table, one row per program with\ndisplay metadata (colors, mascot, abbreviation, conference). The raw <code>logos</code>\nblock is a list of the same image at several resolutions in light and <code>-dark</code>\nvariants; like the other ingest functions (which unnest <code>hometownInfo</code> /\n<code>seasons</code>), this flattens it here into <code>logo_light</code> / <code>logo_dark</code> so the\npersisted parquet stays flat. The nested home-venue <code>location</code> object is\nflattened the same way to <code>venue</code>, <code>city</code>, <code>state</code>, <code>latitude</code> and\n<code>longitude</code> (no extra API call). Deduping duplicate school names is a\ncleaning concern, handled in <code>clean_teams()</code>.\n\n\n\n### Usage\n\n<pre><code class='language-R'>ingest_teams()\n</code></pre>\n\n\n### Value\n\nA flat tibble, one row per team row returned by <code style=\"white-space: pre;\">/teams</code> (school names\nmay still repeat until <code>clean_teams()</code> dedupes them).\n\n\n\n### See Also\n\nOther ingest stage:\n<code>cfbd_base_url()</code>,\n<code>cfbd_game_get()</code>,\n<code>cfbd_get()</code>,\n<code>cfbd_log_call()</code>,\n<code>cfbd_request()</code>,\n<code>ingest_coaches()</code>,\n<code>ingest_combine()</code>,\n<code>ingest_flatten_game_player_stats()</code>,\n<code>ingest_flatten_game_team_stats()</code>,\n<code>ingest_flatten_plays()</code>,\n<code>ingest_game_player_stats_chunk()</code>,\n<code>ingest_game_team_stats_chunk()</code>,\n<code>ingest_games_chunk()</code>,\n<code>ingest_nfl_draft_picks()</code>,\n<code>ingest_nfl_participation()</code>,\n<code>ingest_nfl_pbp()</code>,\n<code>ingest_nfl_player_stats()</code>,\n<code>ingest_nfl_players()</code>,\n<code>ingest_nfl_rosters()</code>,\n<code>ingest_nfl_rosters_weekly()</code>,\n<code>ingest_nfl_snap_counts()</code>,\n<code>ingest_picks()</code>,\n<code>ingest_play_stat_types()</code>,\n<code>ingest_play_stats_chunk()</code>,\n<code>ingest_play_types()</code>,\n<code>ingest_player_stats()</code>,\n<code>ingest_plays_chunk()</code>,\n<code>ingest_recruiting()</code>,\n<code>ingest_roster()</code>,\n<code>nfl_published_seasons()</code>,\n<code>unnest_clock()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\n# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.\nif (nzchar(Sys.getenv(\"CFBD_API_KEY\"))) {\n  ingest_teams()[c(\"school\", \"conference\", \"logo_light\", \"latitude\")]\n}\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,6 +1,6 @@
 {
   "id": "invited-players-drafted-rate",
-  "release": "2026-12-03",
+  "release": "2026-12-07",
   "code_hash": "ca9c797972a0240f9496e8f1dbc89e0d",
   "functions": {
     "build_combine_funnel": "4fc51e5ffbdbf07026afa573ffb68113",

@@ -1,0 +1,15 @@
+{
+  "hash": "b4bd400804b53c2242afa320c77af06f",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Ingest the play-stat-type dimension {.unnumbered}\n\n\n### Description\n\nOne <code style=\"white-space: pre;\">/plays/stats/types</code> call: the 31 athlete-attribution stat types\n(<code>id</code>, <code>name</code>) used by <code style=\"white-space: pre;\">/plays/stats</code>.\n\n\n\n### Usage\n\n<pre><code class='language-R'>ingest_play_stat_types()\n</code></pre>\n\n\n### Value\n\nA tibble, one row per play-stat type (<code>id</code>, <code>name</code>); the raw input\nto <code>clean_play_stat_types()</code>.\n\n\n\n### See Also\n\nOther ingest stage:\n<code>cfbd_base_url()</code>,\n<code>cfbd_game_get()</code>,\n<code>cfbd_get()</code>,\n<code>cfbd_log_call()</code>,\n<code>cfbd_request()</code>,\n<code>ingest_coaches()</code>,\n<code>ingest_combine()</code>,\n<code>ingest_flatten_game_player_stats()</code>,\n<code>ingest_flatten_game_team_stats()</code>,\n<code>ingest_flatten_plays()</code>,\n<code>ingest_game_player_stats_chunk()</code>,\n<code>ingest_game_team_stats_chunk()</code>,\n<code>ingest_games_chunk()</code>,\n<code>ingest_nfl_draft_picks()</code>,\n<code>ingest_nfl_participation()</code>,\n<code>ingest_nfl_pbp()</code>,\n<code>ingest_nfl_player_stats()</code>,\n<code>ingest_nfl_players()</code>,\n<code>ingest_nfl_rosters()</code>,\n<code>ingest_nfl_rosters_weekly()</code>,\n<code>ingest_nfl_snap_counts()</code>,\n<code>ingest_picks()</code>,\n<code>ingest_play_stats_chunk()</code>,\n<code>ingest_play_types()</code>,\n<code>ingest_player_stats()</code>,\n<code>ingest_plays_chunk()</code>,\n<code>ingest_recruiting()</code>,\n<code>ingest_roster()</code>,\n<code>ingest_teams()</code>,\n<code>nfl_published_seasons()</code>,\n<code>unnest_clock()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\n# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.\nif (nzchar(Sys.getenv(\"CFBD_API_KEY\"))) {\n  ingest_play_stat_types()\n}\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,6 +1,6 @@
 {
   "id": "game-stat-distributions",
-  "release": "2026-11-29",
+  "release": "2026-12-07",
   "code_hash": "b78bc8ab912a85caf30c47cf538cd56e",
   "functions": {
     "bin_game_stats": "148bc7e48258d8ad3898a761784b8e58",

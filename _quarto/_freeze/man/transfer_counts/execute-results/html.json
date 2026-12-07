@@ -1,0 +1,15 @@
+{
+  "hash": "9386477d423a2bdac5f3617d54817949",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Count transfers by season and tier direction {.unnumbered}\n\n\n### Description\n\nAggregates the per-season change features (<code>add_change_features()</code>) into\nseason × direction counts for the Explore question-5 viz. Direction is the\nseason-aware tier move (decision 0003): <code>up</code> (to a higher tier), <code>down</code>,\n<code>lateral</code>. A transfer between seasons separated by a gap is still caught\n(lag compares to the prior observed season), but a transfer to/from a season\nwith no roster row is invisible at this grain.\n\n\n\n### Usage\n\n<pre><code class='language-R'>transfer_counts(ps_change)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"ps_change\">ps_change</code></td>\n<td>\nPlayer-season table with <code>season</code>, <code>transferred</code>,\n<code>transfer_direction</code> (see <code>add_change_features()</code>).\n</td></tr>\n</table>\n\n\n### Value\n\nOne row per <code>season</code> × <code>transfer_direction</code> with <code>n_transfers</code>.\n\n\n\n### See Also\n\nOther features stage:\n<code>absence_runs()</code>,\n<code>add_change_features()</code>,\n<code>build_career_summary()</code>,\n<code>build_combine_funnel()</code>,\n<code>build_exit_cohort()</code>,\n<code>build_game_production()</code>,\n<code>build_model_table()</code>,\n<code>build_play_involvement()</code>,\n<code>build_play_mention_directory()</code>,\n<code>build_play_text_players()</code>,\n<code>build_player_game()</code>,\n<code>build_player_season_stats()</code>,\n<code>build_player_usage()</code>,\n<code>build_position_path()</code>,\n<code>build_position_universe_counts()</code>,\n<code>build_postseason_lines()</code>,\n<code>build_season_arcs()</code>,\n<code>build_team_draft()</code>,\n<code>build_team_season()</code>,\n<code>classify_absence()</code>,\n<code>coach_change_reading()</code>,\n<code>combine_funnel_status()</code>,\n<code>covered_postseason_games()</code>,\n<code>flag_redshirt()</code>,\n<code>funnel_population()</code>,\n<code>log_role()</code>,\n<code>match_play_mentions()</code>,\n<code>mode_chr()</code>,\n<code>name_surname()</code>,\n<code>opponent_elo_band()</code>,\n<code>play_text_mentions()</code>,\n<code>player_appearance_sequence()</code>,\n<code>player_season_universe()</code>,\n<code>playoff_teams()</code>,\n<code>reused_ids()</code>,\n<code>roster_transfers()</code>,\n<code>season_arc()</code>,\n<code>team_game_schedule()</code>,\n<code>team_record()</code>,\n<code>transfer_rate()</code>,\n<code>usage_decline()</code>,\n<code>usage_signal_map()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nps_change <- example_target(\"ps_change\")\ntransfer_counts(ps_change) # Dupree's 2024 move from Troy to LSU is \"up\"\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

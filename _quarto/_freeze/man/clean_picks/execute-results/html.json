@@ -1,0 +1,15 @@
+{
+  "hash": "bd908e613b3b27147234496b5a9ae0be",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Clean draft picks {.unnumbered}\n\n\n### Description\n\nCoerces the (int) <code>collegeAthleteId</code> to a string <code>playerId</code> so picks join\ndirectly to <code>player_stats.playerId</code> / <code>roster.id</code> (decision 0003). Retains\nthe original id for QA.\n\n\n\n### Usage\n\n<pre><code class='language-R'>clean_picks(picks)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"picks\">picks</code></td>\n<td>\nRaw picks tibble from <code>ingest_picks()</code>.\n</td></tr>\n</table>\n\n\n### Value\n\n<code>picks</code> with the same rows plus <code>playerId</code> (text; <code>NA</code> where\n<code>collegeAthleteId</code> is missing) and <code>drafted = TRUE</code>. Grain: one row per\npick, key <code>year</code>, <code>round</code>, <code>pick</code>; <code>playerId</code> is not unique (ids are\nreused across eras, decision 0022).\n\n\n\n### See Also\n\nOther clean stage:\n<code>build_conference_tiers()</code>,\n<code>clean_coaches()</code>,\n<code>clean_combine()</code>,\n<code>clean_game_player_stats()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_games()</code>,\n<code>clean_nfl_draft_picks()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_pbp()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters()</code>,\n<code>clean_nfl_rosters_weekly()</code>,\n<code>clean_nfl_snap_counts()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_stats()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_roster()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nraw <- example_picks_raw()\nclean_picks(raw)[c(\"collegeAthleteId\", \"playerId\", \"year\", \"name\", \"drafted\")]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "hash": "67c21fae35d7ca0df11ebb8a91506bae",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Explorer headline stats by position group {.unnumbered}\n\n\n### Description\n\nThe stats the Players tab can plot for each position group, first one the\ndefault. Offensive linemen have no box-score stats, so they have no row.\nRate stats carry a minimum volume (<code>min_stat_type</code> in the same category at\nleast <code>min_value</code>), so a backup with two attempts doesn't sit at the top.\n<code>reverse</code> marks stats where lower is better (interceptions thrown).\n\n\n\n### Usage\n\n<pre><code class='language-R'>explorer_positions()\n</code></pre>\n\n\n### Value\n\nA tibble, one row per (position group, stat): <code>pos</code> (hash code),\n<code>group</code> (reader-facing label), <code>key</code> (column name in the asset),\n<code>category</code>, <code>stat_type</code>, <code>label</code>, <code>format</code> (<code>int</code>, <code>dec1</code> or <code>pct</code>),\n<code>reverse</code>, <code>min_stat_type</code>, <code>min_value</code>.\n\n\n\n### See Also\n\nOther explorer assets:\n<code>build_explorer_careers()</code>,\n<code>build_explorer_combine()</code>,\n<code>build_explorer_draft()</code>,\n<code>build_explorer_meta()</code>,\n<code>build_explorer_player_outcomes()</code>,\n<code>build_explorer_player_seasons()</code>,\n<code>build_explorer_plays()</code>,\n<code>build_explorer_team_games()</code>,\n<code>build_explorer_team_season()</code>,\n<code>build_explorer_teams()</code>,\n<code>build_explorer_transfers()</code>,\n<code>draft_position_code()</code>,\n<code>draft_position_group()</code>,\n<code>explorer_combine_groups()</code>,\n<code>explorer_combine_measures()</code>,\n<code>explorer_combine_outcome_levels()</code>,\n<code>explorer_default_season()</code>,\n<code>explorer_elapsed()</code>,\n<code>explorer_elo_expectation()</code>,\n<code>explorer_game_sides()</code>,\n<code>explorer_json()</code>,\n<code>explorer_json_gzip_bytes()</code>,\n<code>explorer_nfl_team_cities()</code>,\n<code>explorer_outcome_lanes()</code>,\n<code>explorer_outcome_levels()</code>,\n<code>explorer_percentile()</code>,\n<code>explorer_player_groups()</code>,\n<code>explorer_player_url()</code>,\n<code>explorer_plays_shard()</code>,\n<code>explorer_round_outcome()</code>,\n<code>explorer_sources()</code>,\n<code>explorer_tier_at()</code>,\n<code>explorer_turnover_types()</code>,\n<code>explorer_udfa_signings()</code>,\n<code>json_rows()</code>,\n<code>write_explorer_assets()</code>,\n<code>write_explorer_careers()</code>,\n<code>write_explorer_combine()</code>,\n<code>write_explorer_players()</code>,\n<code>write_explorer_plays()</code>,\n<code>write_explorer_team_games()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\npos <- explorer_positions()\npos[\n  pos$group == \"Running back\",\n  c(\"key\", \"label\", \"format\", \"min_stat_type\", \"min_value\")\n]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

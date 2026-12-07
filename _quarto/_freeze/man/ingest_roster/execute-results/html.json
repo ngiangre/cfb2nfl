@@ -1,0 +1,15 @@
+{
+  "hash": "9ec2e89917a88e51aa648a5c588958e4",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Ingest team rosters for one or more years {.unnumbered}\n\n\n### Description\n\nPulls <code style=\"white-space: pre;\">/roster</code> per year for per-season physicals (height, <strong>weight</strong>),\nposition, jersey, and hometown, keyed by athlete <code>id</code>. New for decision 0003:\nthe source for weight-change features and a full player-season backbone\n(includes players with no qualifying stat line).\n\n\n\n### Usage\n\n<pre><code class='language-R'>ingest_roster(years = 2010:2026)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"years\">years</code></td>\n<td>\nInteger vector of seasons (default 2010:2026).\n</td></tr>\n</table>\n\n\n### Details\n\nThe <code>season</code> is stamped from the queried year: the endpoint's own <code>year</code>\nfield is the player's <strong>eligibility class</strong> (1-5), not the season, so it is\nrenamed to <code>class_year</code> and never used as the season key.\n\n\n\n### Value\n\nA tibble, one row per player-season on a roster across <code>years</code>\n(one call per year), with <code>season</code> stamped from the query and CFBD's\n<code>year</code> renamed <code>class_year</code>; the raw input to <code>clean_roster()</code>.\n\n\n\n### See Also\n\nOther ingest stage:\n<code>cfbd_base_url()</code>,\n<code>cfbd_game_get()</code>,\n<code>cfbd_get()</code>,\n<code>cfbd_log_call()</code>,\n<code>cfbd_request()</code>,\n<code>ingest_coaches()</code>,\n<code>ingest_combine()</code>,\n<code>ingest_flatten_game_player_stats()</code>,\n<code>ingest_flatten_game_team_stats()</code>,\n<code>ingest_flatten_plays()</code>,\n<code>ingest_game_player_stats_chunk()</code>,\n<code>ingest_game_team_stats_chunk()</code>,\n<code>ingest_games_chunk()</code>,\n<code>ingest_nfl_draft_picks()</code>,\n<code>ingest_nfl_participation()</code>,\n<code>ingest_nfl_pbp()</code>,\n<code>ingest_nfl_player_stats()</code>,\n<code>ingest_nfl_players()</code>,\n<code>ingest_nfl_rosters()</code>,\n<code>ingest_nfl_rosters_weekly()</code>,\n<code>ingest_nfl_snap_counts()</code>,\n<code>ingest_picks()</code>,\n<code>ingest_play_stat_types()</code>,\n<code>ingest_play_stats_chunk()</code>,\n<code>ingest_play_types()</code>,\n<code>ingest_player_stats()</code>,\n<code>ingest_plays_chunk()</code>,\n<code>ingest_recruiting()</code>,\n<code>ingest_teams()</code>,\n<code>nfl_published_seasons()</code>,\n<code>unnest_clock()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\n# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.\nif (nzchar(Sys.getenv(\"CFBD_API_KEY\"))) {\n  ingest_roster(2025)[c(\"id\", \"team\", \"position\", \"season\", \"class_year\")]\n}\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

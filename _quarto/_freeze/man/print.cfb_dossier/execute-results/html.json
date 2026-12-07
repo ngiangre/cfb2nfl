@@ -1,0 +1,15 @@
+{
+  "hash": "a7e756ce41c95863b449f98934ebeeae",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Print a player dossier {.unnumbered}\n\n\n### Description\n\nA readable summary of a <code>player_dossier()</code>: identity, season-by-season\nlabelled stats, coaching, recruiting, NFL outcome and provenance.\n\n\n\n### Usage\n\n<pre><code class='language-R'>## S3 method for class 'cfb_dossier'\nprint(x, ...)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"x\">x</code></td>\n<td>\nA <code>cfb_dossier</code> from <code>player_dossier()</code>.\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"...\">...</code></td>\n<td>\nIgnored.\n</td></tr>\n</table>\n\n\n### Value\n\n<code>x</code>, invisibly. Called to print.\n\n\n\n### See Also\n\nOther developer tools:\n<code>feature_goals()</code>,\n<code>feature_ids_in()</code>,\n<code>fmt_value()</code>,\n<code>goal_labels()</code>,\n<code>paste_hometown()</code>,\n<code>player_dossier()</code>,\n<code>splice_tasks()</code>,\n<code>stats_positions()</code>,\n<code>sync_feature_tasks()</code>,\n<code>task_line()</code>,\n<code>verify_wikipedia_ratings()</code>,\n<code>wiki_extract()</code>,\n<code>wiki_parse_star()</code>,\n<code>wiki_parse_years()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nd <- player_dossier(\n  \"201\",\n  player_stats = example_player_stats(),\n  roster = example_roster(),\n  coaches = example_coaches(),\n  picks_nfl = example_target(\"picks_nfl\"),\n  recruiting = example_recruiting(),\n  nfl_rosters = example_nfl_rosters(),\n  nfl_player_stats = example_nfl_player_stats(),\n  career = example_target(\"career\"),\n  roster_flags = flag_redshirt(example_roster(), example_player_stats())\n)\nprint(d)\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,6 +1,6 @@
 {
   "id": "transfer-tier-moves",
-  "release": "2026-12-03",
+  "release": "2026-12-07",
   "code_hash": "c7b6ecda1f42f04c0bb7d79711e581a3",
   "functions": {
     "and_join": "dc55c6fdab7332bc4a191891c4e6c3e5",

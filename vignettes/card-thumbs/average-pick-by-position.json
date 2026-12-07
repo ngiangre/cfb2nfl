@@ -1,6 +1,6 @@
 {
   "id": "average-pick-by-position",
-  "release": "2026-11-25",
+  "release": "2026-12-07",
   "code_hash": "5612f1cdcb59834a323677b9c8ed26a1",
   "functions": {
     "add_position_group": "1da282ac9bc54c33518bf49d6a53a8d8",

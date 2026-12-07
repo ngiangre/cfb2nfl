@@ -1,0 +1,15 @@
+{
+  "hash": "6d1ceca44aed22ec4d214adc0e27592b",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Player-seasons in the outcome population {.unnumbered}\n\n\n### Description\n\nThe <code style=\"white-space: pre;\">(playerId, season)</code> grain of <code>build_outcomes()</code>: every stat-line\nplayer-season in <code>ps_pop</code>, plus, given <code>roster</code>, every roster player-season\nof a player in <code>career</code> (which already excludes recycled ids, decision\n0022). <code>has_stat_line</code> marks the seasons from <code>ps_pop</code>.\n\n\n\n### Usage\n\n<pre><code class='language-R'>outcomes_backbone(ps_pop, roster = NULL, career = NULL)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"ps_pop\">ps_pop</code></td>\n<td>\nStat-line population (the <code>ps_pop</code> target).\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"roster\">roster</code></td>\n<td>\nOptional cleaned roster (<code>clean_roster()</code>); <code>NULL</code> keeps the\nstat-line population alone.\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"career\">career</code></td>\n<td>\nCareer summary (<code>build_career_summary()</code>); required with <code>roster</code>.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble of <code>playerId</code>, <code>season</code>, <code>has_stat_line</code>, one row per\nplayer-season, sorted.\n\n\n\n### See Also\n\nOther outcomes stage:\n<code>build_outcomes()</code>,\n<code>career_end_status()</code>,\n<code>career_endings()</code>,\n<code>ending_hazards()</code>,\n<code>ending_incidence()</code>,\n<code>ending_labels()</code>,\n<code>ending_multinom()</code>,\n<code>min_or_na()</code>,\n<code>never_eligible_entrants()</code>,\n<code>pre_enrollment_seasons()</code>,\n<code>with_person_id()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nps_pop <- example_target(\"ps_pop\") # stat-line seasons only\nbackbone <- outcomes_backbone(\n  ps_pop,\n  example_roster(),\n  example_target(\"career\")\n)\n# Lee's 2024 roster season joins with has_stat_line = FALSE.\nbackbone[backbone$playerId == \"102\", ]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

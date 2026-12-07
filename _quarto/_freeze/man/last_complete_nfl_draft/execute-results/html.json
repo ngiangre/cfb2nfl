@@ -1,0 +1,15 @@
+{
+  "hash": "1b69316a2ce529e59ded0c73c298bd15",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Last complete NFL draft as of a date {.unnumbered}\n\n\n### Description\n\nThe NFL draft is held in late April, so the draft of year Y (the one after\ncollege season Y - 1) is complete from May 1 of Y. Callers compare the\nresult to a draft year. Entry-year NFL labels for that class (rookie\nroster, rookie games) are partial until its first NFL season ends.\n\n\n\n### Usage\n\n<pre><code class='language-R'>last_complete_nfl_draft(as_of = Sys.Date())\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"as_of\">as_of</code></td>\n<td>\nReference date.\n</td></tr>\n</table>\n\n\n### Value\n\nA single integer: the latest draft year held by <code>as_of</code> (this year\nfrom May 1, otherwise last year).\n\n\n\n### See Also\n\nOther shared helpers:\n<code>add_position_group()</code>,\n<code>and_join()</code>,\n<code>card_caption()</code>,\n<code>combine_position_group()</code>,\n<code>current_season()</code>,\n<code>data_release_date()</code>,\n<code>draft_season()</code>,\n<code>example_card_project()</code>,\n<code>example_duckdb()</code>,\n<code>example_game_players_raw()</code>,\n<code>example_game_teams_raw()</code>,\n<code>example_plays_raw()</code>,\n<code>example_roster()</code>,\n<code>example_roster_raw()</code>,\n<code>example_season_plays()</code>,\n<code>example_target()</code>,\n<code>fmt()</code>,\n<code>harmonize_position()</code>,\n<code>harmonized_position_levels()</code>,\n<code>last_complete_cfb_season()</code>,\n<code>pct()</code>,\n<code>position_code_map()</code>,\n<code>position_group()</code>,\n<code>position_group_levels()</code>,\n<code>position_palette()</code>,\n<code>position_sources()</code>,\n<code>record_release_date()</code>,\n<code>scale_color_team()</code>,\n<code>scale_colour_position()</code>,\n<code>scale_fill_team()</code>,\n<code>team_color_values()</code>,\n<code>theme_card()</code>,\n<code>theme_cfb2nfl()</code>,\n<code>unmapped_positions()</code>,\n<code>wilson()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nlast_complete_nfl_draft(as.Date(\"2026-04-30\"))\nlast_complete_nfl_draft(as.Date(\"2026-05-01\"))\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "hash": "cf7f323d14db2e06ad253a47e18bd0c8",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Build the <code style=\"white-space: pre;\">_meta</code> table for the DuckDB bundle {.unnumbered}\n\n\n### Description\n\nOne row of build-time context for SQL users (decision 0027): when the bundle\nwas refreshed, and which college season / NFL draft class are the most recent\nones known to be COMPLETE. Later seasons may be partial (an in-progress\nseason, an unsigned draft class) — out-of-time model frames and\n&quot;career completed&quot; logic must stop at these values.\n\n\n\n### Usage\n\n<pre><code class='language-R'>build_meta(as_of = Sys.Date())\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"as_of\">as_of</code></td>\n<td>\nReference date (default today; override for tests).\n</td></tr>\n</table>\n\n\n### Value\n\nA one-row tibble: <code>refreshed_at</code> (UTC time of the call), <code>as_of</code>\n(the date, as text), <code>last_complete_cfb_season</code> and\n<code>last_complete_nfl_draft</code> (integers).\n\n\n\n### See Also\n\n<code>last_complete_cfb_season()</code>, <code>last_complete_nfl_draft()</code>.\n\nOther data assets:\n<code>build_duckdb()</code>,\n<code>format_arrow_lazy()</code>,\n<code>lazy_arrow</code>,\n<code>schema_manifest()</code>,\n<code>write_duckdb_table()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\n# Mid-December: the 2025 regular season is done, the 2026 draft is not.\nbuild_meta(as.Date(\"2025-12-15\"))\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

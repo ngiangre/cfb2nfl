@@ -1,0 +1,15 @@
+{
+  "hash": "3a5119c6a8590c14c1988c2138fd4649",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Shrink rates toward their group rate (beta-binomial empirical Bayes) {.unnumbered}\n\n\n### Description\n\nEstimates, within each group, how much true rates vary between units\nbeyond binomial sampling noise (method of moments), then returns each\nunit's posterior mean <code>(x + k * m) / (n + k)</code>, where <code>m</code> is the group's\npooled rate and <code>k</code> the prior strength. Units with few trials move most of\nthe way to <code>m</code>; units with many barely move. If the units vary no more\nthan chance alone predicts, every unit gets <code>m</code>.\n\n\n\n### Usage\n\n<pre><code class='language-R'>shrink_rate(x, n, group = NULL)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"x\">x</code></td>\n<td>\nInteger successes per unit (e.g. players drafted).\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"n\">n</code></td>\n<td>\nInteger trials per unit (e.g. eligible players), <code>x &lt;= n</code>.\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"group\">group</code></td>\n<td>\nOptional grouping vector (e.g. conference); shrinkage is\ntoward each group's own pooled rate. <code>NULL</code> pools everything.\n</td></tr>\n</table>\n\n\n### Value\n\nNumeric vector of shrunk rates, <code>NA</code> where <code>n == 0</code>.\n\n\n\n### See Also\n\nOther model stage:\n<code>fit_draft_model()</code>,\n<code>fit_odds_ratio()</code>,\n<code>share_difference()</code>,\n<code>shrink_odds_ratio()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\n# Draftees per exit at three schools. Troy's 0 of 3 is too few to trust,\n# so it moves most of the way to the overall rate; the large schools barely move.\nx <- c(12, 2, 0)\nn <- c(40, 40, 3)\nround(cbind(raw = x / n, shrunk = shrink_rate(x, n)), 3)\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "hash": "2bdc928c243e0c8ede245102705e04e4",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Ingest NFL play-by-play (nflverse) {.unnumbered}\n\n\n### Description\n\nPulls nflverse (nflfastR) play-by-play (<code>nflreadr::load_pbp()</code>) with every\ncolumn nflverse ships: EPA, WPA, success, and a GSIS id for each credited\nplayer (<code>passer_player_id</code>, <code>rusher_player_id</code>, <code>solo_tackle_1_player_id</code>,\n...). All columns are kept while the attribution method is open (feature\nF23); <code>clean_nfl_pbp()</code> conforms them to <code>inst/dict/nfl_pbp.yml</code>.\n\n\n\n### Usage\n\n<pre><code class='language-R'>ingest_nfl_pbp(seasons)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"seasons\">seasons</code></td>\n<td>\nInteger vector of NFL seasons.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per NFL play (key <code>game_id</code>, <code>play_id</code>) for the\npublished seasons, every nflverse column; the raw input to\n<code>clean_nfl_pbp()</code>.\n\n\n\n### See Also\n\nOther ingest stage:\n<code>cfbd_base_url()</code>,\n<code>cfbd_game_get()</code>,\n<code>cfbd_get()</code>,\n<code>cfbd_log_call()</code>,\n<code>cfbd_request()</code>,\n<code>ingest_coaches()</code>,\n<code>ingest_combine()</code>,\n<code>ingest_flatten_game_player_stats()</code>,\n<code>ingest_flatten_game_team_stats()</code>,\n<code>ingest_flatten_plays()</code>,\n<code>ingest_game_player_stats_chunk()</code>,\n<code>ingest_game_team_stats_chunk()</code>,\n<code>ingest_games_chunk()</code>,\n<code>ingest_nfl_draft_picks()</code>,\n<code>ingest_nfl_participation()</code>,\n<code>ingest_nfl_player_stats()</code>,\n<code>ingest_nfl_players()</code>,\n<code>ingest_nfl_rosters()</code>,\n<code>ingest_nfl_rosters_weekly()</code>,\n<code>ingest_nfl_snap_counts()</code>,\n<code>ingest_picks()</code>,\n<code>ingest_play_stat_types()</code>,\n<code>ingest_play_stats_chunk()</code>,\n<code>ingest_play_types()</code>,\n<code>ingest_player_stats()</code>,\n<code>ingest_plays_chunk()</code>,\n<code>ingest_recruiting()</code>,\n<code>ingest_roster()</code>,\n<code>ingest_teams()</code>,\n<code>nfl_published_seasons()</code>,\n<code>unnest_clock()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\n# Downloads from nflverse (no API key); runs only in an interactive session.\nif (interactive()) {\n  ingest_nfl_pbp(2025)[c(\"game_id\", \"play_id\", \"epa\")]\n}\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,6 +1,6 @@
 {
   "id": "postseason-lines-by-nfl-outcome",
-  "release": "2026-11-25",
+  "release": "2026-12-07",
   "code_hash": "8969b3d635de068a35f975f5a61bfb41",
   "functions": {
     "add_position_group": "1da282ac9bc54c33518bf49d6a53a8d8",

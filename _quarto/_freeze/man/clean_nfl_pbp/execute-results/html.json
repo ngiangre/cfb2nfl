@@ -1,0 +1,15 @@
+{
+  "hash": "5fc0204709badb3f23708ba07cac7bd6",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Clean NFL play-by-play (nflverse) {.unnumbered}\n\n\n### Description\n\nConforms the pull to <code>inst/dict/nfl_pbp.yml</code> (<code>conform_to_dict()</code>) and keeps\none row per <code style=\"white-space: pre;\">(game_id, play_id)</code>.\n\n\n\n### Usage\n\n<pre><code class='language-R'>clean_nfl_pbp(nfl_pbp)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"nfl_pbp\">nfl_pbp</code></td>\n<td>\nRaw tibble from <code>ingest_nfl_pbp()</code>.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per NFL play (unique on <code>game_id</code>, <code>play_id</code>),\nwith the columns and types of <code>inst/dict/nfl_pbp.yml</code>.\n\n\n\n### See Also\n\nOther clean stage:\n<code>build_conference_tiers()</code>,\n<code>clean_coaches()</code>,\n<code>clean_combine()</code>,\n<code>clean_game_player_stats()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_games()</code>,\n<code>clean_nfl_draft_picks()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters()</code>,\n<code>clean_nfl_rosters_weekly()</code>,\n<code>clean_nfl_snap_counts()</code>,\n<code>clean_picks()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_stats()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_roster()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\npbp <- tibble::tibble(\n  game_id = \"2026_01_KC_LAC\",\n  play_id = c(55, 55, 76),\n  season = 2026L,\n  rusher_player_id = \"00-0099101\",\n  epa = c(0.42, 0.42, -0.3)\n)\n# The repeated play is kept once.\nclean_nfl_pbp(pbp)[c(\"game_id\", \"play_id\", \"rusher_player_id\", \"epa\")]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

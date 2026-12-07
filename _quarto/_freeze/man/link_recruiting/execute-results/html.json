@@ -1,0 +1,15 @@
+{
+  "hash": "5748861ac81e3bc1bdd1839207fa5c7c",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Attach name-guarded high-school recruiting ratings {.unnumbered}\n\n\n### Description\n\nLeft-joins the per-athlete recruiting ratings (<code>clean_recruiting()</code>) onto the\nplayer-season backbone on the string <code>playerId</code>, then <strong>guards the join by\nname</strong>. The recruiting <code>athleteId</code> collides across different people\n(decision 0013) — e.g. Cam Ward's id maps to a different recruit, Xavier Ward\n— so a rating is trusted only when the recruiting name agrees with the\nbackbone <code>player</code> name after <code>normalize_name()</code>. Ratings from a\nname-conflicting (wrong-person) link are set to <code>NA</code>; <code>recruit_matched</code>\nrecords whether a validated rating was attached. The recruiting table is one\nrow per <code>playerId</code>, so the join is many-to-one and never inflates the\nbackbone.\n\n\n\n### Usage\n\n<pre><code class='language-R'>link_recruiting(player_season, recruiting)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"player_season\">player_season</code></td>\n<td>\nPlayer-season backbone from <code>build_player_season()</code>\n(carries the athlete <code>player</code> name).\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"recruiting\">recruiting</code></td>\n<td>\nCleaned recruiting ratings from <code>clean_recruiting()</code>.\n</td></tr>\n</table>\n\n\n### Details\n\nThis is a display/feature enrichment kept off the model path for now;\nwiring HS rating into the model is future work.\n\n\n\n### Value\n\n<code>player_season</code> with <code>hs_stars</code>, <code>hs_rating</code>, <code>hs_national_rank</code>,\n<code>hs_class</code>, and <code>recruit_matched</code> attached. Same row count as\n<code>player_season</code>.\n\n\n\n### See Also\n\nOther link stage:\n<code>build_player_season()</code>,\n<code>build_player_trajectory()</code>,\n<code>link_coaches()</code>,\n<code>link_coaches_picks()</code>,\n<code>link_combine()</code>,\n<code>link_drafted()</code>,\n<code>link_nfl_draft()</code>,\n<code>link_school_key()</code>,\n<code>link_tiers()</code>,\n<code>link_transfer_ids()</code>,\n<code>name_variant()</code>,\n<code>nickname_of()</code>,\n<code>normalize_name()</code>,\n<code>recruit_link_method()</code>,\n<code>resolve_nfl_outcome()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nps <- build_player_season(example_player_stats())\nout <- link_recruiting(ps, example_recruiting())\n# Id 301's recruit is Jordan Hollins, not Drew Hollis: no rating attaches.\ndplyr::distinct(out, playerId, player, recruit_matched, hs_stars, hs_rating)\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

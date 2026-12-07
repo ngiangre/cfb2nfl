@@ -1,0 +1,15 @@
+{
+  "hash": "244566100d16508657c1e8b0f42dce6b",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Odds ratios for 2x2 tables, with Fisher's exact test {.unnumbered}\n\n\n### Description\n\nEach table has a first row (say NFL-bound players) of <code>a</code> with the\noutcome and <code>b</code> without, and a second row of <code>c</code> with and <code>d</code> without.\nThe odds ratio is the odds of the outcome in the first row over the\nsecond; above 1, the first row has it more often. Estimate, interval and\np-value come from <code>stats::fisher.test()</code> (conditional maximum likelihood,\nexact interval), so they behave with small counts.\n\n\n\n### Usage\n\n<pre><code class='language-R'>fit_odds_ratio(a, b, c, d, conf_level = 0.95)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"a\">a</code>, <code id=\"b\">b</code></td>\n<td>\nFirst row: counts with and without the outcome.\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"c\">c</code>, <code id=\"d\">d</code></td>\n<td>\nSecond row: counts with and without the outcome.\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"conf_level\">conf_level</code></td>\n<td>\nConfidence level of the interval.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per table: <code>odds_ratio</code>, <code>lo</code>, <code>hi</code>, <code>p_value</code>;\nall <code>NA</code> for a table with an empty row or column.\n\n\n\n### See Also\n\nOther model stage:\n<code>fit_draft_model()</code>,\n<code>share_difference()</code>,\n<code>shrink_odds_ratio()</code>,\n<code>shrink_rate()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\n# 30 of 40 NFL-bound players and 10 of 40 others lack a bowl line.\nfit_odds_ratio(a = 30, b = 10, c = 10, d = 30)\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

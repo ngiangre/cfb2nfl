@@ -1,0 +1,15 @@
+{
+  "hash": "584985d28a64e05483ae0294978a7474",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Clean NFL weekly rosters (nflverse) {.unnumbered}\n\n\n### Description\n\nDrops rows with no <code>gsis_id</code> (missing or empty: unlinkable), conforms to\n<code>inst/dict/nfl_rosters_weekly.yml</code>, and keeps one row per\n<code style=\"white-space: pre;\">(season, week, team, gsis_id)</code>. A player who changes teams keeps a row for\neach team in the week of the move.\n\n\n\n### Usage\n\n<pre><code class='language-R'>clean_nfl_rosters_weekly(nfl_rosters_weekly)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"nfl_rosters_weekly\">nfl_rosters_weekly</code></td>\n<td>\nRaw tibble from <code>ingest_nfl_rosters_weekly()</code>.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per player-team-week (unique on <code>season</code>,\n<code>week</code>, <code>team</code>, <code>gsis_id</code>), with the columns and types of\n<code>inst/dict/nfl_rosters_weekly.yml</code>; rows with a missing or empty <code>gsis_id</code>\nare dropped.\n\n\n\n### See Also\n\nOther clean stage:\n<code>build_conference_tiers()</code>,\n<code>clean_coaches()</code>,\n<code>clean_combine()</code>,\n<code>clean_game_player_stats()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_games()</code>,\n<code>clean_nfl_draft_picks()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_pbp()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters()</code>,\n<code>clean_nfl_snap_counts()</code>,\n<code>clean_picks()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_stats()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_roster()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nweekly <- tibble::tibble(\n  season = 2026L,\n  week = c(1L, 2L, 2L),\n  team = c(\"NO\", \"NO\", \"NO\"),\n  gsis_id = c(\"00-0099201\", \"00-0099201\", \"\"),\n  full_name = c(\"Cole Dupree\", \"Cole Dupree\", \"Unsigned\"),\n  status = c(\"DEV\", \"ACT\", \"CUT\")\n)\n# Dupree moves from the practice squad to the active roster in week 2.\nclean_nfl_rosters_weekly(weekly)[c(\n  \"season\",\n  \"week\",\n  \"team\",\n  \"gsis_id\",\n  \"status\"\n)]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

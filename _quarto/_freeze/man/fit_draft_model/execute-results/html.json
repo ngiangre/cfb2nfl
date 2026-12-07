@@ -1,0 +1,15 @@
+{
+  "hash": "0090a3fa7ef8e0b30ee7fb4128875a9d",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Placeholder draft model {.unnumbered}\n\n\n### Description\n\nA stand-in for the modeling stage: records the shape of the modeling table so\nthe pipeline runs end-to-end and the report/site have something to display.\nReplace with the real explanatory + predictive models (VISION §5).\n\n\n\n### Usage\n\n<pre><code class='language-R'>fit_draft_model(model_table)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"model_table\">model_table</code></td>\n<td>\nThe feature table (draft-eligible player-seasons).\n</td></tr>\n</table>\n\n\n### Value\n\nA <code>cfb_model_stub</code> list with <code>n_rows</code>, <code>n_features</code>, <code>features</code>\n(the column names) and <code>draft_rate</code> (the mean of <code>drafted</code>); no model is\nfit yet.\n\n\n\n### See Also\n\nOther model stage:\n<code>fit_odds_ratio()</code>,\n<code>share_difference()</code>,\n<code>shrink_odds_ratio()</code>,\n<code>shrink_rate()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nfit <- fit_draft_model(example_target(\"model_table\"))\nfit$n_rows\nfit$draft_rate\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

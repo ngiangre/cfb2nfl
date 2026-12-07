@@ -1,0 +1,15 @@
+{
+  "hash": "7c7fc262afa38bf7d823c7c1188d82f3",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Theme for card figures {.unnumbered}\n\n\n### Description\n\n<code>theme_cfb2nfl()</code> at a larger base size, so a thumbnail about 400 px wide\non the Investigations wall stays legible, with the caption (source and\nrelease date) set small and left.\n\n\n\n### Usage\n\n<pre><code class='language-R'>theme_card(base_size = 20)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"base_size\">base_size</code></td>\n<td>\nBase font size in points.\n</td></tr>\n</table>\n\n\n### Value\n\nA ggplot2 theme object.\n\n\n\n### See Also\n\nOther shared helpers:\n<code>add_position_group()</code>,\n<code>and_join()</code>,\n<code>card_caption()</code>,\n<code>combine_position_group()</code>,\n<code>current_season()</code>,\n<code>data_release_date()</code>,\n<code>draft_season()</code>,\n<code>example_card_project()</code>,\n<code>example_duckdb()</code>,\n<code>example_game_players_raw()</code>,\n<code>example_game_teams_raw()</code>,\n<code>example_plays_raw()</code>,\n<code>example_roster()</code>,\n<code>example_roster_raw()</code>,\n<code>example_season_plays()</code>,\n<code>example_target()</code>,\n<code>fmt()</code>,\n<code>harmonize_position()</code>,\n<code>harmonized_position_levels()</code>,\n<code>last_complete_cfb_season()</code>,\n<code>last_complete_nfl_draft()</code>,\n<code>pct()</code>,\n<code>position_code_map()</code>,\n<code>position_group()</code>,\n<code>position_group_levels()</code>,\n<code>position_palette()</code>,\n<code>position_sources()</code>,\n<code>record_release_date()</code>,\n<code>scale_color_team()</code>,\n<code>scale_colour_position()</code>,\n<code>scale_fill_team()</code>,\n<code>team_color_values()</code>,\n<code>theme_cfb2nfl()</code>,\n<code>unmapped_positions()</code>,\n<code>wilson()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nyards <- tibble::tibble(\n  team = c(\"Alabama\", \"LSU\", \"Troy\"),\n  rush_yards = c(187, 98, 140)\n)\nggplot2::ggplot(yards, ggplot2::aes(team, rush_yards)) +\n  ggplot2::geom_col() +\n  ggplot2::labs(\n    title = \"Rushing yards\",\n    x = NULL,\n    y = NULL,\n    caption = card_caption(as.Date(\"2026-11-29\"))\n  ) +\n  theme_card()\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "hash": "7af7c7ee571f1a8d75a4fe0a1eb090c8",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Difference between two shares, with Newcombe's interval {.unnumbered}\n\n\n### Description\n\n<code>x1 / n1 - x2 / n2</code> (say, the share of NFL-bound players with no\npostseason statistics minus the share of the rest), with the hybrid score\ninterval built from each share's <code>wilson()</code> interval (Newcombe's method\n10), which stays sensible for small groups and shares near 0 or 1.\n\n\n\n### Usage\n\n<pre><code class='language-R'>share_difference(x1, n1, x2, n2, z = 1.96)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"x1\">x1</code>, <code id=\"n1\">n1</code></td>\n<td>\nSuccesses and trials in the first group.\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"x2\">x2</code>, <code id=\"n2\">n2</code></td>\n<td>\nSuccesses and trials in the second group.\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"z\">z</code></td>\n<td>\nNormal quantile (1.96 for a 95% interval).\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per pair: <code>difference</code>, <code>lo</code>, <code>hi</code>; all <code>NA</code>\nwhere either group has no trials.\n\n\n\n### See Also\n\nOther model stage:\n<code>fit_draft_model()</code>,\n<code>fit_odds_ratio()</code>,\n<code>shrink_odds_ratio()</code>,\n<code>shrink_rate()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\n# 30 of 100 drafted players against 20 of 100 others: 10 points more.\nshare_difference(x1 = 30, n1 = 100, x2 = 20, n2 = 100)\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

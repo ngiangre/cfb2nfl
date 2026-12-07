@@ -1,6 +1,6 @@
 {
   "id": "transfer-draft-rate",
-  "release": "2026-12-06",
+  "release": "2026-12-07",
   "code_hash": "3c1d0c51e53893a290e677ca9cb1004a",
   "functions": {
     "add_position_group": "1da282ac9bc54c33518bf49d6a53a8d8",

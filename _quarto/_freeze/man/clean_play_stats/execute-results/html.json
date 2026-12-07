@@ -1,0 +1,15 @@
+{
+  "hash": "5f0c7fd77f0697c9e8cd5c0bc89aa5c6",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Clean play stats {.unnumbered}\n\n\n### Description\n\nTypes every column to the schema in inst/dict/play_stats.yml. <code>athleteId</code>\nis the shared CFBD athlete id (a string, like <code>roster\\$playerId</code>).\n<code style=\"white-space: pre;\">/plays/stats</code> names the stat type only by text, so <code>statTypeId</code> is looked\nup from the dimension. <code>NULL</code> (no season pulled yet) gives the empty,\ntyped table that is published until the first per-game pull.\n\n\n\n### Usage\n\n<pre><code class='language-R'>clean_play_stats(play_stats, play_stat_types)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"play_stats\">play_stats</code></td>\n<td>\nRaw play stats from <code>ingest_play_stats_chunk()</code>, or\n<code>NULL</code>.\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"play_stat_types\">play_stat_types</code></td>\n<td>\nCleaned dimension (<code>clean_play_stat_types()</code>).\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per athlete-play-stat (same rows as\n<code>play_stats</code>, none for <code>NULL</code>), keyed by <code>playId</code>, <code>athleteId</code> and\n<code>statTypeId</code>, typed as in <code>inst/dict/play_stats.yml</code>.\n\n\n\n### See Also\n\nOther clean stage:\n<code>build_conference_tiers()</code>,\n<code>clean_coaches()</code>,\n<code>clean_combine()</code>,\n<code>clean_game_player_stats()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_games()</code>,\n<code>clean_nfl_draft_picks()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_pbp()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters()</code>,\n<code>clean_nfl_rosters_weekly()</code>,\n<code>clean_nfl_snap_counts()</code>,\n<code>clean_picks()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_roster()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nraw <- unnest_clock(example_play_stats_raw())\ntypes <- clean_play_stat_types(example_play_stat_types_raw())\nclean_play_stats(raw, types)[c(\n  \"playId\",\n  \"athleteId\",\n  \"statType\",\n  \"statTypeId\",\n  \"stat\"\n)]\nnrow(clean_play_stats(NULL, types)) # the empty, typed table\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

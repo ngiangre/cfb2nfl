@@ -1,0 +1,15 @@
+{
+  "hash": "eab7dcdc8e0be27867aa4b1a494a508e",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Slim the audit log for the DuckDB bundle {.unnumbered}\n\n\n### Description\n\nDrops the per-column NA profile (a nested list column DuckDB users don't\nneed) so the lineage log can be bundled as a flat SQL-queryable table\n(decision 0027). Keeps everything else: rows in/out, deltas, key coverage,\nschema hash, contract outcome, timestamp, git SHA.\n\n\n\n### Usage\n\n<pre><code class='language-R'>slim_audit_log(audit_log)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"audit_log\">audit_log</code></td>\n<td>\nThe <code>audit_log</code> target (rows from <code>audit_step()</code>).\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per audited step.\n\n\n\n### See Also\n\nOther audit:\n<code>audit_metrics</code>,\n<code>audit_step()</code>,\n<code>current_git_sha()</code>,\n<code>schema_hash()</code>,\n<code>update_schema_history()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nlog <- audit_step(example_roster(), \"clean_roster\", \"clean\")\nnames(log)\nnames(slim_audit_log(log))\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "hash": "b2ad591e5fbc6fab6313dd562c7fa91d",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Hash a data frame's schema {.unnumbered}\n\n\n### Description\n\nA stable digest of column names and types, used to detect schema drift across\ndata refreshes (decision 0005).\n\n\n\n### Usage\n\n<pre><code class='language-R'>schema_hash(data)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"data\">data</code></td>\n<td>\nA data frame, or a lazy Arrow table (hashed on the R classes\nits columns collect to, so both give the same hash).\n</td></tr>\n</table>\n\n\n### Value\n\nA short character hash.\n\n\n\n### See Also\n\nOther audit:\n<code>audit_metrics</code>,\n<code>audit_step()</code>,\n<code>current_git_sha()</code>,\n<code>slim_audit_log()</code>,\n<code>update_schema_history()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nroster <- example_roster()\nschema_hash(roster)\n# Same columns and types, different rows: the same hash.\nidentical(schema_hash(roster), schema_hash(roster[1:2, ]))\n# A retyped column changes it.\nidentical(\n  schema_hash(roster),\n  schema_hash(dplyr::mutate(roster, season = as.double(season)))\n)\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

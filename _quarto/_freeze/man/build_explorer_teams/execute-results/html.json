@@ -1,0 +1,15 @@
+{
+  "hash": "50dc6f63e586091400751d572729b1b1",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Explorer team dimension {.unnumbered}\n\n\n### Description\n\nDisplay fields for every team in the team-season export, stored once so\n<code>team_season.json</code> carries ids only (decision 0046). Colors go through the\nshared valid-hex filter, falling back to the shared grey. The home-stadium\nlocation places each team on the Teams map (decision 0047).\n\n\n\n### Usage\n\n<pre><code class='language-R'>build_explorer_teams(teams, team_season)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"teams\">teams</code></td>\n<td>\nCleaned teams.\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"team_season\">team_season</code></td>\n<td>\nOutput of <code>build_explorer_team_season()</code>.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per team in <code>team_season</code> (key <code>team_id</code>):\ndisplay name, abbreviation, colors and logo.\n\n\n\n### See Also\n\nOther explorer assets:\n<code>build_explorer_careers()</code>,\n<code>build_explorer_combine()</code>,\n<code>build_explorer_draft()</code>,\n<code>build_explorer_meta()</code>,\n<code>build_explorer_player_outcomes()</code>,\n<code>build_explorer_player_seasons()</code>,\n<code>build_explorer_plays()</code>,\n<code>build_explorer_team_games()</code>,\n<code>build_explorer_team_season()</code>,\n<code>build_explorer_transfers()</code>,\n<code>draft_position_code()</code>,\n<code>draft_position_group()</code>,\n<code>explorer_combine_groups()</code>,\n<code>explorer_combine_measures()</code>,\n<code>explorer_combine_outcome_levels()</code>,\n<code>explorer_default_season()</code>,\n<code>explorer_elapsed()</code>,\n<code>explorer_elo_expectation()</code>,\n<code>explorer_game_sides()</code>,\n<code>explorer_json()</code>,\n<code>explorer_json_gzip_bytes()</code>,\n<code>explorer_nfl_team_cities()</code>,\n<code>explorer_outcome_lanes()</code>,\n<code>explorer_outcome_levels()</code>,\n<code>explorer_percentile()</code>,\n<code>explorer_player_groups()</code>,\n<code>explorer_player_url()</code>,\n<code>explorer_plays_shard()</code>,\n<code>explorer_positions()</code>,\n<code>explorer_round_outcome()</code>,\n<code>explorer_sources()</code>,\n<code>explorer_tier_at()</code>,\n<code>explorer_turnover_types()</code>,\n<code>explorer_udfa_signings()</code>,\n<code>json_rows()</code>,\n<code>write_explorer_assets()</code>,\n<code>write_explorer_careers()</code>,\n<code>write_explorer_combine()</code>,\n<code>write_explorer_players()</code>,\n<code>write_explorer_plays()</code>,\n<code>write_explorer_team_games()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nbuild_explorer_teams(example_teams(), example_target(\"explorer_team_season\"))\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

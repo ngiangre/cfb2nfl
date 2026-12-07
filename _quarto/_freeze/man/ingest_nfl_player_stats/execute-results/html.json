@@ -1,0 +1,15 @@
+{
+  "hash": "7442196787565b2180011ac6c0f62fc6",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Ingest NFL player stats (nflverse) {.unnumbered}\n\n\n### Description\n\nPulls nflverse <strong>weekly</strong> player stats (<code>nflreadr::load_player_stats()</code>) for\nthe given seasons (regular + postseason). Returned long by player-week; the\naggregation to the player-season grain (regular season only) happens in\n<code>clean_nfl_player_stats()</code> per the grain decision (decision 0014).\n\n\n\n### Usage\n\n<pre><code class='language-R'>ingest_nfl_player_stats(seasons = 2010:2026)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"seasons\">seasons</code></td>\n<td>\nInteger vector of NFL seasons (default 2010:2026).\n</td></tr>\n</table>\n\n\n### Details\n\nSeasons in <code>seasons</code> for which nflverse stats exist are pulled; a not-yet-\nplayed season (e.g. 2026 before kickoff) is skipped, since\n<code>load_player_stats()</code> errors on future seasons.\n\n\n\n### Value\n\nA wide tibble, one row per player-week (regular and postseason)\nfor the seasons already played, every nflverse stat column;\n<code>clean_nfl_player_stats()</code> aggregates it to player-seasons.\n\n\n\n### See Also\n\nOther ingest stage:\n<code>cfbd_base_url()</code>,\n<code>cfbd_game_get()</code>,\n<code>cfbd_get()</code>,\n<code>cfbd_log_call()</code>,\n<code>cfbd_request()</code>,\n<code>ingest_coaches()</code>,\n<code>ingest_combine()</code>,\n<code>ingest_flatten_game_player_stats()</code>,\n<code>ingest_flatten_game_team_stats()</code>,\n<code>ingest_flatten_plays()</code>,\n<code>ingest_game_player_stats_chunk()</code>,\n<code>ingest_game_team_stats_chunk()</code>,\n<code>ingest_games_chunk()</code>,\n<code>ingest_nfl_draft_picks()</code>,\n<code>ingest_nfl_participation()</code>,\n<code>ingest_nfl_pbp()</code>,\n<code>ingest_nfl_players()</code>,\n<code>ingest_nfl_rosters()</code>,\n<code>ingest_nfl_rosters_weekly()</code>,\n<code>ingest_nfl_snap_counts()</code>,\n<code>ingest_picks()</code>,\n<code>ingest_play_stat_types()</code>,\n<code>ingest_play_stats_chunk()</code>,\n<code>ingest_play_types()</code>,\n<code>ingest_player_stats()</code>,\n<code>ingest_plays_chunk()</code>,\n<code>ingest_recruiting()</code>,\n<code>ingest_roster()</code>,\n<code>ingest_teams()</code>,\n<code>nfl_published_seasons()</code>,\n<code>unnest_clock()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\n# Downloads from nflverse (no API key); runs only in an interactive session.\nif (interactive()) {\n  ingest_nfl_player_stats(2025)[c(\"player_id\", \"week\", \"season_type\")]\n}\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "hash": "750967951cc7dbc322c46627e203e65b",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Clean NFL rosters (nflverse) {.unnumbered}\n\n\n### Description\n\nStandardizes nflverse rosters to one row per <code>gsis_id</code> × <code>season</code>, keeping\nthe fields needed to measure roster longevity and describe the player. Rows\nwith no <code>gsis_id</code> (unlinkable to the rest of nflverse) are dropped, and the\ntable is deduped to one row per player-season defensively.\n\n\n\n### Usage\n\n<pre><code class='language-R'>clean_nfl_rosters(nfl_rosters)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"nfl_rosters\">nfl_rosters</code></td>\n<td>\nRaw tibble from <code>ingest_nfl_rosters()</code>.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per player-season (key <code>gsis_id</code>, <code>season</code>;\nfewer rows than the weekly input), with <code>player_name</code>, <code>nfl_team</code>,\n<code>position</code>, <code>status</code>, experience, physicals (implausible weights <code>NA</code>),\n<code>college</code>, the season's most common <code>jersey_number</code> and <code>rookie_year</code>.\nRows with no <code>gsis_id</code> are dropped.\n\n\n\n### See Also\n\nOther clean stage:\n<code>build_conference_tiers()</code>,\n<code>clean_coaches()</code>,\n<code>clean_combine()</code>,\n<code>clean_game_player_stats()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_games()</code>,\n<code>clean_nfl_draft_picks()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_pbp()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters_weekly()</code>,\n<code>clean_nfl_snap_counts()</code>,\n<code>clean_picks()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_stats()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_roster()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nraw <- example_nfl_rosters_raw() # Brooks appears in two weekly rows\nclean_nfl_rosters(raw)[c(\n  \"gsis_id\",\n  \"season\",\n  \"player_name\",\n  \"nfl_team\",\n  \"jersey_number\"\n)]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

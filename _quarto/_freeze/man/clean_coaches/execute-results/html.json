@@ -1,0 +1,15 @@
+{
+  "hash": "c3f9659d2eae994dfcb942e5258de47c",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Clean coaches {.unnumbered}\n\n\n### Description\n\nRenames the unnested <code style=\"white-space: pre;\">seasons_*</code> columns to a tidy head-coach-season schema\nand builds the <code style=\"white-space: pre;\">(school, season)</code> key used to join coaches to player-seasons.\n\n\n\n### Usage\n\n<pre><code class='language-R'>clean_coaches(coaches)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"coaches\">coaches</code></td>\n<td>\nRaw coaches tibble from <code>ingest_coaches()</code>.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per head-coach-season (same rows as <code>coaches</code>),\nwith <code>coach_id</code>, <code>coach_name</code>, <code>school</code>, <code>conference</code>, <code>season</code> and the\nrecord and SP+ columns. Join key <code style=\"white-space: pre;\">(school, season)</code>, not unique when a\nschool changed coaches mid-season.\n\n\n\n### See Also\n\nOther clean stage:\n<code>build_conference_tiers()</code>,\n<code>clean_combine()</code>,\n<code>clean_game_player_stats()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_games()</code>,\n<code>clean_nfl_draft_picks()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_pbp()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters()</code>,\n<code>clean_nfl_rosters_weekly()</code>,\n<code>clean_nfl_snap_counts()</code>,\n<code>clean_picks()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_stats()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_roster()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\ncoaches <- clean_coaches(example_coaches_raw())\ndplyr::filter(coaches, school == \"Alabama\")\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

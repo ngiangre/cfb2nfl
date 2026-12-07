@@ -1,0 +1,15 @@
+{
+  "hash": "b26461fa04244f1735d546d746a4f5cd",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Build the player-season backbone {.unnumbered}\n\n\n### Description\n\nCollapses the long stats to one identity row per player-season-team\n(dropping the category/statType/stat columns). This is the grain the\nlongitudinal change features and the draft outcome attach to.\n\n\n\n### Usage\n\n<pre><code class='language-R'>build_player_season(player_stats)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"player_stats\">player_stats</code></td>\n<td>\nCleaned long stats from <code>clean_player_stats()</code>.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per <code style=\"white-space: pre;\">(playerId, season, team)</code> with <code>player</code>,\n<code>conference</code> and <code>position</code>: the long stats collapsed (far fewer rows than\n<code>player_stats</code>).\n\n\n\n### See Also\n\n<code>link_coaches()</code>, <code>link_tiers()</code>, <code>link_drafted()</code> and\n<code>link_recruiting()</code>, which attach context to it.\n\nOther link stage:\n<code>build_player_trajectory()</code>,\n<code>link_coaches()</code>,\n<code>link_coaches_picks()</code>,\n<code>link_combine()</code>,\n<code>link_drafted()</code>,\n<code>link_nfl_draft()</code>,\n<code>link_recruiting()</code>,\n<code>link_school_key()</code>,\n<code>link_tiers()</code>,\n<code>link_transfer_ids()</code>,\n<code>name_variant()</code>,\n<code>nickname_of()</code>,\n<code>normalize_name()</code>,\n<code>recruit_link_method()</code>,\n<code>resolve_nfl_outcome()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nstats <- example_player_stats() # long: one row per stat\nnrow(stats)\nbuild_player_season(stats)\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

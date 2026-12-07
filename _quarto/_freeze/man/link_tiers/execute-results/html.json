@@ -1,0 +1,15 @@
+{
+  "hash": "3aa77cd75390f9e735ac010da7a96b9e",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Attach season-aware conference tier {.unnumbered}\n\n\n### Description\n\nLeft-joins the <code style=\"white-space: pre;\">(season, conference) -&gt; tier</code> lookup (decision 0003). Coverage\nis guaranteed by <code>contract_conference_tiers()</code>; run that contract in the\npipeline so unmapped conferences fail fast rather than silently <code>NA</code>.\n\n\n\n### Usage\n\n<pre><code class='language-R'>link_tiers(player_season, tiers)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"player_season\">player_season</code></td>\n<td>\nPlayer-season table with <code>season</code> and <code>conference</code>.\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"tiers\">tiers</code></td>\n<td>\nConference-tier lookup (<code>data/conference_tiers.parquet</code>).\n</td></tr>\n</table>\n\n\n### Value\n\n<code>player_season</code> with the same rows plus <code>tier</code> (integer, 3 Power /\n2 Group of 5 / 1 FCS and below) and <code>tier_label</code>; <code>NA</code> for a\nconference-season the lookup lacks.\n\n\n\n### See Also\n\nOther link stage:\n<code>build_player_season()</code>,\n<code>build_player_trajectory()</code>,\n<code>link_coaches()</code>,\n<code>link_coaches_picks()</code>,\n<code>link_combine()</code>,\n<code>link_drafted()</code>,\n<code>link_nfl_draft()</code>,\n<code>link_recruiting()</code>,\n<code>link_school_key()</code>,\n<code>link_transfer_ids()</code>,\n<code>name_variant()</code>,\n<code>nickname_of()</code>,\n<code>normalize_name()</code>,\n<code>recruit_link_method()</code>,\n<code>resolve_nfl_outcome()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nstats <- example_player_stats()\ntiers <- build_conference_tiers(stats)\nout <- link_tiers(build_player_season(stats), tiers)\n# Dupree moves from a Group of 5 school to a Power school in 2024.\nout[out$playerId == \"201\", c(\"season\", \"team\", \"conference\", \"tier_label\")]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

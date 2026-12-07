@@ -1,0 +1,15 @@
+{
+  "hash": "5a09f62066f8ad302fc49f580d9b24cf",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Clean rosters {.unnumbered}\n\n\n### Description\n\nStandardizes roster physicals to the athlete-id key. Column names may vary by\nCFBD version; this selects defensively via <code>dplyr::any_of()</code>.\n\n\n\n### Usage\n\n<pre><code class='language-R'>clean_roster(roster)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"roster\">roster</code></td>\n<td>\nRaw roster tibble from <code>ingest_roster()</code>.\n</td></tr>\n</table>\n\n\n### Details\n\nA listed <code>weight</code> outside the plausible 100-500 lb range is an impossible\nvalue — <code>0</code> is a missing-data placeholder in <code style=\"white-space: pre;\">/roster</code>, and other out-of-range\nentries (e.g. <code>23</code>) are data-entry errors — so all are coerced to <code>NA</code>\n(decision 0009 Outcome; matches the roster contract's 100-500 lb range).\n\n\n\n### Value\n\nA tibble, one row per player-season (same rows as <code>roster</code>), keyed\nby text <code>playerId</code> and integer <code>season</code>, with names, <code>team</code>, <code>position</code>,\nphysicals, <code>jersey</code>, <code>class_year</code> and hometown. Out-of-range weight,\nheight, jersey and class year become <code>NA</code>.\n\n\n\n### See Also\n\nOther clean stage:\n<code>build_conference_tiers()</code>,\n<code>clean_coaches()</code>,\n<code>clean_combine()</code>,\n<code>clean_game_player_stats()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_games()</code>,\n<code>clean_nfl_draft_picks()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_pbp()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters()</code>,\n<code>clean_nfl_rosters_weekly()</code>,\n<code>clean_nfl_snap_counts()</code>,\n<code>clean_picks()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_stats()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nraw <- example_roster_raw()\nroster <- clean_roster(raw)\n# Marcus Lee's placeholder weight of 0 becomes NA.\nroster[roster$playerId == \"102\", c(\"playerId\", \"season\", \"team\", \"weight\")]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

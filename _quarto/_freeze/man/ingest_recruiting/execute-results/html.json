@@ -1,0 +1,15 @@
+{
+  "hash": "7fb1adbfad9a97ae4e10574bff88ba0d",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Ingest high-school recruiting ratings for one or more years {.unnumbered}\n\n\n### Description\n\nPulls <code style=\"white-space: pre;\">/recruiting/players</code> per year: one row per HS recruit with the\nindustry <code>stars</code> (2-5), composite <code>rating</code> (~0.74-1.0), and national\n<code>ranking</code>. The <code>athleteId</code> (string) is the CFBD athlete key that joins to\n<code>ingest_roster()</code>'s <code>id</code> and, coerced from int, <code>picks\\$collegeAthleteId</code>\n(decision 0003 namespace). Recruits with no <code>athleteId</code> (~50%: never\nenrolled, JUCO/international, or unlinked) cannot be joined and are kept as-is\nhere; filtering is a cleaning/feature concern.\n\n\n\n### Usage\n\n<pre><code class='language-R'>ingest_recruiting(years = 2010:2026)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"years\">years</code></td>\n<td>\nInteger vector of recruiting classes (default 2010:2026).\n</td></tr>\n</table>\n\n\n### Value\n\nA flat tibble, one row per recruit across <code>years</code> (one call per\nclass), with <code>hometownInfo</code> unnested; the raw input to\n<code>clean_recruiting()</code>.\n\n\n\n### See Also\n\nOther ingest stage:\n<code>cfbd_base_url()</code>,\n<code>cfbd_game_get()</code>,\n<code>cfbd_get()</code>,\n<code>cfbd_log_call()</code>,\n<code>cfbd_request()</code>,\n<code>ingest_coaches()</code>,\n<code>ingest_combine()</code>,\n<code>ingest_flatten_game_player_stats()</code>,\n<code>ingest_flatten_game_team_stats()</code>,\n<code>ingest_flatten_plays()</code>,\n<code>ingest_game_player_stats_chunk()</code>,\n<code>ingest_game_team_stats_chunk()</code>,\n<code>ingest_games_chunk()</code>,\n<code>ingest_nfl_draft_picks()</code>,\n<code>ingest_nfl_participation()</code>,\n<code>ingest_nfl_pbp()</code>,\n<code>ingest_nfl_player_stats()</code>,\n<code>ingest_nfl_players()</code>,\n<code>ingest_nfl_rosters()</code>,\n<code>ingest_nfl_rosters_weekly()</code>,\n<code>ingest_nfl_snap_counts()</code>,\n<code>ingest_picks()</code>,\n<code>ingest_play_stat_types()</code>,\n<code>ingest_play_stats_chunk()</code>,\n<code>ingest_play_types()</code>,\n<code>ingest_player_stats()</code>,\n<code>ingest_plays_chunk()</code>,\n<code>ingest_roster()</code>,\n<code>ingest_teams()</code>,\n<code>nfl_published_seasons()</code>,\n<code>unnest_clock()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\n# Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.\nif (nzchar(Sys.getenv(\"CFBD_API_KEY\"))) {\n  ingest_recruiting(2025)[c(\"athleteId\", \"name\", \"stars\", \"rating\")]\n}\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

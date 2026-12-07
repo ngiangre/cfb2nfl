@@ -1,0 +1,15 @@
+{
+  "hash": "87e00c4129100fa9e98384798bd05ea3",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Clean NFL draft picks (nflverse) {.unnumbered}\n\n\n### Description\n\nStandardizes the nflverse draft table to a curated, stable schema: the link\nkeys (<code>gsis_id</code>, <code>pfr_player_id</code>, <code>cfb_player_id</code>, plus the draft slot) and a\nPro-Football-Reference <strong>career summary</strong> (games, <code>seasons_started</code>, last\nactive season <code>to</code>, weighted/draft AV, Pro Bowls / All-Pro / HOF, and career\nbox-score totals). The source <code>car_av</code> is dropped — it arrives all-<code>NA</code> for\nour window (decision 0014). Stat column names are aligned with\n<code>clean_nfl_player_stats()</code> so the career and per-season tables share a\nvocabulary.\n\n\n\n### Usage\n\n<pre><code class='language-R'>clean_nfl_draft_picks(nfl_draft_picks)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"nfl_draft_picks\">nfl_draft_picks</code></td>\n<td>\nRaw tibble from <code>ingest_nfl_draft_picks()</code>.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per NFL draft pick (unique on <code>season</code>, <code>round</code>,\n<code>pick</code>), with the link keys (<code>gsis_id</code>, <code>pfr_player_id</code>, <code>cfb_player_id</code>),\nthe PFR career summary and career box-score totals, typed as in\n<code>inst/dict/nfl_draft_picks.yml</code>.\n\n\n\n### See Also\n\nOther clean stage:\n<code>build_conference_tiers()</code>,\n<code>clean_coaches()</code>,\n<code>clean_combine()</code>,\n<code>clean_game_player_stats()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_games()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_pbp()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters()</code>,\n<code>clean_nfl_rosters_weekly()</code>,\n<code>clean_nfl_snap_counts()</code>,\n<code>clean_picks()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_stats()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_roster()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\npicks <- clean_nfl_draft_picks(example_nfl_draft_picks_raw())\npicks[c(\"season\", \"round\", \"pick\", \"gsis_id\", \"pfr_player_name\", \"games\")]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

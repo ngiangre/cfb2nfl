@@ -1,0 +1,15 @@
+{
+  "hash": "cf7b5340322e913dceb27299c411f7b4",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Team games played, from completed games with scores {.unnumbered}\n\n\n### Description\n\nThe same definition <code>team_record()</code> uses for <code>games_played</code> (decision\n0035): a game counts when it is completed and both scores are present,\npostseason included. One row per team per game, so a team's count of\nrows in a season equals its <code>games_played</code>.\n\n\n\n### Usage\n\n<pre><code class='language-R'>team_game_schedule(games)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"games\">games</code></td>\n<td>\nCleaned games (<code>clean_games()</code>).\n</td></tr>\n</table>\n\n\n### Value\n\nOne row per <code style=\"white-space: pre;\">(gameId, team)</code>: <code>season</code>, <code>week</code>, <code>seasonType</code>,\n<code>gameId</code>, <code>team</code>.\n\n\n\n### See Also\n\nOther features stage:\n<code>absence_runs()</code>,\n<code>add_change_features()</code>,\n<code>build_career_summary()</code>,\n<code>build_combine_funnel()</code>,\n<code>build_exit_cohort()</code>,\n<code>build_game_production()</code>,\n<code>build_model_table()</code>,\n<code>build_play_involvement()</code>,\n<code>build_play_mention_directory()</code>,\n<code>build_play_text_players()</code>,\n<code>build_player_game()</code>,\n<code>build_player_season_stats()</code>,\n<code>build_player_usage()</code>,\n<code>build_position_path()</code>,\n<code>build_position_universe_counts()</code>,\n<code>build_postseason_lines()</code>,\n<code>build_season_arcs()</code>,\n<code>build_team_draft()</code>,\n<code>build_team_season()</code>,\n<code>classify_absence()</code>,\n<code>coach_change_reading()</code>,\n<code>combine_funnel_status()</code>,\n<code>covered_postseason_games()</code>,\n<code>flag_redshirt()</code>,\n<code>funnel_population()</code>,\n<code>log_role()</code>,\n<code>match_play_mentions()</code>,\n<code>mode_chr()</code>,\n<code>name_surname()</code>,\n<code>opponent_elo_band()</code>,\n<code>play_text_mentions()</code>,\n<code>player_appearance_sequence()</code>,\n<code>player_season_universe()</code>,\n<code>playoff_teams()</code>,\n<code>reused_ids()</code>,\n<code>roster_transfers()</code>,\n<code>season_arc()</code>,\n<code>team_record()</code>,\n<code>transfer_counts()</code>,\n<code>transfer_rate()</code>,\n<code>usage_decline()</code>,\n<code>usage_signal_map()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nteam_game_schedule(example_games())\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

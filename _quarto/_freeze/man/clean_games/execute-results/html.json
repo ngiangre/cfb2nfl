@@ -1,0 +1,15 @@
+{
+  "hash": "1dbe3aae7ecd532186e030d25f9822ba",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Clean game metadata {.unnumbered}\n\n\n### Description\n\nCoerces period/identifier columns to integer and flag columns to logical so\nthe parquet schema matches inst/dict/games.yml. <code>stat</code>-like columns are not\npresent here; Elo, win probability, and excitement remain double.\n\n\n\n### Usage\n\n<pre><code class='language-R'>clean_games(games)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"games\">games</code></td>\n<td>\nRaw games tibble from <code>ingest_games_chunk()</code> (one chunk per season and season type, row-bound by the pipeline).\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per game (same rows as <code>games</code>), keyed by\ninteger <code>id</code>, with season and week, kickoff, venue, both teams' ids,\nconferences, points and Elo, and win probability, typed as in\n<code>inst/dict/games.yml</code>.\n\n\n\n### See Also\n\nOther clean stage:\n<code>build_conference_tiers()</code>,\n<code>clean_coaches()</code>,\n<code>clean_combine()</code>,\n<code>clean_game_player_stats()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_nfl_draft_picks()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_pbp()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters()</code>,\n<code>clean_nfl_rosters_weekly()</code>,\n<code>clean_nfl_snap_counts()</code>,\n<code>clean_picks()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_stats()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_roster()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\ngames <- clean_games(example_games_raw())\ngames[c(\"id\", \"week\", \"homeTeam\", \"homePoints\", \"awayTeam\", \"awayPoints\")]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "hash": "ef165d00eecc3b04b8163471a924a169",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Clean NFL Scouting Combine results (nflverse) {.unnumbered}\n\n\n### Description\n\nStandardizes the nflverse combine table (decision 0043): height <code>\"6-2\"</code> to\ninches, numeric drills, integer draft slot. A drill the invitee did not run\nstays <code>NA</code>, as do values outside combine_ranges. nflverse attaches draft\ninfo by name, and a handful of invitees carry a <strong>different year's</strong> draft\nslot (a namesake's pick: the combine is held in the spring of the draft year,\nso <code>draft_year</code> must equal <code>season</code>); those draft columns and the <code>pfr_id</code>\nthat came with them are nulled rather than kept as a wrong-person label.\n\n\n\n### Usage\n\n<pre><code class='language-R'>clean_combine(combine)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"combine\">combine</code></td>\n<td>\nRaw tibble from <code>ingest_combine()</code>.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per combine invitee (same rows as <code>combine</code>,\nunique on <code>season</code>, <code>player_name</code>, <code>school</code>, <code>pos</code>), with height in\ninches, typed drills (out-of-range values <code>NA</code>, see combine_ranges), the\ndraft slot and <code>pfr_id</code> (both nulled when they belong to another year's\nnamesake) and <code>cfb_id</code>.\n\n\n\n### See Also\n\nOther clean stage:\n<code>build_conference_tiers()</code>,\n<code>clean_coaches()</code>,\n<code>clean_game_player_stats()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_games()</code>,\n<code>clean_nfl_draft_picks()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_pbp()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters()</code>,\n<code>clean_nfl_rosters_weekly()</code>,\n<code>clean_nfl_snap_counts()</code>,\n<code>clean_picks()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_stats()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_roster()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nraw <- example_combine_raw()\nraw[c(\"player_name\", \"ht\", \"forty\", \"draft_year\")]\n# Height to inches; an impossible 3.2 s forty and a namesake's 2019\n# draft slot become NA.\nclean_combine(raw)[c(\"player_name\", \"height\", \"forty\", \"draft_year\", \"pfr_id\")]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

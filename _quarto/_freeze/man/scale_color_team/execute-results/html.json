@@ -1,0 +1,15 @@
+{
+  "hash": "6ae2010bb547da75c24f8c332f1f1ca9",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Team brand-color colour scale {.unnumbered}\n\n\n### Description\n\nColour counterpart to <code>scale_fill_team()</code>.\n\n\n\n### Usage\n\n<pre><code class='language-R'>scale_color_team(teams, na.value = \"#6b7280\", ...)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"teams\">teams</code></td>\n<td>\nCleaned team dimension (see <code>team_color_values()</code>).\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"na.value\">na.value</code></td>\n<td>\nColour for teams without a brand color (default neutral grey).\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"...\">...</code></td>\n<td>\nPassed to <code>ggplot2::scale_colour_manual()</code>.\n</td></tr>\n</table>\n\n\n### Value\n\nA ggplot2 scale.\n\n\n\n### See Also\n\nOther shared helpers:\n<code>add_position_group()</code>,\n<code>and_join()</code>,\n<code>card_caption()</code>,\n<code>combine_position_group()</code>,\n<code>current_season()</code>,\n<code>data_release_date()</code>,\n<code>draft_season()</code>,\n<code>example_card_project()</code>,\n<code>example_duckdb()</code>,\n<code>example_game_players_raw()</code>,\n<code>example_game_teams_raw()</code>,\n<code>example_plays_raw()</code>,\n<code>example_roster()</code>,\n<code>example_roster_raw()</code>,\n<code>example_season_plays()</code>,\n<code>example_target()</code>,\n<code>fmt()</code>,\n<code>harmonize_position()</code>,\n<code>harmonized_position_levels()</code>,\n<code>last_complete_cfb_season()</code>,\n<code>last_complete_nfl_draft()</code>,\n<code>pct()</code>,\n<code>position_code_map()</code>,\n<code>position_group()</code>,\n<code>position_group_levels()</code>,\n<code>position_palette()</code>,\n<code>position_sources()</code>,\n<code>record_release_date()</code>,\n<code>scale_colour_position()</code>,\n<code>scale_fill_team()</code>,\n<code>team_color_values()</code>,\n<code>theme_card()</code>,\n<code>theme_cfb2nfl()</code>,\n<code>unmapped_positions()</code>,\n<code>wilson()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nyards <- tibble::tibble(\n  team = c(\"Alabama\", \"LSU\", \"Troy\"),\n  rush_yards = c(187, 98, 140)\n)\nggplot2::ggplot(yards, ggplot2::aes(team, rush_yards, colour = team)) +\n  ggplot2::geom_point(size = 6) +\n  scale_color_team(example_teams(), guide = \"none\") +\n  theme_cfb2nfl()\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

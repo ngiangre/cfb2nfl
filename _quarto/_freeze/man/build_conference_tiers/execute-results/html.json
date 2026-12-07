@@ -1,0 +1,15 @@
+{
+  "hash": "eee9bd629de1270e0ffc4698bc28ed13",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Build the season x conference -&gt; tier lookup {.unnumbered}\n\n\n### Description\n\nDerives the season-aware competitive tier for every <code style=\"white-space: pre;\">(season, conference)</code>\npair observed in <code>player_stats</code> (decision 0003), so the lookup refreshes as a\npure function of the ingested stats (decision 0017). A conference not in the\nPower or Group-of-5 sets defaults to tier 1 (FCS and below) rather than being\ndropped; <code>contract_conference_tiers()</code> then enforces full coverage.\n\n\n\n### Usage\n\n<pre><code class='language-R'>build_conference_tiers(player_stats)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"player_stats\">player_stats</code></td>\n<td>\nLong player-season stats with <code>season</code> and <code>conference</code>.\n</td></tr>\n</table>\n\n\n### Details\n\nSeason-awareness handles realignment over 2010-2026 (the Pac-12 collapse to\ntier 2 from 2024, Western Athletic dropping FBS football after 2012). Note:\n&quot;FBS Independents&quot; is tier 2 here, but Notre Dame is Power-level — apply that\nteam-level override in the transfer-direction feature step, not here.\n\n\n\n### Value\n\nA tibble, one row per <code style=\"white-space: pre;\">(season, conference)</code> seen in\n<code>player_stats</code>, with integer <code>tier</code> and <code>tier_label</code>, sorted by season,\nthen tier (strongest first), then conference.\n\n\n\n### See Also\n\nOther clean stage:\n<code>clean_coaches()</code>,\n<code>clean_combine()</code>,\n<code>clean_game_player_stats()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_games()</code>,\n<code>clean_nfl_draft_picks()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_pbp()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters()</code>,\n<code>clean_nfl_rosters_weekly()</code>,\n<code>clean_nfl_snap_counts()</code>,\n<code>clean_picks()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_stats()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_roster()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nbuild_conference_tiers(example_player_stats())\n# Realignment: the Pac-12 stops being a Power conference in 2024.\nbuild_conference_tiers(tibble::tibble(\n  season = c(2023L, 2024L),\n  conference = \"Pac-12\"\n))\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "hash": "c0e03cab6bf33b1bbcfc1fc0cdec98c4",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Per-season chance of each ending among players still playing {.unnumbered}\n\n\n### Description\n\nThe discrete-time cause-specific hazard: of the players still playing\ngoing into eligible season <code>t</code>, the share whose career ends each way in\nthat season.\n\n\n\n### Usage\n\n<pre><code class='language-R'>ending_hazards(endings, by = \"group\")\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"endings\">endings</code></td>\n<td>\nOutput of <code>career_endings()</code>.\n</td></tr>\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"by\">by</code></td>\n<td>\nGrouping column, or <code>NULL</code> for everyone together.\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per <code>by</code> value, eligible season <code>time</code> and\n<code>ending</code>: <code>at_risk</code> (players playing going into it), <code>events</code> (careers\nending that way in it), <code>hazard</code> (<code>events / at_risk</code>) and its 95% Wilson\ninterval <code>lower</code> and <code>upper</code>.\n\n\n\n### See Also\n\nOther outcomes stage:\n<code>build_outcomes()</code>,\n<code>career_end_status()</code>,\n<code>career_endings()</code>,\n<code>ending_incidence()</code>,\n<code>ending_labels()</code>,\n<code>ending_multinom()</code>,\n<code>min_or_na()</code>,\n<code>never_eligible_entrants()</code>,\n<code>outcomes_backbone()</code>,\n<code>pre_enrollment_seasons()</code>,\n<code>with_person_id()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nroster_pos <- dplyr::distinct(example_roster(), playerId, season, position)\nendings <- career_endings(example_target(\"outcomes\"), roster_pos)\nending_hazards(endings, by = NULL)\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

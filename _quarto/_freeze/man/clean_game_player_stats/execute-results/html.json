@@ -1,0 +1,15 @@
+{
+  "hash": "7988a3f500f867ff696229c7d5575175",
+  "result": {
+    "engine": "knitr",
+    "markdown": "## Clean player game statistics {.unnumbered}\n\n\n### Description\n\nCoerces keys/counts to integer; <code>playerId</code> is already the string athlete id\n(the shared namespace, decision 0003) from the flatten step.\n\n\n\n### Usage\n\n<pre><code class='language-R'>clean_game_player_stats(game_player_stats)\n</code></pre>\n\n\n### Arguments\n\n<table role = \"presentation\">\n<tr><td style = \"white-space: collapse; font-family: monospace; vertical-align: top\"><code id=\"game_player_stats\">game_player_stats</code></td>\n<td>\nRaw flattened player game stats from\n<code>ingest_game_player_stats_chunk()</code> (row-bound across weeks).\n</td></tr>\n</table>\n\n\n### Value\n\nA tibble, one row per player-game-category-statType (same rows as\nthe input), with integer keys, text <code>playerId</code> (the shared athlete\nnamespace) and <code>stat</code> kept as text.\n\n\n\n### See Also\n\nOther clean stage:\n<code>build_conference_tiers()</code>,\n<code>clean_coaches()</code>,\n<code>clean_combine()</code>,\n<code>clean_game_team_stats()</code>,\n<code>clean_games()</code>,\n<code>clean_nfl_draft_picks()</code>,\n<code>clean_nfl_participation()</code>,\n<code>clean_nfl_pbp()</code>,\n<code>clean_nfl_player_stats()</code>,\n<code>clean_nfl_rosters()</code>,\n<code>clean_nfl_rosters_weekly()</code>,\n<code>clean_nfl_snap_counts()</code>,\n<code>clean_picks()</code>,\n<code>clean_play_stat_types()</code>,\n<code>clean_play_stats()</code>,\n<code>clean_play_types()</code>,\n<code>clean_player_stats()</code>,\n<code>clean_plays()</code>,\n<code>clean_recruiting()</code>,\n<code>clean_recruiting_duplicates()</code>,\n<code>clean_roster()</code>,\n<code>clean_teams()</code>,\n<code>combine_ranges</code>,\n<code>conference_tier_levels()</code>,\n<code>conform_to_dict()</code>,\n<code>label_stats()</code>,\n<code>stat_taxonomy()</code>,\n<code>with_cols()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nflat <- ingest_flatten_game_player_stats(\n  example_game_players_raw(),\n  2025L,\n  10L,\n  \"regular\"\n)\nclean_game_player_stats(flat)[c(\n  \"gameId\",\n  \"playerId\",\n  \"player\",\n  \"statType\",\n  \"stat\"\n)]\n```\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

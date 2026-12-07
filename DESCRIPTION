@@ -35,7 +35,8 @@ Imports:
     tidyr,
     utils,
     visNetwork,
-    yaml
+    yaml,
+    ggbeeswarm
 Suggests: 
     altdoc,
     arrow,
@@ -44,7 +45,6 @@ Suggests:
     forcats,
     gert,
     gh,
-    ggbeeswarm,
     ggiraph,
     ggpath,
     ggplot2,
