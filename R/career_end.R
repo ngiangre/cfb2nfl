@@ -64,6 +64,15 @@ career_end_levels <- c(
 #' redshirt-year rules are not observable, so "exhausted" can be wrong for an
 #' athlete who received one.
 #'
+#' **Not the same as `exhausted_undrafted`.** The `status_end_of_season` column
+#' of [build_outcomes()] has an `exhausted_undrafted` value, set on the player's
+#' last observed season that is not censored, with no draft or NFL entry. It
+#' never checks the clock, so a player who leaves after two seasons is
+#' `exhausted_undrafted` there but typically `early_stop` or
+#' `transferred_then_stopped` here. Use this function's
+#' `career_end` for "used up eligibility", and the outcome column for "last
+#' college season, undrafted".
+#'
 #' @param career Per-player career summary (see [build_career_summary()]): `playerId`,
 #'   `first_season`, `last_season`, `seasons`, `transfers`, `gap_seasons`.
 #' @param outcomes Person-period outcome table (see [build_outcomes()]):
