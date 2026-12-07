@@ -22,7 +22,7 @@ Statuses: `idea` → `accepted` (passed the `feature-reviewer` agent) →
 shipped before 2026-11-22 were backfilled from the repo history and have no
 acceptance criteria.
 
-<!-- Next free ID: F29 -->
+<!-- Next free ID: F30 -->
 
 ## G1 · Answer the project's questions with evidence
 
@@ -527,6 +527,45 @@ acceptance criteria.
 <!-- tasks F18 -->
 <!-- /tasks -->
 
+### F29 · See how a player, a team and a season connect, in football words
+
+- **Goals:** G3 · **Personas:** P1 · **Status:** accepted
+- **Links:** `inst/cards/terms.yml` (the glossary); `vignettes/about.qmd`
+- **Why:** F26's semantic map is for researchers, so a fan who wonders "how
+  does a recruit become a draft pick in this data, and what counts as a
+  transfer?" has no picture of it. The Explorer shows numbers, not how the
+  things behind them relate.
+- **Acceptance criteria:**
+  - [ ] One figure card (`vignettes/card-<id>.qmd`, e.g. "How does a recruit
+    become a draft pick in this data?") is reachable in one click from Home
+    or About. At a 390 px viewport there is no sideways scroll, and every
+    part (recruit, player, team, season, game, transfer, draft, NFL entry)
+    is tappable, shows a one-sentence meaning and links to an Explorer tab
+    or card. A test fails on a missing or broken link.
+  - [ ] Every label and meaning comes from `inst/cards/terms.yml`, with the
+    missing plain player, team, season and game entries added there first;
+    a test fails if the figure shows a label or meaning that is not a
+    glossary entry.
+  - [ ] The figure states in plain words what counts as a transfer, shows
+    that cards read it two ways (`transfer-event` on stat-line seasons,
+    `roster-transfer`), and links one card for each. A usability pass (the
+    `site-personas` skill, P1) finds a fan can answer "what is a transfer?"
+    without the Data page.
+- **Out of scope:** the researcher's semantic map and ontology download
+  (F26); no change to the Data page or F26's map; explaining the pipeline,
+  id linking or contracts; new data.
+- **Cost:** 0 CFBD calls; no dependency on F26. Built from glossary entries
+  and a few hand-declared links in the card, using `card_interactive()`
+  tooltips and the `terms:` footer; no new `R/` file or decision record.
+  It could later be generated from `model.yml`.
+- **Review:** feature-reviewer 2026-12-07: aligned after changes (4, all
+  applied: cost dependency dropped, glossary-only labels, transfer wording,
+  testable criterion 1; built as a figure card).
+- **Tasks:**
+- **Tasks:**
+<!-- tasks F29 -->
+<!-- /tasks -->
+
 ## G4 · Follow players into the NFL
 
 ### F22 · NFL outcome labels: draft-slot bridge, longevity, outcomes table over every roster player-season
@@ -789,11 +828,13 @@ acceptance criteria.
   check from the data.
 - **Acceptance criteria:**
   - [ ] A P2 reader can download an American football ontology in Turtle
-    (`inst/ontology/cfb.ttl`, linked from the Data page). Every class has
+    (`inst/ontology/cfb.ttl`, generated from `inst/ontology/model.yml` and
+    linked from the Data page). Every class has
     an `rdfs:subClassOf` chain to a BFO 2020 class and every object
     property to an RO or BFO property; a reasoner (ROBOT `reason` with ELK)
     reports no unsatisfiable classes; every published table and column maps
-    to one of its classes or properties. A test fails on any of these.
+    to one of its classes or properties (criterion 11's test). A test fails
+    on any of these.
   - [ ] Every published base table outside `nfl_pbp` and
     `nfl_participation` is a dimension, a fact or a statistic table of one
     grain (`dimension_`, `fact_`, `statistic_` prefixes), and a contract
@@ -841,11 +882,28 @@ acceptance criteria.
   - [ ] A `data-current.yaml` run and `refresh-nfl.R` replace only their
     seasons or games, with the same CFBD call count as before (logged with
     `CFB2NFL_CALL_LOG`).
+  - [ ] A P2 reader can open a semantic map on the Data page: an
+    interactive, searchable network of the model's classes, tables and
+    relationships. A class node shows its definition and source; a table
+    node shows its grain, key and columns (column definitions are read from
+    `inst/dict`, which stays their home); a plain table lists the same
+    definitions. `inst/ontology/model.yml` is the single source of classes,
+    relationships and table and column mappings; `cfb.ttl`, the map's data
+    file, the foreign-key contract and the ERD block of `inst/data-model.md`
+    are generated from it by `tar_make()`, so a developer edits only the
+    YAML. The map replaces the ERD widget (`data_model_network()`) on the
+    Data page. A test fails if a published table or column has no entry in
+    `model.yml`, if a column ending `_key` or `_identifier`, or a join in the
+    `data-model.md` example queries, has no declared foreign key, or if the
+    committed `cfb.ttl` differs from what `model.yml` generates.
 - **Out of scope:** an RDF triple store or SPARQL endpoint as the site's
   query path (the Turtle file is the model's definition; DuckDB stays the
   asset); dropping `nfl_pbp` or `nfl_participation` columns (F23 keeps them
   until F19 settles the attribution method); new data sources; a long
-  feature store (feature values stay wide); fitting a model (F17).
+  feature store (feature values stay wide); fitting a model (F17); a
+  fan-facing view of the model (F29: the map is P2's, and the Data page is a
+  P2 surface); the app's `mod_erd` module, which keeps its own ERD until a
+  later issue retires it.
 - **Cost:** 0 CFBD calls for every slice (track-mode rebuilds); the season
   and game splices of the existing refresh scripts must keep working on the
   merged tables; new tables go on `data-latest` alongside the old files,
@@ -857,11 +915,21 @@ acceptance criteria.
   0057). Delivered in slices, each its own issue. The first
   slice (`dimension_person`, `dimension_identifier`, `fact_draft_selection`
   from `picks` and `nfl_draft_picks`) meets criteria 2, 3, 4, 5, 9 and 10
-  for its tables.
+  for its tables, and delivers the semantic map and `model.yml` for those
+  three tables only; criterion 11's completeness test and the `cfb.ttl`
+  diff are claimed from slice 2 (`model.yml` maps `nfl_pbp` columns as column
+  groups, not one by one). The map adds `R/semantic_map.R` (a decision 0056
+  table and AGENTS.md entry), a generated map data file and an
+  OJS-or-`visNetwork` choice (decision 0046); decision 0060 records D5 (the
+  YAML is the source, Turtle is generated and never hand-edited).
 - **Review:** feature-reviewer 2026-11-27: aligned after changes;
   2026-12-03: aligned after changes (10 findings, all applied; Goals line
   gained G2 rather than moving criterion 7 to F17). task-reviewer
   2026-12-03 on the plan: gaps (11), all applied to the plan.
+  feature-reviewer 2026-12-07 on the semantic-map criterion: aligned after
+  changes (5, all applied: P2 only with the fan view split to F29, map
+  criterion moved to 11 so the other numbers hold, independent foreign-key
+  check, slice 1 scoped to its three tables, map replaces the ERD widget).
 - **Tasks:**
 <!-- tasks F26 -->
 - [ ] [#162](https://github.com/ngiangre/cfb2nfl/issues/162) refactor(data): align the data model with a BFO-based American football ontology and consolidate tables (F26)
