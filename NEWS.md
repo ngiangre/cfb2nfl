@@ -12,6 +12,14 @@
   (the same reading as the transfer card, gap years kept); the new
   `coach_change_reading()` adds the head-coach columns to it, and
   `coach_change_rates()` gives the per-route rates.
+
+- Data (feature F04, issue #95): **play-by-play athlete credits for 2024.**
+  `play_stats` now covers 2024 as well as 2025 and 2026: 1,602 of the 1,610
+  games with plays (315,904 rows). The other 8 are FCS games for which CFBD
+  has no play stats. The backfill cost 1,671 CFBD calls, as estimated
+  ([decision 0045](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0045-incremental-current-season-play-stats.md)).
+  2023 follows in January.
+
 - Investigations (feature F08): a new card asks whether players are drafted
   more often in the season they transfer. Transfer seasons are drafted
   less often than stayed seasons in every position group, and the gap holds
