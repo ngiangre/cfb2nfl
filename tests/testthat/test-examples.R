@@ -112,12 +112,16 @@ test_that("every example runs without error, offline and without data", {
       next
     }
     started <- proc.time()[["elapsed"]]
+    # Examples guard on interactive() (e.g. app_server opens a blocking app);
+    # run them as CI does, whatever session runs the tests.
+    env <- new.env(parent = ns)
+    env$interactive <- function() FALSE
     err <- tryCatch(
       {
         utils::capture.output(
           utils::capture.output(
             suppressWarnings(suppressMessages(
-              eval(parse(text = code), envir = new.env(parent = ns))
+              eval(parse(text = code), envir = env)
             )),
             type = "message"
           )

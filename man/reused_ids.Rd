@@ -4,17 +4,21 @@
 \alias{reused_ids}
 \title{Flag athlete ids whose roster span exceeds a plausible single career}
 \usage{
-reused_ids(roster, max_span = 7L)
+reused_ids(roster = NULL, max_span = 7L, picks = NULL)
 }
 \arguments{
-\item{roster}{Cleaned roster from \code{\link[=clean_roster]{clean_roster()}}.}
+\item{roster}{Cleaned roster from \code{\link[=clean_roster]{clean_roster()}}, or \code{NULL} to flag from
+\code{picks} alone.}
 
 \item{max_span}{Maximum plausible span in seasons (default 7; NCAA eligibility
 allows at most ~5-6 seasons even with the COVID year and medical hardship).}
+
+\item{picks}{Optional cleaned picks from \code{\link[=clean_picks]{clean_picks()}}.}
 }
 \value{
-A character vector of \code{playerId}s whose first-to-last roster
-season span exceeds \code{max_span} (empty when none does).
+A character vector of ids whose first-to-last roster season span
+(or, for \code{picks}, draft-year span) exceeds \code{max_span}, or that is drafted
+twice in one year (empty when none is).
 }
 \description{
 CFBD athlete ids are occasionally \strong{reused across distinct individuals}: the
@@ -23,6 +27,10 @@ e.g. a Cal DB listed 2010-2023. These are almost certainly multiple real
 players sharing a recycled id, not one career (decision 0022). Returns the
 suspect ids so downstream steps can exclude them from the career/model
 population.
+}
+\details{
+Also flags a picks id whose draft years are more than \code{max_span} apart, or
+that is drafted twice in one year (the same reuse, seen on the draft table).
 }
 \examples{
 \dontrun{
@@ -34,6 +42,7 @@ longer <- dplyr::bind_rows(
   tibble::tibble(playerId = "101", season = 2012L, team = "Auburn")
 )
 reused_ids(longer)
+reused_ids(picks = example_picks())
 }
 }
 \seealso{

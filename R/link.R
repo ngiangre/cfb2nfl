@@ -980,6 +980,18 @@ link_coaches_picks <- function(
 #' is kept; an ambiguous namesake, or a player with no hometown, is left
 #' alone.
 #'
+#' A same-school split is the case where CFBD gives one player at one school
+#' two ids, and the draft record carries the second one (Jonah Williams at
+#' Alabama, `-1000822` on the roster and `4040726` on the 2019 picks). With
+#' `picks`, a picks id that has no roster seasons is linked to an earlier
+#' roster id by name, by the school that id last played for (the picks
+#' `collegeTeam`) and by the season before the draft (`max_gap` applies to the
+#' seasons between them). A hometown is compared only when both sides have one.
+#' An earlier id that already links to a roster NFL id is not also linked to a
+#' draft-only id: that three-id chain is left split, since a link chain is not
+#' one link (decision 0057). Ids seen only in the game or play stat tables are
+#' never candidates.
+#'
 #' @param outcomes Outcome rows built without links ([build_outcomes()]):
 #'   `playerId`, `player`, `season`, `nfl_entry_event`.
 #' @param roster Cleaned roster ([clean_roster()]) with `home_city` and
@@ -987,11 +999,15 @@ link_coaches_picks <- function(
 #' @param max_gap Most seasons off every roster between the two ids.
 #' @param max_span Most seasons from the earlier id's first to the later id's
 #'   last.
+#' @param picks Optional cleaned picks ([clean_picks()]) for same-school
+#'   splits. `NULL` links roster-to-roster splits only.
 #'
 #' @return A tibble, one row per linked earlier id: `playerId` (the earlier
 #'   id), `linked_id` (the NFL entrant's id), `player`, `last_season`,
-#'   `linked_first_season`, `gap_seasons`, `span_seasons` (first to last
-#'   season over both ids) and `hometown`.
+#'   `linked_first_season` (`NA` for a picks-only NFL id, which has no roster
+#'   seasons), `gap_seasons`, `span_seasons` (first to last season over both
+#'   ids; for a picks-only id, the first season to the season before the
+#'   draft) and `hometown`.
 #' @family link stage
 #' @export
 #' @examples
@@ -1005,19 +1021,34 @@ link_coaches_picks <- function(
 #' roster$playerId[roster$playerId == "201" & roster$team == "Troy"] <- "202"
 #' link_transfer_ids(outcomes, roster)
 #' }
-link_transfer_ids <- function(outcomes, roster, max_gap = 2L, max_span = 7L) {
-  hometown <- dplyr::collect(roster) |>
+link_transfer_ids <- function(
+  outcomes,
+  roster,
+  max_gap = 2L,
+  max_span = 7L,
+  picks = NULL
+) {
+  roster <- dplyr::collect(roster)
+  school_key <- function(x) tolower(trimws(x))
+  hometown_key <- function(city, state) {
+    dplyr::if_else(
+      is.na(city) | !nzchar(trimws(city)),
+      NA_character_,
+      paste0(
+        tolower(trimws(city)),
+        ", ",
+        toupper(trimws(dplyr::coalesce(state, "")))
+      )
+    )
+  }
+  hometown <- roster |>
     # A blank city is no hometown; a blank state is common abroad.
     dplyr::filter(!is.na(.data$home_city), nzchar(trimws(.data$home_city))) |>
     dplyr::arrange(dplyr::desc(.data$season)) |>
     dplyr::distinct(.data$playerId, .keep_all = TRUE) |>
     dplyr::transmute(
       .data$playerId,
-      hometown = paste0(
-        tolower(trimws(.data$home_city)),
-        ", ",
-        toupper(trimws(dplyr::coalesce(.data$home_state, "")))
-      )
+      hometown = hometown_key(.data$home_city, .data$home_state)
     )
   ids <- dplyr::collect(outcomes) |>
     dplyr::filter(!is.na(.data$player)) |>
@@ -1028,36 +1059,96 @@ link_transfer_ids <- function(outcomes, roster, max_gap = 2L, max_span = 7L) {
       nfl = any(.data$nfl_entry_event %in% TRUE),
       .by = "playerId"
     ) |>
-    dplyr::mutate(norm = normalize_name(.data$player)) |>
-    dplyr::inner_join(hometown, by = "playerId")
-  dplyr::inner_join(
-    dplyr::filter(ids, !.data$nfl),
-    dplyr::filter(ids, .data$nfl),
+    dplyr::mutate(norm = normalize_name(.data$player))
+  with_home <- dplyr::inner_join(ids, hometown, by = "playerId")
+  candidates <- dplyr::inner_join(
+    dplyr::filter(with_home, !.data$nfl),
+    dplyr::filter(with_home, .data$nfl),
     by = c("norm", "hometown"),
     suffix = c("", "_nfl"),
     # A shared name and hometown fans out both ways; uniqueness below.
     relationship = "many-to-many"
   ) |>
-    dplyr::mutate(
-      gap_seasons = .data$first_nfl - .data$last - 1L,
-      span_seasons = .data$last_nfl - .data$first + 1L
-    ) |>
-    dplyr::filter(
-      .data$gap_seasons >= 0L,
-      .data$gap_seasons <= .env$max_gap,
-      .data$span_seasons <= .env$max_span
-    ) |>
-    dplyr::filter(dplyr::n() == 1L, .by = "playerId") |>
-    dplyr::filter(dplyr::n() == 1L, .by = "playerId_nfl") |>
     dplyr::transmute(
       .data$playerId,
       linked_id = .data$playerId_nfl,
       .data$player,
       last_season = .data$last,
       linked_first_season = .data$first_nfl,
-      .data$gap_seasons,
-      .data$span_seasons,
+      gap_seasons = .data$first_nfl - .data$last - 1L,
+      span_seasons = .data$last_nfl - .data$first + 1L,
       .data$hometown
-    ) |>
-    dplyr::arrange(.data$playerId)
+    )
+  one_to_one <- function(x) {
+    x |>
+      dplyr::filter(
+        .data$gap_seasons >= 0L,
+        .data$gap_seasons <= .env$max_gap,
+        .data$span_seasons <= .env$max_span
+      ) |>
+      dplyr::filter(dplyr::n() == 1L, .by = "playerId") |>
+      dplyr::filter(dplyr::n() == 1L, .by = "linked_id")
+  }
+  links <- one_to_one(candidates)
+  if (!is.null(picks)) {
+    picks <- dplyr::collect(picks)
+    picks_ids <- unique(as.character(picks$collegeAthleteId))
+    # A picks id on a roster is an NFL id with college seasons, which the
+    # roster-to-roster rule above handles; only draft-only ids are split here.
+    draft <- picks |>
+      dplyr::filter(
+        !is.na(.data$collegeAthleteId),
+        !as.character(.data$collegeAthleteId) %in% roster$playerId
+      ) |>
+      dplyr::transmute(
+        linked_id = as.character(.data$collegeAthleteId),
+        norm = normalize_name(.data$name),
+        school = school_key(.data$collegeTeam),
+        year = as.integer(.data$year),
+        draft_hometown = hometown_key(
+          .data$hometownInfo_city,
+          .data$hometownInfo_state
+        )
+      )
+    last_school <- roster |>
+      dplyr::inner_join(
+        dplyr::select(ids, "playerId", "last"),
+        by = "playerId"
+      ) |>
+      dplyr::filter(.data$season == .data$last) |>
+      dplyr::transmute(.data$playerId, school = school_key(.data$team)) |>
+      dplyr::distinct()
+    school_candidates <- ids |>
+      dplyr::select("playerId", "player", "norm", "first", "last") |>
+      dplyr::filter(!.data$playerId %in% picks_ids) |>
+      dplyr::inner_join(last_school, by = "playerId") |>
+      dplyr::left_join(hometown, by = "playerId") |>
+      dplyr::inner_join(
+        draft,
+        by = c("norm", "school"),
+        relationship = "many-to-many"
+      ) |>
+      dplyr::filter(
+        is.na(.data$hometown) |
+          is.na(.data$draft_hometown) |
+          .data$hometown == .data$draft_hometown
+      ) |>
+      dplyr::transmute(
+        .data$playerId,
+        .data$linked_id,
+        .data$player,
+        last_season = .data$last,
+        linked_first_season = NA_integer_,
+        gap_seasons = .data$year - .data$last - 1L,
+        span_seasons = .data$year - .data$first,
+        .data$hometown
+      )
+    # An earlier id already linked to an NFL id is left alone: a third id on
+    # the draft table would make a chain, which the contract forbids.
+    school_links <- school_candidates |>
+      dplyr::filter(!.data$playerId %in% links$linked_id) |>
+      one_to_one()
+    links <- one_to_one(dplyr::bind_rows(links, school_links))
+  }
+  dplyr::arrange(links, .data$playerId)
 }

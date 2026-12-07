@@ -2,7 +2,15 @@
 # (issue #187): CFBD gave Bo Nix one id at Auburn and another at Oregon.
 
 # One id per call: name, seasons, NFL entry and hometown.
-split_id <- function(id, player, seasons, nfl, city, state = "AL") {
+split_id <- function(
+  id,
+  player,
+  seasons,
+  nfl,
+  city,
+  state = "AL",
+  team = "Auburn"
+) {
   list(
     outcomes = tibble::tibble(
       playerId = id,
@@ -14,7 +22,8 @@ split_id <- function(id, player, seasons, nfl, city, state = "AL") {
       playerId = id,
       season = seasons,
       home_city = city,
-      home_state = state
+      home_state = state,
+      team = team
     )
   )
 }
@@ -149,4 +158,106 @@ test_that("contract_transfer_links passes the links and catches a bad one", {
   # The earlier id entered the NFL itself.
   d$outcomes$nfl_entry_event <- TRUE
   expect_false(ok(links))
+})
+
+# A draft record's id (CFBD's picks table), with no roster seasons.
+draft_id <- function(id, name, school, year, city = "Folsom", state = "CA") {
+  tibble::tibble(
+    collegeAthleteId = as.integer(id),
+    name = name,
+    collegeTeam = school,
+    year = as.integer(year),
+    hometownInfo_city = city,
+    hometownInfo_state = state
+  )
+}
+
+# Jonah Williams at Alabama: roster id 110 for 2016-2018, and the 2019 draft
+# record carries id 4040726 (issue #114 shape, same school).
+williams <- function(team = "Alabama", nfl = TRUE) {
+  split_id("110", "Jonah Williams", 2016:2018, nfl, "Folsom", "CA", team = team)
+}
+
+test_that("a same-school split links a draft-only id (Jonah Williams)", {
+  d <- williams()
+  links <- link_transfer_ids(
+    d$outcomes,
+    d$roster,
+    picks = draft_id(4040726, "Jonah Williams", "Alabama", 2019)
+  )
+  expect_equal(links$playerId, "110")
+  expect_equal(links$linked_id, "4040726")
+  expect_equal(links$gap_seasons, 0L)
+  expect_equal(links$span_seasons, 3L)
+  expect_true(is.na(links$linked_first_season))
+})
+
+test_that("a same-school split needs the picks table and the same school", {
+  d <- williams()
+  draft <- draft_id(4040726, "Jonah Williams", "Alabama", 2019)
+  expect_equal(nrow(link_transfer_ids(d$outcomes, d$roster)), 0L)
+  other <- draft_id(4040726, "Jonah Williams", "Georgia", 2019)
+  expect_equal(
+    nrow(link_transfer_ids(d$outcomes, d$roster, picks = other)),
+    0L
+  )
+  # Drafted three seasons after his last roster season: a gap, not a split.
+  late <- draft_id(4040726, "Jonah Williams", "Alabama", 2022)
+  expect_equal(nrow(link_transfer_ids(d$outcomes, d$roster, picks = late)), 0L)
+})
+
+test_that("a same-school split compares hometowns only when both have one", {
+  d <- williams()
+  elsewhere <- draft_id(
+    4040726,
+    "Jonah Williams",
+    "Alabama",
+    2019,
+    "Mobile",
+    "AL"
+  )
+  expect_equal(
+    nrow(link_transfer_ids(d$outcomes, d$roster, picks = elsewhere)),
+    0L
+  )
+  unknown <- draft_id(4040726, "Jonah Williams", "Alabama", 2019, NA, NA)
+  expect_equal(
+    nrow(link_transfer_ids(d$outcomes, d$roster, picks = unknown)),
+    1L
+  )
+})
+
+test_that("a same-school split is left alone when the match is ambiguous", {
+  d <- williams()
+  two <- dplyr::bind_rows(
+    draft_id(4040726, "Jonah Williams", "Alabama", 2019),
+    draft_id(4040727, "Jonah Williams", "Alabama", 2019)
+  )
+  expect_equal(nrow(link_transfer_ids(d$outcomes, d$roster, picks = two)), 0L)
+})
+
+test_that("a draft record's own id is never the earlier id", {
+  d <- williams()
+  # The roster id is itself on the draft table, so it is an NFL id.
+  own <- draft_id(110, "Jonah Williams", "Alabama", 2019)
+  expect_equal(nrow(link_transfer_ids(d$outcomes, d$roster, picks = own)), 0L)
+})
+
+test_that("contract_transfer_links admits a draft-only NFL id", {
+  skip_if_not_installed("pointblank")
+  d <- williams()
+  draft <- draft_id(4040726, "Jonah Williams", "Alabama", 2019)
+  links <- link_transfer_ids(d$outcomes, d$roster, picks = draft)
+  expect_true(pointblank::all_passed(contract_transfer_links(
+    links,
+    d$outcomes,
+    picks = draft,
+    stop_on_fail = FALSE
+  )))
+  # Without the picks table the linked id is no known NFL entrant.
+  expect_false(pointblank::all_passed(contract_transfer_links(
+    links,
+    d$outcomes,
+    stop_on_fail = FALSE
+  )))
 })

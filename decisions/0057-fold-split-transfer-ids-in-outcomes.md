@@ -37,6 +37,22 @@ an NFL entrant's id when:
 - the match is unique both ways (two earlier ids for one NFL id, or one
   earlier id two NFL ids could claim, are left alone).
 
+**Same-school splits via the draft (2026-12-07, issue #190):** an id that
+appears in the draft with no roster seasons at all is also an NFL-entrant
+candidate. It links to an earlier roster id when the names match exactly, the
+earlier id's last team is the school the pick names, and the earlier id's
+last season is the season before the draft year (a redshirt/sit-out year
+between is allowed, as with `max_gap`). Hometown is checked only when both
+sides have one. Ids seen only in the stat tables (`game_player_stats`,
+`play_stats`) are never candidates — a stat-line id with no roster row is a
+coverage gap, not a person whose identity we can resolve. An earlier id
+already linked to a roster NFL id is excluded from this branch, so a
+three-id chain never forms: a person with both a roster NFL id and a draft id
+for a different id stays split (e.g. David Morgan). The uniqueness rule
+applies to the combined link set. `contract_transfer_links()` now also
+checks that an earlier id is neither an entrant himself nor a draft id, and
+that no id appears in both the earlier and later columns (`chain`).
+
 The NFL entrants come from a first pass, `outcomes_unlinked`
 (`build_outcomes()` without links); the links are the `transfer_links`
 target, checked by `contract_transfer_links()` and counted in the audit log
@@ -93,4 +109,11 @@ Not picked:
 
 ## Outcome / what we learned
 
-_Filled in later._
+- The same-school draft branch (2026-12-07) adds 71 links on the 2026-12-07
+  data (215 total, the 144 roster-to-roster links unchanged);
+  `contract_transfer_links()` passes on the combined set. The identifier
+  contract's `unexplained_multi` step falls from 192 persons to 34 (66 rows),
+  most of the rest being Sports-Reference id variance (combine vs draft) and
+  name variants (nicknames, middle names) that this rule deliberately does
+  not match. The Jonah Williams case (one name, two schools, two draft
+  classes) motivated the rule.

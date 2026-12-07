@@ -70,6 +70,8 @@ row[c(
 Other audit:
 \code{\link{audit_metrics}},
 \code{\link[=current_git_sha]{current_git_sha()}},
+\code{\link[=parity_diff]{parity_diff()}},
+\code{\link[=parity_snapshot]{parity_snapshot()}},
 \code{\link[=schema_hash]{schema_hash()}},
 \code{\link[=slim_audit_log]{slim_audit_log()}},
 \code{\link[=update_schema_history]{update_schema_history()}}

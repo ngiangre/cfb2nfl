@@ -13,12 +13,18 @@
 #' suspect ids so downstream steps can exclude them from the career/model
 #' population.
 #'
-#' @param roster Cleaned roster from [clean_roster()].
+#' Also flags a picks id whose draft years are more than `max_span` apart, or
+#' that is drafted twice in one year (the same reuse, seen on the draft table).
+#'
+#' @param roster Cleaned roster from [clean_roster()], or `NULL` to flag from
+#'   `picks` alone.
 #' @param max_span Maximum plausible span in seasons (default 7; NCAA eligibility
 #'   allows at most ~5-6 seasons even with the COVID year and medical hardship).
+#' @param picks Optional cleaned picks from [clean_picks()].
 #'
-#' @return A character vector of `playerId`s whose first-to-last roster
-#'   season span exceeds `max_span` (empty when none does).
+#' @return A character vector of ids whose first-to-last roster season span
+#'   (or, for `picks`, draft-year span) exceeds `max_span`, or that is drafted
+#'   twice in one year (empty when none is).
 #' @family features stage
 #' @export
 #' @examples
@@ -31,16 +37,36 @@
 #'   tibble::tibble(playerId = "101", season = 2012L, team = "Auburn")
 #' )
 #' reused_ids(longer)
+#' reused_ids(picks = example_picks())
 #' }
-reused_ids <- function(roster, max_span = 7L) {
-  roster |>
-    dplyr::group_by(.data$playerId) |>
-    dplyr::summarise(
-      span = max(.data$season) - min(.data$season) + 1L,
-      .groups = "drop"
-    ) |>
-    dplyr::filter(.data$span > .env$max_span) |>
-    dplyr::pull(.data$playerId)
+reused_ids <- function(roster = NULL, max_span = 7L, picks = NULL) {
+  from_roster <- if (is.null(roster)) {
+    character()
+  } else {
+    roster |>
+      dplyr::group_by(.data$playerId) |>
+      dplyr::summarise(
+        span = max(.data$season) - min(.data$season) + 1L,
+        .groups = "drop"
+      ) |>
+      dplyr::filter(.data$span > .env$max_span) |>
+      dplyr::pull(.data$playerId)
+  }
+  from_picks <- if (is.null(picks)) {
+    character()
+  } else {
+    picks |>
+      dplyr::group_by(.data$collegeAthleteId) |>
+      dplyr::summarise(
+        span = max(.data$year) - min(.data$year),
+        dup = anyDuplicated(.data$year) > 0L,
+        .groups = "drop"
+      ) |>
+      dplyr::filter(.data$span > .env$max_span | .data$dup) |>
+      dplyr::pull(.data$collegeAthleteId) |>
+      id_text()
+  }
+  unique(c(as.character(from_roster), from_picks))
 }
 
 #' Summarize each player's college career from the roster backbone

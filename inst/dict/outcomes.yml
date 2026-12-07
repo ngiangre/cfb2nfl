@@ -1,5 +1,5 @@
 dataset: outcomes
-source: derived in-pipeline (build_outcomes(ps_pop, career, recruiting, picks_nfl, nfl_rosters, nfl_player_stats, nfl_draft_picks, roster_enrolled, team_season, id_links = transfer_links)); transfer_links = link_transfer_ids(outcomes_unlinked, roster_enrolled), a first pass without links (decision 0057); roster_enrolled = drop_pre_enrollment(roster, recruiting, ps_pop, reused)
+source: derived in-pipeline (build_outcomes(ps_pop, career, recruiting, picks_nfl, nfl_rosters, nfl_player_stats, nfl_draft_picks, roster_enrolled, team_season, id_links = transfer_links)); transfer_links = link_transfer_ids(outcomes_unlinked, roster_enrolled, picks), a first pass without links; picks-only draft ids with no roster seasons are later-id candidates via the same-school branch (decision 0057); roster_enrolled = drop_pre_enrollment(roster, recruiting, ps_pop, reused)
 grain: one roster or stat-line player-season (person-period)
 key: (playerId, season)
 description: >
@@ -36,9 +36,10 @@ columns:
     description: >
       The id the player's labels are built on: his NFL id for a transfer's
       earlier CFBD id folded into it (same name and hometown, at most two
-      seasons apart, unique both ways; decision 0057), else `playerId`.
-      Group by it to follow a career across a split id; one row per
-      (person_id, season).
+      seasons apart, unique both ways; or a picks-only draft id linked to an
+      earlier same-school roster id through the draft; decision 0057), else
+      `playerId`. Group by it to follow a career across a split id; one row
+      per (person_id, season).
     provenance: derived (link_transfer_ids())
   - name: player
     type: string

@@ -2881,11 +2881,15 @@ contract_player_usage <- function(
 #' id and every NFL id takes at most one earlier id, no link chains (an NFL
 #' id is never itself folded away), the gap stays within the junior-college
 #' bound and the span within one career (decision 0022), and the earlier id
-#' never entered the NFL on its own.
+#' never entered the NFL on its own, unless its NFL id is a draft-only id
+#' (a same-school split, which has no roster seasons). A draft id is never the
+#' earlier id.
 #'
 #' @param links Transfer id links ([link_transfer_ids()]).
 #' @param outcomes The outcome rows the links were found in (`playerId`,
 #'   `nfl_entry_event`).
+#' @param picks Optional cleaned picks the links were found with, which admit
+#'   draft-only NFL ids.
 #' @param max_gap Most seasons off every roster between the two ids.
 #' @param max_span Most seasons from the earlier id's first to the later id's
 #'   last.
@@ -2919,16 +2923,34 @@ contract_player_usage <- function(
 contract_transfer_links <- function(
   links,
   outcomes,
+  picks = NULL,
   max_gap = 2L,
   max_span = 7L,
   stop_on_fail = TRUE
 ) {
   rlang::check_installed("pointblank")
-  entrants <- dplyr::collect(outcomes) |>
+  outcomes <- dplyr::collect(outcomes)
+  outcome_ids <- unique(outcomes$playerId)
+  entrants <- outcomes |>
     dplyr::filter(.data$nfl_entry_event %in% TRUE) |>
     dplyr::pull("playerId") |>
     unique()
-  agent <- pointblank::create_agent(links, label = "transfer_links") |>
+  draft_ids <- if (is.null(picks)) {
+    character()
+  } else {
+    unique(as.character(dplyr::collect(picks)$collegeAthleteId))
+  }
+  checked <- links |>
+    dplyr::mutate(
+      # A draft-only NFL id has no roster seasons, so a roster id may be its
+      # earlier id even when the roster id itself carries the NFL flag.
+      earlier_entrant = .data$playerId %in%
+        entrants &
+        .data$linked_id %in% outcome_ids,
+      earlier_draft = .data$playerId %in% draft_ids,
+      chain = .data$playerId %in% .data$linked_id
+    )
+  agent <- pointblank::create_agent(checked, label = "transfer_links") |>
     pointblank::col_vals_not_null(
       pointblank::vars(playerId, linked_id, gap_seasons, span_seasons)
     ) |>
@@ -2940,13 +2962,182 @@ contract_transfer_links <- function(
       max_gap
     ) |>
     pointblank::col_vals_lte(pointblank::vars(span_seasons), max_span) |>
-    pointblank::col_vals_not_in_set(
-      pointblank::vars(playerId),
-      unique(c(links$linked_id, entrants))
+    pointblank::col_vals_equal(pointblank::vars(chain), FALSE) |>
+    pointblank::col_vals_equal(pointblank::vars(earlier_entrant), FALSE) |>
+    pointblank::col_vals_equal(pointblank::vars(earlier_draft), FALSE) |>
+    pointblank::col_vals_in_set(
+      pointblank::vars(linked_id),
+      unique(c(entrants, draft_ids))
     ) |>
-    pointblank::col_vals_in_set(pointblank::vars(linked_id), entrants) |>
     pointblank::interrogate()
   enforce_contract(agent, "transfer_links", stop_on_fail)
+}
+
+# ---- dimension_identifier (F26 slice 1) ------------------------------------
+
+#' Contract for the identifier-to-person table
+#'
+#' Validates [build_dimension_identifier()] output. `(namespace,
+#' identifier_value)` is unique and every id has a namespace, a link method
+#' and a source. A person may hold two ids of one namespace only when the
+#' design doc's rules explain it: a CFBD athlete id in a `transfer_links` pair
+#' (rule 2), or a person that holds a recycled CFBD id (rule 4). A gsis id
+#' matched by name to several CFBD ids is flagged `conflicting_link` and
+#' stands alone (rule 3). Only gsis and CFBD athlete ids may be flagged, and
+#' only CFBD athlete ids may be recycled.
+#'
+#' @param identifier Output of [build_dimension_identifier()].
+#' @param transfer_links Optional `transfer_links` table (`playerId`,
+#'   `linked_id`) the identifier was built with.
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' out <- build_dimension_identifier(list(picks = example_picks()))
+#' pointblank::all_passed(contract_dimension_identifier(out, stop_on_fail = FALSE))
+#' }
+contract_dimension_identifier <- function(
+  identifier,
+  transfer_links = NULL,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the identifier data contract."
+  )
+  identifier <- dplyr::collect(identifier)
+  athlete_ns <- identifier_namespaces[["athlete"]]
+  gsis_ns <- identifier_namespaces[["gsis"]]
+  transfer_ids <- unique(c(transfer_links$playerId, transfer_links$linked_id))
+
+  checked <- identifier |>
+    dplyr::mutate(
+      in_transfer = .data$namespace == athlete_ns &
+        .data$identifier_value %in% transfer_ids,
+      recycled = .data$namespace == athlete_ns &
+        .data$reused_identifier %in% TRUE
+    ) |>
+    dplyr::mutate(
+      person_recycled = any(.data$recycled),
+      ids_in_person = dplyr::n(),
+      .by = "person_key"
+    ) |>
+    dplyr::mutate(
+      ids_in_person_ns = dplyr::n(),
+      .by = c("person_key", "namespace")
+    ) |>
+    dplyr::mutate(
+      unexplained_multi = .data$ids_in_person_ns > 1L &
+        !(.data$in_transfer | .data$person_recycled),
+      bad_conflict = .data$conflicting_link &
+        !.data$namespace %in% c(gsis_ns, athlete_ns),
+      conflict_not_alone = .data$conflicting_link &
+        .data$namespace == gsis_ns &
+        .data$ids_in_person > 1L,
+      bad_reuse = .data$reused_identifier %in%
+        TRUE &
+        .data$namespace != athlete_ns
+    )
+
+  agent <- pointblank::create_agent(checked, label = "dimension_identifier") |>
+    pointblank::col_exists(c(
+      "person_key",
+      "namespace",
+      "identifier_value",
+      "link_method",
+      "link_function",
+      "reused_identifier",
+      "conflicting_link",
+      "first_source_table"
+    )) |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      person_key,
+      namespace,
+      identifier_value,
+      link_method,
+      reused_identifier,
+      conflicting_link,
+      first_source_table
+    )) |>
+    pointblank::col_vals_in_set("namespace", unname(identifier_namespaces)) |>
+    pointblank::col_vals_in_set("link_method", identifier_methods) |>
+    pointblank::rows_distinct(pointblank::vars(namespace, identifier_value)) |>
+    pointblank::col_vals_equal("unexplained_multi", FALSE) |>
+    pointblank::col_vals_equal("bad_conflict", FALSE) |>
+    pointblank::col_vals_equal("conflict_not_alone", FALSE) |>
+    pointblank::col_vals_equal("bad_reuse", FALSE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "dimension_identifier", stop_on_fail)
+}
+
+#' Contract for the one-row-per-person table
+#'
+#' Validates [build_dimension_person()] output: exactly one row per component
+#' of the identifier table, a unique non-null `person_key`, and an
+#' `identifier_count` that matches the ids the identifier table holds for the
+#' person.
+#'
+#' @param person Output of [build_dimension_person()].
+#' @param identifier Output of [build_dimension_identifier()] the person table
+#'   was built from.
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' tables <- list(picks = example_picks())
+#' identifier <- build_dimension_identifier(tables)
+#' person <- build_dimension_person(identifier, tables)
+#' pointblank::all_passed(contract_dimension_person(person, identifier, stop_on_fail = FALSE))
+#' }
+contract_dimension_person <- function(
+  person,
+  identifier,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the person data contract."
+  )
+  person <- dplyr::collect(person)
+  identifier <- dplyr::collect(identifier)
+  ids_per_person <- dplyr::count(identifier, .data$person_key, name = "n_ids")
+  checked <- person |>
+    dplyr::left_join(ids_per_person, by = "person_key") |>
+    dplyr::mutate(
+      in_identifier = .data$person_key %in% identifier$person_key,
+      count_matches = !is.na(.data$n_ids) &
+        .data$identifier_count == .data$n_ids,
+      one_per_component = nrow(person) ==
+        dplyr::n_distinct(identifier$person_key)
+    )
+
+  agent <- pointblank::create_agent(checked, label = "dimension_person") |>
+    pointblank::col_exists(c(
+      "person_key",
+      "full_name",
+      "name_source",
+      "identifier_count",
+      "merged_reused_identifier"
+    )) |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      person_key,
+      identifier_count,
+      merged_reused_identifier
+    )) |>
+    pointblank::rows_distinct(pointblank::vars(person_key)) |>
+    pointblank::col_vals_equal("in_identifier", TRUE) |>
+    pointblank::col_vals_equal("count_matches", TRUE) |>
+    pointblank::col_vals_equal("one_per_component", TRUE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "dimension_person", stop_on_fail)
 }
 
 # ---- person-period outcome table (decision 0032) ---------------------------

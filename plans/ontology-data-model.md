@@ -9,8 +9,9 @@ the #162 brainstorm into the audit and the target schema, and needs review
 before any code is written. The sourced vocabulary (each abbreviation's
 spelled-out name and its source) stays in
 [the first brainstorm comment](https://github.com/ngiangre/cfb2nfl/issues/162#issuecomment-7380231677)
-until slice 2 moves it into `inst/ontology/cfb.ttl`, which then replaces
-the comment as the source of truth. The derived layer comes from
+until slice 1 moves it into `inst/ontology/model.yml` (decision D5), which
+then replaces the comment as the source of truth; `cfb.ttl` is generated
+from it in slice 2. The derived layer comes from
 [the second comment](https://github.com/ngiangre/cfb2nfl/issues/162#issuecomment-7380532540).
 
 ## 1. Decisions so far
@@ -190,7 +191,9 @@ Before that, a small standalone issue confirms that no model reads them.
 baseline is the first release after that. It reuses `transfer_links` and
 `outcomes.person_id` rather than building a second resolver.
 
-Slice 1 meets criteria 2, 3, 4, 5, 9 and 10 for its three tables. It
+Slice 1 meets criteria 2, 3, 4, 5, 9 and 10 for its three tables, plus the
+semantic map for those tables (criterion 11, without its completeness test
+or `cfb.ttl` diff, which start in slice 2). It
 changes no refresh splice: the tables are derived in track mode from
 cleaned tables, like `ps_change`. It also builds the shared machinery that
 every later slice reuses:
@@ -370,8 +373,8 @@ compatibility views can be removed.
 
 | Slice | Content | Criteria besides 9 and 10 | Refresh risk |
 |---|---|---|---|
-| 1 | person, identifier, draft selection, plus the shared machinery | 2, 3, 4, 5 | none (derived; 0 calls logged) |
-| 2 | `cfb.ttl` (BFO alignment, ROBOT + ELK, the vocabulary moved from the issue) and the table/column mapping for every published table, `nfl_pbp` included; the Data page link | 1, 3 | none |
+| 1 | person, identifier, draft selection, plus the shared machinery, `model.yml` and the semantic map for those tables | 2, 3, 4, 5, 11 (map only) | none (derived; 0 calls logged) |
+| 2 | `cfb.ttl` (BFO alignment, ROBOT + ELK, the vocabulary moved from the issue) and the table/column mapping in `model.yml` for every published table (`nfl_pbp` as column groups), `write_ontology_ttl()`, the completeness and `cfb.ttl`-diff tests, the Data page link, the semantic map replacing the ERD widget | 1, 3, 11 | none |
 | 3 | season, organization, place, memberships | 1-6 | `roster`/`coaches` splice by season (0034) |
 | 4 | game, team-in-game, play | 1-6 | `/games` and `plays` splices; `plays` stays lazy |
 | 5 | the six statistic tables, with game team statistics split into single measures | 1-6 | `play_stats` per-game replace (0045); NFL splice (0049) |
@@ -405,6 +408,14 @@ parent, with the slice checklist, and gains `goal:G2`.
 - **D4. Compatibility window:** one release after each rename, then
   removal. This is criterion 5's minimum and the default; it can be
   changed per slice.
+
+- **D5. Definition source (user, 2026-12-07):** `inst/ontology/model.yml`
+  is the hand-edited source of classes, definitions, relationships and
+  table/column mappings. `cfb.ttl`, the semantic map's data file and the
+  foreign-key contract are generated from it (`write_ontology_ttl()`,
+  slice 2 for the Turtle). Nobody hand-edits Turtle; ROBOT + ELK checks the
+  generated file. This replaces earlier wording that `cfb.ttl` is the source
+  of truth. The semantic map (a new F26 criterion) starts in slice 1.
 
 ## 9. Issues outside F26
 
