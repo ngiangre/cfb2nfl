@@ -6,9 +6,11 @@
   name, the same school and an adjacent season (a sit-out year allowed),
   hometown checked when both sides have one. Ids seen only in the stat tables
   are never candidates, an earlier id already linked to a roster NFL id is
-  excluded (no three-id chains), and the contract adds
+  excluded (no three-id chains), a duplicate record at the same school (same
+  surname, first name within a prefix like Matt/Matthew, overlapping seasons)
+  is rejected, and the contract adds
   `earlier_entrant`/`earlier_draft`/`chain` checks. On the current data the
-  link set grows from 144 to 215 and the identifier contract's
+  link set grows from 144 to 214 and the identifier contract's
   `unexplained_multi` step falls from 192 persons to 34
   ([decision 0057](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0057-fold-split-transfer-ids-in-outcomes.md)).
   `reused_identifiers()` is merged into `reused_ids()`, which now also flags
