@@ -72,7 +72,7 @@ the fan view is F29.
   new rows separately.
 - [x] Implement the helpers, then `data-raw/parity-snapshot.R --out <path>`
   and `--diff a b`.
-- [ ] Take the **parity baseline**: from a `git worktree` of `main` at the
+- [x] Take the **parity baseline**: from a `git worktree` of `main` at the
   first release with #187 (the branch is not needed), run
   `data-raw/parity-snapshot.R --out before` once the script exists on the
   branch (copy the script into the worktree). Keep the snapshot in a
