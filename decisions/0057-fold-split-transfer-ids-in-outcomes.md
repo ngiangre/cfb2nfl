@@ -53,6 +53,21 @@ applies to the combined link set. `contract_transfer_links()` now also
 checks that an earlier id is neither an entrant himself nor a draft id, and
 that no id appears in both the earlier and later columns (`chain`).
 
+**Duplicate records are excluded (2026-12-07, first publish):** the
+same-school branch rejected a candidate when a second roster id at the same
+school overlaps his seasons with the same surname and a first name within a
+prefix (Matt/Matthew) — a duplicate record, not a transfer. Matt Wells
+(Mississippi State) showed why: his 2012 duplicate (`504246`) linked to the
+pick's id (`2516295`), which folded a person whose last season (2012) put
+the 2015 pick outside the entry window, so the pick attached to nobody and
+his real career id (`-1022093`, 2010-2014, drafted via the name-variant
+pass) lost its drafted label. With the guard the pick stays on the real
+career: 214 links (70 same-school). A picks-only person drafted more than
+two seasons after his linked last roster season (the FCS coverage gaps:
+Kendall James, LeShaun Sims, Tray Walker, Tye Smith, Kamu Grugier-Hill)
+still cannot carry his own pick in `build_outcomes` — the era-collision
+window rejects it — a known limit, unchanged from before the link.
+
 The NFL entrants come from a first pass, `outcomes_unlinked`
 (`build_outcomes()` without links); the links are the `transfer_links`
 target, checked by `contract_transfer_links()` and counted in the audit log
@@ -109,9 +124,11 @@ Not picked:
 
 ## Outcome / what we learned
 
-- The same-school draft branch (2026-12-07) adds 71 links on the 2026-12-07
-  data (215 total, the 144 roster-to-roster links unchanged);
-  `contract_transfer_links()` passes on the combined set. The identifier
+- The same-school draft branch (2026-12-07) adds 70 links on the 2026-12-07
+  data (214 total, the 144 roster-to-roster links unchanged; one candidate,
+  Matt Wells's 2012 duplicate record, is rejected by the duplicate guard the
+  first publish revealed); `contract_transfer_links()` passes on the combined
+  set. The identifier
   contract's `unexplained_multi` step falls from 192 persons to 34 (66 rows),
   most of the rest being Sports-Reference id variance (combine vs draft) and
   name variants (nicknames, middle names) that this rule deliberately does

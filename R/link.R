@@ -1143,6 +1143,75 @@ link_transfer_ids <- function(
         span_seasons = .data$year - .data$first,
         .data$hometown
       )
+    # A candidate that is a duplicate record, not a transfer: a second roster
+    # id for the same man at the same school (same surname, first names within
+    # a prefix like Matt/Matthew, seasons overlapping), means his real career
+    # is the companion id and the pick belongs there. Linking it here would
+    # re-route his draft label away from the real career (Matt Wells,
+    # Mississippi State 2012 vs 2010-2014, issue #190).
+    prefix_first <- function(a, b) {
+      a <- tolower(trimws(a))
+      b <- tolower(trimws(b))
+      a == b |
+        (pmin(nchar(a), nchar(b)) >= 3L &
+          (startsWith(a, b) | startsWith(b, a)))
+    }
+    candidate_ids <- dplyr::distinct(school_candidates, .data$playerId)
+    roster_names <- roster |>
+      dplyr::filter(!is.na(.data$first_name), !is.na(.data$last_name)) |>
+      dplyr::summarise(
+        first_name = dplyr::first(.data$first_name),
+        last_name = dplyr::first(.data$last_name),
+        .by = "playerId"
+      )
+    cand_span_school <- roster |>
+      dplyr::inner_join(candidate_ids, by = "playerId") |>
+      dplyr::inner_join(
+        dplyr::select(ids, "playerId", "first", "last"),
+        by = "playerId"
+      ) |>
+      dplyr::transmute(
+        .data$playerId,
+        .data$first,
+        .data$last,
+        school = school_key(.data$team)
+      ) |>
+      dplyr::distinct()
+    duplicate_records <- cand_span_school |>
+      dplyr::inner_join(
+        roster |>
+          dplyr::transmute(
+            companion_id = .data$playerId,
+            companion_season = .data$season,
+            school = school_key(.data$team)
+          ),
+        by = "school"
+      ) |>
+      dplyr::filter(
+        .data$companion_id != .data$playerId,
+        .data$companion_season >= .data$first,
+        .data$companion_season <= .data$last
+      ) |>
+      dplyr::inner_join(
+        dplyr::rename(
+          roster_names,
+          companion_first = "first_name",
+          companion_last = "last_name"
+        ),
+        by = c("companion_id" = "playerId")
+      ) |>
+      dplyr::inner_join(roster_names, by = "playerId") |>
+      dplyr::filter(
+        tolower(trimws(.data$last_name)) ==
+          tolower(trimws(.data$companion_last)),
+        prefix_first(.data$first_name, .data$companion_first)
+      ) |>
+      dplyr::distinct(.data$playerId) |>
+      dplyr::pull(.data$playerId)
+    school_candidates <- dplyr::filter(
+      school_candidates,
+      !.data$playerId %in% duplicate_records
+    )
     # An earlier id already linked to an NFL id is left alone: a third id on
     # the draft table would make a chain, which the contract forbids.
     school_links <- school_candidates |>

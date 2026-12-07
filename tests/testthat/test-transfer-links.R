@@ -23,7 +23,9 @@ split_id <- function(
       season = seasons,
       home_city = city,
       home_state = state,
-      team = team
+      team = team,
+      first_name = sub(" .*", "", player),
+      last_name = sub(".* ", "", player)
     )
   )
 }
@@ -225,6 +227,39 @@ test_that("a same-school split compares hometowns only when both have one", {
     nrow(link_transfer_ids(d$outcomes, d$roster, picks = unknown)),
     1L
   )
+})
+
+test_that("a duplicate record does not take the pick from the real career", {
+  # Matt Wells, Mississippi State: the real career 2010-2014 on one id, a
+  # duplicate 2012 record on a second, and the draft record carries a third
+  # (issue #190). Linking the pick to the duplicate would re-route his draft
+  # label away from the real career.
+  d <- bind_ids(
+    split_id(
+      "100",
+      "Matthew Wells",
+      2010:2014,
+      FALSE,
+      "Folsom",
+      "CA",
+      team = "Mississippi State"
+    ),
+    split_id(
+      "101",
+      "Matt Wells",
+      2012L,
+      FALSE,
+      "Folsom",
+      "CA",
+      team = "Mississippi State"
+    )
+  )
+  draft <- draft_id(102, "Matt Wells", "Mississippi State", 2015)
+  expect_equal(nrow(link_transfer_ids(d$outcomes, d$roster, picks = draft)), 0L)
+  # A same-school overlapping id with a different first name is a teammate,
+  # not a duplicate: the link forms.
+  d$roster$first_name[d$roster$playerId == "100"] <- "Jonathan"
+  expect_equal(nrow(link_transfer_ids(d$outcomes, d$roster, picks = draft)), 1L)
 })
 
 test_that("a same-school split is left alone when the match is ambiguous", {
