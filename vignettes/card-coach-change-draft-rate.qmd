@@ -1,0 +1,255 @@
+---
+title: "Are players drafted less often after their head coach changes?"
+image: card-thumbs/coach-change-draft-rate.png
+image-alt: "Bars for four routes of draft-eligible FBS seasons: drafted in green and NFL entry in dark grey, each with a 95 percent interval. Seasons that stayed with the same head coach show a higher share drafted than seasons that stayed through a new head coach; a line separates the two stayed routes from the two transfer routes, whose intervals are wide because they rest on far fewer seasons."
+categories: ["Topic: Coaches", "Topic: Movement", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Head coach effect", "Question: NFL entry forecast", "Question: Drafted forecast"]
+status: investigation
+graduated_to: null
+terms: [coach-change, followed-coach, coach-reading, eligible-season, drafted, nfl-entry, confidence-interval, head-coach, competition-tier, seasons-and-players]
+followups:
+  - text: "Separate the coach from the program: compare the same coach at two schools, or add the program's strength to the comparison."
+    link: "Question: Head coach effect"
+  - text: "Does a coach change add to the NFL entry forecast on held-out draft classes? That is predictive gain, not a cause."
+    link: "Question: NFL entry forecast"
+  - text: "Does a coach change add to the drafted forecast on held-out draft classes?"
+    link: "Question: Drafted forecast"
+---
+
+```{r}
+#| label: setup
+#| output: false
+#| message: false
+#| warning: false
+# Load the project's functions from the checkout (decision 0042) and read the
+# published data bundle, so this code reproduces the figure (decision 0040).
+root <- Sys.getenv("CFB2NFL_ROOT")
+if (!nzchar(root)) root <- pkgload::pkg_path()
+knitr::opts_knit$set(root.dir = root)
+pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
+library(ggplot2)
+library(ggiraph)
+
+con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  file.path(root, "data", "cfb2nfl.duckdb"),
+  read_only = TRUE
+)
+release <- data_release_date()
+outcomes <- DBI::dbReadTable(con, "outcomes")
+coaches <- DBI::dbReadTable(con, "coaches")
+roster <- DBI::dbReadTable(con, "roster") |>
+  select("playerId", "season", "team")
+team_season <- DBI::dbReadTable(con, "team_season") |>
+  select("team", "season", "tier")
+DBI::dbDisconnect(con, shutdown = TRUE)
+
+# The move is read on the roster, as the transfer card reads it: the roster is
+# read in the outcome seasons only (decision 0052), and a split transfer
+# (decision 0057) is one person across two ids. Each roster season's move is
+# then read against the school's head coaches (coach_change_reading()); a gap
+# year is compared with the last observed roster season and kept.
+transfers <- roster |>
+  semi_join(outcomes, by = c("playerId", "season")) |>
+  roster_transfers(team_season, person = distinct(outcomes, playerId, person_id))
+readings <- coach_change_reading(transfers, coaches)
+# Every draft-eligible roster season (decision 0058) with its route. The
+# coaches table covers FBS head coaches, so FCS seasons have no route and drop
+# out.
+risk <- eligible_risk_set(outcomes) |>
+  left_join(
+    select(readings, "person_id", "season", "route"),
+    by = c("person_id", "season")
+  )
+stopifnot(nrow(risk) == nrow(eligible_risk_set(outcomes)))
+seasons <- range(risk$season[!is.na(risk$route)])
+rates <- coach_change_rates(risk)
+n_all <- nrow(risk)
+n_read <- sum(!is.na(risk$route))
+pick <- function(route_name, outcome_name = "drafted") {
+  rates |> filter(route == route_name, outcome == outcome_name)
+}
+same <- pick("stayed, same coach")
+changed <- pick("stayed, coach changed")
+gap <- share_difference(
+  changed$events,
+  changed$at_risk,
+  same$events,
+  same$at_risk
+)
+route_lab <- c(
+  "stayed, same coach" = "Stayed, same coach",
+  "stayed, coach changed" = "Stayed, new coach",
+  "transferred, followed coach" = "Transfer, followed coach",
+  "transferred, other coach" = "Transfer, other coach"
+)
+```
+
+```{r}
+#| label: figure
+# One row per route, drafted in green and NFL entry (drafted or signed
+# undrafted) in grey, each with its 95% interval. The rates count seasons,
+# not players, and a player with several eligible seasons counts in each, so
+# the intervals are narrower than a per-player reading would give.
+d <- rates |>
+  mutate(
+    route_f = factor(route_lab[route], levels = rev(route_lab)),
+    outcome_f = factor(outcome, levels = c("drafted", "nfl entry")),
+    tip = sprintf(
+      "%s, %s: %s of %s eligible seasons (%.2f%%, 95%% CI %.2f%% to %.2f%%)",
+      route_lab[route],
+      outcome,
+      fmt(events),
+      fmt(at_risk),
+      100 * share,
+      100 * lo,
+      100 * hi
+    )
+  )
+top <- ceiling(100 * max(d$hi)) + 4
+# The point gap is taken from the shares as printed (one decimal), so the
+# subtitle's own subtraction agrees with it; the band is the exact Newcombe one.
+gap_points <- 100 * round(changed$share, 3) - 100 * round(same$share, 3)
+gap_text <- sprintf(
+  "%+.1f points, 95%% band %+.1f to %+.1f",
+  gap_points,
+  100 * gap$lo,
+  100 * gap$hi
+)
+subtitle_text <- paste0(
+  "FBS roster seasons ",
+  seasons[1],
+  " to ",
+  seasons[2],
+  ". Drafted: ",
+  pct(changed$share, 1),
+  " after a new coach, ",
+  pct(same$share, 1),
+  " with the same coach (difference ",
+  gap_text,
+  ")"
+)
+caption_text <- paste0(
+  card_caption(release, source = "CFBD, nflverse"),
+  "\n",
+  fmt(n_read),
+  " of ",
+  fmt(n_all),
+  " eligible seasons have a coach reading (see the term)\n",
+  "Undrafted signings are recorded from the 2016 class on"
+)
+p <- ggplot(d, aes(100 * share, route_f, fill = outcome_f)) +
+  geom_col_interactive(
+    aes(tooltip = tip, data_id = paste(route, outcome)),
+    position = position_dodge(width = 0.75),
+    width = 0.65
+  ) +
+  # Splits the two stayed routes (above) from the two transfer routes (below).
+  geom_hline(yintercept = 2.5, colour = "grey70", linewidth = 0.6) +
+  geom_linerange(
+    aes(xmin = 100 * lo, xmax = 100 * hi),
+    position = position_dodge(width = 0.75),
+    linewidth = 0.8
+  ) +
+  geom_text(
+    aes(x = 100 * hi + 1.5, label = pct(share, 1)),
+    position = position_dodge(width = 0.75),
+    hjust = 0,
+    vjust = 0.5,
+    size = 5.2
+  ) +
+  scale_fill_manual(
+    values = c(drafted = "#1B9E77", `nfl entry` = "grey35"),
+    labels = c(
+      drafted = "Drafted",
+      `nfl entry` = "NFL entry"
+    ),
+    name = NULL
+  ) +
+  scale_x_continuous(
+    breaks = seq(0, top, by = 4),
+    labels = \(x) paste0(x, "%"),
+    limits = c(0, top)
+  ) +
+  labs(
+    title = "Share of eligible seasons drafted or entering the NFL, by head-coach change",
+    subtitle = subtitle_text,
+    x = "Eligible seasons with the outcome",
+    y = NULL,
+    caption = caption_text
+  ) +
+  theme_card() +
+  theme(legend.position = "top")
+
+card_thumbnail(p, "coach-change-draft-rate", release = release)
+card_interactive(p)
+```
+
+```{r}
+#| label: by-tier
+# The two stayed routes by competition tier. A cell under 30 seasons is left
+# out; FCS has no coach record here, so it is absent.
+min_cell <- 30L
+tiers <- coach_change_rates(risk, by = "tier", min_at_risk = min_cell) |>
+  filter(
+    route %in% c("stayed, same coach", "stayed, coach changed"),
+    outcome == "drafted",
+    !thin
+  ) |>
+  mutate(
+    tier_f = factor(
+      c(`2` = "Group of 5", `3` = "Power")[as.character(tier)],
+      levels = c("Group of 5", "Power")
+    ),
+    route_f = factor(
+      route_lab[route],
+      levels = unname(route_lab[c("stayed, same coach", "stayed, coach changed")])
+    ),
+    tip = sprintf(
+      "%s, %s: %s of %s eligible seasons drafted (%.2f%%, 95%% CI %.2f%% to %.2f%%)",
+      tier_f,
+      route_f,
+      fmt(events),
+      fmt(at_risk),
+      100 * share,
+      100 * lo,
+      100 * hi
+    )
+  )
+p_tier <- ggplot(tiers, aes(route_f, 100 * share)) +
+  geom_col_interactive(
+    aes(tooltip = tip, data_id = paste(tier, route)),
+    fill = "#1B9E77",
+    width = 0.65
+  ) +
+  geom_linerange(aes(ymin = 100 * lo, ymax = 100 * hi), linewidth = 0.8) +
+  geom_text(
+    aes(y = 100 * hi + 0.2, label = pct(share, 1)),
+    vjust = 0,
+    size = 5.2
+  ) +
+  facet_wrap(~tier_f, nrow = 1) +
+  scale_y_continuous(
+    labels = \(x) paste0(x, "%"),
+    expand = expansion(mult = c(0, 0.15))
+  ) +
+  labs(
+    title = "Share drafted by competition tier, same coach or new coach",
+    subtitle = sprintf(
+      "Seasons that stayed at the same school; a cell under %d seasons is left out",
+      min_cell
+    ),
+    x = NULL,
+    y = "Eligible seasons drafted",
+    caption = card_caption(release)
+  ) +
+  theme_card()
+card_interactive(p_tier, width_svg = 13, height_svg = 6)
+```
+
+```{r}
+#| label: card-footer
+#| echo: false
+#| output: asis
+cat(card_footer())
+```

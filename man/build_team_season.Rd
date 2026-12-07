@@ -60,6 +60,7 @@ Other features stage:
 \code{\link[=build_season_arcs]{build_season_arcs()}},
 \code{\link[=build_team_draft]{build_team_draft()}},
 \code{\link[=classify_absence]{classify_absence()}},
+\code{\link[=coach_change_reading]{coach_change_reading()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=covered_postseason_games]{covered_postseason_games()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},

@@ -1,5 +1,18 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Investigations (feature F09): "Are players drafted less often after their
+  head coach changes?" is a card. Eligible FBS seasons are read against the
+  player's own school: a season is a coaching change when the school's head
+  coach differs from the season before or the school had two head coaches
+  that season, and a transfer is not counted as a change at the old school.
+  The card compares drafted and NFL-entry rates with 95% intervals across
+  stayed, transferred and followed-coach seasons, and by competition tier.
+  The result is an association, not an effect: a coach often leaves a
+  program that is already losing. The move comes from `roster_transfers()`
+  (the same reading as the transfer card, gap years kept); the new
+  `coach_change_reading()` adds the head-coach columns to it, and
+  `coach_change_rates()` gives the per-route rates.
+
 - Data (feature F04, issue #95): **play-by-play athlete credits for 2024.**
   `play_stats` now covers 2024 as well as 2025 and 2026: 1,602 of the 1,610
   games with plays (315,904 rows). The other 8 are FCS games for which CFBD

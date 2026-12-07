@@ -95,3 +95,71 @@ coach_tenure <- function(coaches, producer_ids, from = 2013L, to = 2025L) {
       )
     )
 }
+
+#' Drafted and NFL-entry rates by head-coach route
+#'
+#' Per-season rates for the eligible seasons read by [coach_change_reading()],
+#' one row per route (and optional extra grouping, such as the competition
+#' tier) and outcome, each with its Wilson interval. A cell under
+#' `min_at_risk` seasons is kept but flagged `thin`, so a figure can leave it
+#' out and say so.
+#'
+#' @param risk The eligible seasons with a route ([eligible_risk_set()] of the
+#'   [coach_change_reading()] output; rows with no route are dropped).
+#' @param by Extra grouping columns, such as `"tier"`.
+#' @param min_at_risk Smallest number of seasons a cell may rest on before it
+#'   counts as thin.
+#' @return A tibble: the `by` columns, `route`, `outcome` (`drafted` or
+#'   `nfl entry`), `events`, `at_risk`, `share`, `lo`, `hi` and `thin`.
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' rd <- coach_change_reading(
+#'   roster_transfers(example_target("roster_enrolled"), example_target("team_season")),
+#'   example_coaches()
+#' )
+#' risk <- dplyr::left_join(
+#'   eligible_risk_set(example_target("outcomes")),
+#'   dplyr::select(rd, "person_id", "season", "route"),
+#'   by = c("person_id", "season")
+#' )
+#' coach_change_rates(risk, by = "tier", min_at_risk = 1L)
+#' }
+coach_change_rates <- function(risk, by = character(), min_at_risk = 30L) {
+  risk <- dplyr::filter(risk, !is.na(.data$route))
+  out <- risk |>
+    dplyr::group_by(dplyr::across(dplyr::all_of(c(by, "route")))) |>
+    dplyr::summarise(
+      at_risk = dplyr::n(),
+      drafted = sum(.data$outcome_drafted_d),
+      `nfl entry` = sum(.data$outcome_nfl_entry_d),
+      .groups = "drop"
+    ) |>
+    tidyr::pivot_longer(
+      c("drafted", "nfl entry"),
+      names_to = "outcome",
+      values_to = "events"
+    )
+  ci <- vapply(
+    seq_len(nrow(out)),
+    \(i) wilson(out$events[i], out$at_risk[i]),
+    numeric(2)
+  )
+  out |>
+    dplyr::mutate(
+      share = .data$events / .data$at_risk,
+      lo = ci["lo", ],
+      hi = ci["hi", ],
+      thin = .data$at_risk < min_at_risk
+    ) |>
+    dplyr::select(
+      dplyr::all_of(c(by, "route", "outcome")),
+      "events",
+      "at_risk",
+      "share",
+      "lo",
+      "hi",
+      "thin"
+    )
+}
