@@ -114,7 +114,7 @@ transfer-direction:
   definition: "Whether the new school sits in a higher tier, the same tier, or a lower tier than the old one. A move between two programs in the same tier is 'same tier' even when one program is far stronger."
 roster-transfer:
   label: Roster transfer
-  definition: "A move between two consecutive roster seasons, read on every roster season, linemen and seasons with no stat line included. A season skipped in between, such as a redshirt year, does not hide the move. The transfer event reads only moves between two stat-line seasons, so the two agree on most moves; they differ when a move falls in a season with no stat line (the roster reading places it there, the transfer event at the next stat line) or when a player leaves and returns during such seasons."
+  definition: "A move between two successive roster seasons, read on every roster season, linemen and seasons with no stat line included. A season skipped in between, such as a redshirt year, does not hide the move. The transfer event reads only moves between two stat-line seasons, so the two agree on most moves; they differ when a move falls in a season with no stat line (the roster reading places it there, the transfer event at the next stat line) or when a player leaves and returns during such seasons."
 observed-over-expected:
   label: Observed over expected
   definition: "The drafted seasons a group of transfer seasons had, over the number its position groups and eligible-season numbers would give at the stayed rate. Below 1 means fewer drafted seasons than that mix predicts. It holds the mix fixed, so it is an association, not a cause."

@@ -89,7 +89,13 @@ p <- ggplot(rates, aes(100 * share, factor(label, levels = rev(unique(label)))))
   ) +
   geom_linerange(aes(xmin = 100 * lo, xmax = 100 * hi), linewidth = 0.8) +
   geom_vline(xintercept = 100 * stayed_rate, linetype = "dashed", colour = "grey40") +
-  geom_text(aes(x = 100 * hi + 0.3, label = pct(share)), hjust = 0, size = 6) +
+  geom_label(
+    aes(x = 100 * hi + 0.3, label = pct(share)),
+    hjust = 0,
+    size = 6,
+    fill = "white",
+    label.size = 0
+  ) +
   scale_fill_manual(
     values = c(reference = "#374151", transfer = "white"),
     guide = "none"
@@ -133,7 +139,14 @@ entry <- transfer_draft_rates(moves, outcome = "outcome_nfl_entry_d") |>
 both <- rates |>
   transmute(move = label, seasons, drafted, share) |>
   left_join(
-    transmute(entry, move = label, entered = drafted, entry_share = share),
+    transmute(
+      entry,
+      move = label,
+      entered = drafted,
+      entry_share = share,
+      entry_lo = lo,
+      entry_hi = hi
+    ),
     by = "move"
   ) |>
   transmute(
@@ -142,7 +155,8 @@ both <- rates |>
     drafted,
     share = pct(share),
     entered,
-    entry_share = pct(entry_share)
+    entry_share = pct(entry_share),
+    entry_ci = sprintf("%s to %s", pct(entry_lo), pct(entry_hi))
   )
 knitr::kable(
   both,
@@ -152,10 +166,15 @@ knitr::kable(
     "Drafted",
     "Drafted share",
     "Entered the NFL",
-    "NFL entry share"
+    "NFL entry share",
+    "NFL entry 95% CI"
   ),
   format.args = list(big.mark = ","),
-  caption = "Drafted and NFL-entry shares of the eligible seasons that began with each move."
+  caption = paste(
+    "Drafted and NFL-entry shares of the eligible seasons that began with each move.",
+    "NFL entry runs the other way: moves up or within a tier enter the NFL more often",
+    "than stayed seasons, while drafting runs the other way."
+  )
 )
 ```
 
@@ -255,6 +274,7 @@ expected <- transfer_expected_drafted(moves) |>
   )
 knitr::kable(
   expected,
+  format.args = list(big.mark = ","),
   col.names = c(
     "Move that began the season",
     "Transfer seasons",
@@ -290,12 +310,12 @@ rec <- risk |>
 reconcile <- tibble::tibble(
   count = c(
     "Roster transfers",
-    "  with a stat line, also flagged by the transfer event",
-    "  with a stat line, not flagged by the transfer event",
-    "  with no stat line",
+    "Roster transfers with a stat line, also flagged by the transfer event",
+    "Roster transfers with a stat line, not flagged by the transfer event",
+    "Roster transfers with no stat line",
     "Transfer events (stat-line reading)",
-    "  also a roster transfer in that season",
-    "  not a roster transfer in that season"
+    "Transfer events that are also a roster transfer in that season",
+    "Transfer events that are not a roster transfer in that season"
   ),
   seasons = c(
     sum(rec$roster_moved),
