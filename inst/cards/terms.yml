@@ -402,7 +402,10 @@ share-difference-interval:
 # ---- head-coach change batch (F09, #222) ----
 coach-change:
   label: Head-coach change
-  definition: "For a player who stayed at his school, a season in which the school's head coach differs from the season before, or in which the school had two head coaches, one replacing the other midseason. A transfer is not counted as a change at the old school."
+  definition: "For a player who stayed at his school, a season in which the school's head coach differs from the season before, or in which the school had two head coaches, one replacing the other midseason. Any season with two head coaches counts as a change, so a midseason change can count in two seasons when the coach set differs from the season before. A transfer is not counted as a change at the old school."
 followed-coach:
   label: Followed the coach
   definition: "A transfer to a school whose head coach in that season also coached the player's previous school the season before, so the player moved with a coach he already had."
+coach-reading:
+  label: Season with a coach reading
+  definition: "An eligible season on an FBS roster that can be read against the head coach: the player's school had a head-coach record in that season and in the season before, and he was on its roster in both. FCS schools have no head-coach record here, and a season after a gap in the roster has no prior season, so those eligible seasons are not in the coach cards. The counts in each card say how many are left out."

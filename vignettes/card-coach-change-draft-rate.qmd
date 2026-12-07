@@ -1,11 +1,11 @@
 ---
 title: "Are players drafted less often after their head coach changes?"
 image: card-thumbs/coach-change-draft-rate.png
-image-alt: "Bars for four routes of draft-eligible FBS seasons: drafted in green and the NFL entry in grey, each with a 95 percent interval. Seasons that stayed with the same head coach show the highest share drafted; seasons that stayed through a new head coach show a lower share; the two transfer routes rest on far fewer seasons."
+image-alt: "Bars for four routes of draft-eligible FBS seasons: drafted in green and NFL entry in dark grey, each with a 95 percent interval. Seasons that stayed with the same head coach show a higher share drafted than seasons that stayed through a new head coach; the two transfer routes are faded and their intervals are wide because they rest on far fewer seasons."
 categories: ["Topic: Coaches", "Topic: Movement", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Head coach effect", "Question: NFL entry forecast", "Question: Drafted forecast"]
 status: investigation
 graduated_to: null
-terms: [coach-change, followed-coach, eligible-season, drafted, nfl-entry, confidence-interval, head-coach, competition-tier, seasons-and-players]
+terms: [coach-change, followed-coach, coach-reading, eligible-season, drafted, nfl-entry, confidence-interval, head-coach, competition-tier, seasons-and-players]
 followups:
   - text: "Separate the coach from the program: compare the same coach at two schools, or add the program's strength to the comparison."
     link: "Question: Head coach effect"
@@ -48,6 +48,8 @@ readings <- coach_change_reading(outcomes, coaches)
 risk <- eligible_risk_set(readings)
 seasons <- range(risk$season[!is.na(risk$route)])
 rates <- coach_change_rates(risk)
+n_all <- nrow(risk)
+n_read <- sum(!is.na(risk$route))
 pick <- function(route_name, outcome_name = "drafted") {
   rates |> filter(route == route_name, outcome == outcome_name)
 }
@@ -77,6 +79,8 @@ d <- rates |>
   mutate(
     route_f = factor(route_lab[route], levels = rev(route_lab)),
     outcome_f = factor(outcome, levels = c("drafted", "nfl entry")),
+    # Transfer routes rest on few seasons, so their bars are faded.
+    shade = if_else(startsWith(route, "transferred"), 0.4, 1),
     tip = sprintf(
       "%s, %s: %s of %s eligible seasons (%.2f%%, 95%% CI %.2f%% to %.2f%%)",
       route_lab[route],
@@ -89,9 +93,12 @@ d <- rates |>
     )
   )
 top <- ceiling(100 * max(d$hi)) + 4
+# The point gap is taken from the shares as printed (one decimal), so the
+# subtitle's own subtraction agrees with it; the band is the exact Newcombe one.
+gap_points <- 100 * round(changed$share, 3) - 100 * round(same$share, 3)
 gap_text <- sprintf(
   "%+.1f points, 95%% band %+.1f to %+.1f",
-  100 * gap$difference,
+  gap_points,
   100 * gap$lo,
   100 * gap$hi
 )
@@ -101,19 +108,29 @@ subtitle_text <- paste0(
   " to ",
   seasons[2],
   ". Drafted: ",
-  pct(changed$share),
+  pct(changed$share, 1),
   " after a new coach, ",
-  pct(same$share),
+  pct(same$share, 1),
   " with the same coach (difference ",
   gap_text,
   ")"
 )
+caption_text <- paste0(
+  card_caption(release, source = "CFBD, nflverse"),
+  "\n",
+  fmt(n_read),
+  " of ",
+  fmt(n_all),
+  " eligible seasons have a coach reading (see the term)\n",
+  "Undrafted signings are recorded from the 2016 class on"
+)
 p <- ggplot(d, aes(100 * share, route_f, fill = outcome_f)) +
   geom_col_interactive(
-    aes(tooltip = tip, data_id = paste(route, outcome)),
+    aes(tooltip = tip, data_id = paste(route, outcome), alpha = shade),
     position = position_dodge(width = 0.75),
     width = 0.65
   ) +
+  scale_alpha_identity() +
   geom_linerange(
     aes(xmin = 100 * lo, xmax = 100 * hi),
     position = position_dodge(width = 0.75),
@@ -126,7 +143,7 @@ p <- ggplot(d, aes(100 * share, route_f, fill = outcome_f)) +
     size = 5.2
   ) +
   scale_fill_manual(
-    values = c(drafted = "#1B9E77", `nfl entry` = "grey65"),
+    values = c(drafted = "#1B9E77", `nfl entry` = "grey35"),
     labels = c(
       drafted = "Drafted",
       `nfl entry` = "NFL entry"
@@ -139,11 +156,11 @@ p <- ggplot(d, aes(100 * share, route_f, fill = outcome_f)) +
     limits = c(0, top)
   ) +
   labs(
-    title = "Share of eligible seasons drafted, by head-coach change",
+    title = "Share of eligible seasons drafted or entering the NFL, by head-coach change",
     subtitle = subtitle_text,
     x = "Eligible seasons with the outcome",
     y = NULL,
-    caption = card_caption(release)
+    caption = caption_text
   ) +
   theme_card() +
   theme(legend.position = "top")
@@ -165,12 +182,12 @@ tiers <- coach_change_rates(risk, by = "tier", min_at_risk = min_cell) |>
   ) |>
   mutate(
     tier_f = factor(
-      c(`2` = "Group of Five", `3` = "Power")[as.character(tier)],
-      levels = c("Group of Five", "Power")
+      c(`2` = "Group of 5", `3` = "Power")[as.character(tier)],
+      levels = c("Group of 5", "Power")
     ),
     route_f = factor(
       route_lab[route],
-      levels = c("Stayed, same head coach", "Stayed, new head coach")
+      levels = unname(route_lab[c("stayed, same coach", "stayed, coach changed")])
     ),
     tip = sprintf(
       "%s, %s: %s of %s eligible seasons drafted (%.2f%%, 95%% CI %.2f%% to %.2f%%)",
