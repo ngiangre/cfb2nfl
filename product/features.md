@@ -407,6 +407,15 @@ acceptance criteria.
 - [x] [PR #220](https://github.com/ngiangre/cfb2nfl/pull/220) docs(product): sync feature task lists after the card review (F17)
 - [x] [#221](https://github.com/ngiangre/cfb2nfl/issues/221) Card: are players drafted more often in the seasons after they transfer? (F08)
 - [x] [#222](https://github.com/ngiangre/cfb2nfl/issues/222) Card: are players drafted less often after their head coach changes? (F09)
+- [ ] [#228](https://github.com/ngiangre/cfb2nfl/issues/228) docs(forecast): a six-part spec and a justifying card for each forecast question (F17)
+- [ ] [#229](https://github.com/ngiangre/cfb2nfl/issues/229) feat(model): forecast features in model_table, by feature tier and position group (F17)
+- [ ] [#230](https://github.com/ngiangre/cfb2nfl/issues/230) feat(model): rolling-origin evaluation, the naive baseline and the pass rule (F17)
+- [ ] [#231](https://github.com/ngiangre/cfb2nfl/issues/231) feat(model): the NFL entry model per position group, scored against the baseline (F17)
+- [ ] [#232](https://github.com/ngiangre/cfb2nfl/issues/232) feat(model): the drafted rung (F17)
+- [ ] [#233](https://github.com/ngiangre/cfb2nfl/issues/233) feat(model): the undrafted and career-end rungs with coherence checks (F17)
+- [ ] [#234](https://github.com/ngiangre/cfb2nfl/issues/234) feat(model): the draft-round rung given drafted (F17)
+- [ ] [#235](https://github.com/ngiangre/cfb2nfl/issues/235) feat(release): freeze forecast-2027-after-season before the draft and score it after (F17)
+- [ ] [#236](https://github.com/ngiangre/cfb2nfl/issues/236) feat(explorer): look up a named player's forecast probabilities (F17)
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one
