@@ -78,7 +78,7 @@ ending_labels <- c(
   eligibility_exhausted = "Used up eligibility",
   eligibility_unknown = "Stopped, eligibility unknown",
   transferred_then_stopped = "Changed schools, then stopped",
-  signed_udfa = "Signed undrafted",
+  signed_undrafted_free_agent = "Signed undrafted",
   drafted = "Drafted"
 )
 endings_by_pos <- statline |>

@@ -67,7 +67,7 @@ test_that("build_explorer_player_seasons keeps NFL linemen and every stat line",
   expect_equal(o2$roster_weight, c(315, 315))
   expect_equal(o2$roster_weight_pct[o2$season == 2025L], 100L)
   expect_equal(ps$roster_weight_pct[ps$player_id == "o3"], 0L)
-  expect_equal(o2$outcome, c("r1", "r1"))
+  expect_equal(o2$outcome, c("round_1", "round_1"))
   expect_equal(sort(unique(ps$pos)), c("OL", "QB", "WR"))
   w <- dplyr::filter(ps, .data$player_id == "w1")
   expect_equal(w$season, c(2025L, 2026L))
@@ -102,7 +102,7 @@ test_that("build_explorer_player_outcomes orders drafted, UDFA, still playing", 
     first_season = 2019L,
     last_season = c(2022L, 2022L, 2026L, 2022L, 2022L),
     drafted = c(TRUE, FALSE, FALSE, FALSE, TRUE),
-    signed_udfa = c(FALSE, TRUE, FALSE, FALSE, FALSE)
+    signed_undrafted_free_agent = c(FALSE, TRUE, FALSE, FALSE, FALSE)
   )
   picks_nfl <- tibble::tibble(
     playerId = c("a", "a", "e"),
@@ -112,7 +112,16 @@ test_that("build_explorer_player_outcomes orders drafted, UDFA, still playing", 
     nflTeam = c("Chicago", "Old", "Denver")
   )
   out <- build_explorer_player_outcomes(career_end, picks_nfl, 2026L)
-  expect_equal(out$outcome, c("r2_3", "udfa", "active", "none", "r4_7"))
+  expect_equal(
+    out$outcome,
+    c(
+      "rounds_2_to_3",
+      "undrafted_free_agent",
+      "active",
+      "none",
+      "rounds_4_to_7"
+    )
+  )
   # The pick before the first season belongs to someone else (id reuse).
   expect_equal(
     out$outcome_label[[1]],
@@ -148,7 +157,7 @@ test_that("build_explorer_player_outcomes never calls an unheld draft No NFL", {
     first_season = 2019L,
     last_season = c(2022L, 2025L),
     drafted = FALSE,
-    signed_udfa = FALSE,
+    signed_undrafted_free_agent = FALSE,
     right_censored = c(FALSE, TRUE)
   )
   picks_nfl <- tibble::tibble(
@@ -190,7 +199,12 @@ test_that("explorer_udfa_signings dates and names each signing", {
     playerId = c("b", "b", "c", "d"),
     season = c(2021L, 2022L, 2022L, 2022L),
     gsis_id = c("gb", "gb", "gc", NA),
-    outcome_signed_udfa_d = c(FALSE, TRUE, FALSE, FALSE)
+    outcome_signed_undrafted_free_agent_next_draft = c(
+      FALSE,
+      TRUE,
+      FALSE,
+      FALSE
+    )
   )
   nfl_rosters <- tibble::tibble(
     gsis_id = c("gb", "gb", "gc"),
@@ -211,7 +225,10 @@ test_that("explorer_udfa_signings dates and names each signing", {
 test_that("explorer outcome colours come from the card palette", {
   lv <- explorer_outcome_levels()
   ends <- ending_palette()
-  expect_equal(lv$color[lv$outcome == "udfa"], unname(ends["Signed undrafted"]))
+  expect_equal(
+    lv$color[lv$outcome == "undrafted_free_agent"],
+    unname(ends["Signed undrafted"])
+  )
   expect_equal(
     lv$color[lv$outcome == "none"],
     unname(ends["Eligibility ended, undrafted"])
@@ -232,8 +249,8 @@ test_that("explorer outcome colours come from the card palette", {
 
   cmb <- explorer_combine_outcome_levels()
   expect_equal(
-    cmb$color[match(c("r1", "udfa"), cmb$outcome)],
-    lv$color[match(c("r1", "udfa"), lv$outcome)]
+    cmb$color[match(c("round_1", "undrafted_free_agent"), cmb$outcome)],
+    lv$color[match(c("round_1", "undrafted_free_agent"), lv$outcome)]
   )
   expect_equal(
     cmb$color[cmb$outcome == "undrafted"],
@@ -247,7 +264,10 @@ test_that("explorer outcome colours come from the card palette", {
 
 test_that("explorer_outcome_lanes order drafted, undrafted, no NFL, still playing", {
   lanes <- explorer_outcome_lanes()
-  expect_equal(lanes$lane, c("drafted", "udfa", "none", "active"))
+  expect_equal(
+    lanes$lane,
+    c("drafted", "undrafted_free_agent", "none", "active")
+  )
   expect_equal(lanes$label[[2]], "Undrafted free agent")
 })
 
@@ -307,11 +327,11 @@ test_that("contract_explorer_players passes the fixture and catches loss", {
 test_that("build_explorer_player_outcomes gives a split transfer's earlier id his pick", {
   career_end <- tibble::tibble(
     playerId = c("early", "late"),
-    person_id = "late",
+    person_identifier = "late",
     first_season = c(2018L, 2020L),
     last_season = c(2019L, 2021L),
     drafted = TRUE,
-    signed_udfa = FALSE
+    signed_undrafted_free_agent = FALSE
   )
   picks_nfl <- tibble::tibble(
     playerId = "late",
@@ -328,7 +348,7 @@ test_that("build_explorer_player_outcomes gives a split transfer's earlier id hi
   )
   # An undrafted signing on the person's id shows on both too.
   career_end$drafted <- FALSE
-  career_end$signed_udfa <- TRUE
+  career_end$signed_undrafted_free_agent <- TRUE
   signings <- tibble::tibble(
     playerId = "late",
     udfa_season = 2022L,
@@ -345,7 +365,7 @@ test_that("build_explorer_player_outcomes gives a split transfer's earlier id hi
     rep("Signed as an undrafted free agent, 2022 (Denver)", 2)
   )
   # Both ids name the person, the key the Players tab draws one career on.
-  expect_equal(out$person_id, c("late", "late"))
+  expect_equal(out$person_identifier, c("late", "late"))
 })
 
 test_that("build_explorer_player_seasons keys a split transfer's seasons on one person", {
@@ -356,8 +376,8 @@ test_that("build_explorer_player_seasons keys a split transfer's seasons on one 
   # As if CFBD had split q3 in two: his 2024 roster-only season keeps the
   # id q2, whose stat line is the 2025 Alabama season.
   outcomes <- explorer_player_outcomes_fixture()
-  outcomes$person_id <- outcomes$playerId
-  outcomes$person_id[outcomes$playerId == "q2"] <- "q3"
+  outcomes$person_identifier <- outcomes$playerId
+  outcomes$person_identifier[outcomes$playerId == "q2"] <- "q3"
   ps <- build_explorer_player_seasons(
     explorer_player_stats_fixture(),
     explorer_tiers_fixture(),
@@ -367,20 +387,20 @@ test_that("build_explorer_player_seasons keys a split transfer's seasons on one 
     current_season = 2026L
   )
   # Each season keeps its own CFBD id; the person is the career key.
-  expect_equal(unique(ps$person_id[ps$player_id == "q2"]), "q3")
-  expect_equal(unique(ps$person_id[ps$player_id == "q3"]), "q3")
+  expect_equal(unique(ps$person_identifier[ps$player_id == "q2"]), "q3")
+  expect_equal(unique(ps$person_identifier[ps$player_id == "q3"]), "q3")
   # A player with no outcome row is his own person.
-  expect_equal(unique(ps$person_id[ps$player_id == "d2"]), "d2")
-  expect_false(anyNA(ps$person_id))
+  expect_equal(unique(ps$person_identifier[ps$player_id == "d2"]), "d2")
+  expect_false(anyNA(ps$person_identifier))
   # The shard carries it only where it differs from the id (file size).
   dir <- withr::local_tempdir()
   write_explorer_players(ps, dir)
   qb <- arrow::read_parquet(file.path(dir, "players", "QB.parquet"))
-  expect_equal(unique(qb$person_id[qb$player_id == "q2"]), "q3")
-  expect_true(all(is.na(qb$person_id[qb$player_id != "q2"])))
-  # The fixture outcomes have no person_id: everyone is their own person.
+  expect_equal(unique(qb$person_identifier[qb$player_id == "q2"]), "q3")
+  expect_true(all(is.na(qb$person_identifier[qb$player_id != "q2"])))
+  # The fixture outcomes have no person_identifier: everyone is their own person.
   plain <- explorer_player_seasons_fixture()
-  expect_equal(plain$person_id, plain$player_id)
+  expect_equal(plain$person_identifier, plain$player_id)
 })
 
 test_that("contract_explorer_players catches one person on two ids in a season", {
@@ -390,12 +410,12 @@ test_that("contract_explorer_players catches one person on two ids in a season",
   stats <- explorer_player_stats_fixture()
   # q1 and q2 both played QB in 2025: they can't be one person.
   bad <- ps
-  bad$person_id[bad$player_id == "q2"] <- "q1"
+  bad$person_identifier[bad$player_id == "q2"] <- "q1"
   expect_false(pointblank::all_passed(
     contract_explorer_players(bad, stats, paths, stop_on_fail = FALSE)
   ))
   bad <- ps
-  bad$person_id[1] <- NA_character_
+  bad$person_identifier[1] <- NA_character_
   expect_false(pointblank::all_passed(
     contract_explorer_players(bad, stats, paths, stop_on_fail = FALSE)
   ))

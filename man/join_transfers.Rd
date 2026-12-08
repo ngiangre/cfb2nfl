@@ -7,17 +7,17 @@
 join_transfers(risk, transfers)
 }
 \arguments{
-\item{risk}{The risk set (\code{\link[=eligible_risk_set]{eligible_risk_set()}}) with \code{person_id} and
+\item{risk}{The risk set (\code{\link[=eligible_risk_set]{eligible_risk_set()}}) with \code{person_identifier} and
 \code{season}.}
 
-\item{transfers}{\code{\link[=roster_transfers]{roster_transfers()}} output, with \code{person_id}.}
+\item{transfers}{\code{\link[=roster_transfers]{roster_transfers()}} output, with \code{person_identifier}.}
 }
 \value{
 \code{risk}, one row per row of \code{risk}, with \code{transferred} and
 \code{transfer_direction} added.
 }
 \description{
-Joins \code{\link[=roster_transfers]{roster_transfers()}} to the risk set on \code{person_id} and \code{season}, so a
+Joins \code{\link[=roster_transfers]{roster_transfers()}} to the risk set on \code{person_identifier} and \code{season}, so a
 split transfer (decision 0057) reads as the move on the second athlete id's
 first season. A season with no roster reading keeps \code{NA}.
 }
@@ -27,7 +27,7 @@ risk <- eligible_risk_set(example_target("outcomes"))
 transfers <- roster_transfers(
   example_target("roster_enrolled"),
   example_target("team_season"),
-  person = dplyr::distinct(example_target("outcomes"), playerId, person_id)
+  person = dplyr::distinct(example_target("outcomes"), playerId, person_identifier)
 )
 join_transfers(risk, transfers)
 }

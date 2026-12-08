@@ -7,7 +7,7 @@
 coach_change_reading(transfers, coaches)
 }
 \arguments{
-\item{transfers}{\code{\link[=roster_transfers]{roster_transfers()}} output: \code{person_id}, \code{season}, \code{team},
+\item{transfers}{\code{\link[=roster_transfers]{roster_transfers()}} output: \code{person_identifier}, \code{season}, \code{team},
 \code{prev_season}, \code{prev_team}, \code{transferred} and \code{gap}.}
 
 \item{coaches}{Head-coach-seasons (\code{coach_id}, \code{school}, \code{season}; the

@@ -27,7 +27,7 @@ stat_reporting_db <- function() {
       "drafted",
       "continuing",
       "continuing",
-      "signed_udfa",
+      "signed_undrafted_free_agent",
       "continuing"
     )
   )

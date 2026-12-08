@@ -11,7 +11,7 @@
 #'
 #' @param d Credited rows with `team`, `n_eligible`, `n_drafted` and
 #'   `n_udfa`, optionally grouped.
-#' @return One row per group: `schools`, `eligible`, `drafted`, `udfa`,
+#' @return One row per group: `schools`, `eligible`, `drafted`, `undrafted_free_agent`,
 #'   `draft_rate` and `udfa_rate` (shares of eligible players).
 #' @family card helpers
 #' @export
@@ -27,12 +27,12 @@ draft_rates <- function(d) {
       schools = dplyr::n_distinct(.data$team),
       eligible = sum(.data$n_eligible),
       drafted = sum(.data$n_drafted),
-      udfa = sum(.data$n_udfa),
+      undrafted_free_agent = sum(.data$n_udfa),
       .groups = "drop"
     ) |>
     dplyr::mutate(
       draft_rate = .data$drafted / .data$eligible,
-      udfa_rate = .data$udfa / .data$eligible
+      udfa_rate = .data$undrafted_free_agent / .data$eligible
     )
 }
 
@@ -360,7 +360,7 @@ school_position_rates <- function(credited) {
         .data$position_group,
         levels = position_group_levels()
       ),
-      entered = .data$drafted + .data$udfa,
+      entered = .data$drafted + .data$undrafted_free_agent,
       entry_rate = .data$entered / .data$eligible,
       udfa_gap = 100 * (.data$udfa_rate - .data$draft_rate),
       entry_gap = 100 * (1 - 2 * .data$entry_rate)

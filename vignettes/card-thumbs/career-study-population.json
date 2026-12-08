@@ -1,26 +1,26 @@
 {
   "id": "career-study-population",
   "release": "2026-12-07",
-  "code_hash": "7894fa6ae7fa6a4a6df3907597cfc99c",
+  "code_hash": "1cd1620709be631f6154ce9c0f6f7ac7",
   "functions": {
     "and_join": "dc55c6fdab7332bc4a191891c4e6c3e5",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "career_endings": "8952af4cd8e5f7103d03ade60f354758",
-    "ending_labels": "d7e87df8d8263aa1b5193e5033cc1268",
+    "career_endings": "f3439ff25447dbd7f85631b93cacb891",
+    "ending_labels": "a8c203f53e4b8a836d097dc0afdb9dfe",
     "ending_palette": "85f0e7f0c9562b9bbc535350335a7253",
     "explorer_player_url": "7935223eec310d0a1f5d2a037eb3aeab",
     "fmt": "d4c89f195c447af907ba425a860522de",
-    "label_endings": "77f5c01e1f49f7936aa359e798e3d16a",
+    "label_endings": "30dea7a6c6573b8e53b19db4d0e97ef5",
     "leaf_palette": "2adc4f2a0da24bc21e44f854199fa635",
-    "never_eligible_entrants": "374e7766b34f157a5f255e6848d7e74c",
+    "never_eligible_entrants": "91e4e9df741df66afe04fb18465c3cd0",
     "pct": "3413c026fc8c907293b2fb1d96080440",
-    "population_leaves": "bc05e13a58d15d8d4b5057af29a1279e",
+    "population_leaves": "b9b998f3d11eb25ebb0c4c24c6901e96",
     "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
     "position_group_levels": "20e3516fb9bf8abbe12f3fd702d9d55f",
     "position_palette": "11141b2b531ab5b7f31d6c196fcc46be",
     "scale_colour_position": "4cafb87d0ef9e51cdf13934043361fe6",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
-    "with_person_id": "593d038e61ac2c8a14feab34343cf3fd"
+    "with_person_id": "2f69a8c475bf818096792f8abe5f3728"
   }
 }

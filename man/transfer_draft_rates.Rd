@@ -4,13 +4,13 @@
 \alias{transfer_draft_rates}
 \title{Drafted share of each move, with a 95\% interval}
 \usage{
-transfer_draft_rates(moves, outcome = "outcome_drafted_d")
+transfer_draft_rates(moves, outcome = "outcome_drafted_next_draft")
 }
 \arguments{
 \item{moves}{\code{\link[=transfer_moves]{transfer_moves()}} output.}
 
-\item{outcome}{The logical \code{outcomes} label to count: \code{outcome_drafted_d}
-(drafted) or \code{outcome_nfl_entry_d} (entered the NFL).}
+\item{outcome}{The logical \code{outcomes} label to count: \code{outcome_drafted_next_draft}
+(drafted) or \code{outcome_national_football_league_entry_next_draft} (entered the NFL).}
 }
 \value{
 One row per \code{move}: \code{seasons}, \code{drafted} (the count of \code{outcome}),
@@ -28,7 +28,7 @@ moves <- transfer_moves(dplyr::left_join(
   by = c("playerId", "season")
 ))
 transfer_draft_rates(moves)
-transfer_draft_rates(moves, outcome = "outcome_nfl_entry_d")
+transfer_draft_rates(moves, outcome = "outcome_national_football_league_entry_next_draft")
 }
 }
 \seealso{

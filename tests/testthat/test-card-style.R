@@ -126,7 +126,7 @@ write_forecast_fixture <- function(root) {
       "dataset: outcomes",
       "columns:",
       "  - name: playerId",
-      "  - name: outcome_nfl_entry_d"
+      "  - name: outcome_national_football_league_entry_next_draft"
     ),
     file.path(root, "inst", "dict", "outcomes.yml")
   )
@@ -143,7 +143,7 @@ write_forecast_fixture <- function(root) {
       "  origin_horizon: origin the end of season s; horizon the next draft.",
       "  risk_set: every draft-eligible, observed roster player-season.",
       "  outcome:",
-      "    column: outcome_nfl_entry_d",
+      "    column: outcome_national_football_league_entry_next_draft",
       "    label: inst/dict/outcomes.yml",
       "  information_set: the whole college career through season s.",
       "  evaluation: rolling origin over the 2022-2026 classes."
@@ -186,7 +186,11 @@ test_that("a forecast question needs all six parts, a dict column and a card", {
   write_forecast_fixture(root)
   questions <- readLines(file.path(root, "inst", "cards", "questions.yml"))
   writeLines(
-    edit_lines(questions, "outcome_nfl_entry_d", "outcome_made_up_d"),
+    edit_lines(
+      questions,
+      "outcome_national_football_league_entry_next_draft",
+      "outcome_made_up_d"
+    ),
     file.path(root, "inst", "cards", "questions.yml")
   )
   expect_true("forecast_outcome" %in% check_forecast_specs(root)$rule)

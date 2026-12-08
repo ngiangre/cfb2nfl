@@ -33,17 +33,21 @@ dictionaries next to this file, one YAML per table:
 | `nfl_rosters_weekly` | one player on one team's roster in one week, 2022 on: status | [`dict/nfl_rosters_weekly.yml`](dict/nfl_rosters_weekly.yml) |
 | `combine` | one NFL Scouting Combine invitee (pre-draft measurables) | [`dict/combine.yml`](dict/combine.yml) |
 | `stat_taxonomy` | one (category, statType) pair | [`dict/stat_taxonomy.yml`](dict/stat_taxonomy.yml) |
-| `ps_change` | one player-season (stat-line grain) + change features | [`dict/ps_change.yml`](dict/ps_change.yml) |
+| `player_season_changes` | one player-season (stat-line grain) + change features (renamed from `ps_change`; no labels) | [`dict/player_season_changes.yml`](dict/player_season_changes.yml) |
 | `career_summary` | one player's college career | [`dict/career_summary.yml`](dict/career_summary.yml) |
 | `player_game` | one player in one game (stat line + team, opponent, Elo, team games) | [`dict/player_game.yml`](dict/player_game.yml) |
 | `team_season` | one team in one season (every division) | [`dict/team_season.yml`](dict/team_season.yml) |
 | `team_draft` | team × final college season × position group | [`dict/team_draft.yml`](dict/team_draft.yml) |
 | `outcomes` | one roster or stat-line player-season (person-period labels; decision 0050) | [`dict/outcomes.yml`](dict/outcomes.yml) |
+| `person_season` | the modeling unit: `outcomes` without the labels, plus `person_key` | [`dict/person_season.yml`](dict/person_season.yml) |
 | `audit_log` | one audited pipeline step | [`dict/audit_log.yml`](dict/audit_log.yml) |
 
-**Bundle-only tables.** Five tables are **derived in-pipeline** and not
-published as parquet, like `stat_taxonomy`: `ps_change` (the link chain plus
-change features; it carries the `drafted` label), `career_summary` (roster
+**Bundle-only tables.** Six tables are **derived in-pipeline** and not
+published as parquet, like `stat_taxonomy`: `player_season_changes` (the link
+chain plus change features; renamed from `ps_change`, which ships as a
+compatibility view for one release; it carries no labels),
+`person_season` (the modeling unit: the outcome backbone plus the eligibility
+clock, no labels), `career_summary` (roster
 collapsed to the career grain), `player_game` (the player × game grain),
 `team_season` and `team_draft` (the team grain). They are built from other
 cleaned tables, so they are materialized into the DuckDB bundle and documented
@@ -149,8 +153,9 @@ erDiagram
     play_stats }o--|| roster : "athleteId == playerId (shared athlete id)"
     picks |o..o| nfl_draft_picks : "draft slot (year, round, overall), name-guarded"
     outcomes }o..o{ nfl_rosters : "gsis_id (name-guarded)"
-    ps_change }o--|| outcomes : "playerId, season"
-    ps_change }o--o| roster : "playerId, season"
+    player_season_changes }o--o| roster : "playerId, season"
+    person_season ||--|| outcomes : "playerId, season (labels live only here)"
+    person_season }o--|| dimension_person : "person_key"
     nfl_draft_picks ||--o{ nfl_rosters : "gsis_id, season"
     nfl_draft_picks ||--o{ nfl_player_stats : "gsis_id, season"
     outcomes }o..o{ nfl_rosters_weekly : "gsis_id (name-guarded)"
@@ -286,20 +291,28 @@ roster or stat-line player-season (`has_stat_line` marks the stat-line
 seasons; `tier` is the season tier of the row's team from `team_season`,
 whose nearest-season and tier-1 fallbacks are in `dict/outcomes.yml`), with
 the
-eligibility clock (`hs_grad_year`, `draft_eligible`, `eligible_season_index`),
+eligibility clock (`high_school_graduation_year`, `draft_eligible`, `eligible_season_index`),
 the drafted / NFL-entry / NFL-success labels (`outcome_*` columns), and the
-survival bookkeeping (`years_to_nfl_entry` + `nfl_entry_event`,
-`status_end_of_season`, `outcome_observed_d` right-censoring). Models query
+survival bookkeeping (`years_to_national_football_league_entry` + `national_football_league_entry_event`,
+`status_end_of_season`, `outcome_observed_next_draft` right-censoring). Models query
 the dependent variable directly from `outcomes` — no further derivation.
 A transfer CFBD gave a new id at his new school (Bo Nix at Auburn and
 Oregon) keeps each row's own `playerId`, which still joins `player_stats`
-and `roster`; his labels are built over both ids, and `person_id` (his NFL
-id) groups them into one career (`link_transfer_ids()`, decision 0057).
+and `roster`; his labels are built over both ids, and `person_identifier` (his NFL
+id) groups them into one career (`link_transfer_ids()`, decision 0057); the
+same two ids resolve to one `person_key` in `dimension_identifier`.
 Build the feature backbone from `player_stats` (which is **long** — pivot
 `category`/`statType`/`stat` into position-relevant columns), attach roster
 physicals, coaching and tier context; the `outcomes` table is the label
-source. The older per-season `drafted` flag remains on `ps_change` for
-backward compatibility.
+source. The label columns carry their spelled-out names (decision 0062): `d` (the
+draft after the season) is `next_draft`, `UDFA` is
+`undrafted_free_agent`, `NFL` is `national_football_league`; the coded
+values follow the same rule (`r1` → `round_1`,
+`exhausted_undrafted` →
+`final_roster_season_without_national_football_league_entry`). `gsis_id`
+keeps its familiar name (a sourced proper noun, like `sp_plus` and `elo`).
+A `ps_change` compatibility view over `player_season_changes` exposes the
+old table and column names for one release (removed by the next slice).
 
 **Career inputs vs. outcomes — guard against leakage.** Everything on the NFL
 side (`nfl_draft_picks`, `nfl_rosters`, `nfl_player_stats`) is an

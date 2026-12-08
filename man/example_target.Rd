@@ -16,7 +16,8 @@ tables.
 \description{
 Runs the toy world (see \code{\link[=example_roster]{example_roster()}}) through the real pipeline
 functions, wired as in \verb{_targets.R}, and returns one target by its
-\verb{_targets.R} name: \code{ps_pop}, \code{ps_change}, \code{career}, \code{team_season},
+\verb{_targets.R} name: \code{ps_pop}, \code{player_season_changes}, \code{career},
+\code{team_season},
 \code{outcomes}, \code{model_table}, \code{player_game}, ... Results are cached for the
 session, so examples that share upstream targets stay fast. Outcomes are
 built with \code{last_complete_draft = 2026}, so they do not move with the date.
@@ -29,7 +30,7 @@ example_target("outcomes")[c(
   "playerId",
   "season",
   "draft_year",
-  "outcome_drafted_d"
+  "outcome_drafted_next_draft"
 )]
 }
 }

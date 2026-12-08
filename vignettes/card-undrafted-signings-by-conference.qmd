@@ -139,19 +139,19 @@ bind_rows(
       Group = paste("All", tier_label),
       eligible,
       drafted,
-      udfa,
+      undrafted_free_agent,
       draft_rate,
       udfa_rate
     ),
   conf_rates |>
-    transmute(Group = league, eligible, drafted, udfa, draft_rate, udfa_rate)
+    transmute(Group = league, eligible, drafted, undrafted_free_agent, draft_rate, udfa_rate)
 ) |>
   transmute(
     Group,
     Eligible = fmt(eligible),
     Drafted = fmt(drafted),
     `Draft rate` = pct(draft_rate),
-    `Undrafted free agents` = fmt(udfa),
+    `Undrafted free agents` = fmt(undrafted_free_agent),
     `Undrafted rate` = pct(udfa_rate)
   ) |>
   knitr::kable(
@@ -242,7 +242,7 @@ p_schools <- ggplot(school_all, aes(draft_rate, udfa_rate)) +
         "\n",
         drafted,
         " drafted, ",
-        udfa,
+        undrafted_free_agent,
         " undrafted free agents, of ",
         eligible,
         " eligible"
@@ -298,7 +298,7 @@ p_school_pos <- ggplot(school_pos, aes(draft_rate, udfa_rate)) +
         "\n",
         drafted,
         " drafted, ",
-        udfa,
+        undrafted_free_agent,
         " undrafted free agents, of ",
         eligible,
         " eligible"
@@ -332,7 +332,7 @@ card_interactive(p_school_pos, height_svg = 10)
 ```
 
 ```{r}
-#| label: udfa-gap
+#| label: undrafted_free_agent-gap
 pos_subtitle <- \(reading) {
   sprintf(
     "Each dot is a school in one position group, final seasons %s to %s; %s\nColour is the latest FBS conference, shape the division; %s school position groups with fewer than %s eligible players left out",
@@ -352,7 +352,7 @@ p_udfa_gap <- school_pos |>
       "\n",
       drafted,
       " drafted, ",
-      udfa,
+      undrafted_free_agent,
       " undrafted free agents, of ",
       eligible,
       " eligible"
@@ -387,7 +387,7 @@ p_entry_gap <- school_pos |>
       " entered the NFL (",
       drafted,
       " drafted, ",
-      udfa,
+      undrafted_free_agent,
       " undrafted), ",
       eligible - entered,
       " did not, of ",

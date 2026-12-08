@@ -14,14 +14,14 @@ never_eligible_entrants(outcomes, roster_pos)
 \value{
 A tibble, one row per player who reached the NFL before any
 draft-eligible season (key \code{playerId}): \code{player}, \code{group} and \code{route}
-(\code{"drafted"} or \code{"signed_udfa"}). Zero rows when there is none.
+(\code{"drafted"} or \code{"signed_undrafted_free_agent"}). Zero rows when there is none.
 }
 \description{
 Players who were drafted or signed before their first draft-eligible
 season by the clock (early entrants, or an estimated high-school year that
 runs late). They enter no risk set, so the ending curves leave them out.
 A transfer CFBD split across two ids is one player, keyed by his
-\code{person_id} (decision 0057).
+\code{person_identifier} (decision 0057).
 }
 \examples{
 \dontrun{
@@ -33,6 +33,7 @@ never_eligible_entrants(example_target("outcomes"), roster_pos)
 \seealso{
 Other outcomes stage:
 \code{\link[=build_outcomes]{build_outcomes()}},
+\code{\link[=build_person_season]{build_person_season()}},
 \code{\link[=career_end_status]{career_end_status()}},
 \code{\link[=career_endings]{career_endings()}},
 \code{\link[=ending_hazards]{ending_hazards()}},

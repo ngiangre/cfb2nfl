@@ -41,11 +41,11 @@ risk <- eligible_risk_set(collect(tbl(con, "outcomes"))) |>
 #| label: figure
 min_picks <- 5
 pick_trend <- risk |>
-  filter(outcome_drafted_d, !is.na(outcome_draft_pick_d)) |>
+  filter(outcome_drafted_next_draft, !is.na(outcome_draft_pick_next_draft)) |>
   group_by(group, draft_year) |>
-  summarise(picks = n(), avg_pick = mean(outcome_draft_pick_d), .groups = "drop") |>
+  summarise(picks = n(), avg_pick = mean(outcome_draft_pick_next_draft), .groups = "drop") |>
   filter(picks >= min_picks)
-pooled_pick <- mean(risk$outcome_draft_pick_d[risk$outcome_drafted_d & !is.na(risk$outcome_draft_pick_d)])
+pooled_pick <- mean(risk$outcome_draft_pick_next_draft[risk$outcome_drafted_next_draft & !is.na(risk$outcome_draft_pick_next_draft)])
 lowest_per_year <- pick_trend |>
   group_by(draft_year) |>
   slice_min(avg_pick, n = 1) |>
@@ -109,16 +109,16 @@ card_interactive(p)
 ```{r}
 #| label: every-pick
 all_picks <- risk |>
-  filter(outcome_drafted_d, !is.na(outcome_draft_pick_d)) |>
-  mutate(group = reorder(group, outcome_draft_pick_d, median))
-p_all <- ggplot(all_picks, aes(outcome_draft_pick_d, group)) +
+  filter(outcome_drafted_next_draft, !is.na(outcome_draft_pick_next_draft)) |>
+  mutate(group = reorder(group, outcome_draft_pick_next_draft, median))
+p_all <- ggplot(all_picks, aes(outcome_draft_pick_next_draft, group)) +
   geom_boxplot(outlier.shape = NA, width = 0.55, colour = "grey45") +
   geom_point_interactive(
     aes(
       colour = group == "Quarterback",
       tooltip = sprintf(
         "%s, %s: %d class, round %d, pick %d",
-        player, group, draft_year, outcome_draft_round_d, outcome_draft_pick_d
+        player, group, draft_year, outcome_draft_round_next_draft, outcome_draft_pick_next_draft
       ),
       data_id = paste(playerId, draft_year)
     ),

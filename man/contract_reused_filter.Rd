@@ -4,12 +4,12 @@
 \alias{contract_reused_filter}
 \title{Data contract for the reused-id filter}
 \usage{
-contract_reused_filter(ps_pop, ps_draft, reused, stop_on_fail = TRUE)
+contract_reused_filter(ps_pop, ps_pre, reused, stop_on_fail = TRUE)
 }
 \arguments{
 \item{ps_pop}{Filtered model population (the \code{ps_pop} target).}
 
-\item{ps_draft}{Player-seasons with draft flags (see \code{\link[=link_drafted]{link_drafted()}}).}
+\item{ps_pre}{Player-season chain before the filter (the \code{ps_tier} target).}
 
 \item{reused}{Character vector of reused ids (see \code{\link[=reused_ids]{reused_ids()}}).}
 
@@ -20,23 +20,23 @@ The interrogated pointblank agent, invisibly.
 }
 \description{
 Asserts the model population (\code{\link[=reused_ids]{reused_ids()}}, decision 0022) is exactly the
-drafted link minus rows whose \code{playerId} is a reused id — the filter drops
-rows, never adds or mutates them.
+player-season chain minus rows whose \code{playerId} is a reused id — the filter
+drops rows, never adds or mutates them.
 }
 \examples{
 \dontrun{
 ps_pop <- example_target("ps_pop")
-ps_draft <- example_target("ps_draft")
+ps_tier <- example_target("ps_tier")
 pointblank::all_passed(contract_reused_filter(
   ps_pop,
-  ps_draft,
+  ps_tier,
   character(),
   stop_on_fail = FALSE
 ))
 # Claiming id 101 is reused when ps_pop still holds it fails.
 pointblank::all_passed(contract_reused_filter(
   ps_pop,
-  ps_draft,
+  ps_tier,
   "101",
   stop_on_fail = FALSE
 ))
@@ -56,7 +56,6 @@ Other contracts:
 \code{\link[=contract_conference_tiers]{contract_conference_tiers()}},
 \code{\link[=contract_dimension_identifier]{contract_dimension_identifier()}},
 \code{\link[=contract_dimension_person]{contract_dimension_person()}},
-\code{\link[=contract_drafted]{contract_drafted()}},
 \code{\link[=contract_explorer_careers]{contract_explorer_careers()}},
 \code{\link[=contract_explorer_combine]{contract_explorer_combine()}},
 \code{\link[=contract_explorer_players]{contract_explorer_players()}},
@@ -82,6 +81,7 @@ Other contracts:
 \code{\link[=contract_nfl_rosters_weekly]{contract_nfl_rosters_weekly()}},
 \code{\link[=contract_nfl_snap_counts]{contract_nfl_snap_counts()}},
 \code{\link[=contract_outcomes]{contract_outcomes()}},
+\code{\link[=contract_person_season]{contract_person_season()}},
 \code{\link[=contract_picks]{contract_picks()}},
 \code{\link[=contract_play_dimension]{contract_play_dimension()}},
 \code{\link[=contract_play_stats]{contract_play_stats()}},
@@ -106,6 +106,7 @@ Other contracts:
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},
 \code{\link[=contract_tier_link]{contract_tier_link()}},
+\code{\link[=contract_timing]{contract_timing()}},
 \code{\link[=contract_transfer_links]{contract_transfer_links()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},

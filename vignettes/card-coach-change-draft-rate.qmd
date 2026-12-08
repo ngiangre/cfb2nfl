@@ -51,15 +51,15 @@ DBI::dbDisconnect(con, shutdown = TRUE)
 # year is compared with the last observed roster season and kept.
 transfers <- roster |>
   semi_join(outcomes, by = c("playerId", "season")) |>
-  roster_transfers(team_season, person = distinct(outcomes, playerId, person_id))
+  roster_transfers(team_season, person = distinct(outcomes, playerId, person_identifier))
 readings <- coach_change_reading(transfers, coaches)
 # Every draft-eligible roster season (decision 0058) with its route. The
 # coaches table covers FBS head coaches, so FCS seasons have no route and drop
 # out.
 risk <- eligible_risk_set(outcomes) |>
   left_join(
-    select(readings, "person_id", "season", "route"),
-    by = c("person_id", "season")
+    select(readings, "person_identifier", "season", "route"),
+    by = c("person_identifier", "season")
   )
 stopifnot(nrow(risk) == nrow(eligible_risk_set(outcomes)))
 seasons <- range(risk$season[!is.na(risk$route)])

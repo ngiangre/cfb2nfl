@@ -16,7 +16,7 @@ outcome (fewer rows, same columns): one row per eligible player-season
 }
 \description{
 The risk set of the draft-outcome cards: every draft-eligible roster
-season whose next draft has happened (\code{outcome_observed_d}), with missing
+season whose next draft has happened (\code{outcome_observed_next_draft}), with missing
 outcome flags read as "did not happen".
 }
 \examples{

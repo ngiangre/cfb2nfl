@@ -2,13 +2,14 @@
 # running as the data model changes (F26 slice 1). A dropped table that a
 # query still joins fails here before a reader hits it.
 
-fixture <- file.path(
-  pkgload::pkg_path(),
+fixture <- checkout_path(
   "tests",
   "testthat",
   "fixtures",
   "data-model-queries-2026-12-03.sql"
 )
+# A NULL fixture means no source checkout (R CMD check): skip the file.
+skip_if(is.null(fixture), "no source checkout (R CMD check)")
 
 queries <- function() {
   text <- readLines(fixture, warn = FALSE)

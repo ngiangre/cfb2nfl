@@ -4,10 +4,10 @@
 \alias{build_model_table}
 \title{Build the model table on the roster population}
 \usage{
-build_model_table(ps_change, ps_pop, roster, career, team_season)
+build_model_table(player_season_changes, ps_pop, roster, career, team_season)
 }
 \arguments{
-\item{ps_change}{Stat-line player-seasons with change features
+\item{player_season_changes}{Stat-line player-seasons with change features
 (\code{\link[=add_change_features]{add_change_features()}}).}
 
 \item{ps_pop}{Stat-line population (the \code{ps_pop} target).}
@@ -24,7 +24,8 @@ A tibble, one row per \verb{(playerId, season)} in \code{\link[=outcomes_backbon
 \description{
 One row per player-season of the outcome population (decision 0050;
 \code{\link[=outcomes_backbone]{outcomes_backbone()}}): every roster season of a non-reused id, plus any
-stat-line season off the roster. Stat-line features come from \code{ps_change},
+stat-line season off the roster. Stat-line features come from
+\code{player_season_changes},
 one row per player-season (the first of a season's head coaches); a season
 with no stat line keeps them \code{NA} and takes its team, position and tier from
 the roster and \code{team_season}. \code{has_stat_line} marks the difference, so a
@@ -34,7 +35,7 @@ Labels are not joined here: they come from \code{outcomes}, keyed the same way.
 \examples{
 \dontrun{
 mt <- build_model_table(
-  example_target("ps_change"),
+  example_target("player_season_changes"),
   example_target("ps_pop"),
   example_target("roster_enrolled"),
   example_target("career"),

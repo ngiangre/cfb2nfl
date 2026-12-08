@@ -14,7 +14,9 @@
 #' @family explorer assets
 #' @keywords internal
 #' @examples
+#' \dontrun{
 #' ontology_file("model.yml")
+#' }
 ontology_file <- function(...) {
   p <- file.path(getwd(), "inst", "ontology", ...)
   if (!file.exists(p)) {
@@ -547,8 +549,10 @@ contract_foreign_keys <- function(
 #' @family explorer assets
 #' @keywords internal
 #' @examples
+#' \dontrun{
 #' sql <- "SELECT * FROM plays p JOIN games g ON p.gameId = g.id"
 #' parse_query_joins(sql)
+#' }
 parse_query_joins <- function(queries) {
   pairs <- list()
   for (q in queries) {
@@ -613,4 +617,40 @@ parse_query_joins <- function(queries) {
     ))
   }
   dplyr::bind_rows(pairs)
+}
+
+#' Read the feature and label definitions
+#'
+#' `inst/ontology/features.yml` (F26 slice 9, decision 0062) declares every
+#' column the modeling path carries: `features` (epoch `pre_enrollment` or
+#' `in_career`, the source tables, the window and the builder) and `labels`
+#' (epoch `label`, built only from data dated after the season). The wide
+#' schema is checked by [contract_timing()] and the dictionary tests.
+#'
+#' @return A list with two tibbles, `features` and `labels`, each with `code`,
+#'   `inputs` (list column), `epoch`, `window` and `builder`.
+#' @family explorer assets
+#' @export
+#' @examples
+#' \dontrun{
+#' f <- read_features()
+#' f$features$code
+#' f$labels$epoch
+#' }
+read_features <- function() {
+  path <- ontology_file("features.yml")
+  if (!length(path) || !nzchar(path) || !file.exists(path)) {
+    stop("no feature ledger found; pass `path`", call. = FALSE)
+  }
+  raw <- yaml::read_yaml(path)
+  to_tibble <- function(rows) {
+    tibble::tibble(
+      code = vapply(rows, \(.r) .r$code, character(1)),
+      inputs = lapply(rows, \(.r) as.character(unlist(.r$inputs))),
+      epoch = vapply(rows, \(.r) .r$epoch, character(1)),
+      window = vapply(rows, \(.r) .r$window, character(1)),
+      builder = vapply(rows, \(.r) .r$builder, character(1))
+    )
+  }
+  list(features = to_tibble(raw$features), labels = to_tibble(raw$labels))
 }

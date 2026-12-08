@@ -93,39 +93,51 @@ test_that("build_player_season_stats pivots long stats to wide player-season gra
   expect_true(is.na(wide$passing_completions[wide$playerId == "2"]))
 })
 
-test_that("build_duckdb adds _schema_manifest and _meta, and no views", {
+test_that("build_duckdb adds _schema_manifest and _meta, plus compatibility views", {
   skip_if_not_installed("DBI")
   skip_if_not_installed("duckdb")
 
   tables <- list(
-    ps_change = data.frame(
+    player_season_changes = data.frame(
       playerId = "1",
       season = 2015L,
-      drafted = FALSE,
-      draft_year = NA_integer_,
-      draft_round = NA_integer_,
-      draft_overall = NA_integer_
+      team = "IU",
+      coach_identifier = 10L,
+      previous_team = NA_character_,
+      previous_tier = NA_integer_,
+      previous_coach_identifier = NA_integer_,
+      transferred = FALSE,
+      transfer_direction = NA_character_,
+      head_coach_changed = FALSE,
+      followed_coach = FALSE
     )
   )
   db <- tempfile(fileext = ".duckdb")
   on.exit(unlink(db), add = TRUE)
-  build_duckdb(tables, db)
+  build_duckdb(tables, db, views = compatibility_views())
 
   con <- DBI::dbConnect(duckdb::duckdb(), db, read_only = TRUE)
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
 
-  # _schema_manifest is generated from the dictionaries; ps_change has one,
-  # so the manifest row is documented (undocumented names are covered by the
-  # schema_manifest unit test below).
+  # _schema_manifest is generated from the dictionaries; the renamed table has
+  # one (undocumented names are covered by the schema_manifest unit test below).
   manifest <- DBI::dbGetQuery(con, "SELECT * FROM _schema_manifest")
-  expect_setequal(manifest$table_name, "ps_change")
-  expect_true(manifest$documented[manifest$table_name == "ps_change"])
-  # No views: the bundle carries tables only (decision 0041).
+  expect_setequal(manifest$table_name, "player_season_changes")
+  expect_true(manifest$documented[
+    manifest$table_name == "player_season_changes"
+  ])
+  # Exactly the compatibility views (decision 0062): the old table name reads
+  # the renamed columns under their old names, for one release.
   views <- DBI::dbGetQuery(
     con,
     "SELECT view_name FROM duckdb_views() WHERE NOT internal"
   )$view_name
-  expect_length(views, 0L)
+  expect_setequal(views, "ps_change")
+  old <- DBI::dbGetQuery(
+    con,
+    "SELECT coach_id, prev_team, hc_changed FROM ps_change"
+  )
+  expect_equal(nrow(old), 1L)
   # _meta records the completeness boundary.
   meta <- DBI::dbGetQuery(con, "SELECT * FROM _meta")
   expect_equal(nrow(meta), 1L)

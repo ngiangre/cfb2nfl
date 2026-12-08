@@ -7,7 +7,7 @@
 stat_reporting_cells(
   con,
   per_outcome = 10L,
-  outcomes = c("drafted", "signed_udfa", "continuing")
+  outcomes = c("drafted", "signed_undrafted_free_agent", "continuing")
 )
 }
 \arguments{

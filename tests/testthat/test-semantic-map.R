@@ -105,11 +105,19 @@ test_that("build_semantic_graph renders declared foreign keys as edges", {
   expect_equal(fk$to, "dimension_person.person_key")
 })
 
-test_that("the shipped model declares the three slice-1 tables", {
+test_that("the shipped model declares the slice tables", {
   model <- read_semantic_model()
   expect_setequal(
     model$tables$name,
-    c("dimension_identifier", "dimension_person", "fact_draft_selection")
+    c(
+      "dimension_identifier",
+      "dimension_person",
+      "fact_draft_selection",
+      "person_season",
+      "player_season_changes",
+      "outcomes",
+      "coaches"
+    )
   )
 })
 

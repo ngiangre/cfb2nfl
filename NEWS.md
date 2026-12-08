@@ -1,5 +1,24 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Spelled-out names and the person-season unit (feature F26 slice 9, issue
+  #198): abbreviations are gone from the published schema — `outcome_*_d` is
+  `outcome_*_next_draft`, `outcome_nfl_entry_*` is
+  `outcome_national_football_league_entry_*`, `hs_grad_year` is
+  `high_school_graduation_year`, `person_id` is `person_identifier`, the
+  `ps_change` table is `player_season_changes` (`srs` → `simple_rating_system`,
+  `hc_changed` → `head_coach_changed`, `prev_*` → `previous_*`), and coded
+  values are spelled out (`r1` → `round_1`, `udfa` → `undrafted_free_agent`).
+  `gsis_id` and `sp_plus_*` keep their abbreviations — sourced proper nouns
+  (decision 0062). A new `person_season` table is the model backbone at person
+  grain (`person_key` from the identity dimension), and draft labels no longer
+  ride the player-season chain: `link_drafted()` is gone, labels live on
+  `outcomes`. For one release the DuckDB keeps a `ps_change` compatibility
+  view with the old column names; it is removed in slice 10
+  ([#199](https://github.com/ngiangre/cfb2nfl/issues/199)). The new
+  `contract_timing()` and `inst/ontology/features.yml` declare every
+  `model_table` column with its epoch and input tables and gate feature/label
+  timing in the pipeline.
+
 - Identity (feature F26 slice 1, issue #190): **every published identifier
   resolves to one person.** The DuckDB bundle gains `dimension_identifier`
   (one row per id, with the `link_method` and `link_function` that joined it,

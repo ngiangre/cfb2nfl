@@ -8,7 +8,7 @@ description: >
   (reused CFBD ids excluded; `outcomes_backbone()`). A transfer whose
   earlier school's CFBD id differs from his NFL id (`link_transfer_ids()`,
   issue #187) keeps that id on those rows, but his labels are built over both
-  ids as one person (`person_id`, decision 0057). Roster seasons before a
+  ids as one person (`person_identifier`, decision 0057). Roster seasons before a
   name-matched recruiting class are left out (`drop_pre_enrollment()`, issue
   #114), so `first_roster_season` is the first season after them. `has_stat_line` marks the
   seasons with a stat line in `player_stats`, the population before decision
@@ -31,7 +31,7 @@ columns:
     type: string
     description: Athlete id (the shared college-athlete namespace).
     provenance: derived (player_stats.playerId)
-  - name: person_id
+  - name: person_identifier
     type: string
     description: >
       The id the player's labels are built on: his NFL id for a transfer's
@@ -39,7 +39,7 @@ columns:
       seasons apart, unique both ways; or a picks-only draft id linked to an
       earlier same-school roster id through the draft; decision 0057), else
       `playerId`. Group by it to follow a career across a split id; one row
-      per (person_id, season).
+      per (person_identifier, season).
     provenance: derived (link_transfer_ids())
   - name: player
     type: string
@@ -87,21 +87,21 @@ columns:
     type: logical
     description: 1 on the row of the player's first roster season, else 0. Never NA. Use it to check how much a result rests on players' first seasons in the data; flagged rows are kept.
     provenance: derived
-  - name: hs_grad_year
+  - name: high_school_graduation_year
     type: int32
     description: >
       High-school graduation year (h), the time origin of the eligibility clock.
       Recruiting `hs_class` via the name-guarded link when available; otherwise
       imputed as the first observed college season (the earlier of the first
       roster season and the first stat season), a direct enrollee's class
-      (decision 0051), with `hs_year_imputed = 1`. The imputation dates the
+      (decision 0051), with `high_school_graduation_year_imputed = 1`. The imputation dates the
       clock too late for players whose earlier college years the data does
       not cover (JUCO, transfers from uncovered programs, prep years); use
       the flag to filter or sensitivity-check.
     provenance: derived (recruiting.hs_class, else imputed from career_summary.first_season)
-  - name: hs_year_imputed
+  - name: high_school_graduation_year_imputed
     type: logical
-    description: 1 if `hs_grad_year` was imputed from the first observed college season, else 0.
+    description: 1 if `high_school_graduation_year` was imputed from the first observed college season, else 0.
     provenance: derived
   - name: last_season
     type: int32
@@ -116,17 +116,17 @@ columns:
       seasons), where it is that entry's draft. The eligibility clock is
       computed against it.
     provenance: derived
-  - name: years_since_hs
+  - name: years_since_high_school_graduation
     type: int32
     description: The eligibility clock, d - h; increases by 1 each row.
     provenance: derived
-  - name: min_years_since_hs
+  - name: min_years_since_high_school_graduation
     type: int32
     description: Required gap between HS graduation and the draft (3 for 2010-2026), stored as a column so it can vary by draft year later.
     provenance: derived (constant parameter)
   - name: draft_eligible
     type: logical
-    description: TRUE when years_since_hs >= min_years_since_hs, the risk-set indicator. Only TRUE rows form the at-risk population.
+    description: TRUE when years_since_high_school_graduation >= min_years_since_high_school_graduation, the risk-set indicator. Only TRUE rows form the at-risk population.
     provenance: derived
   - name: eligible_season_index
     type: int32
@@ -136,11 +136,11 @@ columns:
     type: string
     description: nflverse id for the resolved NFL link (draft slot for drafted players, name guard for UDFAs); NA when no NFL record. Audit/provenance only.
     provenance: derived (picks_nfl, nfl_rosters)
-  - name: outcome_observed_d
+  - name: outcome_observed_next_draft
     type: logical
     description: 1 if the year this row's outcome is decided (draft_year, or the later NFL entry year on a player's last stat row) is <= the last draft year with complete data, else 0. Rows with 0 get NA outcomes, not 0 (administrative right-censoring).
     provenance: derived (last_complete_nfl_draft())
-  - name: outcome_drafted_d
+  - name: outcome_drafted_next_draft
     type: logical
     description: >
       1 if selected in draft d, else 0 (NA when censored). On a player's last
@@ -151,19 +151,19 @@ columns:
       normalized name + college team with exactly one candidate on each side.
       The event indicator for a draft-only analysis.
     provenance: derived (picks via athlete id, else name + school)
-  - name: outcome_draft_round_d
+  - name: outcome_draft_round_next_draft
     type: int32
     description: Round selected (1-7), NA if undrafted or censored. For ordinal models.
     provenance: derived (picks)
-  - name: outcome_draft_pick_d
+  - name: outcome_draft_pick_next_draft
     type: int32
     description: Overall pick number, NA if undrafted or censored. For continuous draft-capital models.
     provenance: derived (picks)
-  - name: outcome_draft_round_group_d
+  - name: outcome_draft_round_group_next_draft
     type: string
-    description: Ordered category r1 / r2_3 / r4_7 / undrafted (NA when censored). Can define competing events or strata.
-    provenance: derived (outcome_draft_round_d)
-  - name: outcome_signed_udfa_d
+    description: Ordered category round_1 / rounds_2_to_3 / rounds_4_to_7 / undrafted (NA when censored). Can define competing events or strata.
+    provenance: derived (outcome_draft_round_next_draft)
+  - name: outcome_signed_undrafted_free_agent_next_draft
     type: logical
     description: >
       1 if not drafted but first on an NFL roster in the season after draft d
@@ -172,17 +172,17 @@ columns:
       belongs to a draft pick (CFBD or nflverse), never links a player who
       holds a pick, and requires the first NFL season to follow the player's
       last college stat season (an earlier one is a namesake). Mutually
-      exclusive with `outcome_drafted_d`.
+      exclusive with `outcome_drafted_next_draft`.
     provenance: derived (nfl_rosters via name guard)
-  - name: outcome_nfl_entry_d
+  - name: outcome_national_football_league_entry_next_draft
     type: logical
-    description: 1 if drafted OR signed_udfa, else 0 (NA when censored). The broadest event indicator and the best default for sparse positive cases.
-    provenance: derived (outcome_drafted_d | outcome_signed_udfa_d)
-  - name: outcome_nfl_entry_type_d
+    description: 1 if drafted OR signed_undrafted_free_agent, else 0 (NA when censored). The broadest event indicator and the best default for sparse positive cases.
+    provenance: derived (outcome_drafted_next_draft | outcome_signed_undrafted_free_agent_next_draft)
+  - name: outcome_national_football_league_entry_type_next_draft
     type: string
-    description: "Competing-risks event type: drafted_r1 / drafted_r2_3 / drafted_r4_7 / udfa / none (NA when censored)."
+    description: "Competing-risks event type: drafted_round_1 / drafted_rounds_2_to_3 / drafted_rounds_4_to_7 / undrafted_free_agent / none (NA when censored)."
     provenance: derived
-  - name: outcome_nfl_entry_by_d_plus_k
+  - name: outcome_national_football_league_entry_by_next_draft_plus_k
     type: logical
     description: 1 if the player entered the NFL (either route) in any draft class from d through d + k - 1 (k = 1 by default). A fixed-horizon binary outcome.
     provenance: derived
@@ -198,26 +198,26 @@ columns:
     type: string
     description: "Where the label came from: draft_table / roster_table / none. Audit only."
     provenance: derived
-  - name: years_to_nfl_entry
+  - name: years_to_national_football_league_entry
     type: int32
     description: "Seasons from the HS time origin to NFL entry (entry draft year - h); for players who never entered, the time to last observation. The event time for time-to-event models. Contract: positive."
     provenance: derived
-  - name: nfl_entry_event
+  - name: national_football_league_entry_event
     type: logical
-    description: 1 if entry occurred, 0 if the player is still at risk (censored). Pairs with `years_to_nfl_entry` for a Cox-style analysis.
+    description: 1 if entry occurred, 0 if the player is still at risk (censored). Pairs with `years_to_national_football_league_entry` for a Cox-style analysis.
     provenance: derived
   - name: status_end_of_season
     type: string
     description: >
-      Competing-risks status: drafted / signed_udfa / exhausted_undrafted /
+      Competing-risks status: drafted / signed_undrafted_free_agent / final_roster_season_without_national_football_league_entry /
       left_data / continuing / censored. `continuing` and `censored` are
       right-censored; `left_data` (absent from the next season but not at the
       roster backbone's last observed season) is informative censoring
       (transfers, injuries, early departures) to be treated deliberately.
-      `exhausted_undrafted` is set on the player's last observed season
+      `final_roster_season_without_national_football_league_entry` is set on the player's last observed season
       (`season == last_season`) that is not censored, with no draft and no NFL
       roster. It does NOT test the eligibility clock, so a player who leaves
-      after two seasons with eligibility left is `exhausted_undrafted` here.
+      after two seasons with eligibility left is `final_roster_season_without_national_football_league_entry` here.
       The career-level `eligibility_exhausted` in `career_end_status()` counts
       calendar seasons from the first to the last roster season (minus 2020)
       against five, and is the measure for "used up eligibility". The two

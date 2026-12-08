@@ -14,11 +14,11 @@ and \code{team}.}
 (\code{\link[=build_team_season]{build_team_season()}}).}
 
 \item{person}{Optional table with one row per \code{playerId} and its
-\code{person_id}, such as \code{distinct(outcomes, playerId, person_id)}. \code{NULL}
+\code{person_identifier}, such as \code{distinct(outcomes, playerId, person_identifier)}. \code{NULL}
 (default) reads each \code{playerId} as its own person.}
 }
 \value{
-One row per person-season (see above), with \code{playerId}, \code{person_id},
+One row per person-season (see above), with \code{playerId}, \code{person_identifier},
 \code{season}, \code{team}, \code{prev_season}, \code{prev_team}, \code{gap} (\code{TRUE} when the
 previous roster season is more than one season back, so a consumer can
 require consecutive seasons; \code{NA} in a first season), \code{transferred}
@@ -41,7 +41,7 @@ player's first roster season has no prior season, so \code{transferred} is \code
 there, not \code{FALSE}.
 
 A split transfer (CFBD gives one athlete two ids, decision 0057) reads as one
-person when \code{person} maps both ids to the same \code{person_id}: the move is then
+person when \code{person} maps both ids to the same \code{person_identifier}: the move is then
 seen between the two ids' seasons. Without a map each \code{playerId} is its own
 person. Where a person has two rows in one season (a mid-season second team,
 or two ids), the row with the first team name is kept, so the result does

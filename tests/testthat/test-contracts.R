@@ -72,33 +72,6 @@ test_that("contract_teams flags a team with no dimension row", {
   expect_false(pointblank::all_passed(agents$coverage))
 })
 
-test_that("contract_drafted passes a clean 1:1 draft-outcome join", {
-  skip_if_not_installed("pointblank")
-  ps <- tibble::tibble(playerId = c("1", "2"), season = c(2021L, 2021L))
-  ps_draft <- link_drafted(
-    ps,
-    tibble::tibble(playerId = "1", year = 2022L, round = 3L, overall = 90L)
-  )
-  agent <- contract_drafted(ps_draft, ps, stop_on_fail = FALSE)
-  expect_true(pointblank::all_passed(agent))
-})
-
-test_that("contract_drafted flags a fanned-out draft-outcome join", {
-  skip_if_not_installed("pointblank")
-  ps <- tibble::tibble(playerId = "1", season = 2021L)
-  # Simulate the pre-fix fan-out: two outcome rows for one player-season.
-  fanned <- tibble::tibble(
-    playerId = c("1", "1"),
-    season = c(2021L, 2021L),
-    drafted = c(TRUE, TRUE),
-    draft_year = c(2018L, 2022L),
-    draft_round = c(1L, 3L),
-    draft_overall = c(5L, 90L)
-  )
-  agent <- contract_drafted(fanned, ps, stop_on_fail = FALSE)
-  expect_false(pointblank::all_passed(agent))
-})
-
 test_that("contract_player_trajectory passes a complete spine", {
   skip_if_not_installed("pointblank")
   spine <- tibble::tibble(
@@ -274,14 +247,14 @@ test_that("contract_coach_link pins the sanctioned coach fan-out", {
     playerId = c("1", "1", "2", "2", "3"),
     season = 2020L,
     team = c("IU", "IU", "IU", "IU", "Miami"),
-    coach_id = c(10L, 11L, 10L, 11L, 20L),
+    coach_identifier = c(10L, 11L, 10L, 11L, 20L),
     coach_name = "x",
     games = 12L,
     wins = 6L,
     losses = 6L,
-    srs = 1.0,
-    sp_overall = 1.0,
-    sp_defense = 1.0
+    simple_rating_system = 1.0,
+    sp_plus_overall = 1.0,
+    sp_plus_defense = 1.0
   )
   expect_true(pointblank::all_passed(
     contract_coach_link(ps, backbone, coaches, stop_on_fail = FALSE)
@@ -329,16 +302,16 @@ test_that("contract_change_features verifies flag definitions and row count", {
     playerId = c("1", "1"),
     season = c(2019L, 2020L),
     team = c("IU", "Miami"),
-    coach_id = c(10L, 20L)
+    coach_identifier = c(10L, 20L)
   )
   good <- ps_pop |>
     dplyr::mutate(
-      prev_team = c(NA_character_, "IU"),
-      prev_tier = c(NA_real_, 3),
-      prev_coach_id = c(NA_real_, 10),
+      previous_team = c(NA_character_, "IU"),
+      previous_tier = c(NA_real_, 3),
+      previous_coach_identifier = c(NA_real_, 10),
       transferred = c(FALSE, TRUE),
       transfer_direction = c(NA_character_, "up"),
-      hc_changed = c(NA, TRUE),
+      head_coach_changed = c(NA, TRUE),
       followed_coach = c(NA, FALSE)
     )
   expect_true(pointblank::all_passed(

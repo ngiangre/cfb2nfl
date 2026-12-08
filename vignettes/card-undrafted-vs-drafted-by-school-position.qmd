@@ -74,7 +74,7 @@ pos_tooltip <- \(d) {
     "\n",
     d$drafted,
     " drafted, ",
-    d$udfa,
+    d$undrafted_free_agent,
     " undrafted free agents, of ",
     d$eligible,
     " eligible"
@@ -87,9 +87,9 @@ pos_tooltip <- \(d) {
 gaps <- school_pos |>
   mutate(
     side = case_when(
-      udfa + drafted == 0 ~ "None of either",
-      udfa > drafted ~ "More signed undrafted",
-      drafted > udfa ~ "More drafted",
+      undrafted_free_agent + drafted == 0 ~ "None of either",
+      undrafted_free_agent > drafted ~ "More signed undrafted",
+      drafted > undrafted_free_agent ~ "More drafted",
       .default = "As many of each"
     ),
     tip = pos_tooltip(pick(everything()))
@@ -194,7 +194,7 @@ p_schools <- ggplot(school_rates, aes(draft_rate, udfa_rate)) +
         "\n",
         drafted,
         " drafted, ",
-        udfa,
+        undrafted_free_agent,
         " undrafted free agents, of ",
         eligible,
         " eligible"

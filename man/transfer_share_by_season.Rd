@@ -4,10 +4,10 @@
 \alias{transfer_share_by_season}
 \title{Share of each season's players who were at a new school}
 \usage{
-transfer_share_by_season(ps_change, through)
+transfer_share_by_season(player_season_changes, through)
 }
 \arguments{
-\item{ps_change}{The \code{ps_change} table.}
+\item{player_season_changes}{The \code{player_season_changes} table.}
 
 \item{through}{The last season to include (the last complete college
 season).}
@@ -22,7 +22,7 @@ not bias the rate.
 }
 \examples{
 \dontrun{
-transfer_share_by_season(example_target("ps_change"), through = 2025L)
+transfer_share_by_season(example_target("player_season_changes"), through = 2025L)
 }
 }
 \seealso{

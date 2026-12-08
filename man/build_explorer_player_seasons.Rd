@@ -22,7 +22,7 @@ build_explorer_player_seasons(
 to \code{team_id}. Lower-division teams keep their name and have no id.}
 
 \item{player_outcomes}{Output of \code{\link[=build_explorer_player_outcomes]{build_explorer_player_outcomes()}}. Its
-\code{person_id} (decision 0057) keys a split transfer's seasons as one
+\code{person_identifier} (decision 0057) keys a split transfer's seasons as one
 career; without it every id is its own person.}
 
 \item{roster}{Cleaned roster, for the season's jersey number (display
@@ -35,7 +35,7 @@ outcome row (no roster career).}
 \value{
 A tibble, one row per player-season with a stat line, plus the
 roster-only seasons of NFL entrants: \code{pos} (the Players-tab position
-code), \code{player_id} (the season's CFBD id), \code{person_id} (the career
+code), \code{player_id} (the season's CFBD id), \code{person_identifier} (the career
 key), \code{name}, roster \code{position}, \code{jersey}, \code{season}, \code{team},
 \code{team_id}, \code{conference}, \code{tier}, \code{outcome}, \code{outcome_label}, then each
 position's headline stat columns and their within-position percentiles
@@ -96,6 +96,7 @@ Other explorer assets:
 \code{\link[=json_rows]{json_rows()}},
 \code{\link[=ontology_file]{ontology_file()}},
 \code{\link[=parse_query_joins]{parse_query_joins()}},
+\code{\link[=read_features]{read_features()}},
 \code{\link[=read_semantic_model]{read_semantic_model()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},

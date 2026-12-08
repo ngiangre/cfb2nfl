@@ -39,32 +39,32 @@ transfer_tier_levels <- function() {
 #' conference tiers of the two schools; the position group is the roster
 #' position's group ([position_group()]).
 #'
-#' @param ps_change The `ps_change` table.
+#' @param player_season_changes The `player_season_changes` table.
 #' @return The transferred rows, with `direction`, `from_tier`, `to_tier` and
 #'   `group` added.
 #' @family card helpers
 #' @export
 #' @examples
 #' \dontrun{
-#' events <- transfer_events(example_target("ps_change"))
+#' events <- transfer_events(example_target("player_season_changes"))
 #' events[c(
 #'   "playerId",
 #'   "season",
-#'   "prev_team",
+#'   "previous_team",
 #'   "team",
 #'   "direction",
 #'   "from_tier",
 #'   "to_tier"
 #' )]
 #' }
-transfer_events <- function(ps_change) {
+transfer_events <- function(player_season_changes) {
   tier_names <- c(`1` = "FCS and below", `2` = "Group of Five", `3` = "Power")
   direction_names <- c(
     up = "To a higher tier",
     lateral = "Same tier",
     down = "To a lower tier"
   )
-  ps_change |>
+  player_season_changes |>
     dplyr::filter(.data$transferred %in% TRUE) |>
     dplyr::mutate(
       direction = factor(
@@ -72,7 +72,7 @@ transfer_events <- function(ps_change) {
         levels = transfer_direction_levels()
       ),
       from_tier = factor(
-        unname(tier_names[as.character(.data$prev_tier)]),
+        unname(tier_names[as.character(.data$previous_tier)]),
         levels = transfer_tier_levels()
       ),
       to_tier = factor(
@@ -89,7 +89,7 @@ transfer_events <- function(ps_change) {
 #' Seasons after `through` are left out, so a season still being played does
 #' not bias the rate.
 #'
-#' @param ps_change The `ps_change` table.
+#' @param player_season_changes The `player_season_changes` table.
 #' @param through The last season to include (the last complete college
 #'   season).
 #' @return One row per season: `season`, `seasons`, `transfers` and `share`.
@@ -97,10 +97,10 @@ transfer_events <- function(ps_change) {
 #' @export
 #' @examples
 #' \dontrun{
-#' transfer_share_by_season(example_target("ps_change"), through = 2025L)
+#' transfer_share_by_season(example_target("player_season_changes"), through = 2025L)
 #' }
-transfer_share_by_season <- function(ps_change, through) {
-  ps_change |>
+transfer_share_by_season <- function(player_season_changes, through) {
+  player_season_changes |>
     dplyr::filter(.data$season <= through) |>
     dplyr::group_by(.data$season) |>
     dplyr::summarise(
@@ -159,13 +159,13 @@ transfer_moves <- function(risk) {
 
 #' Attach each risk-set season's roster move, by person and season
 #'
-#' Joins [roster_transfers()] to the risk set on `person_id` and `season`, so a
+#' Joins [roster_transfers()] to the risk set on `person_identifier` and `season`, so a
 #' split transfer (decision 0057) reads as the move on the second athlete id's
 #' first season. A season with no roster reading keeps `NA`.
 #'
-#' @param risk The risk set ([eligible_risk_set()]) with `person_id` and
+#' @param risk The risk set ([eligible_risk_set()]) with `person_identifier` and
 #'   `season`.
-#' @param transfers [roster_transfers()] output, with `person_id`.
+#' @param transfers [roster_transfers()] output, with `person_identifier`.
 #' @return `risk`, one row per row of `risk`, with `transferred` and
 #'   `transfer_direction` added.
 #' @family card helpers
@@ -176,14 +176,19 @@ transfer_moves <- function(risk) {
 #' transfers <- roster_transfers(
 #'   example_target("roster_enrolled"),
 #'   example_target("team_season"),
-#'   person = dplyr::distinct(example_target("outcomes"), playerId, person_id)
+#'   person = dplyr::distinct(example_target("outcomes"), playerId, person_identifier)
 #' )
 #' join_transfers(risk, transfers)
 #' }
 join_transfers <- function(risk, transfers) {
   keys <- transfers |>
-    dplyr::select("person_id", "season", "transferred", "transfer_direction")
-  out <- dplyr::left_join(risk, keys, by = c("person_id", "season"))
+    dplyr::select(
+      "person_identifier",
+      "season",
+      "transferred",
+      "transfer_direction"
+    )
+  out <- dplyr::left_join(risk, keys, by = c("person_identifier", "season"))
   stopifnot(nrow(out) == nrow(risk))
   out
 }
@@ -191,8 +196,8 @@ join_transfers <- function(risk, transfers) {
 #' Drafted share of each move, with a 95% interval
 #'
 #' @param moves [transfer_moves()] output.
-#' @param outcome The logical `outcomes` label to count: `outcome_drafted_d`
-#'   (drafted) or `outcome_nfl_entry_d` (entered the NFL).
+#' @param outcome The logical `outcomes` label to count: `outcome_drafted_next_draft`
+#'   (drafted) or `outcome_national_football_league_entry_next_draft` (entered the NFL).
 #' @return One row per `move`: `seasons`, `drafted` (the count of `outcome`),
 #'   `share` and its Wilson interval `lo`/`hi`.
 #' @family card helpers
@@ -206,9 +211,12 @@ join_transfers <- function(risk, transfers) {
 #'   by = c("playerId", "season")
 #' ))
 #' transfer_draft_rates(moves)
-#' transfer_draft_rates(moves, outcome = "outcome_nfl_entry_d")
+#' transfer_draft_rates(moves, outcome = "outcome_national_football_league_entry_next_draft")
 #' }
-transfer_draft_rates <- function(moves, outcome = "outcome_drafted_d") {
+transfer_draft_rates <- function(
+  moves,
+  outcome = "outcome_drafted_next_draft"
+) {
   rates <- moves |>
     dplyr::group_by(.data$move, .drop = FALSE) |>
     dplyr::summarise(
@@ -269,7 +277,10 @@ transfer_expected_drafted <- function(moves) {
   stayed <- moves |>
     dplyr::filter(.data$move == "Stayed") |>
     dplyr::group_by(.data$group, .data$eligible_season_index) |>
-    dplyr::summarise(p = mean(.data$outcome_drafted_d), .groups = "drop")
+    dplyr::summarise(
+      p = mean(.data$outcome_drafted_next_draft),
+      .groups = "drop"
+    )
   transfers <- moves |>
     dplyr::filter(.data$move != "Stayed") |>
     dplyr::mutate(move = droplevels(.data$move)) |>
@@ -280,7 +291,7 @@ transfer_expected_drafted <- function(moves) {
     dplyr::summarise(
       seasons = dplyr::n(),
       matched = sum(.data$matched),
-      drafted = sum(.data$outcome_drafted_d & .data$matched),
+      drafted = sum(.data$outcome_drafted_next_draft & .data$matched),
       expected = sum(.data$p),
       .groups = "drop"
     ) |>

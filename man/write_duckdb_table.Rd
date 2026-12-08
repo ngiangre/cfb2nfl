@@ -40,6 +40,7 @@ DBI::dbDisconnect(con, shutdown = TRUE)
 Other data assets:
 \code{\link[=build_duckdb]{build_duckdb()}},
 \code{\link[=build_meta]{build_meta()}},
+\code{\link[=compatibility_views]{compatibility_views()}},
 \code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
 \code{\link{lazy_arrow}},
 \code{\link[=schema_manifest]{schema_manifest()}}

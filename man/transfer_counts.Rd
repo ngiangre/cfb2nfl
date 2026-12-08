@@ -4,11 +4,11 @@
 \alias{transfer_counts}
 \title{Count transfers by season and tier direction}
 \usage{
-transfer_counts(ps_change)
+transfer_counts(player_season_changes)
 }
 \arguments{
-\item{ps_change}{Player-season table with \code{season}, \code{transferred},
-\code{transfer_direction} (see \code{\link[=add_change_features]{add_change_features()}}).}
+\item{player_season_changes}{Player-season table with \code{season},
+\code{transferred}, \code{transfer_direction} (see \code{\link[=add_change_features]{add_change_features()}}).}
 }
 \value{
 One row per \code{season} × \code{transfer_direction} with \code{n_transfers}.
@@ -23,8 +23,8 @@ with no roster row is invisible at this grain.
 }
 \examples{
 \dontrun{
-ps_change <- example_target("ps_change")
-transfer_counts(ps_change) # Dupree's 2024 move from Troy to LSU is "up"
+player_season_changes <- example_target("player_season_changes")
+transfer_counts(player_season_changes) # Dupree's 2024 move from Troy to LSU is "up"
 }
 }
 \seealso{

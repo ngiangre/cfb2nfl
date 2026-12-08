@@ -28,7 +28,7 @@ make_inputs <- function() {
     gap_seasons = c(0L, 0L, 0L),
     transfers = c(0L, 0L, 0L)
   )
-  # Ann Ex: no recruiting row -> hs_grad_year imputed.
+  # Ann Ex: no recruiting row -> high_school_graduation_year imputed.
   recruiting <- ps(
     playerId = c("10", "20"),
     recruit_name = c("Cam Ward", "Kyle Allen"),
@@ -75,7 +75,7 @@ test_that("rows match the population and the eligibility clock is right", {
   )
   expect_equal(nrow(out), 6L)
   expect_setequal(out$playerId, c("10", "20", "30"))
-  # Known hs_class: 2021 -> first eligible draft 2024 (years_since_hs >= 3),
+  # Known hs_class: 2021 -> first eligible draft 2024 (years_since_high_school_graduation >= 3),
   # i.e. first eligible season 2023.
   ward <- out[out$playerId == "10", ]
   expect_false(ward$draft_eligible[ward$season == 2022L])
@@ -84,13 +84,13 @@ test_that("rows match the population and the eligibility clock is right", {
   expect_equal(ward$eligible_season_index[ward$season == 2023L], 1L)
   expect_equal(ward$eligible_season_index[ward$season == 2024L], 2L)
   expect_true(all(is.na(ward$eligible_season_index[ward$season == 2022L])))
-  expect_false(any(ward$hs_year_imputed))
+  expect_false(any(ward$high_school_graduation_year_imputed))
   # Imputed clock: the first college season (2020) is the high-school class,
-  # as for a direct enrollee -> draft 2021 is years_since_hs 1, so the single
+  # as for a direct enrollee -> draft 2021 is years_since_high_school_graduation 1, so the single
   # 2020 row is not yet eligible.
   ann <- out[out$playerId == "30", ]
-  expect_true(ann$hs_year_imputed)
-  expect_equal(ann$hs_grad_year, 2020L)
+  expect_true(ann$high_school_graduation_year_imputed)
+  expect_equal(ann$high_school_graduation_year, 2020L)
   expect_false(ann$draft_eligible)
 })
 
@@ -110,12 +110,12 @@ test_that("an imputed clock starts at the first roster season, not the first sta
     d$nfl_player_stats
   )
   ann <- out[out$playerId == "30", ]
-  expect_true(ann$hs_year_imputed)
-  expect_equal(ann$hs_grad_year, 2018L)
+  expect_true(ann$high_school_graduation_year_imputed)
+  expect_equal(ann$high_school_graduation_year, 2018L)
   expect_true(ann$draft_eligible)
   # A recruiting hs_class still wins over the roster.
   ward <- out[out$playerId == "10", ]
-  expect_equal(unique(ward$hs_grad_year), 2021L)
+  expect_equal(unique(ward$high_school_graduation_year), 2021L)
 })
 
 test_that("an imputed clock makes a player eligible after his third season, like a direct enrollee", {
@@ -154,18 +154,26 @@ test_that("drafted labels land only on the draft-season row", {
     d$nfl_player_stats
   )
   ward <- out[out$playerId == "10", ]
-  expect_true(ward$outcome_drafted_d[ward$draft_year == 2025L])
-  expect_false(ward$outcome_drafted_d[ward$draft_year == 2024L])
-  expect_equal(ward$outcome_draft_round_d[ward$draft_year == 2025L], 1L)
-  expect_equal(ward$outcome_draft_pick_d[ward$draft_year == 2025L], 1L)
-  expect_equal(ward$outcome_draft_round_group_d[ward$draft_year == 2025L], "r1")
+  expect_true(ward$outcome_drafted_next_draft[ward$draft_year == 2025L])
+  expect_false(ward$outcome_drafted_next_draft[ward$draft_year == 2024L])
   expect_equal(
-    ward$outcome_nfl_entry_type_d[ward$draft_year == 2025L],
-    "drafted_r1"
+    ward$outcome_draft_round_next_draft[ward$draft_year == 2025L],
+    1L
+  )
+  expect_equal(ward$outcome_draft_pick_next_draft[ward$draft_year == 2025L], 1L)
+  expect_equal(
+    ward$outcome_draft_round_group_next_draft[ward$draft_year == 2025L],
+    "round_1"
+  )
+  expect_equal(
+    ward$outcome_national_football_league_entry_type_next_draft[
+      ward$draft_year == 2025L
+    ],
+    "drafted_round_1"
   )
   # Pre-draft rows: undrafted so far.
   expect_equal(
-    ward$outcome_draft_round_group_d[ward$draft_year == 2024L],
+    ward$outcome_draft_round_group_next_draft[ward$draft_year == 2024L],
     "undrafted"
   )
 })
@@ -181,12 +189,20 @@ test_that("UDFA entry is name-guarded and mutually exclusive with drafted", {
     d$nfl_player_stats
   )
   allen <- out[out$playerId == "20", ]
-  expect_true(allen$outcome_signed_udfa_d[allen$draft_year == 2018L])
-  expect_false(allen$outcome_signed_udfa_d[allen$draft_year == 2017L])
-  expect_true(allen$outcome_nfl_entry_d[allen$draft_year == 2018L])
+  expect_true(allen$outcome_signed_undrafted_free_agent_next_draft[
+    allen$draft_year == 2018L
+  ])
+  expect_false(allen$outcome_signed_undrafted_free_agent_next_draft[
+    allen$draft_year == 2017L
+  ])
+  expect_true(allen$outcome_national_football_league_entry_next_draft[
+    allen$draft_year == 2018L
+  ])
   expect_equal(
-    allen$outcome_nfl_entry_type_d[allen$draft_year == 2018L],
-    "udfa"
+    allen$outcome_national_football_league_entry_type_next_draft[
+      allen$draft_year == 2018L
+    ],
+    "undrafted_free_agent"
   )
   # The entry-year success labels.
   expect_true(allen$outcome_made_roster_entry_year[allen$draft_year == 2018L])
@@ -197,14 +213,16 @@ test_that("UDFA entry is name-guarded and mutually exclusive with drafted", {
   expect_true(is.na(allen$outcome_made_roster_entry_year[
     allen$draft_year == 2017L
   ]))
-  # A drafted player never gets signed_udfa.
+  # A drafted player never gets signed_undrafted_free_agent.
   ward <- out[out$playerId == "10", ]
   expect_true(all(
-    is.na(ward$outcome_signed_udfa_d) |
-      !ward$outcome_signed_udfa_d
+    is.na(ward$outcome_signed_undrafted_free_agent_next_draft) |
+      !ward$outcome_signed_undrafted_free_agent_next_draft
   ))
   # Fixed horizon: Kyle entered at d = 2018, so k = 1 marks the 2018 row.
-  expect_true(allen$outcome_nfl_entry_by_d_plus_k[allen$draft_year == 2018L])
+  expect_true(allen$outcome_national_football_league_entry_by_next_draft_plus_k[
+    allen$draft_year == 2018L
+  ])
 })
 
 test_that("an undrafted player with no roster match is FALSE, not NA", {
@@ -221,13 +239,17 @@ test_that("an undrafted player with no roster match is FALSE, not NA", {
   # "else 0 (NA when censored)" — NA here would silently shrink naive
   # prevalence denominators (mean(na.rm = TRUE) reads 35% instead of 4.7%).
   ann <- out[out$playerId == "30", ]
-  expect_false(is.na(ann$outcome_signed_udfa_d))
-  expect_false(ann$outcome_signed_udfa_d)
+  expect_false(is.na(ann$outcome_signed_undrafted_free_agent_next_draft))
+  expect_false(ann$outcome_signed_undrafted_free_agent_next_draft)
   # Drafted players are FALSE by mutual exclusivity, not NA either.
   ward <- out[out$playerId == "10", ]
-  expect_true(all(!is.na(ward$outcome_signed_udfa_d)))
-  expect_false(any(ward$outcome_signed_udfa_d %in% TRUE))
-  expect_false(is.na(ward$outcome_signed_udfa_d[ward$draft_year == 2025L]))
+  expect_true(all(!is.na(ward$outcome_signed_undrafted_free_agent_next_draft)))
+  expect_false(any(
+    ward$outcome_signed_undrafted_free_agent_next_draft %in% TRUE
+  ))
+  expect_false(is.na(ward$outcome_signed_undrafted_free_agent_next_draft[
+    ward$draft_year == 2025L
+  ]))
   # Censoring remains the only source of NA.
   c_out <- build_outcomes(
     d$ps_pop,
@@ -238,7 +260,7 @@ test_that("an undrafted player with no roster match is FALSE, not NA", {
     d$nfl_player_stats,
     last_complete_draft = 2024L
   )
-  expect_true(is.na(c_out$outcome_signed_udfa_d[
+  expect_true(is.na(c_out$outcome_signed_undrafted_free_agent_next_draft[
     c_out$playerId == "10" & c_out$draft_year == 2025L
   ]))
 })
@@ -262,11 +284,16 @@ test_that("an ambiguous name match yields no UDFA label", {
   )
   allen <- out[out$playerId == "20", ]
   expect_true(all(
-    is.na(allen$outcome_signed_udfa_d) |
-      !allen$outcome_signed_udfa_d
+    is.na(allen$outcome_signed_undrafted_free_agent_next_draft) |
+      !allen$outcome_signed_undrafted_free_agent_next_draft
   ))
-  expect_false(any(allen$outcome_nfl_entry_d %in% TRUE))
-  expect_equal(unique(allen$outcome_nfl_entry_type_d), "none")
+  expect_false(any(
+    allen$outcome_national_football_league_entry_next_draft %in% TRUE
+  ))
+  expect_equal(
+    unique(allen$outcome_national_football_league_entry_type_next_draft),
+    "none"
+  )
 })
 
 test_that("administrative right-censoring NA's outcomes instead of zeroing", {
@@ -282,12 +309,14 @@ test_that("administrative right-censoring NA's outcomes instead of zeroing", {
     last_complete_draft = 2024L
   )
   ward <- out[out$playerId == "10", ]
-  expect_false(ward$outcome_observed_d[ward$draft_year == 2025L])
-  expect_true(is.na(ward$outcome_drafted_d[ward$draft_year == 2025L]))
-  expect_true(is.na(ward$outcome_nfl_entry_d[ward$draft_year == 2025L]))
+  expect_false(ward$outcome_observed_next_draft[ward$draft_year == 2025L])
+  expect_true(is.na(ward$outcome_drafted_next_draft[ward$draft_year == 2025L]))
+  expect_true(is.na(ward$outcome_national_football_league_entry_next_draft[
+    ward$draft_year == 2025L
+  ]))
   expect_equal(ward$status_end_of_season[ward$draft_year == 2025L], "censored")
   # Earlier rows stay observed.
-  expect_true(ward$outcome_observed_d[ward$draft_year == 2024L])
+  expect_true(ward$outcome_observed_next_draft[ward$draft_year == 2024L])
 })
 
 test_that("survival bookkeeping: statuses, event time, no silent fan-out", {
@@ -301,9 +330,9 @@ test_that("survival bookkeeping: statuses, event time, no silent fan-out", {
     d$nfl_player_stats
   )
   ward <- out[out$playerId == "10", ]
-  # Cam enters at draft 2025: years_to_nfl_entry = 2025 - 2021 = 4.
-  expect_true(all(ward$nfl_entry_event))
-  expect_equal(unique(ward$years_to_nfl_entry), 4L)
+  # Cam enters at draft 2025: years_to_national_football_league_entry = 2025 - 2021 = 4.
+  expect_true(all(ward$national_football_league_entry_event))
+  expect_equal(unique(ward$years_to_national_football_league_entry), 4L)
   expect_equal(
     ward$status_end_of_season,
     c(
@@ -313,19 +342,19 @@ test_that("survival bookkeeping: statuses, event time, no silent fan-out", {
     )
   )
   # Kyle never drafted in the fixture? He IS a UDFA (roster match), so his
-  # final-season row IS the entry row: signed_udfa, not exhausted_undrafted.
+  # final-season row IS the entry row: signed_undrafted_free_agent, not final_roster_season_without_national_football_league_entry.
   allen <- out[out$playerId == "20", ]
   expect_equal(
     allen$status_end_of_season,
-    c("continuing", "signed_udfa")
+    c("continuing", "signed_undrafted_free_agent")
   )
   # Censored event time: last observed draft year 2018 - hs 2014 = 4.
-  expect_equal(unique(allen$years_to_nfl_entry), 4L)
-  expect_true(all(allen$nfl_entry_event))
-  # Ann: single final season, undrafted, no NFL link — exhausted_undrafted.
+  expect_equal(unique(allen$years_to_national_football_league_entry), 4L)
+  expect_true(all(allen$national_football_league_entry_event))
+  # Ann: single final season, undrafted, no NFL link — final_roster_season_without_national_football_league_entry.
   expect_equal(
     out$status_end_of_season[out$playerId == "30"],
-    "exhausted_undrafted"
+    "final_roster_season_without_national_football_league_entry"
   )
   expect_false(any(duplicated(out[c("playerId", "season")])))
 })
@@ -369,13 +398,13 @@ test_that("a draft after a final season with no stat line lands on the last stat
   )
   out <- run_outcomes(d)
   wynn <- out[out$playerId == "40", ]
-  expect_equal(wynn$outcome_drafted_d, c(FALSE, FALSE, TRUE))
-  expect_equal(wynn$outcome_draft_round_d[3], 1L)
+  expect_equal(wynn$outcome_drafted_next_draft, c(FALSE, FALSE, TRUE))
+  expect_equal(wynn$outcome_draft_round_next_draft[3], 1L)
   expect_equal(
     wynn$status_end_of_season,
     c("continuing", "continuing", "drafted")
   )
-  expect_true(all(wynn$nfl_entry_event))
+  expect_true(all(wynn$national_football_league_entry_event))
 })
 
 test_that("an undrafted signing after a no-stat final season lands on the last stat row", {
@@ -395,8 +424,14 @@ test_that("an undrafted signing after a no-stat final season lands on the last s
   )
   out <- run_outcomes(d)
   bush <- out[out$playerId == "50", ]
-  expect_equal(bush$outcome_signed_udfa_d, c(FALSE, TRUE))
-  expect_equal(bush$status_end_of_season, c("continuing", "signed_udfa"))
+  expect_equal(
+    bush$outcome_signed_undrafted_free_agent_next_draft,
+    c(FALSE, TRUE)
+  )
+  expect_equal(
+    bush$status_end_of_season,
+    c("continuing", "signed_undrafted_free_agent")
+  )
 })
 
 test_that("an entry after the completeness cutoff stays censored, not flagged", {
@@ -422,8 +457,8 @@ test_that("an entry after the completeness cutoff stays censored, not flagged", 
   out <- run_outcomes(d)
   # The outcome after his last season is decided in 2026, past the cutoff.
   wynn <- out[out$playerId == "40", ]
-  expect_false(wynn$outcome_observed_d)
-  expect_true(is.na(wynn$outcome_drafted_d))
+  expect_false(wynn$outcome_observed_next_draft)
+  expect_true(is.na(wynn$outcome_drafted_next_draft))
   expect_equal(wynn$status_end_of_season, "censored")
 })
 
@@ -462,9 +497,9 @@ test_that("a pick on an id outside the population links by name and school", {
   )
   out <- run_outcomes(d)
   zay <- out[out$playerId == "60", ]
-  expect_equal(zay$outcome_drafted_d, c(FALSE, TRUE))
-  expect_equal(zay$outcome_draft_pick_d[2], 37L)
-  expect_false(any(zay$outcome_signed_udfa_d))
+  expect_equal(zay$outcome_drafted_next_draft, c(FALSE, TRUE))
+  expect_equal(zay$outcome_draft_pick_next_draft[2], 37L)
+  expect_false(any(zay$outcome_signed_undrafted_free_agent_next_draft))
   expect_equal(unique(zay$gsis_id), "00-6")
 })
 
@@ -496,7 +531,9 @@ test_that("the name+school fallback skips a pick with two candidates", {
     )
   )
   out <- run_outcomes(d)
-  expect_false(any(out$outcome_drafted_d[out$playerId %in% c("60", "61")]))
+  expect_false(any(out$outcome_drafted_next_draft[
+    out$playerId %in% c("60", "61")
+  ]))
 })
 
 test_that("the UDFA guard never links a drafted player's gsis or an NFL debut during college", {
@@ -519,11 +556,17 @@ test_that("the UDFA guard never links a drafted player's gsis or an NFL debut du
   out <- run_outcomes(d)
   # "Cam Ward" now has two candidate ids in the population: the real one
   # keeps his pick, the namesake gets nothing.
-  expect_false(any(out$outcome_signed_udfa_d[out$playerId == "70"]))
+  expect_false(any(out$outcome_signed_undrafted_free_agent_next_draft[
+    out$playerId == "70"
+  ]))
   expect_true(all(is.na(out$gsis_id[out$playerId == "70"])))
-  expect_false(any(out$outcome_signed_udfa_d[out$playerId == "80"]))
-  expect_false(any(out$nfl_entry_event[out$playerId == "80"]))
-  expect_true(any(out$outcome_drafted_d[out$playerId == "10"]))
+  expect_false(any(out$outcome_signed_undrafted_free_agent_next_draft[
+    out$playerId == "80"
+  ]))
+  expect_false(any(out$national_football_league_entry_event[
+    out$playerId == "80"
+  ]))
+  expect_true(any(out$outcome_drafted_next_draft[out$playerId == "10"]))
 })
 
 test_that("contract_outcomes passes the fixture and catches a lost entry row", {
@@ -535,8 +578,12 @@ test_that("contract_outcomes passes the fixture and catches a lost entry row", {
   ))
   # An entrant whose entry row was lost.
   bad <- out
-  bad$outcome_signed_udfa_d[bad$playerId == "20"] <- FALSE
-  bad$outcome_nfl_entry_d[bad$playerId == "20"] <- FALSE
+  bad$outcome_signed_undrafted_free_agent_next_draft[
+    bad$playerId == "20"
+  ] <- FALSE
+  bad$outcome_national_football_league_entry_next_draft[
+    bad$playerId == "20"
+  ] <- FALSE
   bad$outcome_made_roster_entry_year[bad$playerId == "20"] <- NA
   expect_false(pointblank::all_passed(
     contract_outcomes(bad, d$ps_pop, d$picks_nfl, stop_on_fail = FALSE)
@@ -571,8 +618,10 @@ test_that("a pick years after the last college season is not a late entry", {
     )
   )
   out <- run_outcomes(d)
-  expect_false(any(out$outcome_drafted_d[out$playerId == "90"]))
-  expect_false(any(out$nfl_entry_event[out$playerId == "90"]))
+  expect_false(any(out$outcome_drafted_next_draft[out$playerId == "90"]))
+  expect_false(any(out$national_football_league_entry_event[
+    out$playerId == "90"
+  ]))
 })
 
 # ---- roster population (#102) -------------------------------------------------
@@ -666,8 +715,8 @@ test_that("a drafted player with no stat line has his drafted row", {
   d <- roster_inputs()
   out <- run_roster(d)
   lineman <- out[out$playerId == "40", ]
-  expect_equal(lineman$outcome_drafted_d, c(FALSE, FALSE, FALSE, TRUE))
-  expect_equal(lineman$draft_year[lineman$outcome_drafted_d], 2023L)
+  expect_equal(lineman$outcome_drafted_next_draft, c(FALSE, FALSE, FALSE, TRUE))
+  expect_equal(lineman$draft_year[lineman$outcome_drafted_next_draft], 2023L)
   expect_equal(lineman$status_end_of_season[4], "drafted")
   # The pick's name stands in for the missing stat-line name.
   expect_equal(unique(lineman$player), "Big Lineman")
@@ -710,10 +759,10 @@ test_that("a drafted row's draft_year is the draft it records", {
   )
   out <- run_roster(d)
   late <- out[out$playerId == "50", ]
-  expect_equal(late$outcome_drafted_d, c(FALSE, TRUE))
+  expect_equal(late$outcome_drafted_next_draft, c(FALSE, TRUE))
   expect_equal(late$draft_year, c(2019L, 2021L))
   # Imputed clock: first roster season 2018; 2021 - 2018 = 3.
-  expect_equal(late$years_since_hs[2], 3L)
+  expect_equal(late$years_since_high_school_graduation[2], 3L)
   expect_true(late$draft_eligible[2])
 })
 
@@ -740,9 +789,13 @@ test_that("contract_outcomes checks the roster grain and the tier", {
   expect_false(ok(bad))
   # A drafted row whose draft_year is not the pick's year.
   bad2 <- out
-  bad2$draft_year[bad2$playerId == "40" & bad2$outcome_drafted_d] <- 2022L
-  bad2$years_since_hs <- bad2$draft_year - bad2$hs_grad_year
-  bad2$draft_eligible <- bad2$years_since_hs >= bad2$min_years_since_hs
+  bad2$draft_year[
+    bad2$playerId == "40" & bad2$outcome_drafted_next_draft
+  ] <- 2022L
+  bad2$years_since_high_school_graduation <- bad2$draft_year -
+    bad2$high_school_graduation_year
+  bad2$draft_eligible <- bad2$years_since_high_school_graduation >=
+    bad2$min_years_since_high_school_graduation
   expect_false(ok(bad2))
 })
 
@@ -775,7 +828,7 @@ test_that("a pick after roster-only final seasons lands on the last roster row",
   out <- run_roster(d)
   green <- out[out$playerId == "55", ]
   expect_equal(green$has_stat_line, c(TRUE, FALSE, FALSE))
-  expect_equal(green$outcome_drafted_d, c(FALSE, FALSE, TRUE))
+  expect_equal(green$outcome_drafted_next_draft, c(FALSE, FALSE, TRUE))
   expect_equal(green$draft_year, 2020:2022)
 })
 
@@ -796,9 +849,9 @@ test_that("a censored roster-only row carries NA outcomes, never 0", {
   out <- run_roster(d)
   late <- out[out$playerId == "65" & out$season == 2025L, ]
   expect_false(late$has_stat_line)
-  expect_false(late$outcome_observed_d)
-  expect_true(is.na(late$outcome_drafted_d))
-  expect_true(is.na(late$outcome_signed_udfa_d))
+  expect_false(late$outcome_observed_next_draft)
+  expect_true(is.na(late$outcome_drafted_next_draft))
+  expect_true(is.na(late$outcome_signed_undrafted_free_agent_next_draft))
   expect_equal(late$status_end_of_season, "censored")
 })
 
@@ -828,9 +881,15 @@ test_that("a debut while the roster still lists the player lands on his row befo
   )
   out <- run_roster(d)
   hall <- out[out$playerId == "75", ]
-  expect_equal(hall$outcome_signed_udfa_d, c(FALSE, TRUE, FALSE))
+  expect_equal(
+    hall$outcome_signed_undrafted_free_agent_next_draft,
+    c(FALSE, TRUE, FALSE)
+  )
   expect_equal(hall$draft_year[2], 2022L)
-  expect_equal(sum(hall$outcome_nfl_entry_d %in% TRUE), 1L)
+  expect_equal(
+    sum(hall$outcome_national_football_league_entry_next_draft %in% TRUE),
+    1L
+  )
 })
 
 test_that("a roster-only player is named from the roster and can sign undrafted", {
@@ -869,7 +928,10 @@ test_that("a roster-only player is named from the roster and can sign undrafted"
   out <- run_roster(d)
   lane <- out[out$playerId == "85", ]
   expect_equal(unique(lane$player), "Lane Tackle")
-  expect_equal(lane$outcome_signed_udfa_d, c(FALSE, TRUE))
+  expect_equal(
+    lane$outcome_signed_undrafted_free_agent_next_draft,
+    c(FALSE, TRUE)
+  )
   # A stat-line name still wins over the roster's.
   expect_equal(unique(out$player[out$playerId == "10"]), "Cam Ward")
 })
@@ -921,7 +983,7 @@ test_that("a pick links through a nickname or spelling variant, never a differen
   )
   out <- run_roster(d)
   drafted <- function(id) {
-    any(out$outcome_drafted_d[out$playerId == id] %in% TRUE)
+    any(out$outcome_drafted_next_draft[out$playerId == id] %in% TRUE)
   }
   expect_true(drafted("91"))
   expect_true(drafted("92"))
@@ -991,30 +1053,36 @@ test_that("a transfer's earlier id carries his NFL outcome (Bo Nix at Auburn)", 
   d <- nix_inputs()
   before <- run_roster(d)
   auburn <- before[before$playerId == "60", ]
-  expect_false(any(auburn$nfl_entry_event))
-  expect_equal(auburn$status_end_of_season[3], "exhausted_undrafted")
+  expect_false(any(auburn$national_football_league_entry_event))
+  expect_equal(
+    auburn$status_end_of_season[3],
+    "final_roster_season_without_national_football_league_entry"
+  )
 
   out <- run_roster(d, id_links = d$id_links)
   expect_equal(nrow(out), nrow(before))
-  nix <- out[out$person_id == "61", ]
+  nix <- out[out$person_identifier == "61", ]
   # Each row keeps its own CFBD id; the person spans both.
   expect_equal(nix$playerId, c(rep("60", 3), rep("61", 2)))
   expect_equal(nix$season, 2019:2023)
-  expect_true(all(nix$nfl_entry_event))
+  expect_true(all(nix$national_football_league_entry_event))
   expect_equal(unique(nix$gsis_id), "00-6")
   expect_equal(unique(nix$first_roster_season), 2019L)
   # Auburn's recruiting class dates the clock for his Oregon seasons too.
-  expect_equal(unique(nix$hs_grad_year), 2019L)
-  expect_false(any(nix$hs_year_imputed))
+  expect_equal(unique(nix$high_school_graduation_year), 2019L)
+  expect_false(any(nix$high_school_graduation_year_imputed))
   expect_equal(
     nix$status_end_of_season,
     c(rep("continuing", 4), "drafted")
   )
-  expect_equal(nix$outcome_drafted_d, c(FALSE, FALSE, FALSE, FALSE, TRUE))
-  expect_equal(unique(nix$years_to_nfl_entry), 5L)
+  expect_equal(
+    nix$outcome_drafted_next_draft,
+    c(FALSE, FALSE, FALSE, FALSE, TRUE)
+  )
+  expect_equal(unique(nix$years_to_national_football_league_entry), 5L)
   # Everyone else is their own person, labels unchanged.
   others <- out[!out$playerId %in% c("60", "61"), ]
-  expect_equal(others$person_id, others$playerId)
+  expect_equal(others$person_identifier, others$playerId)
   expect_equal(others, before[!before$playerId %in% c("60", "61"), ])
 })
 

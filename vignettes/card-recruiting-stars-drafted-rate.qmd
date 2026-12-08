@@ -66,7 +66,7 @@ band_fill <- c(
 ```{r}
 #| label: figure
 star_rates <- rated |>
-  summarise(seasons = n(), drafted_ev = sum(outcome_drafted_d), .by = band) |>
+  summarise(seasons = n(), drafted_ev = sum(outcome_drafted_next_draft), .by = band) |>
   mutate(
     drafted = drafted_ev / seasons,
     lo = 100 * vapply(seq_along(seasons), \(i) wilson(drafted_ev[i], seasons[i])[["lo"]], numeric(1)),
@@ -110,7 +110,7 @@ card_interactive(p)
 ```{r}
 #| label: by-position
 group_rates <- rated |>
-  summarise(seasons = n(), drafted_ev = sum(outcome_drafted_d), .by = c(group, band)) |>
+  summarise(seasons = n(), drafted_ev = sum(outcome_drafted_next_draft), .by = c(group, band)) |>
   mutate(
     drafted = drafted_ev / seasons,
     lo = 100 * vapply(seq_along(seasons), \(i) wilson(drafted_ev[i], seasons[i])[["lo"]], numeric(1)),

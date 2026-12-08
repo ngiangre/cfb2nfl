@@ -14,18 +14,18 @@
 #' player's first roster season, and:
 #'
 #' - an **eligibility clock** anchored at high-school graduation `h`
-#'   (`hs_grad_year`): the draft following `s` is `d = s + 1`, the player is
-#'   draft-eligible when `d - h >= min_years_since_hs` (3 for 2010-2026);
+#'   (`high_school_graduation_year`): the draft following `s` is `d = s + 1`, the player is
+#'   draft-eligible when `d - h >= min_years_since_high_school_graduation` (3 for 2010-2026);
 #' - **drafted** labels for draft `d` (event flag, round, overall pick, round
 #'   group) from the one-pick-per-player lookup (decision 0011);
-#' - **NFL entry** labels: `outcome_signed_udfa_d` (name-guarded match against
+#' - **NFL entry** labels: `outcome_signed_undrafted_free_agent_next_draft` (name-guarded match against
 #'   NFL rosters for undrafted players, decision 0013/0014) and the combined
-#'   `outcome_nfl_entry_d` / type / fixed-horizon flag;
+#'   `outcome_national_football_league_entry_next_draft` / type / fixed-horizon flag;
 #' - **NFL success** labels: made the regular-season roster and rookie games in
 #'   the entry year;
 #' - **survival bookkeeping**: event time, event indicator, end-of-season
-#'   status, and administrative right-censoring (`outcome_observed_d`).
-#'   `status_end_of_season = "exhausted_undrafted"` marks the last observed
+#'   status, and administrative right-censoring (`outcome_observed_next_draft`).
+#'   `status_end_of_season = "final_roster_season_without_national_football_league_entry"` marks the last observed
 #'   season with no draft or NFL roster, without checking eligibility. It
 #'   differs from the career-level `eligibility_exhausted` in
 #'   [career_end_status()], which counts the clock across the whole career.
@@ -44,11 +44,11 @@
 #' `status_end_of_season = "censored"` — administrative right-censoring, never a
 #' fabricated 0.
 #'
-#' `hs_grad_year` comes from the name-guarded recruiting link (`hs_class`,
+#' `high_school_graduation_year` comes from the name-guarded recruiting link (`hs_class`,
 #' decision 0013); when unavailable it is **imputed** as the first observed
 #' college season (a direct HS enrollee's class, decision 0051), taking
 #' the earlier of the first roster season and the first stat season, and
-#' `hs_year_imputed` is set to 1, so models can filter or flag the mis-timed
+#' `high_school_graduation_year_imputed` is set to 1, so models can filter or flag the mis-timed
 #' clock (redshirts, JUCO, late enrollees).
 #'
 #' @param ps_pop Stat-line population (the `ps_pop` target: player-seasons
@@ -65,8 +65,8 @@
 #'   (see [clean_nfl_draft_picks()]); their `gsis_id`s join the CFBD picks'
 #'   as drafted players the undrafted name guard must never link.
 #' @param k Fixed-horizon window (in draft classes) for
-#'   `outcome_nfl_entry_by_d_plus_k`.
-#' @param min_years_since_hs Required gap between HS graduation and the draft
+#'   `outcome_national_football_league_entry_by_next_draft_plus_k`.
+#' @param min_years_since_high_school_graduation Required gap between HS graduation and the draft
 #'   (3 for 2010-2026; stored as a column so it can vary by draft year later).
 #' @param last_complete_draft Last NFL draft class with complete outcome data
 #'   (default [last_complete_nfl_draft()]).
@@ -81,7 +81,7 @@
 #'
 #' @return A tibble, one row per `(playerId, season)` in
 #'   [outcomes_backbone()]. Each row keeps its own CFBD `playerId`;
-#'   `person_id` is the id the person's labels were built on (the NFL id for
+#'   `person_identifier` is the id the person's labels were built on (the NFL id for
 #'   a folded transfer id, else `playerId`).
 #' @family outcomes stage
 #' @export
@@ -119,7 +119,7 @@ build_outcomes <- function(
   nfl_player_stats,
   nfl_draft_picks = NULL,
   k = 1L,
-  min_years_since_hs = 3L,
+  min_years_since_high_school_graduation = 3L,
   last_complete_draft = last_complete_nfl_draft(),
   roster = NULL,
   team_season = NULL,
@@ -136,14 +136,14 @@ build_outcomes <- function(
   # transfer's earlier id folded into his NFL id (decision 0057).
   row_ids <- outcomes_backbone(ps_pop, roster, career) |>
     dplyr::select("playerId", "season")
-  row_ids$person_id <- row_ids$playerId
+  row_ids$person_identifier <- row_ids$playerId
   if (!is.null(id_links) && nrow(id_links) > 0) {
     to_person <- function(id) {
       dplyr::coalesce(id_links$linked_id[match(id, id_links$playerId)], id)
     }
-    row_ids$person_id <- to_person(row_ids$playerId)
+    row_ids$person_identifier <- to_person(row_ids$playerId)
     # One person on two rows in a season is two people, not a transfer.
-    stopifnot(!anyDuplicated(row_ids[c("person_id", "season")]))
+    stopifnot(!anyDuplicated(row_ids[c("person_identifier", "season")]))
     ps_pop$playerId <- to_person(ps_pop$playerId)
     picks_nfl$playerId <- to_person(picks_nfl$playerId)
     recruiting <- dplyr::mutate(
@@ -250,19 +250,19 @@ build_outcomes <- function(
   hs <- players |>
     dplyr::left_join(hs_classes, by = "playerId") |>
     dplyr::mutate(
-      hs_year_imputed = is.na(.data$hs_class_matched),
+      high_school_graduation_year_imputed = is.na(.data$hs_class_matched),
       # A recruiting class is the year a player enrolls (96% of matched
       # recruits' first roster season), so a direct enrollee's class is his
       # first college season (decision 0051).
-      hs_grad_year = dplyr::coalesce(
+      high_school_graduation_year = dplyr::coalesce(
         .data$hs_class_matched,
         .data$first_season
       )
     ) |>
     dplyr::select(
       "playerId",
-      "hs_grad_year",
-      "hs_year_imputed",
+      "high_school_graduation_year",
+      "high_school_graduation_year_imputed",
       "last_season",
       first_roster_season = "career_first_season"
     )
@@ -545,65 +545,78 @@ build_outcomes <- function(
       ),
       # The row's draft and its eligibility clock describe that same draft.
       draft_year = .data$event_year,
-      years_since_hs = .data$draft_year - .data$hs_grad_year,
-      min_years_since_hs = as.integer(.env$min_years_since_hs),
-      draft_eligible = .data$years_since_hs >= .data$min_years_since_hs,
-      outcome_observed_d = .data$event_year <= .env$last_complete_draft,
-      outcome_drafted_d = dplyr::if_else(
-        .data$outcome_observed_d,
+      years_since_high_school_graduation = .data$draft_year -
+        .data$high_school_graduation_year,
+      min_years_since_high_school_graduation = as.integer(
+        .env$min_years_since_high_school_graduation
+      ),
+      draft_eligible = .data$years_since_high_school_graduation >=
+        .data$min_years_since_high_school_graduation,
+      outcome_observed_next_draft = .data$event_year <=
+        .env$last_complete_draft,
+      outcome_drafted_next_draft = dplyr::if_else(
+        .data$outcome_observed_next_draft,
         !is.na(.data$pick_draft_year) &
           .data$pick_draft_year == .data$event_year,
         NA
       ),
-      outcome_draft_round_d = dplyr::if_else(
-        .data$outcome_drafted_d %in% TRUE,
+      outcome_draft_round_next_draft = dplyr::if_else(
+        .data$outcome_drafted_next_draft %in% TRUE,
         .data$pick_round,
         NA_integer_
       ),
-      outcome_draft_pick_d = dplyr::if_else(
-        .data$outcome_drafted_d %in% TRUE,
+      outcome_draft_pick_next_draft = dplyr::if_else(
+        .data$outcome_drafted_next_draft %in% TRUE,
         .data$pick_overall,
         NA_integer_
       ),
-      outcome_draft_round_group_d = dplyr::case_when(
-        !.data$outcome_observed_d ~ NA_character_,
-        .data$outcome_drafted_d %in% TRUE & .data$pick_round == 1L ~ "r1",
-        .data$outcome_drafted_d %in% TRUE & .data$pick_round <= 3L ~ "r2_3",
-        .data$outcome_drafted_d %in% TRUE ~ "r4_7",
+      outcome_draft_round_group_next_draft = dplyr::case_when(
+        !.data$outcome_observed_next_draft ~ NA_character_,
+        .data$outcome_drafted_next_draft %in%
+          TRUE &
+          .data$pick_round == 1L ~ "round_1",
+        .data$outcome_drafted_next_draft %in%
+          TRUE &
+          .data$pick_round <= 3L ~ "rounds_2_to_3",
+        .data$outcome_drafted_next_draft %in% TRUE ~ "rounds_4_to_7",
         TRUE ~ "undrafted"
       ),
       # FALSE (not NA) for observed undrafted players with no roster match —
       # only censored rows carry NA (dict: "else 0 (NA when censored)"). A
       # drafted player is FALSE here by mutual exclusivity, even when the pick
       # year differs from this row's draft year.
-      outcome_signed_udfa_d = dplyr::case_when(
-        !.data$outcome_observed_d ~ NA,
-        .data$outcome_drafted_d %in% TRUE ~ FALSE,
+      outcome_signed_undrafted_free_agent_next_draft = dplyr::case_when(
+        !.data$outcome_observed_next_draft ~ NA,
+        .data$outcome_drafted_next_draft %in% TRUE ~ FALSE,
         !is.na(.data$nfl_first_season) ~
           .data$event_year == .data$nfl_first_season,
         TRUE ~ FALSE
       ),
-      outcome_nfl_entry_d = dplyr::if_else(
-        .data$outcome_observed_d,
-        dplyr::coalesce(.data$outcome_drafted_d, FALSE) |
-          dplyr::coalesce(.data$outcome_signed_udfa_d, FALSE),
+      outcome_national_football_league_entry_next_draft = dplyr::if_else(
+        .data$outcome_observed_next_draft,
+        dplyr::coalesce(.data$outcome_drafted_next_draft, FALSE) |
+          dplyr::coalesce(
+            .data$outcome_signed_undrafted_free_agent_next_draft,
+            FALSE
+          ),
         NA
       ),
-      outcome_nfl_entry_type_d = dplyr::case_when(
-        !.data$outcome_observed_d ~ NA_character_,
-        .data$outcome_drafted_d %in% TRUE ~ paste0(
+      outcome_national_football_league_entry_type_next_draft = dplyr::case_when(
+        !.data$outcome_observed_next_draft ~ NA_character_,
+        .data$outcome_drafted_next_draft %in% TRUE ~ paste0(
           "drafted_",
           dplyr::case_when(
-            .data$pick_round == 1L ~ "r1",
-            .data$pick_round <= 3L ~ "r2_3",
-            TRUE ~ "r4_7"
+            .data$pick_round == 1L ~ "round_1",
+            .data$pick_round <= 3L ~ "rounds_2_to_3",
+            TRUE ~ "rounds_4_to_7"
           )
         ),
-        .data$outcome_signed_udfa_d %in% TRUE ~ "udfa",
+        .data$outcome_signed_undrafted_free_agent_next_draft %in%
+          TRUE ~ "undrafted_free_agent",
         TRUE ~ "none"
       ),
-      outcome_nfl_entry_by_d_plus_k = dplyr::if_else(
-        .data$outcome_observed_d,
+      outcome_national_football_league_entry_by_next_draft_plus_k = dplyr::if_else(
+        .data$outcome_observed_next_draft,
         !is.na(.data$entry_year) &
           .data$entry_year <= .data$event_year + as.integer(.env$k) - 1L,
         NA
@@ -619,18 +632,18 @@ build_outcomes <- function(
     ) |>
     dplyr::mutate(
       outcome_made_roster_entry_year = dplyr::if_else(
-        .data$outcome_nfl_entry_d %in% TRUE,
+        .data$outcome_national_football_league_entry_next_draft %in% TRUE,
         dplyr::coalesce(.data$on_roster, FALSE),
         NA
       ),
       outcome_rookie_games_entry_year = dplyr::if_else(
-        .data$outcome_nfl_entry_d %in% TRUE,
+        .data$outcome_national_football_league_entry_next_draft %in% TRUE,
         as.integer(dplyr::coalesce(.data$entry_games, 0)),
         NA_integer_
       ),
       outcome_source = dplyr::case_when(
-        .data$outcome_drafted_d %in% TRUE ~ "draft_table",
-        .data$outcome_signed_udfa_d %in%
+        .data$outcome_drafted_next_draft %in% TRUE ~ "draft_table",
+        .data$outcome_signed_undrafted_free_agent_next_draft %in%
           TRUE |
           .data$outcome_made_roster_entry_year %in% TRUE ~ "roster_table",
         TRUE ~ "none"
@@ -651,18 +664,19 @@ build_outcomes <- function(
       # the eligibility clock says they were never eligible — an early entrant
       # or an imputed-HS mis-timing — the positivity contract flags nonsense),
       # else the last observed draft year (right-censored).
-      years_to_nfl_entry = dplyr::if_else(
+      years_to_national_football_league_entry = dplyr::if_else(
         !is.na(.data$entry_year),
-        .data$entry_year - .data$hs_grad_year,
-        (.data$last_season + 1L) - .data$hs_grad_year
+        .data$entry_year - .data$high_school_graduation_year,
+        (.data$last_season + 1L) - .data$high_school_graduation_year
       ),
-      nfl_entry_event = !is.na(.data$entry_year),
+      national_football_league_entry_event = !is.na(.data$entry_year),
       exhausted = .data$season == .data$last_season,
       status_end_of_season = dplyr::case_when(
-        !.data$outcome_observed_d ~ "censored",
-        .data$outcome_drafted_d %in% TRUE ~ "drafted",
-        .data$outcome_signed_udfa_d %in% TRUE ~ "signed_udfa",
-        .data$exhausted ~ "exhausted_undrafted",
+        !.data$outcome_observed_next_draft ~ "censored",
+        .data$outcome_drafted_next_draft %in% TRUE ~ "drafted",
+        .data$outcome_signed_undrafted_free_agent_next_draft %in%
+          TRUE ~ "signed_undrafted_free_agent",
+        .data$exhausted ~ "final_roster_season_without_national_football_league_entry",
         .data$next_season == .data$season + 1L ~ "continuing",
         TRUE ~ "left_data"
       )
@@ -710,12 +724,12 @@ build_outcomes <- function(
         "tier_label",
         "first_roster_season",
         "is_first_roster_season",
-        "hs_grad_year",
-        "hs_year_imputed",
+        "high_school_graduation_year",
+        "high_school_graduation_year_imputed",
         "last_season",
         "draft_year",
-        "years_since_hs",
-        "min_years_since_hs",
+        "years_since_high_school_graduation",
+        "min_years_since_high_school_graduation",
         "draft_eligible",
         "eligible_season_index"
       ))
@@ -729,10 +743,10 @@ build_outcomes <- function(
   # Back to each row's own CFBD id, the person alongside.
   out <- row_ids |>
     dplyr::inner_join(
-      dplyr::rename(out, person_id = "playerId"),
-      by = c("person_id", "season")
+      dplyr::rename(out, person_identifier = "playerId"),
+      by = c("person_identifier", "season")
     ) |>
-    dplyr::relocate("playerId", "person_id")
+    dplyr::relocate("playerId", "person_identifier")
   stopifnot(nrow(out) == nrow(row_ids))
   out
 }
@@ -883,13 +897,13 @@ max_or_na <- function(x) if (length(x)) max(x) else NA_integer_
 
 #' Outcome rows with their person
 #'
-#' `outcomes` rows keep their own CFBD id; `person_id` groups a transfer
-#' CFBD split across two ids (decision 0057). This adds `person_id` as a copy
+#' `outcomes` rows keep their own CFBD id; `person_identifier` groups a transfer
+#' CFBD split across two ids (decision 0057). This adds `person_identifier` as a copy
 #' of `playerId` when a table predates the column, so a builder can count
 #' people either way.
 #'
 #' @param outcomes Rows of the `outcomes` table ([build_outcomes()]).
-#' @return `outcomes` with a `person_id` column.
+#' @return `outcomes` with a `person_identifier` column.
 #' @family outcomes stage
 #' @keywords internal
 #' @examples
@@ -897,8 +911,78 @@ max_or_na <- function(x) if (length(x)) max(x) else NA_integer_
 #' with_person_id(tibble::tibble(playerId = "101", season = 2025L))
 #' }
 with_person_id <- function(outcomes) {
-  if (!"person_id" %in% names(outcomes)) {
-    outcomes$person_id <- outcomes$playerId
+  if (!"person_identifier" %in% names(outcomes)) {
+    outcomes$person_identifier <- outcomes$playerId
   }
   outcomes
+}
+
+#' The person-season unit: backbone, eligibility clock and person key
+#'
+#' `person_season` is the modeling unit under its ontology name (F26 slice 9,
+#' decision 0062): [build_outcomes()] without the label columns — one row per
+#' `(playerId, season)` of the outcome population, carrying `has_stat_line`,
+#' the row's team and season tier, the eligibility clock
+#' (`high_school_graduation_year` through `eligible_season_index`, including
+#' the `draft_year` the row's outcome is decided in) and the player's
+#' `person_key` resolved through [build_dimension_identifier()] (CFBD athlete
+#' namespace; one key across a split transfer's two ids). `person_identifier`
+#' (decision 0057) stays alongside; group by `person_key` to count people.
+#'
+#' A DERIVED table: materialized into the DuckDB bundle, not published as a
+#' standalone parquet (decision 0041). The labels live only in `outcomes`, so
+#' a feature table can be built from `person_season` with no leakage path.
+#'
+#' @param outcomes The outcome table ([build_outcomes()]).
+#' @param dimension_identifier The identifier dimension
+#'   ([build_dimension_identifier()]).
+#'
+#' @return A tibble, one row per `(playerId, season)` in `outcomes`, with
+#'   `person_key` and no label columns.
+#' @family outcomes stage
+#' @export
+#' @examples
+#' \dontrun{
+#' ps <- build_person_season(
+#'   example_target("outcomes"),
+#'   example_target("dimension_identifier")
+#' )
+#' names(ps)
+#' }
+build_person_season <- function(outcomes, dimension_identifier) {
+  n <- nrow(dplyr::collect(outcomes))
+  out <- dplyr::collect(outcomes) |>
+    dplyr::select(dplyr::any_of(c(
+      "playerId",
+      "person_identifier",
+      "player",
+      "season",
+      "has_stat_line",
+      "team",
+      "tier",
+      "tier_label",
+      "first_roster_season",
+      "is_first_roster_season",
+      "high_school_graduation_year",
+      "high_school_graduation_year_imputed",
+      "last_season",
+      "draft_year",
+      "years_since_high_school_graduation",
+      "min_years_since_high_school_graduation",
+      "draft_eligible",
+      "eligible_season_index"
+    )))
+  keys <- dplyr::collect(dimension_identifier) |>
+    dplyr::filter(
+      .data$namespace == "college_football_data_athlete",
+      .data$identifier_value %in% out$playerId
+    ) |>
+    dplyr::select(playerId = "identifier_value", "person_key") |>
+    dplyr::distinct()
+  stopifnot(!anyDuplicated(keys$playerId))
+  out <- out |>
+    dplyr::left_join(keys, by = "playerId") |>
+    dplyr::relocate("person_key", .after = "person_identifier")
+  stopifnot(nrow(out) == n)
+  out
 }

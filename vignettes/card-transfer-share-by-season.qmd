@@ -33,7 +33,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
-ps <- collect(tbl(con, "ps_change"))
+ps <- collect(tbl(con, "player_season_changes"))
 career <- collect(tbl(con, "career_summary"))
 DBI::dbDisconnect(con, shutdown = TRUE)
 # The current college season is still being played, so it is left out of the

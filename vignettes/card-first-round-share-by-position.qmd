@@ -40,9 +40,9 @@ risk <- eligible_risk_set(collect(tbl(con, "outcomes"))) |>
 ```{r}
 #| label: figure
 round_mix <- risk |>
-  filter(outcome_drafted_d) |>
+  filter(outcome_drafted_next_draft) |>
   group_by(group) |>
-  summarise(drafted_seasons = n(), round1 = sum(outcome_draft_round_d == 1L), .groups = "drop") |>
+  summarise(drafted_seasons = n(), round1 = sum(outcome_draft_round_next_draft == 1L), .groups = "drop") |>
   mutate(round1_share = round1 / drafted_seasons) |>
   arrange(desc(round1_share)) |>
   mutate(group_f = factor(group, levels = rev(group)))
@@ -83,8 +83,8 @@ card_interactive(p)
 ```{r}
 #| label: round-mix
 round_dist <- risk |>
-  filter(outcome_drafted_d) |>
-  count(group, round = outcome_draft_round_d, name = "n") |>
+  filter(outcome_drafted_next_draft) |>
+  count(group, round = outcome_draft_round_next_draft, name = "n") |>
   group_by(group) |>
   mutate(share = n / sum(n)) |>
   ungroup() |>

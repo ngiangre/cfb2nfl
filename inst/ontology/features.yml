@@ -1,0 +1,176 @@
+# Feature and label definitions for the modeling path (F26 slice 9, decision
+# 0062). Wide format, one row per column the model path carries:
+#
+#   code     the column name
+#   inputs   the source tables the builder reads (target names)
+#   epoch    when the data is knowable: pre_enrollment (before the player's
+#            first college season), in_career (dated within the season or
+#            earlier), label (built only from data dated after the season)
+#   window   the time the definition covers: season (this season), previous
+#            (the prior observed season), after_season (after this season)
+#   builder  the R/ function that builds the column
+#
+# `contract_timing()` checks every `model_table` column against `features`,
+# every label against `labels`, that no label column reaches `model_table`,
+# and that open outcome windows stay `outcome_observed_next_draft`-censored.
+# The tar_network walk that keeps NFL/combine tables out of the model path
+# lives in tests (test-nfl-leakage.R), not in a running target.
+
+features:
+  - code: coach_identifier
+    inputs: [coaches]
+    epoch: in_career
+    window: season
+    builder: link_coaches
+  - code: coach_name
+    inputs: [coaches]
+    epoch: in_career
+    window: season
+    builder: link_coaches
+  - code: coach_conference
+    inputs: [coaches]
+    epoch: in_career
+    window: season
+    builder: link_coaches
+  - code: games
+    inputs: [coaches]
+    epoch: in_career
+    window: season
+    builder: link_coaches
+  - code: wins
+    inputs: [coaches]
+    epoch: in_career
+    window: season
+    builder: link_coaches
+  - code: losses
+    inputs: [coaches]
+    epoch: in_career
+    window: season
+    builder: link_coaches
+  - code: simple_rating_system
+    inputs: [coaches]
+    epoch: in_career
+    window: season
+    builder: link_coaches
+  - code: sp_plus_overall
+    inputs: [coaches]
+    epoch: in_career
+    window: season
+    builder: link_coaches
+  - code: sp_plus_offense
+    inputs: [coaches]
+    epoch: in_career
+    window: season
+    builder: link_coaches
+  - code: sp_plus_defense
+    inputs: [coaches]
+    epoch: in_career
+    window: season
+    builder: link_coaches
+  - code: previous_team
+    inputs: [player_stats, roster]
+    epoch: in_career
+    window: previous
+    builder: add_change_features
+  - code: previous_tier
+    inputs: [player_stats, roster]
+    epoch: in_career
+    window: previous
+    builder: add_change_features
+  - code: previous_coach_identifier
+    inputs: [player_stats, roster]
+    epoch: in_career
+    window: previous
+    builder: add_change_features
+  - code: transferred
+    inputs: [player_stats, roster]
+    epoch: in_career
+    window: previous
+    builder: add_change_features
+  - code: transfer_direction
+    inputs: [player_stats, roster]
+    epoch: in_career
+    window: previous
+    builder: add_change_features
+  - code: head_coach_changed
+    inputs: [player_stats, roster]
+    epoch: in_career
+    window: previous
+    builder: add_change_features
+  - code: followed_coach
+    inputs: [player_stats, roster]
+    epoch: in_career
+    window: previous
+    builder: add_change_features
+
+labels:
+  - code: outcome_drafted_next_draft
+    inputs: [picks_nfl]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: outcome_draft_round_next_draft
+    inputs: [picks_nfl]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: outcome_draft_pick_next_draft
+    inputs: [picks_nfl]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: outcome_draft_round_group_next_draft
+    inputs: [picks_nfl]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: outcome_signed_undrafted_free_agent_next_draft
+    inputs: [nfl_rosters]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: outcome_national_football_league_entry_next_draft
+    inputs: [picks_nfl, nfl_rosters]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: outcome_national_football_league_entry_type_next_draft
+    inputs: [picks_nfl, nfl_rosters]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: outcome_national_football_league_entry_by_next_draft_plus_k
+    inputs: [picks_nfl, nfl_rosters]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: outcome_made_roster_entry_year
+    inputs: [nfl_rosters]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: outcome_rookie_games_entry_year
+    inputs: [nfl_player_stats]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: years_to_national_football_league_entry
+    inputs: [picks_nfl, nfl_rosters]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: national_football_league_entry_event
+    inputs: [picks_nfl, nfl_rosters]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: status_end_of_season
+    inputs: [picks_nfl, nfl_rosters]
+    epoch: label
+    window: after_season
+    builder: build_outcomes
+  - code: outcome_observed_next_draft
+    inputs: [picks_nfl]
+    epoch: label
+    window: after_season
+    builder: build_outcomes

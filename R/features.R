@@ -122,19 +122,19 @@ build_career_summary <- function(roster, max_span = 7L) {
 #' (lag compares to the prior observed season), but a transfer to/from a season
 #' with no roster row is invisible at this grain.
 #'
-#' @param ps_change Player-season table with `season`, `transferred`,
-#'   `transfer_direction` (see [add_change_features()]).
+#' @param player_season_changes Player-season table with `season`,
+#'   `transferred`, `transfer_direction` (see [add_change_features()]).
 #'
 #' @return One row per `season` × `transfer_direction` with `n_transfers`.
 #' @family features stage
 #' @export
 #' @examples
 #' \dontrun{
-#' ps_change <- example_target("ps_change")
-#' transfer_counts(ps_change) # Dupree's 2024 move from Troy to LSU is "up"
+#' player_season_changes <- example_target("player_season_changes")
+#' transfer_counts(player_season_changes) # Dupree's 2024 move from Troy to LSU is "up"
 #' }
-transfer_counts <- function(ps_change) {
-  ps_change |>
+transfer_counts <- function(player_season_changes) {
+  player_season_changes |>
     dplyr::filter(.data$transferred) |>
     dplyr::count(.data$season, .data$transfer_direction, name = "n_transfers")
 }
@@ -142,7 +142,7 @@ transfer_counts <- function(ps_change) {
 #' Share of careers with at least one transfer
 #'
 #' Career-grain transfer rate from [build_career_summary()] — the full roster
-#' backbone, so it includes players with no stat line (the `ps_change`-based
+#' backbone, so it includes players with no stat line (the `player_season_changes`-based
 #' per-season counts do not). A player changing teams is a transfer; a gap
 #' season (e.g. sitting out) between two schools still counts once.
 #'
@@ -231,18 +231,20 @@ flag_redshirt <- function(roster, player_stats) {
 #' Sorts each athlete's seasons chronologically and derives:
 #' - `transferred` — team differs from prior season;
 #' - `transfer_direction` — `up` / `lateral` / `down` from the tier delta;
-#' - `hc_changed` — head coach differs from prior season;
+#' - `head_coach_changed` — head coach differs from prior season;
 #' - `followed_coach` — same head coach as prior season *and* transferred.
 #'
 #' Requires the tier and coach columns already attached
 #' ([link_tiers()], [link_coaches()]).
 #'
-#' @param player_season Player-season table with `team`, `tier`, `coach_id`.
+#' @param player_season Player-season table with `team`, `tier`,
+#'   `coach_identifier`.
 #'
 #' @return `player_season` with the same rows, sorted by `playerId` and
-#'   `season`, plus `prev_team`, `prev_tier`, `prev_coach_id`, `transferred`,
-#'   `transfer_direction` (`up`, `lateral`, `down`, `NA` in a first season),
-#'   `hc_changed` and `followed_coach`.
+#'   `season`, plus `previous_team`, `previous_tier`,
+#'   `previous_coach_identifier`, `transferred`, `transfer_direction`
+#'   (`up`, `lateral`, `down`, `NA` in a first season), `head_coach_changed`
+#'   and `followed_coach`.
 #' @family features stage
 #' @export
 #' @examples
@@ -255,7 +257,7 @@ flag_redshirt <- function(roster, player_stats) {
 #'   "team",
 #'   "transferred",
 #'   "transfer_direction",
-#'   "hc_changed"
+#'   "head_coach_changed"
 #' )
 #' out[out$playerId %in% c("101", "201"), cols]
 #' }
@@ -264,21 +266,22 @@ add_change_features <- function(player_season) {
     dplyr::arrange(.data$playerId, .data$season) |>
     dplyr::group_by(.data$playerId) |>
     dplyr::mutate(
-      prev_team = dplyr::lag(.data$team),
-      prev_tier = dplyr::lag(.data$tier),
-      prev_coach_id = dplyr::lag(.data$coach_id),
-      transferred = !is.na(.data$prev_team) & .data$team != .data$prev_team,
+      previous_team = dplyr::lag(.data$team),
+      previous_tier = dplyr::lag(.data$tier),
+      previous_coach_identifier = dplyr::lag(.data$coach_identifier),
+      transferred = !is.na(.data$previous_team) &
+        .data$team != .data$previous_team,
       transfer_direction = dplyr::case_when(
-        is.na(.data$prev_tier) | is.na(.data$tier) ~ NA_character_,
-        .data$tier > .data$prev_tier ~ "up",
-        .data$tier < .data$prev_tier ~ "down",
+        is.na(.data$previous_tier) | is.na(.data$tier) ~ NA_character_,
+        .data$tier > .data$previous_tier ~ "up",
+        .data$tier < .data$previous_tier ~ "down",
         TRUE ~ "lateral"
       ),
-      hc_changed = !is.na(.data$prev_coach_id) &
-        .data$coach_id != .data$prev_coach_id,
+      head_coach_changed = !is.na(.data$previous_coach_identifier) &
+        .data$coach_identifier != .data$previous_coach_identifier,
       followed_coach = .data$transferred &
-        !is.na(.data$prev_coach_id) &
-        .data$coach_id == .data$prev_coach_id
+        !is.na(.data$previous_coach_identifier) &
+        .data$coach_identifier == .data$previous_coach_identifier
     ) |>
     dplyr::ungroup()
 }
@@ -298,7 +301,7 @@ add_change_features <- function(player_season) {
 #' there, not `FALSE`.
 #'
 #' A split transfer (CFBD gives one athlete two ids, decision 0057) reads as one
-#' person when `person` maps both ids to the same `person_id`: the move is then
+#' person when `person` maps both ids to the same `person_identifier`: the move is then
 #' seen between the two ids' seasons. Without a map each `playerId` is its own
 #' person. Where a person has two rows in one season (a mid-season second team,
 #' or two ids), the row with the first team name is kept, so the result does
@@ -309,10 +312,10 @@ add_change_features <- function(player_season) {
 #' @param team_season Team-season table with `team`, `season` and `tier`
 #'   ([build_team_season()]).
 #' @param person Optional table with one row per `playerId` and its
-#'   `person_id`, such as `distinct(outcomes, playerId, person_id)`. `NULL`
+#'   `person_identifier`, such as `distinct(outcomes, playerId, person_identifier)`. `NULL`
 #'   (default) reads each `playerId` as its own person.
 #'
-#' @return One row per person-season (see above), with `playerId`, `person_id`,
+#' @return One row per person-season (see above), with `playerId`, `person_identifier`,
 #'   `season`, `team`, `prev_season`, `prev_team`, `gap` (`TRUE` when the
 #'   previous roster season is more than one season back, so a consumer can
 #'   require consecutive seasons; `NA` in a first season), `transferred`
@@ -343,22 +346,30 @@ roster_transfers <- function(roster, team_season, person = NULL) {
   if (is.null(person)) {
     person <- roster |>
       dplyr::distinct(.data$playerId) |>
-      dplyr::mutate(person_id = .data$playerId)
+      dplyr::mutate(person_identifier = .data$playerId)
   }
   stopifnot(!anyDuplicated(person$playerId))
   roster |>
     dplyr::left_join(
-      dplyr::select(person, "playerId", "person_id"),
+      dplyr::select(person, "playerId", "person_identifier"),
       by = "playerId"
     ) |>
     dplyr::mutate(
-      person_id = dplyr::coalesce(.data$person_id, .data$playerId)
+      person_identifier = dplyr::coalesce(
+        .data$person_identifier,
+        .data$playerId
+      )
     ) |>
     # One row per person-season: ties go to the first team by name, so the
     # result does not depend on the order the rows arrive in.
-    dplyr::arrange(.data$person_id, .data$season, .data$team, .data$playerId) |>
-    dplyr::distinct(.data$person_id, .data$season, .keep_all = TRUE) |>
-    dplyr::group_by(.data$person_id) |>
+    dplyr::arrange(
+      .data$person_identifier,
+      .data$season,
+      .data$team,
+      .data$playerId
+    ) |>
+    dplyr::distinct(.data$person_identifier, .data$season, .keep_all = TRUE) |>
+    dplyr::group_by(.data$person_identifier) |>
     dplyr::mutate(
       prev_season = dplyr::lag(.data$season),
       prev_team = dplyr::lag(.data$team),
@@ -387,7 +398,7 @@ roster_transfers <- function(roster, team_season, person = NULL) {
     ) |>
     dplyr::select(
       "playerId",
-      "person_id",
+      "person_identifier",
       "season",
       "team",
       "prev_season",
@@ -428,7 +439,7 @@ roster_transfers <- function(roster, team_season, person = NULL) {
 #' one): those readings are `NA`, never a made-up "same coach". The output has
 #' the input's rows, in the input's order.
 #'
-#' @param transfers [roster_transfers()] output: `person_id`, `season`, `team`,
+#' @param transfers [roster_transfers()] output: `person_identifier`, `season`, `team`,
 #'   `prev_season`, `prev_team`, `transferred` and `gap`.
 #' @param coaches Head-coach-seasons (`coach_id`, `school`, `season`; the
 #'   `coaches` table). Rows with a missing `school` or `coach_id` are ignored.
@@ -525,14 +536,15 @@ coach_change_reading <- function(transfers, coaches) {
 #'
 #' One row per player-season of the outcome population (decision 0050;
 #' [outcomes_backbone()]): every roster season of a non-reused id, plus any
-#' stat-line season off the roster. Stat-line features come from `ps_change`,
+#' stat-line season off the roster. Stat-line features come from
+#'   `player_season_changes`,
 #' one row per player-season (the first of a season's head coaches); a season
 #' with no stat line keeps them `NA` and takes its team, position and tier from
 #' the roster and `team_season`. `has_stat_line` marks the difference, so a
 #' model can treat "no stat line" as a category instead of imputing zeros.
 #' Labels are not joined here: they come from `outcomes`, keyed the same way.
 #'
-#' @param ps_change Stat-line player-seasons with change features
+#' @param player_season_changes Stat-line player-seasons with change features
 #'   ([add_change_features()]).
 #' @param ps_pop Stat-line population (the `ps_pop` target).
 #' @param roster Cleaned roster ([clean_roster()]).
@@ -545,7 +557,7 @@ coach_change_reading <- function(transfers, coaches) {
 #' @examples
 #' \dontrun{
 #' mt <- build_model_table(
-#'   example_target("ps_change"),
+#'   example_target("player_season_changes"),
 #'   example_target("ps_pop"),
 #'   example_target("roster_enrolled"),
 #'   example_target("career"),
@@ -554,9 +566,15 @@ coach_change_reading <- function(transfers, coaches) {
 #' # Lee's 2024 roster season has no stat line, so its stat features are NA.
 #' mt[mt$playerId == "102", c("season", "has_stat_line", "team", "tier", "weight")]
 #' }
-build_model_table <- function(ps_change, ps_pop, roster, career, team_season) {
+build_model_table <- function(
+  player_season_changes,
+  ps_pop,
+  roster,
+  career,
+  team_season
+) {
   keys <- outcomes_backbone(ps_pop, roster, career)
-  stat <- ps_change |>
+  stat <- player_season_changes |>
     dplyr::arrange(.data$playerId, .data$season) |>
     dplyr::distinct(.data$playerId, .data$season, .keep_all = TRUE)
   ros <- roster |>

@@ -85,11 +85,11 @@ test_that("build_explorer_combine labels outcomes and links players", {
   )
   expect_equal(nrow(x), 5L)
   by_name <- split(x, x$name)
-  expect_equal(by_name$Starter$outcome, "r1")
+  expect_equal(by_name$Starter$outcome, "round_1")
   expect_equal(by_name$Starter$outcome_label, "Drafted R1 #3 (Chicago)")
   expect_equal(by_name$Starter$players_pos, "QB")
   expect_equal(by_name$`Big Man`$pos, "OL")
-  expect_equal(by_name$`Big Man`$outcome, "r4_7")
+  expect_equal(by_name$`Big Man`$outcome, "rounds_4_to_7")
   # o1 has no Players-tab line, so no link group.
   expect_true(is.na(by_name$`Big Man`$players_pos))
   expect_equal(by_name$Nobody$outcome, "undrafted")
@@ -108,7 +108,7 @@ test_that("build_explorer_combine relabels UDFAs who made an NFL roster", {
   )
   by_name <- split(x, x$name)
   # An undrafted invitee with an nflverse player record is a UDFA on a roster.
-  expect_equal(by_name$`Made Roster`$outcome, "udfa")
+  expect_equal(by_name$`Made Roster`$outcome, "undrafted_free_agent")
   expect_equal(
     by_name$`Made Roster`$outcome_label,
     "UDFA, NFL roster (2021-2025)"

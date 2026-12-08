@@ -16,7 +16,7 @@ split_id <- function(
       playerId = id,
       player = player,
       season = seasons,
-      nfl_entry_event = nfl
+      national_football_league_entry_event = nfl
     ),
     roster = tibble::tibble(
       playerId = id,
@@ -117,7 +117,7 @@ test_that("the gap, overlap and span guards hold", {
 
 test_that("an id that entered the NFL is never folded into another", {
   d <- nix()
-  d$outcomes$nfl_entry_event <- TRUE
+  d$outcomes$national_football_league_entry_event <- TRUE
   expect_equal(nrow(link_transfer_ids(d$outcomes, d$roster)), 0L)
 })
 
@@ -158,7 +158,7 @@ test_that("contract_transfer_links passes the links and catches a bad one", {
   # Longer than one career.
   expect_false(ok(dplyr::mutate(links, span_seasons = 8L)))
   # The earlier id entered the NFL itself.
-  d$outcomes$nfl_entry_event <- TRUE
+  d$outcomes$national_football_league_entry_event <- TRUE
   expect_false(ok(links))
 })
 

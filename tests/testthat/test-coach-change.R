@@ -93,10 +93,10 @@ test_that("a split transfer (two athlete ids) reads as one person's move", {
     season = c(2020L, 2021L),
     team = c("Alpha", "Delta")
   )
-  person <- tibble::tibble(playerId = c("1", "2"), person_id = "p")
+  person <- tibble::tibble(playerId = c("1", "2"), person_identifier = "p")
   out <- read_moves(roster, toy_coaches(), person = person)
   row <- out[out$playerId == "2", ]
-  expect_equal(row$person_id, "p")
+  expect_equal(row$person_identifier, "p")
   expect_true(row$followed_coach)
   expect_equal(row$route, "transferred, followed coach")
 })
@@ -186,21 +186,25 @@ test_that("missing coach records leave the reading NA, and rows are kept", {
   expect_equal(nrow(out), nrow(roster))
   expect_true(is.na(out$route[out$season == 2021L]))
   expect_true(is.na(out$route[out$season == 2022L]))
-  expect_false(anyDuplicated(out[c("person_id", "season")]) > 0)
+  expect_false(anyDuplicated(out[c("person_identifier", "season")]) > 0)
 })
 
 test_that("coach_change_rates counts seasons and flags thin cells", {
   risk <- tibble::tibble(
     route = c(rep("stayed, same coach", 40), rep("stayed, coach changed", 5)),
     tier = 3L,
-    outcome_drafted_d = c(
+    outcome_drafted_next_draft = c(
       rep(TRUE, 4),
       rep(FALSE, 36),
       rep(TRUE, 1),
       rep(FALSE, 4)
     ),
-    outcome_nfl_entry_d = c(rep(TRUE, 6), rep(FALSE, 34), rep(FALSE, 5)),
-    outcome_signed_udfa_d = FALSE
+    outcome_national_football_league_entry_next_draft = c(
+      rep(TRUE, 6),
+      rep(FALSE, 34),
+      rep(FALSE, 5)
+    ),
+    outcome_signed_undrafted_free_agent_next_draft = FALSE
   )
   out <- coach_change_rates(risk, by = "tier")
   same <- out[out$route == "stayed, same coach" & out$outcome == "drafted", ]

@@ -17,8 +17,10 @@ comparison, with aliases resolved to their table names.
 Join pairs in SQL text
 }
 \examples{
+\dontrun{
 sql <- "SELECT * FROM plays p JOIN games g ON p.gameId = g.id"
 parse_query_joins(sql)
+}
 }
 \seealso{
 Other explorer assets:
@@ -60,6 +62,7 @@ Other explorer assets:
 \code{\link[=explorer_udfa_signings]{explorer_udfa_signings()}},
 \code{\link[=json_rows]{json_rows()}},
 \code{\link[=ontology_file]{ontology_file()}},
+\code{\link[=read_features]{read_features()}},
 \code{\link[=read_semantic_model]{read_semantic_model()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},

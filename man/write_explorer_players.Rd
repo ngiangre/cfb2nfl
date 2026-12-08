@@ -18,7 +18,7 @@ The written paths.
 One parquet file per position group, \verb{players/<pos>.parquet}, carrying
 only that group's stat columns, sorted by season. The team name is kept
 only for teams without an id (the page reads names from \code{teams.json}), and
-the \code{person_id} only where it differs from \code{player_id} (a split transfer's
+the \code{person_identifier} only where it differs from \code{player_id} (a split transfer's
 earlier id; the page falls back to \code{player_id}).
 Files are uncompressed because GitHub Pages gzips them in transit, which
 beats snappy plus gzip. The directory is cleared first so a dropped group
@@ -74,6 +74,7 @@ Other explorer assets:
 \code{\link[=json_rows]{json_rows()}},
 \code{\link[=ontology_file]{ontology_file()}},
 \code{\link[=parse_query_joins]{parse_query_joins()}},
+\code{\link[=read_features]{read_features()}},
 \code{\link[=read_semantic_model]{read_semantic_model()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},

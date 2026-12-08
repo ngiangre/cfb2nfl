@@ -37,10 +37,10 @@
     draft, the cycle after season s.
   risk_set: >-
     every draft-eligible, observed roster player-season (`draft_eligible` and
-    `outcome_observed_d` in `outcomes`); the model predicts declaring and
+    `outcome_observed_next_draft` in `outcomes`); the model predicts declaring and
     being picked together, because no source lists early declarations.
   outcome:
-    column: outcome_nfl_entry_d
+    column: outcome_national_football_league_entry_next_draft
     label: inst/dict/outcomes.yml
     meaning: entered the NFL (drafted or undrafted free agent) out of the next draft cycle.
   information_set: >-
@@ -70,9 +70,9 @@
     draft, the cycle after season s.
   risk_set: >-
     every draft-eligible, observed roster player-season (`draft_eligible` and
-    `outcome_observed_d` in `outcomes`).
+    `outcome_observed_next_draft` in `outcomes`).
   outcome:
-    column: outcome_drafted_d
+    column: outcome_drafted_next_draft
     label: inst/dict/outcomes.yml
     meaning: picked in the next draft.
   information_set: >-
@@ -87,7 +87,7 @@
 - tag: Undrafted entry forecast
   question: "After a season, will this player enter the NFL as an undrafted free agent?"
   status: in progress
-  forecast: udfa
+  forecast: undrafted_free_agent
   spec: decisions/0058-vision-revision-and-forecast-framing.md
   unit: one draft-eligible college player-season (person, season)
   origin_horizon: >-
@@ -95,9 +95,9 @@
     draft, the cycle after season s.
   risk_set: >-
     every draft-eligible, observed roster player-season (`draft_eligible` and
-    `outcome_observed_d` in `outcomes`).
+    `outcome_observed_next_draft` in `outcomes`).
   outcome:
-    column: outcome_signed_udfa_d
+    column: outcome_signed_undrafted_free_agent_next_draft
     label: inst/dict/outcomes.yml
     meaning: signed with an NFL team as an undrafted free agent out of the next draft cycle.
   information_set: >-
@@ -122,11 +122,11 @@
     season's rosters: no later college roster row for the player.
   risk_set: >-
     every draft-eligible, observed roster player-season (`draft_eligible` and
-    `outcome_observed_d` in `outcomes`); a `left_data` season (absent next
+    `outcome_observed_next_draft` in `outcomes`); a `left_data` season (absent next
     season, back later) is not an ending.
   outcome:
     column: status_end_of_season
-    values: [drafted, signed_udfa, exhausted_undrafted]
+    values: [drafted, signed_undrafted_free_agent, final_roster_season_without_national_football_league_entry]
     label: inst/dict/outcomes.yml
     meaning: the season is the player's last on any college roster, leaving by draft pick, UDFA signing or exhaustion.
   information_set: >-
@@ -152,11 +152,11 @@
     draft cycle's UDFA signings.
   risk_set: >-
     draft-eligible, observed roster player-seasons whose `status_end_of_season`
-    is `signed_udfa` or `exhausted_undrafted`; the condition (a career ended,
+    is `signed_undrafted_free_agent` or `final_roster_season_without_national_football_league_entry`; the condition (a career ended,
     undrafted) is itself predicted by the career-ends and drafted models, so
     this question forecasts only in combination.
   outcome:
-    column: outcome_signed_udfa_d
+    column: outcome_signed_undrafted_free_agent_next_draft
     label: inst/dict/outcomes.yml
     meaning: signed with an NFL team as an undrafted free agent out of the next draft cycle.
   information_set: >-
@@ -181,12 +181,12 @@
     origin the end of season s (the after-season moment); horizon the next
     draft, the round the player is picked in.
   risk_set: >-
-    draft-eligible, observed roster player-seasons with `outcome_drafted_d`
+    draft-eligible, observed roster player-seasons with `outcome_drafted_next_draft`
     equal to one; the condition is predicted by the drafted model, so this
     question forecasts only in combination.
   outcome:
-    column: outcome_draft_round_group_d
-    values: [r1, r2_3, r4_7]
+    column: outcome_draft_round_group_next_draft
+    values: [round_1, rounds_2_to_3, rounds_4_to_7]
     label: inst/dict/outcomes.yml
     meaning: the round group of the player's pick in the next draft.
   information_set: >-

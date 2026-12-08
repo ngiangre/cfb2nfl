@@ -56,7 +56,7 @@ roster <- tbl(con, "roster") |> collect()
 picks <- tbl(con, "picks") |> collect()
 # Athletes whose outcome is a signing as an undrafted free agent.
 udfa_ids <- tbl(con, "outcomes") |>
-  filter(outcome_signed_udfa_d) |>
+  filter(outcome_signed_undrafted_free_agent_next_draft) |>
   distinct(playerId) |>
   pull(playerId)
 DBI::dbDisconnect(con, shutdown = TRUE)

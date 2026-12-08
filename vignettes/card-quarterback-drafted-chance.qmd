@@ -95,16 +95,16 @@ qb_last <- max(qb_steps$time)
 flow_lab <- c(
   playing = "Playing",
   drafted = "Drafted",
-  signed_udfa = "Signed undrafted",
+  signed_undrafted_free_agent = "Signed undrafted",
   left_data = "Left the data",
   censored = "Still playing (censored)",
-  exhausted_undrafted = "Eligibility ended, undrafted"
+  final_roster_season_without_national_football_league_entry = "Eligibility ended, undrafted"
 )
 flow_colour <- c(
   playing = "#374151",
   drafted = state_fill[["Drafted"]],
-  signed_udfa = state_fill[["Signed undrafted"]],
-  exhausted_undrafted = state_fill[["Eligibility ended, undrafted"]],
+  signed_undrafted_free_agent = state_fill[["Signed undrafted"]],
+  final_roster_season_without_national_football_league_entry = state_fill[["Eligibility ended, undrafted"]],
   left_data = state_fill[["Left the data"]],
   censored = "#C4C8CE"
 )
@@ -147,7 +147,7 @@ qb_links <- qb_links |>
     ),
     colour = paste0(
       flow_colour[if_else(from == "playing", to, from)],
-      case_when(to == "playing" ~ "B3", to == "exhausted_undrafted" ~ "4D", TRUE ~ "99")
+      case_when(to == "playing" ~ "B3", to == "final_roster_season_without_national_football_league_entry" ~ "4D", TRUE ~ "99")
     )
   )
 plotly::plot_ly(

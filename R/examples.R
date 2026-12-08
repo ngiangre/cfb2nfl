@@ -890,13 +890,10 @@ example_target_defs <- list(
   ps_tier = function() {
     link_tiers(example_target("ps_coach"), example_target("tiers"))
   },
-  ps_draft = function() {
-    link_drafted(example_target("ps_tier"), example_target("picks"))
-  },
   reused = function() reused_ids(example_target("roster")),
   ps_pop = function() {
     dplyr::filter(
-      example_target("ps_draft"),
+      example_target("ps_tier"),
       !.data$playerId %in% example_target("reused")
     )
   },
@@ -917,7 +914,9 @@ example_target_defs <- list(
   picks_nfl = function() {
     link_nfl_draft(example_target("picks"), example_target("nfl_draft_picks"))
   },
-  ps_change = function() add_change_features(example_target("ps_pop")),
+  player_season_changes = function() {
+    add_change_features(example_target("ps_pop"))
+  },
   career = function() build_career_summary(example_target("roster_enrolled")),
   team_season = function() {
     build_team_season(
@@ -964,9 +963,31 @@ example_target_defs <- list(
       id_links = example_target("transfer_links")
     )
   },
+  dimension_identifier = function() {
+    build_dimension_identifier(
+      tables = list(
+        roster = example_target("roster"),
+        player_stats = example_target("player_stats"),
+        picks = example_target("picks"),
+        nfl_draft_picks = example_target("nfl_draft_picks"),
+        recruiting = example_target("recruiting"),
+        coaches = example_target("coaches"),
+        nfl_rosters = example_target("nfl_rosters"),
+        nfl_player_stats = example_target("nfl_player_stats"),
+        outcomes = example_target("outcomes")
+      ),
+      transfer_links = example_target("transfer_links")
+    )
+  },
+  person_season = function() {
+    build_person_season(
+      example_target("outcomes"),
+      example_target("dimension_identifier")
+    )
+  },
   model_table = function() {
     build_model_table(
-      example_target("ps_change"),
+      example_target("player_season_changes"),
       example_target("ps_pop"),
       example_target("roster_enrolled"),
       example_target("career"),
@@ -979,7 +1000,7 @@ example_target_defs <- list(
       example_target("roster_enrolled"),
       example_target("picks"),
       udfa_ids = unique(outcomes$playerId[
-        outcomes$outcome_signed_udfa_d %in% TRUE
+        outcomes$outcome_signed_undrafted_free_agent_next_draft %in% TRUE
       ]),
       reused = example_target("reused")
     )
@@ -1107,7 +1128,7 @@ example_target_defs <- c(
     },
     explorer_transfers = function() {
       build_explorer_transfers(
-        example_target("ps_change"),
+        example_target("player_season_changes"),
         example_target("explorer_teams")
       )
     },
@@ -1127,7 +1148,8 @@ example_target_defs <- c(
 #'
 #' Runs the toy world (see [example_roster()]) through the real pipeline
 #' functions, wired as in `_targets.R`, and returns one target by its
-#' `_targets.R` name: `ps_pop`, `ps_change`, `career`, `team_season`,
+#' `_targets.R` name: `ps_pop`, `player_season_changes`, `career`,
+#'   `team_season`,
 #' `outcomes`, `model_table`, `player_game`, ... Results are cached for the
 #' session, so examples that share upstream targets stay fast. Outcomes are
 #' built with `last_complete_draft = 2026`, so they do not move with the date.
@@ -1145,7 +1167,7 @@ example_target_defs <- c(
 #'   "playerId",
 #'   "season",
 #'   "draft_year",
-#'   "outcome_drafted_d"
+#'   "outcome_drafted_next_draft"
 #' )]
 #' }
 example_target <- function(name) {

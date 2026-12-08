@@ -71,7 +71,7 @@ shown <- by_season |>
     )
   )
 nfl <- shown |>
-  filter(state %in% c("drafted", "signed_udfa")) |>
+  filter(state %in% c("drafted", "signed_undrafted_free_agent")) |>
   summarise(nfl = sum(chance), .by = c("season", "time"))
 
 p <- shown |>
@@ -147,7 +147,7 @@ compare <- bind_rows(
   mutate(by_season, model = "by_season"),
   mutate(pooled, model = "pooled")
 ) |>
-  filter(state %in% c("drafted", "signed_udfa"), n_risk >= min_risk) |>
+  filter(state %in% c("drafted", "signed_undrafted_free_agent"), n_risk >= min_risk) |>
   mutate(
     label = factor(state_lab[state], names(state_fill)),
     model = factor(model_lab[model], model_lab)
@@ -278,7 +278,7 @@ by_group <- bind_rows(
   )
 ) |>
   filter(
-    state %in% c("drafted", "signed_udfa"),
+    state %in% c("drafted", "signed_undrafted_free_agent"),
     time > 0,
     n_risk >= min_risk,
     !group %in% thin

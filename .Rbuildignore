@@ -32,3 +32,5 @@
 ^the-beast-2026\.txt$
 ^parity$
 ^\.playwright-mcp$
+^parity$
+^\$0$

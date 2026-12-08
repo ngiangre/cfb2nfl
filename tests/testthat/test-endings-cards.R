@@ -7,14 +7,14 @@ endings_cards_fixture <- function() {
     playerId = c("A", "B", "C", "D", "E"),
     player = c("A", "B", "C", "D", "E"),
     group = "Receiver",
-    hs_year_imputed = c(FALSE, TRUE, FALSE, TRUE, FALSE),
+    high_school_graduation_year_imputed = c(FALSE, TRUE, FALSE, TRUE, FALSE),
     time = c(1L, 1L, 1L, 2L, 2L),
     ending = c(
       "drafted",
-      "exhausted_undrafted",
+      "final_roster_season_without_national_football_league_entry",
       "censored",
       "drafted",
-      "signed_udfa"
+      "signed_undrafted_free_agent"
     ),
     round = c(1L, NA, NA, 3L, NA),
     missed_season = FALSE
@@ -58,9 +58,12 @@ test_that("ending_palette colours the two NFL routes and greys the rest", {
 test_that("route_incidence adds either NFL route as one ending with its own interval", {
   skip_if_not_installed("survival")
   out <- route_incidence(endings_cards_fixture(), by = "group")
-  expect_setequal(unique(out$state), c("drafted", "signed_udfa", "nfl"))
+  expect_setequal(
+    unique(out$state),
+    c("drafted", "signed_undrafted_free_agent", "nfl")
+  )
   at2 <- function(s) out$estimate[out$time == 2 & out$state == s]
-  expect_equal(at2("nfl"), at2("drafted") + at2("signed_udfa"))
+  expect_equal(at2("nfl"), at2("drafted") + at2("signed_undrafted_free_agent"))
   expect_true(all(c("lower", "upper") %in% names(out)))
 })
 
@@ -86,19 +89,26 @@ test_that("population_leaves puts every roster player on one leaf of the flow ch
     season = c(2014L, 2015L, 2016L, 2017L, 2018L, 2026L),
     draft_eligible = c(FALSE, FALSE, TRUE, TRUE, TRUE, TRUE),
     eligible_season_index = c(NA, NA, 1L, 1L, 2L, 1L),
-    hs_year_imputed = FALSE,
+    high_school_graduation_year_imputed = FALSE,
     status_end_of_season = c(
       "left_data",
       "drafted",
-      "exhausted_undrafted",
+      "final_roster_season_without_national_football_league_entry",
       "continuing",
       "drafted",
       "censored"
     ),
-    outcome_observed_d = c(TRUE, TRUE, TRUE, TRUE, TRUE, FALSE),
-    outcome_draft_round_d = c(NA, 1L, NA, NA, 2L, NA),
-    outcome_nfl_entry_d = c(FALSE, TRUE, FALSE, FALSE, TRUE, FALSE),
-    outcome_drafted_d = c(FALSE, TRUE, FALSE, FALSE, TRUE, FALSE)
+    outcome_observed_next_draft = c(TRUE, TRUE, TRUE, TRUE, TRUE, FALSE),
+    outcome_draft_round_next_draft = c(NA, 1L, NA, NA, 2L, NA),
+    outcome_national_football_league_entry_next_draft = c(
+      FALSE,
+      TRUE,
+      FALSE,
+      FALSE,
+      TRUE,
+      FALSE
+    ),
+    outcome_drafted_next_draft = c(FALSE, TRUE, FALSE, FALSE, TRUE, FALSE)
   )
   roster_pos <- tibble::tibble(
     playerId = c("P", "Q", "R", "S", "S", "T"),
@@ -139,17 +149,22 @@ test_that("leaf_palette shades the draft rounds of drafted green", {
 test_that("population_leaves puts a split transfer on one leaf", {
   outcomes <- tibble::tibble(
     playerId = c("A", "A", "B", "B"),
-    person_id = "B",
+    person_identifier = "B",
     player = "Bo Nix",
     season = 2020:2023,
     draft_eligible = c(FALSE, TRUE, TRUE, TRUE),
     eligible_season_index = c(NA, 1L, 2L, 3L),
-    hs_year_imputed = FALSE,
+    high_school_graduation_year_imputed = FALSE,
     status_end_of_season = c(rep("continuing", 3), "drafted"),
-    outcome_observed_d = TRUE,
-    outcome_draft_round_d = c(NA, NA, NA, 1L),
-    outcome_nfl_entry_d = c(FALSE, FALSE, FALSE, TRUE),
-    outcome_drafted_d = c(FALSE, FALSE, FALSE, TRUE)
+    outcome_observed_next_draft = TRUE,
+    outcome_draft_round_next_draft = c(NA, NA, NA, 1L),
+    outcome_national_football_league_entry_next_draft = c(
+      FALSE,
+      FALSE,
+      FALSE,
+      TRUE
+    ),
+    outcome_drafted_next_draft = c(FALSE, FALSE, FALSE, TRUE)
   )
   roster_pos <- tibble::tibble(
     playerId = c("A", "A", "B", "B"),

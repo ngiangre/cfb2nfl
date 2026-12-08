@@ -1,0 +1,96 @@
+dataset: person_season
+source: derived in-pipeline (build_person_season(outcomes, dimension_identifier))
+grain: one roster or stat-line player-season (person-period), keyed with the person key
+key: (playerId, season); group by person_key or person_identifier to count people
+description: >
+  The modeling unit under its ontology name (F26 slice 9, decision 0062):
+  `outcomes` without the label columns — one row per (playerId, season) of the
+  outcome population (outcomes_backbone(); decision 0050), carrying
+  has_stat_line, the row's team and season tier, the eligibility clock
+  (high_school_graduation_year through eligible_season_index, including the
+  draft_year the row's outcome is decided in) and the player's person_key
+  resolved through dimension_identifier (CFBD athlete namespace; one key across
+  a split transfer's two ids). person_identifier (decision 0057) stays
+  alongside; group by person_key to count people. Labels live only in
+  `outcomes`, so a feature table can be built from person_season with no
+  leakage path. A derived table: materialized into the DuckDB bundle, not
+  published as a standalone parquet. Contract: contract_person_season().
+columns:
+  - name: person_key
+    type: string
+    description: The '<namespace>:<value>' key of the person, resolved through dimension_identifier (CFBD athlete namespace, lowest value wins). Changes when a new link merges two people; join through dimension_identifier on a stable source id instead of saving keys.
+    provenance: derived (dimension_identifier)
+  - name: playerId
+    type: string
+    description: Athlete id (the shared college-athlete namespace).
+    provenance: derived (outcomes.playerId)
+  - name: person_identifier
+    type: string
+    description: >
+      The id the player's labels are built on: his NFL id for a transfer's
+      earlier CFBD id folded into it (decision 0057), else playerId.
+    provenance: derived (outcomes.person_identifier)
+  - name: player
+    type: string
+    description: Player name, used for the name guards.
+    provenance: derived (outcomes.player)
+  - name: season
+    type: int32
+    description: The college season being evaluated (s).
+    provenance: derived (outcomes.season)
+  - name: has_stat_line
+    type: logical
+    description: 1 if the player has a stat line in `player_stats` that season, else 0.
+    provenance: derived (outcomes.has_stat_line)
+  - name: team
+    type: string
+    description: The row's college team, the stat-line team when there is one, else the roster team.
+    provenance: derived (outcomes.team)
+  - name: tier
+    type: int32
+    description: Season-aware conference tier of the row's team (3 Power, 2 Group of 5, 1 FCS and below; decision 0003).
+    provenance: derived (outcomes.tier)
+  - name: tier_label
+    type: string
+    description: Reader-facing label of `tier`.
+    provenance: derived (outcomes.tier_label)
+  - name: first_roster_season
+    type: int32
+    description: The player's first season on any college roster in the data.
+    provenance: derived (outcomes.first_roster_season)
+  - name: is_first_roster_season
+    type: logical
+    description: 1 on the row of the player's first roster season, else 0.
+    provenance: derived
+  - name: high_school_graduation_year
+    type: int32
+    description: High-school graduation year (h), the time origin of the eligibility clock; imputed as the first observed college season when no name-matched recruiting class (decision 0051).
+    provenance: derived (outcomes)
+  - name: high_school_graduation_year_imputed
+    type: logical
+    description: 1 if the HS graduation year was imputed, else 0.
+    provenance: derived (outcomes)
+  - name: last_season
+    type: int32
+    description: Last season the player is observed on a roster.
+    provenance: derived (outcomes.last_season)
+  - name: draft_year
+    type: int32
+    description: The draft this row's outcome is about (d); the entry draft on the entry row.
+    provenance: derived (outcomes.draft_year)
+  - name: years_since_high_school_graduation
+    type: int32
+    description: The eligibility clock, d - h.
+    provenance: derived (outcomes)
+  - name: min_years_since_high_school_graduation
+    type: int32
+    description: Required gap between HS graduation and the draft (3 for 2010-2026).
+    provenance: derived (outcomes)
+  - name: draft_eligible
+    type: logical
+    description: TRUE when years_since_high_school_graduation >= min_years_since_high_school_graduation, the risk-set indicator.
+    provenance: derived (outcomes)
+  - name: eligible_season_index
+    type: int32
+    description: 1 in the first eligible season, 2 in the second, and so on; NA before eligibility.
+    provenance: derived (outcomes)

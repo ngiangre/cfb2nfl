@@ -54,7 +54,7 @@ at_horizon <- ci |>
   filter(time == horizon, !group %in% thin) |>
   mutate(label = factor(state_lab[state], names(state_fill)))
 nfl_share <- at_horizon |>
-  filter(state %in% c("drafted", "signed_udfa")) |>
+  filter(state %in% c("drafted", "signed_undrafted_free_agent")) |>
   summarise(nfl = sum(estimate), .by = "group") |>
   arrange(desc(nfl))
 

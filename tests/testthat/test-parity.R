@@ -35,7 +35,7 @@ snap <- function(root, ok = TRUE, rows = 100L, outcomes_n = 7L) {
     root = root,
     contracts = list(ok_roster = ok, ok_picks = TRUE),
     audit_log = make_audit(rows),
-    outcomes = tibble::tibble(person_id = seq_len(outcomes_n))
+    outcomes = tibble::tibble(person_identifier = seq_len(outcomes_n))
   )
 }
 

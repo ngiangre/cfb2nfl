@@ -708,12 +708,6 @@ list(
     )
   ),
   tar_target(
-    ok_drafted,
-    pointblank::all_passed(
-      contract_drafted(ps_draft, ps_tier, stop_on_fail = FALSE)
-    )
-  ),
-  tar_target(
     ok_nfl_draft_picks,
     pointblank::all_passed(
       contract_nfl_draft_picks(nfl_draft_picks, stop_on_fail = FALSE)
@@ -945,7 +939,6 @@ list(
       plays = ok_plays,
       play_stats = ok_play_stats,
       tiers = ok_tiers,
-      drafted = ok_drafted,
       coach_link = ok_coach_link,
       tier_link = ok_tier_link,
       reused_filter = ok_reused_filter,
@@ -969,6 +962,7 @@ list(
       player_usage = ok_player_usage,
       stat_taxonomy = ok_stat_taxonomy,
       outcomes = ok_outcomes,
+      person_season = ok_person_season,
       transfer_links = ok_transfer_links,
       dimension_identifier = ok_dimension_identifier,
       dimension_person = ok_dimension_person,
@@ -983,7 +977,8 @@ list(
       explorer_text_players = ok_explorer_text_players,
       explorer_players = ok_explorer_players,
       explorer_combine = ok_explorer_combine,
-      explorer_careers = ok_explorer_careers
+      explorer_careers = ok_explorer_careers,
+      timing = ok_timing
     ))
   ),
   # ---- link-step contracts (audit-hygiene workstream C) ----------------------
@@ -1007,13 +1002,28 @@ list(
   tar_target(
     ok_reused_filter,
     pointblank::all_passed(
-      contract_reused_filter(ps_pop, ps_draft, reused, stop_on_fail = FALSE)
+      contract_reused_filter(ps_pop, ps_tier, reused, stop_on_fail = FALSE)
+    )
+  ),
+  tar_target(
+    ok_person_season,
+    pointblank::all_passed(
+      contract_person_season(
+        person_season,
+        outcomes,
+        dimension_identifier,
+        stop_on_fail = FALSE
+      )
     )
   ),
   tar_target(
     ok_change,
     pointblank::all_passed(
-      contract_change_features(ps_change, ps_pop, stop_on_fail = FALSE)
+      contract_change_features(
+        player_season_changes,
+        ps_pop,
+        stop_on_fail = FALSE
+      )
     )
   ),
   tar_target(
@@ -1022,6 +1032,17 @@ list(
       contract_model_table(
         model_table,
         outcomes_backbone(ps_pop, roster_enrolled, career),
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
+    ok_timing,
+    pointblank::all_passed(
+      contract_timing(
+        model_table,
+        read_features(),
+        outcomes,
         stop_on_fail = FALSE
       )
     )
@@ -1037,11 +1058,11 @@ list(
   tar_target(player_season, build_player_season(player_stats)),
   tar_target(ps_coach, link_coaches(player_season, coaches)),
   tar_target(ps_tier, link_tiers(ps_coach, tiers)),
-  tar_target(ps_draft, link_drafted(ps_tier, picks)),
   # Exclude CFBD-reused athlete ids (one id spanning >7 roster seasons = multiple
-  # real people, decision 0022) from the model population.
+  # real people, decision 0022) from the model population. The draft label is
+  # NOT attached on this chain (F26 slice 9): labels live only in `outcomes`.
   tar_target(reused, reused_ids(roster)),
-  tar_target(ps_pop, dplyr::filter(ps_draft, !.data$playerId %in% reused)),
+  tar_target(ps_pop, dplyr::filter(ps_tier, !.data$playerId %in% reused)),
   # Roster seasons before a name-matched recruiting class are CFBD copies of
   # a later record (issue #114); the career and outcome grain start after them.
   tar_target(
@@ -1074,12 +1095,18 @@ list(
   ),
 
   # ---- features -------------------------------------------------------------
-  tar_target(ps_change, add_change_features(ps_pop)),
+  tar_target(player_season_changes, add_change_features(ps_pop)),
   # The model population is the outcome population (decision 0050): every
   # roster player-season, stat-line features NA where there is no stat line.
   tar_target(
     model_table,
-    build_model_table(ps_change, ps_pop, roster_enrolled, career, team_season)
+    build_model_table(
+      player_season_changes,
+      ps_pop,
+      roster_enrolled,
+      career,
+      team_season
+    )
   ),
   # Career grain (Explore questions 4/5/12). A DERIVED table: bundled into the
   # DuckDB asset and documented in inst/dict like stat_taxonomy, but not
@@ -1106,7 +1133,7 @@ list(
       roster_enrolled,
       picks,
       udfa_ids = unique(outcomes$playerId[
-        outcomes$outcome_signed_udfa_d %in% TRUE
+        outcomes$outcome_signed_undrafted_free_agent_next_draft %in% TRUE
       ]),
       reused = reused
     )
@@ -1296,7 +1323,7 @@ list(
         explorer_teams,
         explorer_player_seasons
       ),
-      build_explorer_transfers(ps_change, explorer_teams),
+      build_explorer_transfers(player_season_changes, explorer_teams),
       transfer_rate(career),
       nfl_rosters
     )
@@ -1311,7 +1338,7 @@ list(
     pointblank::all_passed(contract_explorer_careers(
       explorer_careers,
       picks_nfl,
-      ps_change,
+      player_season_changes,
       min(tiers$season),
       explorer_careers_file,
       stop_on_fail = FALSE
@@ -1439,9 +1466,16 @@ list(
     format = "file"
   ),
   tar_target(outcomes, arrow::read_parquet(outcomes_file)),
+  # The modeling unit (F26 slice 9): outcomes without the labels, plus the
+  # person key resolved through dimension_identifier. Derived in track mode;
+  # bundled into the DuckDB, not published as parquet.
+  tar_target(
+    person_season,
+    build_person_season(outcomes, dimension_identifier)
+  ),
 
   # ---- model + report (placeholders) ----------------------------------------
-  tar_target(model_fit, fit_draft_model(model_table)),
+  tar_target(model_fit, fit_draft_model(model_table, outcomes)),
 
   # ---- package: bundle cleaned tables into a queryable DuckDB asset ----------
   # One SQL-queryable file carrying the cleaned, contract-checked tables (the
@@ -1474,7 +1508,8 @@ list(
         nfl_rosters_weekly = nfl_rosters_weekly,
         combine = combine,
         stat_taxonomy = stat_taxonomy_tbl,
-        ps_change = ps_change,
+        player_season_changes = player_season_changes,
+        person_season = person_season,
         career_summary = career,
         player_game = player_game,
         team_season = team_season,
@@ -1485,7 +1520,8 @@ list(
         fact_draft_selection = fact_draft_selection,
         audit_log = db_audit_log
       ),
-      "data/cfb2nfl.duckdb"
+      "data/cfb2nfl.duckdb",
+      views = compatibility_views()
     ),
     format = "file"
   ),
@@ -1623,23 +1659,23 @@ list(
         contract_passed = ok_tier_link
       ),
       audit_step(
-        ps_draft,
-        "link_drafted",
-        "link",
-        ps_tier,
-        keys = c("playerId", "season", "team"),
-        contract_passed = ok_drafted
-      ),
-      audit_step(
         ps_pop,
         "filter_reused_ids",
         "link",
-        ps_draft,
+        ps_tier,
         keys = c("playerId", "season", "team"),
         contract_passed = ok_reused_filter
       ),
       audit_step(
-        ps_change,
+        person_season,
+        "person_season",
+        "outcomes",
+        outcomes,
+        keys = c("playerId", "season"),
+        contract_passed = ok_person_season
+      ),
+      audit_step(
+        player_season_changes,
         "add_change_features",
         "features",
         ps_pop,
@@ -1690,7 +1726,7 @@ list(
         model_table,
         "build_model_table",
         "features",
-        ps_change,
+        player_season_changes,
         keys = c("playerId", "season"),
         contract_passed = ok_weight
       ),

@@ -17,7 +17,7 @@ contract_transfer_links(
 \item{links}{Transfer id links (\code{\link[=link_transfer_ids]{link_transfer_ids()}}).}
 
 \item{outcomes}{The outcome rows the links were found in (\code{playerId},
-\code{nfl_entry_event}).}
+\code{national_football_league_entry_event}).}
 
 \item{picks}{Optional cleaned picks the links were found with, which admit
 draft-only NFL ids.}
@@ -78,7 +78,6 @@ Other contracts:
 \code{\link[=contract_conference_tiers]{contract_conference_tiers()}},
 \code{\link[=contract_dimension_identifier]{contract_dimension_identifier()}},
 \code{\link[=contract_dimension_person]{contract_dimension_person()}},
-\code{\link[=contract_drafted]{contract_drafted()}},
 \code{\link[=contract_explorer_careers]{contract_explorer_careers()}},
 \code{\link[=contract_explorer_combine]{contract_explorer_combine()}},
 \code{\link[=contract_explorer_players]{contract_explorer_players()}},
@@ -104,6 +103,7 @@ Other contracts:
 \code{\link[=contract_nfl_rosters_weekly]{contract_nfl_rosters_weekly()}},
 \code{\link[=contract_nfl_snap_counts]{contract_nfl_snap_counts()}},
 \code{\link[=contract_outcomes]{contract_outcomes()}},
+\code{\link[=contract_person_season]{contract_person_season()}},
 \code{\link[=contract_picks]{contract_picks()}},
 \code{\link[=contract_play_dimension]{contract_play_dimension()}},
 \code{\link[=contract_play_stats]{contract_play_stats()}},
@@ -129,6 +129,7 @@ Other contracts:
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},
 \code{\link[=contract_tier_link]{contract_tier_link()}},
+\code{\link[=contract_timing]{contract_timing()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
 \code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},

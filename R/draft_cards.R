@@ -5,7 +5,7 @@
 #' Eligible seasons with a known draft outcome
 #'
 #' The risk set of the draft-outcome cards: every draft-eligible roster
-#' season whose next draft has happened (`outcome_observed_d`), with missing
+#' season whose next draft has happened (`outcome_observed_next_draft`), with missing
 #' outcome flags read as "did not happen".
 #'
 #' @param outcomes The `outcomes` table.
@@ -21,10 +21,14 @@
 #' }
 eligible_risk_set <- function(outcomes) {
   outcomes |>
-    dplyr::filter(.data$draft_eligible, .data$outcome_observed_d) |>
+    dplyr::filter(.data$draft_eligible, .data$outcome_observed_next_draft) |>
     dplyr::mutate(
       dplyr::across(
-        c("outcome_drafted_d", "outcome_signed_udfa_d", "outcome_nfl_entry_d"),
+        c(
+          "outcome_drafted_next_draft",
+          "outcome_signed_undrafted_free_agent_next_draft",
+          "outcome_national_football_league_entry_next_draft"
+        ),
         \(x) dplyr::coalesce(x, FALSE)
       )
     )
@@ -44,9 +48,9 @@ eligible_risk_set <- function(outcomes) {
 #' }
 outcome_ledger <- function(risk) {
   events <- c(
-    sum(risk$outcome_drafted_d),
-    sum(risk$outcome_signed_udfa_d),
-    sum(risk$outcome_nfl_entry_d)
+    sum(risk$outcome_drafted_next_draft),
+    sum(risk$outcome_signed_undrafted_free_agent_next_draft),
+    sum(risk$outcome_national_football_league_entry_next_draft)
   )
   n <- nrow(risk)
   ci <- vapply(events, \(x) wilson(x, n), numeric(2))

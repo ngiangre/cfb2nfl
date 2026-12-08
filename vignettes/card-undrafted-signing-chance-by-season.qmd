@@ -38,10 +38,10 @@ release <- data_release_date()
 # a pick, so players who stay in college are in it.
 undrafted <- eligible_risk_set(collect(tbl(con, "outcomes"))) |>
   add_position_group(collect(select(tbl(con, "roster"), playerId, season, position))) |>
-  filter(group != "Position not recorded", !outcome_drafted_d)
+  filter(group != "Position not recorded", !outcome_drafted_next_draft)
 end_levels <- c(
-  signed_udfa = "Signed undrafted",
-  exhausted_undrafted = "Eligibility ended, undrafted",
+  signed_undrafted_free_agent = "Signed undrafted",
+  final_roster_season_without_national_football_league_entry = "Eligibility ended, undrafted",
   left_data = "Left the data",
   continuing = "Still playing"
 )

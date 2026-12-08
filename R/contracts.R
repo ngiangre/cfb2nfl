@@ -332,65 +332,6 @@ contract_teams <- function(teams, player_season, stop_on_fail = TRUE) {
   ))
 }
 
-#' Data contract for the draft-outcome join
-#'
-#' Guards the outcome-defining join in [link_drafted()]: it must be strictly
-#' 1:1 on `playerId` (no fan-out from historical id collisions, decision 0011),
-#' the `drafted` flag must be a complete logical, and any `draft_year` must fall
-#' inside the stats window.
-#'
-#' @param ps_draft Player-seasons with the draft outcome attached (see
-#'   [link_drafted()]).
-#' @param ps_pre The immediate pre-join input to [link_drafted()] (in the
-#'   pipeline, `ps_tier` — already carrying the intentional `link_coaches`
-#'   many-to-many inflation); its row count is what `ps_draft` must preserve.
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' ps_draft <- example_target("ps_draft")
-#' ps_tier <- example_target("ps_tier")
-#' pointblank::all_passed(contract_drafted(
-#'   ps_draft,
-#'   ps_tier,
-#'   stop_on_fail = FALSE
-#' ))
-#' # A duplicated row means the draft join fanned out.
-#' pointblank::all_passed(contract_drafted(
-#'   rbind(ps_draft, ps_draft[1, ]),
-#'   ps_tier,
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_drafted <- function(ps_draft, ps_pre, stop_on_fail = TRUE) {
-  rlang::check_installed("pointblank")
-  ps_draft <- dplyr::collect(ps_draft)
-  n_expected <- nrow(dplyr::collect(ps_pre))
-  agent <- pointblank::create_agent(ps_draft, label = "drafted") |>
-    pointblank::col_exists(c(
-      "drafted",
-      "draft_year",
-      "draft_round",
-      "draft_overall"
-    )) |>
-    # No fan-out: the join preserves the backbone row count exactly.
-    pointblank::col_vals_equal("n", n_expected, preconditions = function(x) {
-      dplyr::mutate(x, n = nrow(x))
-    }) |>
-    pointblank::col_vals_not_null(pointblank::vars(drafted)) |>
-    pointblank::col_is_logical(pointblank::vars(drafted)) |>
-    pointblank::col_vals_between(
-      "draft_year",
-      2010,
-      2027,
-      na_pass = TRUE
-    ) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "drafted", stop_on_fail)
-}
-
 #' Data contract for the coach link
 #'
 #' Asserts the sanctioned fan-out of [link_coaches()]: every
@@ -443,14 +384,14 @@ contract_coach_link <- function(
     dplyr::pull(.data$expected)
   agent <- pointblank::create_agent(ps_coach, label = "coach_link") |>
     pointblank::col_exists(c(
-      "coach_id",
+      "coach_identifier",
       "coach_name",
       "games",
       "wins",
       "losses",
-      "srs",
-      "sp_overall",
-      "sp_defense"
+      "simple_rating_system",
+      "sp_plus_overall",
+      "sp_plus_defense"
     )) |>
     pointblank::col_vals_not_null(
       pointblank::vars(playerId, season, team)
@@ -514,11 +455,11 @@ contract_tier_link <- function(ps_tier, ps_coach, stop_on_fail = TRUE) {
 #' Data contract for the reused-id filter
 #'
 #' Asserts the model population ([reused_ids()], decision 0022) is exactly the
-#' drafted link minus rows whose `playerId` is a reused id — the filter drops
-#' rows, never adds or mutates them.
+#' player-season chain minus rows whose `playerId` is a reused id — the filter
+#' drops rows, never adds or mutates them.
 #'
 #' @param ps_pop Filtered model population (the `ps_pop` target).
-#' @param ps_draft Player-seasons with draft flags (see [link_drafted()]).
+#' @param ps_pre Player-season chain before the filter (the `ps_tier` target).
 #' @param reused Character vector of reused ids (see [reused_ids()]).
 #' @param stop_on_fail Abort on failure (default `TRUE`)?
 #' @return The interrogated pointblank agent, invisibly.
@@ -527,29 +468,29 @@ contract_tier_link <- function(ps_tier, ps_coach, stop_on_fail = TRUE) {
 #' @examples
 #' \dontrun{
 #' ps_pop <- example_target("ps_pop")
-#' ps_draft <- example_target("ps_draft")
+#' ps_tier <- example_target("ps_tier")
 #' pointblank::all_passed(contract_reused_filter(
 #'   ps_pop,
-#'   ps_draft,
+#'   ps_tier,
 #'   character(),
 #'   stop_on_fail = FALSE
 #' ))
 #' # Claiming id 101 is reused when ps_pop still holds it fails.
 #' pointblank::all_passed(contract_reused_filter(
 #'   ps_pop,
-#'   ps_draft,
+#'   ps_tier,
 #'   "101",
 #'   stop_on_fail = FALSE
 #' ))
 #' }
 contract_reused_filter <- function(
   ps_pop,
-  ps_draft,
+  ps_pre,
   reused,
   stop_on_fail = TRUE
 ) {
   rlang::check_installed("pointblank")
-  expected <- sum(!ps_draft$playerId %in% reused)
+  expected <- sum(!ps_pre$playerId %in% reused)
   agent <- pointblank::create_agent(ps_pop, label = "reused_filter") |>
     pointblank::col_vals_not_null(
       pointblank::vars(playerId, season, team)
@@ -571,13 +512,13 @@ contract_reused_filter <- function(
 #'
 #' Asserts [add_change_features()] is row-preserving and that the lag-derived
 #' flags equal their definitions (no drift between formula and data):
-#' `transferred` / `hc_changed` compare the previous observed season, and
-#' `followed_coach` combines both. `hc_changed` / `followed_coach` may be `NA`
+#' `transferred` / `head_coach_changed` compare the previous observed season, and
+#' `followed_coach` combines both. `head_coach_changed` / `followed_coach` may be `NA`
 #' when a coach record is missing on either side (the comparison is then
 #' unknowable, not FALSE) — the contract compares both sides `NA`-coalesced
 #' to `FALSE` so the flag always agrees with its definition.
 #'
-#' @param ps_change Player-seasons with change features
+#' @param player_season_changes Player-seasons with change features
 #'   (see [add_change_features()]).
 #' @param ps_pop Model population (the `ps_pop` target).
 #' @param stop_on_fail Abort on failure (default `TRUE`)?
@@ -586,34 +527,41 @@ contract_reused_filter <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' ps_change <- example_target("ps_change")
+#' changes <- example_target("player_season_changes")
 #' ps_pop <- example_target("ps_pop")
 #' pointblank::all_passed(contract_change_features(
-#'   ps_change,
+#'   changes,
 #'   ps_pop,
 #'   stop_on_fail = FALSE
 #' ))
 #' # A lost row means the change features dropped a player-season.
 #' pointblank::all_passed(contract_change_features(
-#'   ps_change[-1, ],
+#'   changes[-1, ],
 #'   ps_pop,
 #'   stop_on_fail = FALSE
 #' ))
 #' }
-contract_change_features <- function(ps_change, ps_pop, stop_on_fail = TRUE) {
+contract_change_features <- function(
+  player_season_changes,
+  ps_pop,
+  stop_on_fail = TRUE
+) {
   rlang::check_installed("pointblank")
-  agent <- pointblank::create_agent(ps_change, label = "change_features") |>
+  agent <- pointblank::create_agent(
+    player_season_changes,
+    label = "change_features"
+  ) |>
     pointblank::col_exists(c(
-      "prev_team",
-      "prev_tier",
-      "prev_coach_id",
+      "previous_team",
+      "previous_tier",
+      "previous_coach_identifier",
       "transferred",
       "transfer_direction",
-      "hc_changed",
+      "head_coach_changed",
       "followed_coach"
     )) |>
     pointblank::col_is_logical(
-      pointblank::vars(transferred, hc_changed, followed_coach)
+      pointblank::vars(transferred, head_coach_changed, followed_coach)
     ) |>
     pointblank::col_vals_expr(
       rlang::expr(
@@ -624,17 +572,17 @@ contract_change_features <- function(ps_change, ps_pop, stop_on_fail = TRUE) {
     pointblank::col_vals_expr(
       rlang::expr(
         .data$transferred ==
-          (!is.na(.data$prev_team) &
-            .data$team != .data$prev_team)
+          (!is.na(.data$previous_team) &
+            .data$team != .data$previous_team)
       )
     ) |>
     pointblank::col_vals_expr(
       rlang::expr(
-        dplyr::coalesce(.data$hc_changed, FALSE) ==
+        dplyr::coalesce(.data$head_coach_changed, FALSE) ==
           dplyr::coalesce(
-            !is.na(.data$prev_coach_id) &
-              !is.na(.data$coach_id) &
-              (.data$coach_id != .data$prev_coach_id),
+            !is.na(.data$previous_coach_identifier) &
+              !is.na(.data$coach_identifier) &
+              (.data$coach_identifier != .data$previous_coach_identifier),
             FALSE
           )
       )
@@ -644,9 +592,9 @@ contract_change_features <- function(ps_change, ps_pop, stop_on_fail = TRUE) {
         dplyr::coalesce(.data$followed_coach, FALSE) ==
           dplyr::coalesce(
             .data$transferred &
-              !is.na(.data$prev_coach_id) &
-              !is.na(.data$coach_id) &
-              (.data$coach_id == .data$prev_coach_id),
+              !is.na(.data$previous_coach_identifier) &
+              !is.na(.data$coach_identifier) &
+              (.data$coach_identifier == .data$previous_coach_identifier),
             FALSE
           )
       )
@@ -950,7 +898,7 @@ contract_career_end <- function(career_end, career, stop_on_fail = TRUE) {
       "clock_seasons_used",
       "transfers",
       "drafted",
-      "signed_udfa",
+      "signed_undrafted_free_agent",
       "in_model_population"
     )) |>
     pointblank::col_vals_not_null(pointblank::vars(playerId, career_end)) |>
@@ -977,13 +925,13 @@ contract_career_end <- function(career_end, career, stop_on_fail = TRUE) {
       !early_stop_proxy |
         (!right_censored &
           !drafted &
-          !signed_udfa &
+          !signed_undrafted_free_agent &
           in_model_population &
           transfers == 0L &
           eligibility_remaining > 0L)
     )) |>
     pointblank::col_vals_expr(rlang::expr(
-      !(drafted & signed_udfa)
+      !(drafted & signed_undrafted_free_agent)
     )) |>
     pointblank::interrogate()
   enforce_contract(agent, "career_end", stop_on_fail)
@@ -1535,7 +1483,7 @@ contract_nfl_rosters_weekly <- function(
 #' `outcomes.gsis_id` (drafted and undrafted alike) joins `nfl_rosters_weekly`
 #' and `nfl_pbp` directly, and `nfl_snap_counts` reaches a `gsis_id` through
 #' the nflverse pfr -> gsis crosswalk (`nfl_players`). The entrants are the
-#' distinct players with an NFL entry (`outcome_nfl_entry_d`) on a row with
+#' distinct players with an NFL entry (`outcome_national_football_league_entry_next_draft`) on a row with
 #' `draft_year >= nfl_play_min_season`; those with no `gsis_id` are counted
 #' separately, since they cannot join any NFL table.
 #'
@@ -1568,7 +1516,7 @@ nfl_bridge_coverage <- function(
 ) {
   entrants <- outcomes |>
     dplyr::filter(
-      .data$outcome_nfl_entry_d %in% TRUE,
+      .data$outcome_national_football_league_entry_next_draft %in% TRUE,
       .data$draft_year >= nfl_play_min_season
     ) |>
     dplyr::distinct(.data$playerId, .keep_all = TRUE)
@@ -2887,7 +2835,7 @@ contract_player_usage <- function(
 #'
 #' @param links Transfer id links ([link_transfer_ids()]).
 #' @param outcomes The outcome rows the links were found in (`playerId`,
-#'   `nfl_entry_event`).
+#'   `national_football_league_entry_event`).
 #' @param picks Optional cleaned picks the links were found with, which admit
 #'   draft-only NFL ids.
 #' @param max_gap Most seasons off every roster between the two ids.
@@ -2932,7 +2880,7 @@ contract_transfer_links <- function(
   outcomes <- dplyr::collect(outcomes)
   outcome_ids <- unique(outcomes$playerId)
   entrants <- outcomes |>
-    dplyr::filter(.data$nfl_entry_event %in% TRUE) |>
+    dplyr::filter(.data$national_football_league_entry_event %in% TRUE) |>
     dplyr::pull("playerId") |>
     unique()
   draft_ids <- if (is.null(picks)) {
@@ -3264,7 +3212,7 @@ contract_fact_draft_selection <- function(
 #' population grain (no silent join loss), the drafted/UDFA events must stay
 #' mutually exclusive, `nfl_entry` must equal the union of its components, and
 #' administrative right-censoring must carry `NA` outcomes — never a fabricated
-#' 0. Each person (`person_id`, a transfer's CFBD ids folded together,
+#' 0. Each person (`person_identifier`, a transfer's CFBD ids folded together,
 #' decision 0057) is on one row a season and enters the NFL on at most one
 #' row, every entrant whose entry
 #' falls inside the observed window has that row, and (given `picks_nfl`) no
@@ -3319,16 +3267,18 @@ contract_outcomes <- function(
     picks_nfl$gsis_id,
     if (!is.null(nfl_draft_picks)) dplyr::collect(nfl_draft_picks)$gsis_id
   )))
-  observed_to <- max(outcomes$draft_year[outcomes$outcome_observed_d %in% TRUE])
+  observed_to <- max(outcomes$draft_year[
+    outcomes$outcome_observed_next_draft %in% TRUE
+  ])
   # A drafted row must name a real pick, `(draft_year, overall)`, that is its
   # player's: same CFBD id, same gsis, or same name (picks linked by name +
   # school sit on another CFBD id and may lack a gsis).
   wrong_pick_year <- function(x) {
-    d <- dplyr::filter(x, .data$outcome_drafted_d %in% TRUE)
+    d <- dplyr::filter(x, .data$outcome_drafted_next_draft %in% TRUE)
     picks <- dplyr::collect(picks_nfl) |>
       dplyr::transmute(
         draft_year = as.integer(.data$year),
-        outcome_draft_pick_d = as.integer(.data$overall),
+        outcome_draft_pick_next_draft = as.integer(.data$overall),
         pick_id = .data$playerId,
         pick_gsis = .data$gsis_id,
         pick_name = if ("name" %in% names(picks_nfl)) {
@@ -3340,7 +3290,7 @@ contract_outcomes <- function(
     ok <- dplyr::left_join(
       d,
       picks,
-      by = c("draft_year", "outcome_draft_pick_d"),
+      by = c("draft_year", "outcome_draft_pick_next_draft"),
       relationship = "many-to-many"
     ) |>
       dplyr::summarise(
@@ -3369,7 +3319,7 @@ contract_outcomes <- function(
       dplyr::summarise(
         first = min(.data$season),
         last = max(.data$last_season),
-        drafted = any(.data$outcome_drafted_d %in% TRUE),
+        drafted = any(.data$outcome_drafted_next_draft %in% TRUE),
         .by = "playerId"
       )
     latest <- dplyr::collect(picks_nfl) |>
@@ -3386,14 +3336,21 @@ contract_outcomes <- function(
   }
   # Entry is per person: a transfer's folded ids share one entry row
   # (decision 0057).
-  person <- if ("person_id" %in% names(outcomes)) "person_id" else "playerId"
+  person <- if ("person_identifier" %in% names(outcomes)) {
+    "person_identifier"
+  } else {
+    "playerId"
+  }
   per_player <- function(x) {
     x |>
       dplyr::summarise(
-        entry_rows = sum(.data$outcome_nfl_entry_d %in% TRUE),
-        entrant = any(.data$nfl_entry_event),
+        entry_rows = sum(
+          .data$outcome_national_football_league_entry_next_draft %in% TRUE
+        ),
+        entrant = any(.data$national_football_league_entry_event),
         entry_year = dplyr::first(
-          .data$years_to_nfl_entry + .data$hs_grad_year
+          .data$years_to_national_football_league_entry +
+            .data$high_school_graduation_year
         ),
         .by = dplyr::all_of(person)
       )
@@ -3404,9 +3361,9 @@ contract_outcomes <- function(
         playerId,
         season,
         draft_year,
-        hs_grad_year,
+        high_school_graduation_year,
         draft_eligible,
-        outcome_observed_d
+        outcome_observed_next_draft
       )
     ) |>
     pointblank::col_vals_equal(
@@ -3426,34 +3383,50 @@ contract_outcomes <- function(
       label = "one row per person a season"
     ) |>
     pointblank::col_vals_expr(rlang::expr(
-      draft_eligible == (.data$years_since_hs >= .data$min_years_since_hs)
+      draft_eligible ==
+        (.data$years_since_high_school_graduation >=
+          .data$min_years_since_high_school_graduation)
     )) |>
     pointblank::col_vals_expr(rlang::expr(
-      !(dplyr::coalesce(.data$outcome_drafted_d, FALSE) &
-        dplyr::coalesce(.data$outcome_signed_udfa_d, FALSE))
+      !(dplyr::coalesce(.data$outcome_drafted_next_draft, FALSE) &
+        dplyr::coalesce(
+          .data$outcome_signed_undrafted_free_agent_next_draft,
+          FALSE
+        ))
     )) |>
     pointblank::col_vals_expr(rlang::expr(
-      dplyr::coalesce(.data$outcome_nfl_entry_d, FALSE) ==
-        (dplyr::coalesce(.data$outcome_drafted_d, FALSE) |
-          dplyr::coalesce(.data$outcome_signed_udfa_d, FALSE))
+      dplyr::coalesce(
+        .data$outcome_national_football_league_entry_next_draft,
+        FALSE
+      ) ==
+        (dplyr::coalesce(.data$outcome_drafted_next_draft, FALSE) |
+          dplyr::coalesce(
+            .data$outcome_signed_undrafted_free_agent_next_draft,
+            FALSE
+          ))
     )) |>
     pointblank::col_vals_expr(rlang::expr(
-      .data$outcome_observed_d | is.na(.data$outcome_drafted_d)
+      .data$outcome_observed_next_draft |
+        is.na(.data$outcome_drafted_next_draft)
     )) |>
     # Censoring is the ONLY source of NA in the UDFA flag: an observed
     # undrafted player with no roster match is 0, not NA (the left-join
     # artifact this guards against makes naive prevalence denominators wrong).
     pointblank::col_vals_expr(rlang::expr(
-      !.data$outcome_observed_d | !is.na(.data$outcome_signed_udfa_d)
+      !.data$outcome_observed_next_draft |
+        !is.na(.data$outcome_signed_undrafted_free_agent_next_draft)
     )) |>
     pointblank::col_vals_not_null(
-      pointblank::vars(outcome_draft_round_d, outcome_draft_pick_d),
+      pointblank::vars(
+        outcome_draft_round_next_draft,
+        outcome_draft_pick_next_draft
+      ),
       preconditions = function(x) {
-        dplyr::filter(x, .data$outcome_drafted_d %in% TRUE)
+        dplyr::filter(x, .data$outcome_drafted_next_draft %in% TRUE)
       }
     ) |>
     pointblank::col_vals_expr(rlang::expr(
-      (.data$outcome_nfl_entry_d %in% TRUE) ==
+      (.data$outcome_national_football_league_entry_next_draft %in% TRUE) ==
         !is.na(
           .data$outcome_made_roster_entry_year
         )
@@ -3462,7 +3435,7 @@ contract_outcomes <- function(
       pointblank::vars(t),
       0,
       preconditions = function(x) {
-        dplyr::transmute(x, t = .data$years_to_nfl_entry)
+        dplyr::transmute(x, t = .data$years_to_national_football_league_entry)
       }
     ) |>
     # One entry row per player, and an entrant inside the observed window
@@ -3488,7 +3461,10 @@ contract_outcomes <- function(
       pointblank::vars(gsis_id),
       drafted_gsis,
       preconditions = function(x) {
-        dplyr::filter(x, .data$outcome_signed_udfa_d %in% TRUE)
+        dplyr::filter(
+          x,
+          .data$outcome_signed_undrafted_free_agent_next_draft %in% TRUE
+        )
       }
     )
   if (!is.null(picks_nfl)) {
@@ -3596,7 +3572,7 @@ contract_coaches_picks <- function(
       "playerId",
       "team",
       "season",
-      "coach_id",
+      "coach_identifier",
       "coach_name"
     )) |>
     pointblank::col_vals_not_null(pointblank::vars(year, overall, coach_id)) |>
@@ -4250,10 +4226,10 @@ contract_explorer_players <- function(
   pct <- pct[!is.na(pct)]
   # A split transfer's two ids are one career, never two players at once.
   ids_a_season <- player_seasons |>
-    dplyr::filter(!is.na(.data$person_id)) |>
+    dplyr::filter(!is.na(.data$person_identifier)) |>
     dplyr::summarise(
       n = dplyr::n_distinct(.data$player_id),
-      .by = c("pos", "person_id", "season")
+      .by = c("pos", "person_identifier", "season")
     )
   agent <- pointblank::create_agent(
     player_seasons,
@@ -4262,7 +4238,7 @@ contract_explorer_players <- function(
     pointblank::col_vals_not_null(pointblank::vars(
       pos,
       player_id,
-      person_id,
+      person_identifier,
       name,
       season,
       tier,
@@ -4378,7 +4354,7 @@ contract_explorer_combine <- function(
 #'
 #' @param careers Output of [build_explorer_careers()].
 #' @param picks_nfl CFBD picks linked to nflverse.
-#' @param ps_change Player-season change features.
+#' @param player_season_changes Player-season change features.
 #' @param first_season First season of the data window (the first season in
 #'   the conference tiers); picks from earlier drafts are not shipped.
 #' @param path The written `careers.json`.
@@ -4395,7 +4371,7 @@ contract_explorer_combine <- function(
 #'   contract_explorer_careers(
 #'     careers,
 #'     example_target("picks_nfl"),
-#'     example_target("ps_change"),
+#'     example_target("player_season_changes"),
 #'     2022L,
 #'     path,
 #'     ...,
@@ -4409,7 +4385,7 @@ contract_explorer_combine <- function(
 contract_explorer_careers <- function(
   careers,
   picks_nfl,
-  ps_change,
+  player_season_changes,
   first_season,
   path,
   max_gzip_bytes = 150000L,
@@ -4443,7 +4419,8 @@ contract_explorer_careers <- function(
     check(nrow(draft) == nrow(kept)) |>
     check(sum(!is.na(draft$nfl_seasons)) == sum(kept$nfl_matched)) |>
     check(
-      sum(careers$transfers$n) == sum(transfer_counts(ps_change)$n_transfers)
+      sum(careers$transfers$n) ==
+        sum(transfer_counts(player_season_changes)$n_transfers)
     ) |>
     check(gz <= max_gzip_bytes) |>
     pointblank::interrogate()
@@ -4739,4 +4716,205 @@ contract_conference_tiers <- function(
   }
 
   invisible(list(lookup = agent_lookup, coverage = agent_coverage))
+}
+
+#' Data contract for the person-season unit
+#'
+#' Asserts [build_person_season()] kept the outcome grain exactly (one row per
+#' `(playerId, season)`, no labels carried) and resolved a `person_key` for
+#' every row through [build_dimension_identifier()].
+#'
+#' @param person_season The person-season table (see [build_person_season()]).
+#' @param outcomes The outcome table ([build_outcomes()]).
+#' @param dimension_identifier The identifier dimension
+#'   ([build_dimension_identifier()]).
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' pointblank::all_passed(contract_person_season(
+#'   example_target("person_season"),
+#'   example_target("outcomes"),
+#'   example_target("dimension_identifier"),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_person_season <- function(
+  person_season,
+  outcomes,
+  dimension_identifier,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  n_outcomes <- nrow(dplyr::collect(outcomes))
+  athlete_keys <- dplyr::collect(dimension_identifier) |>
+    dplyr::filter(.data$namespace == "college_football_data_athlete") |>
+    dplyr::distinct(.data$identifier_value, .data$person_key)
+  agent <- pointblank::create_agent(person_season, label = "person_season") |>
+    pointblank::col_exists(c(
+      "playerId",
+      "person_identifier",
+      "person_key",
+      "season",
+      "has_stat_line",
+      "high_school_graduation_year",
+      "years_since_high_school_graduation",
+      "draft_year",
+      "draft_eligible",
+      "eligible_season_index"
+    )) |>
+    pointblank::col_vals_not_null(pointblank::vars(person_key)) |>
+    pointblank::col_vals_equal("n", n_outcomes, preconditions = function(x) {
+      dplyr::mutate(x, n = nrow(x))
+    }) |>
+    pointblank::rows_distinct(columns = c("playerId", "season")) |>
+    pointblank::col_vals_in_set("person_key", athlete_keys$person_key) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "person_season", stop_on_fail)
+}
+
+#' Data contract for feature and label timing
+#'
+#' The timing rules of F26 slice 9 (decision 0062), checked against the
+#' feature ledger ([read_features()]):
+#'
+#' 1. **Features look back.** Every `model_table` column beyond the backbone
+#'    and context columns is declared in `features.yml` with an epoch of
+#'    `pre_enrollment` or `in_career`; no feature's declared inputs include an
+#'    NFL or combine table (the tar_network walk that doubles this check lives
+#'    in `test-nfl-leakage.R`).
+#' 2. **Labels look forward.** Every ledger label has epoch `label` and
+#'    out-of-season inputs (draft and NFL-side tables only); no label column
+#'    is present in `model_table`.
+#' 3. **Open windows stay censored.** In `outcomes`, rows with
+#'    `outcome_observed_next_draft = FALSE` carry `NA` labels, never a
+#'    fabricated 0.
+#'
+#' @param model_table The feature table ([build_model_table()]).
+#' @param features The feature ledger ([read_features()]).
+#' @param outcomes The outcome table ([build_outcomes()]).
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' pointblank::all_passed(contract_timing(
+#'   example_target("model_table"),
+#'   read_features(),
+#'   example_target("outcomes"),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_timing <- function(
+  model_table,
+  features,
+  outcomes,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  # Backbone and context columns: the grain and its descriptors, not features.
+  context <- c(
+    "playerId",
+    "player",
+    "season",
+    "has_stat_line",
+    "team",
+    "conference",
+    "position",
+    "tier",
+    "tier_label",
+    "weight"
+  )
+  feature_codes <- features$features$code
+  label_codes <- features$labels$code
+  undeclared <- setdiff(setdiff(names(model_table), context), feature_codes)
+  leaked <- intersect(label_codes, names(model_table))
+  forbidden_sources <- c(
+    "combine",
+    "nfl_draft_picks",
+    "nfl_pbp",
+    "nfl_participation",
+    "nfl_player_stats",
+    "nfl_rosters",
+    "nfl_rosters_weekly",
+    "nfl_snap_counts"
+  )
+  bad_inputs <- features$features |>
+    tidyr::unnest_longer("inputs") |>
+    dplyr::filter(.data$inputs %in% forbidden_sources) |>
+    dplyr::distinct(.data$code)
+  # Labels draw only from outcome-side tables (draft + NFL). The backbone that
+  # scopes the population is not a label input: `roster_enrolled`/`player_stats`
+  # set eligibility in `build_outcomes()` but never enter a label value.
+  label_allowed_sources <- c(
+    "picks_nfl",
+    "outcomes",
+    "combine",
+    "nfl_draft_picks",
+    "nfl_pbp",
+    "nfl_participation",
+    "nfl_player_stats",
+    "nfl_rosters",
+    "nfl_rosters_weekly",
+    "nfl_snap_counts"
+  )
+  label_bad_inputs <- features$labels |>
+    tidyr::unnest_longer("inputs") |>
+    dplyr::filter(!.data$inputs %in% label_allowed_sources) |>
+    dplyr::distinct(.data$code)
+
+  out <- dplyr::collect(outcomes)
+  open <- out |>
+    dplyr::filter(!.data$outcome_observed_next_draft %in% TRUE)
+  labelled_open <- open |>
+    dplyr::select(dplyr::any_of(c(
+      "outcome_drafted_next_draft",
+      "outcome_signed_undrafted_free_agent_next_draft",
+      "outcome_national_football_league_entry_next_draft"
+    ))) |>
+    dplyr::summarise(dplyr::across(dplyr::everything(), \(x) sum(!is.na(x))))
+
+  checked <- dplyr::bind_rows(
+    # seq_along keeps a zero-length check vector at zero rows (a recycled
+    # scalar ok would otherwise emit one bogus failing row)
+    tibble::tibble(
+      check = paste("feature_declared:", undeclared),
+      ok = rep(FALSE, length(undeclared))
+    ),
+    tibble::tibble(
+      check = paste("label_in_model_table:", leaked),
+      ok = rep(FALSE, length(leaked))
+    ),
+    tibble::tibble(
+      check = paste("feature_epoch:", features$features$code),
+      ok = features$features$epoch %in% c("pre_enrollment", "in_career")
+    ),
+    tibble::tibble(
+      check = paste("label_epoch:", features$labels$code),
+      ok = features$labels$epoch == "label"
+    ),
+    tibble::tibble(
+      check = paste("feature_input_forbidden:", bad_inputs$code),
+      ok = rep(FALSE, length(bad_inputs$code))
+    ),
+    tibble::tibble(
+      check = paste("label_input_not_outcome_side:", label_bad_inputs$code),
+      ok = rep(FALSE, length(label_bad_inputs$code))
+    ),
+    tibble::tibble(
+      check = paste(
+        "censored_labelled:",
+        names(labelled_open)[unlist(labelled_open) > 0]
+      ),
+      ok = unlist(labelled_open) == 0
+    )
+  )
+  agent <- pointblank::create_agent(checked, label = "timing") |>
+    pointblank::col_exists("ok") |>
+    pointblank::col_vals_equal("ok", TRUE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "timing", stop_on_fail)
 }

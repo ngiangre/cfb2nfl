@@ -626,7 +626,8 @@ test_that("side_of_ball is spelled out", {
 test_that("real data builds 13,080 draft selections", {
   skip_if_not_installed("DBI")
   skip_if_not_installed("duckdb")
-  db <- file.path(pkgload::pkg_path(), "data", "cfb2nfl.duckdb")
+  skip_without_checkout()
+  db <- checkout_path("data", "cfb2nfl.duckdb")
   skip_if_not(file.exists(db), "real DuckDB not present")
   con <- DBI::dbConnect(
     duckdb::duckdb(),

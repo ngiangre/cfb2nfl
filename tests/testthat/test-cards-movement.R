@@ -7,7 +7,7 @@ movement_ps_fixture <- function() {
     transferred = c(TRUE, TRUE, FALSE, TRUE, NA),
     transfer_direction = c("up", "down", NA, "lateral", NA),
     tier = c(3L, 1L, 2L, 3L, 1L),
-    prev_tier = c(1L, 3L, 2L, 3L, 1L),
+    previous_tier = c(1L, 3L, 2L, 3L, 1L),
     position = c("QB", "?", "RB", "WR", "QB")
   )
 }
@@ -61,7 +61,7 @@ transfer_risk_fixture <- function() {
     eligible_season_index = c(1L, 1L, 1L, 1L, 1L, 2L, 1L, 1L, 1L),
     transferred = c(FALSE, FALSE, FALSE, FALSE, TRUE, TRUE, TRUE, TRUE, NA),
     transfer_direction = c(NA, NA, NA, NA, "up", "down", NA, NA, NA),
-    outcome_drafted_d = c(
+    outcome_drafted_next_draft = c(
       TRUE,
       FALSE,
       FALSE,
@@ -119,7 +119,7 @@ test_that("transfer_expected_drafted compares transfers with stayed seasons of t
 test_that("transfer_draft_rates counts the outcome it is given", {
   risk <- transfer_risk_fixture() |>
     dplyr::mutate(
-      outcome_nfl_entry_d = c(
+      outcome_national_football_league_entry_next_draft = c(
         TRUE,
         TRUE,
         FALSE,
@@ -132,7 +132,9 @@ test_that("transfer_draft_rates counts the outcome it is given", {
       )
     )
   rates <- transfer_moves(risk) |>
-    transfer_draft_rates(outcome = "outcome_nfl_entry_d")
+    transfer_draft_rates(
+      outcome = "outcome_national_football_league_entry_next_draft"
+    )
   expect_equal(rates$drafted[rates$move == "Stayed"], 2L)
   expect_equal(rates$drafted[rates$move == "To a higher tier"], 0L)
 })
@@ -141,13 +143,13 @@ test_that("join_transfers reads a split transfer on the second id's first season
   # One person on two ids: Auburn under A1, Oregon under A2 (decision 0057).
   outcomes <- tibble::tibble(
     playerId = c("A1", "A1", "A2", "A2"),
-    person_id = "P",
+    person_identifier = "P",
     season = c(2019L, 2020L, 2021L, 2022L),
     draft_eligible = TRUE,
-    outcome_observed_d = TRUE,
-    outcome_drafted_d = FALSE,
-    outcome_signed_udfa_d = FALSE,
-    outcome_nfl_entry_d = FALSE
+    outcome_observed_next_draft = TRUE,
+    outcome_drafted_next_draft = FALSE,
+    outcome_signed_undrafted_free_agent_next_draft = FALSE,
+    outcome_national_football_league_entry_next_draft = FALSE
   )
   roster <- tibble::tibble(
     playerId = c("A1", "A1", "A2", "A2"),
@@ -162,7 +164,7 @@ test_that("join_transfers reads a split transfer on the second id's first season
   transfers <- roster_transfers(
     roster,
     team_season,
-    person = tibble::tibble(playerId = c("A1", "A2"), person_id = "P")
+    person = tibble::tibble(playerId = c("A1", "A2"), person_identifier = "P")
   )
 
   risk <- eligible_risk_set(outcomes) |> join_transfers(transfers)

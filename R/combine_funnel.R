@@ -10,7 +10,7 @@
 #'
 #' @param outcomes The outcomes table ([build_outcomes()]).
 #' @return A tibble, one row per eligible, observed `(playerId, draft_year)`,
-#'   with `season` and `outcome_drafted_d`.
+#'   with `season` and `outcome_drafted_next_draft`.
 #' @family features stage
 #' @keywords internal
 #' @examples
@@ -19,8 +19,13 @@
 #' }
 funnel_population <- function(outcomes) {
   outcomes |>
-    dplyr::filter(.data$draft_eligible, .data$outcome_observed_d) |>
-    dplyr::select("playerId", "season", "draft_year", "outcome_drafted_d")
+    dplyr::filter(.data$draft_eligible, .data$outcome_observed_next_draft) |>
+    dplyr::select(
+      "playerId",
+      "season",
+      "draft_year",
+      "outcome_drafted_next_draft"
+    )
 }
 
 #' Place each combine invitee against the draft-eligible population
@@ -33,7 +38,7 @@ funnel_population <- function(outcomes) {
 #'
 #' @param combine Cleaned, linked combine table (`season`, `athlete_id`).
 #' @param outcomes The outcomes table (`playerId`, `draft_year`,
-#'   `draft_eligible`, `outcome_observed_d`, `outcome_drafted_d`).
+#'   `draft_eligible`, `outcome_observed_next_draft`, `outcome_drafted_next_draft`).
 #' @return `combine` with a `funnel_status` column, one row per input row.
 #' @family features stage
 #' @export
@@ -109,6 +114,6 @@ build_combine_funnel <- function(combine, outcomes) {
       season = .data$season,
       draft_year = .data$draft_year,
       invited = .data$invited %in% TRUE,
-      drafted = as.logical(.data$outcome_drafted_d)
+      drafted = as.logical(.data$outcome_drafted_next_draft)
     )
 }

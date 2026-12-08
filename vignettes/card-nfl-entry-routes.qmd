@@ -38,12 +38,12 @@ risk <- eligible_risk_set(collect(tbl(con, "outcomes")))
 ```{r}
 #| label: figure
 routes <- risk |>
-  filter(outcome_nfl_entry_d) |>
+  filter(outcome_national_football_league_entry_next_draft) |>
   mutate(
     route = case_when(
-      !outcome_drafted_d ~ "Undrafted free agent",
-      outcome_draft_round_d == 1L ~ "Drafted, round 1",
-      outcome_draft_round_d %in% 2:3 ~ "Drafted, rounds 2 to 3",
+      !outcome_drafted_next_draft ~ "Undrafted free agent",
+      outcome_draft_round_next_draft == 1L ~ "Drafted, round 1",
+      outcome_draft_round_next_draft %in% 2:3 ~ "Drafted, rounds 2 to 3",
       TRUE ~ "Drafted, rounds 4 to 7"
     )
   ) |>
@@ -93,8 +93,8 @@ card_interactive(p)
 ```{r}
 #| label: by-class
 route_class <- risk |>
-  filter(outcome_nfl_entry_d) |>
-  mutate(route = if_else(outcome_drafted_d, "Drafted", "Undrafted free agent")) |>
+  filter(outcome_national_football_league_entry_next_draft) |>
+  mutate(route = if_else(outcome_drafted_next_draft, "Drafted", "Undrafted free agent")) |>
   count(draft_year, route, name = "n") |>
   group_by(draft_year) |>
   mutate(share = n / sum(n)) |>
@@ -135,12 +135,12 @@ card_interactive(p_class)
 #| label: examples
 cast <- running_cast()
 risk |>
-  filter(playerId %in% cast, outcome_nfl_entry_d) |>
+  filter(playerId %in% cast, outcome_national_football_league_entry_next_draft) |>
   mutate(
     player = names(cast)[match(playerId, cast)],
     route = if_else(
-      outcome_drafted_d,
-      sprintf("Drafted, round %d, pick %d", outcome_draft_round_d, outcome_draft_pick_d),
+      outcome_drafted_next_draft,
+      sprintf("Drafted, round %d, pick %d", outcome_draft_round_next_draft, outcome_draft_pick_next_draft),
       "Undrafted free agent"
     )
   ) |>

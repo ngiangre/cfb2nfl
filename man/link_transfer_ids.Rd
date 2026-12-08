@@ -8,7 +8,7 @@ link_transfer_ids(outcomes, roster, max_gap = 2L, max_span = 7L, picks = NULL)
 }
 \arguments{
 \item{outcomes}{Outcome rows built without links (\code{\link[=build_outcomes]{build_outcomes()}}):
-\code{playerId}, \code{player}, \code{season}, \code{nfl_entry_event}.}
+\code{playerId}, \code{player}, \code{season}, \code{national_football_league_entry_event}.}
 
 \item{roster}{Cleaned roster (\code{\link[=clean_roster]{clean_roster()}}) with \code{home_city} and
 \code{home_state}.}
@@ -62,7 +62,7 @@ outcomes <- example_target("outcomes")
 roster <- example_roster()
 troy <- outcomes$playerId == "201" & outcomes$team == "Troy"
 outcomes$playerId[troy] <- "202"
-outcomes$nfl_entry_event[troy] <- FALSE
+outcomes$national_football_league_entry_event[troy] <- FALSE
 roster$playerId[roster$playerId == "201" & roster$team == "Troy"] <- "202"
 link_transfer_ids(outcomes, roster)
 }
@@ -83,7 +83,6 @@ Other link stage:
 \code{\link[=link_coaches]{link_coaches()}},
 \code{\link[=link_coaches_picks]{link_coaches_picks()}},
 \code{\link[=link_combine]{link_combine()}},
-\code{\link[=link_drafted]{link_drafted()}},
 \code{\link[=link_nfl_draft]{link_nfl_draft()}},
 \code{\link[=link_recruiting]{link_recruiting()}},
 \code{\link[=link_school_key]{link_school_key()}},

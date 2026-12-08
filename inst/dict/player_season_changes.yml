@@ -1,16 +1,17 @@
-dataset: ps_change
-source: derived in-pipeline (add_change_features(ps_draft))
+dataset: player_season_changes
+source: derived in-pipeline (add_change_features(ps_pop))
 grain: one player-season with a qualifying stat line (+ change features)
 key: playerId (string) + season
 description: >
   The player-season feature backbone (build_player_season -> link_coaches ->
-  link_tiers -> link_drafted) with between-season change features attached:
-  team/tier/coach lags and the transfer and coaching flags derived from them.
-  Lags use only prior-season data (no leakage). Rows can inflate at the coach
-  link where a school had >1 head coach in a season (intentional many-to-many).
-  Carries the `drafted` label, so filter it out before use as a model input. A
-  derived table: materialized into the DuckDB bundle, not published as a
-  standalone parquet.
+  link_tiers) with between-season change features attached: team/tier/coach
+  lags and the transfer and coaching flags derived from them. Lags use only
+  prior-season data (no leakage). Rows can inflate at the coach link where a
+  school had >1 head coach in a season (intentional many-to-many). Carries no
+  labels (F26 slice 9): the drafted/NFL labels live only in `outcomes`, joined
+  at fit time. A derived table: materialized into the DuckDB bundle, not
+  published as a standalone parquet. Renamed from `ps_change` (decision 0062);
+  a compatibility view under the old name ships for one release.
 columns:
   - name: playerId
     type: string
@@ -36,7 +37,7 @@ columns:
     type: string
     description: Position as reported on the stat line.
     provenance: raw (player_stats)
-  - name: coach_id
+  - name: coach_identifier
     type: int32
     description: CFBD head-coach id for (team, season); NA when not in the FBS-only feed.
     provenance: derived (link_coaches)
@@ -44,7 +45,7 @@ columns:
     type: string
     description: Head coach name; NA when not in the CFBD feed.
     provenance: derived (link_coaches)
-  - name: conference_coach
+  - name: coach_conference
     type: string
     description: Conference reported by the coaches endpoint.
     provenance: derived (link_coaches)
@@ -60,19 +61,19 @@ columns:
     type: int32
     description: Team-season losses under the head coach.
     provenance: derived (link_coaches)
-  - name: srs
+  - name: simple_rating_system
     type: double
     description: Team-season SRS (Simple Rating System).
     provenance: derived (link_coaches)
-  - name: sp_overall
+  - name: sp_plus_overall
     type: double
     description: Team-season SP+ overall rating.
     provenance: derived (link_coaches)
-  - name: sp_offense
+  - name: sp_plus_offense
     type: double
     description: Team-season SP+ offense rating.
     provenance: derived (link_coaches)
-  - name: sp_defense
+  - name: sp_plus_defense
     type: double
     description: Team-season SP+ defense rating.
     provenance: derived (link_coaches)
@@ -84,31 +85,15 @@ columns:
     type: string
     description: Human-readable tier label.
     provenance: derived (link_tiers)
-  - name: draft_year
-    type: int32
-    description: NFL draft year if drafted (from picks); NA otherwise.
-    provenance: derived (link_drafted)
-  - name: draft_round
-    type: int32
-    description: Draft round if drafted; NA otherwise.
-    provenance: derived (link_drafted)
-  - name: draft_overall
-    type: int32
-    description: Overall draft slot if drafted; NA otherwise.
-    provenance: derived (link_drafted)
-  - name: drafted
-    type: logical
-    description: Outcome label — TRUE if the player was ever drafted.
-    provenance: derived (link_drafted)
-  - name: prev_team
+  - name: previous_team
     type: string
     description: Team in the player's prior observed season (lag).
     provenance: derived (add_change_features)
-  - name: prev_tier
+  - name: previous_tier
     type: int32
     description: Tier in the player's prior observed season (lag).
     provenance: derived (add_change_features)
-  - name: prev_coach_id
+  - name: previous_coach_identifier
     type: int32
     description: Head coach id in the player's prior observed season (lag).
     provenance: derived (add_change_features)
@@ -120,7 +105,7 @@ columns:
     type: string
     description: Tier move vs prior season — up / lateral / down; NA when either tier is missing.
     provenance: derived (add_change_features)
-  - name: hc_changed
+  - name: head_coach_changed
     type: logical
     description: TRUE if the head coach differs from the prior observed season.
     provenance: derived (add_change_features)
