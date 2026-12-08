@@ -1,5 +1,21 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Forecast specs (feature F17, issue #228): **every forecast question carries
+  its full six-part spec inline.** Each `forecast:` entry in
+  `inst/cards/questions.yml` now states its unit, origin and horizon, risk
+  set, outcome (naming its label column in `inst/dict/outcomes.yml`),
+  information set and evaluation, so a reader sees what is predicted, for
+  whom, from what and how it is judged without reconstructing it from
+  decisions
+  [0058](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0058-vision-revision-and-forecast-framing.md)
+  and
+  [0059](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0059-career-end-step.md).
+  The career-ends and signs-if-ended specs state the roster-omission data
+  limit (0059 item 3). The new `check_forecast_specs()` (run by
+  `check_cards_style()`, so the post-style CI covers it) fails when a
+  question lacks a part, names an outcome column the dict does not define,
+  or has no card carrying its tag (0058 item 8).
+
 - Identity (feature F26, issue #190): **same-school split ids link through
   the draft.** `link_transfer_ids()` gained a branch for a draft pick whose
   CFBD id has no roster seasons: it links to an earlier roster id on the same

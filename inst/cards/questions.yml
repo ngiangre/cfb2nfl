@@ -9,7 +9,13 @@
 # (decisions 0058, 0059): four unconditional (every eligible player) and two
 # conditional on a past outcome (trained on that subset, combined with an
 # unconditional one to forecast). Each `forecast` names its model; `spec` is the six-part specification in
-# that decision.
+# that decision. A forecast question also carries its six parts inline (unit,
+# origin_horizon, risk_set, outcome, information_set, evaluation), so a P2
+# reader sees exactly what is predicted, for whom, from what and how it is
+# judged without reading the decision tables. The outcome part names its
+# label column and points at its definition; `check_forecast_specs()` (run by
+# `check_cards_style()`) fails if a part is missing, the column is not in
+# inst/dict/outcomes.yml, or no card carries the question's tag.
 - tag: What matters for going pro
   question: "What about a player's time in football matters for becoming a pro?"
   status: in progress
@@ -25,28 +31,171 @@
   status: in progress
   forecast: entry
   spec: decisions/0058-vision-revision-and-forecast-framing.md
+  unit: one draft-eligible college player-season (person, season)
+  origin_horizon: >-
+    origin the end of season s (the after-season moment); horizon the next
+    draft, the cycle after season s.
+  risk_set: >-
+    every draft-eligible, observed roster player-season (`draft_eligible` and
+    `outcome_observed_d` in `outcomes`); the model predicts declaring and
+    being picked together, because no source lists early declarations.
+  outcome:
+    column: outcome_nfl_entry_d
+    label: inst/dict/outcomes.yml
+    meaning: entered the NFL (drafted or undrafted free agent) out of the next draft cycle.
+  information_set: >-
+    the whole college career through season s, not just the last season, by
+    feature tier (roster/recruiting/team; season stats; play-level stats),
+    per position group on that season's roster position (never an NFL
+    position); a training window per tier because stat lines are missing not
+    at random; combine data only at the pre-draft moment, never this one; no
+    NFL-side data. A `left_data` season counts as no entry, with a censored
+    sensitivity analysis.
+  evaluation: >-
+    out-of-time rolling origin by draft class over the 2022-2026 classes:
+    beats the naive baseline (position, recruiting stars with "unrated" a
+    category, conference tier, eligible-season index) on log loss,
+    calibration and top-N precision (N the class's real entrants), with
+    resampling that keeps a team-season together and each class's predicted
+    entrants summing near its real total. Rung 1 of the ladder; every rung
+    below waits for this one to pass.
 - tag: Drafted forecast
   question: "After a season, will this player be drafted in the next draft?"
   status: in progress
   forecast: drafted
   spec: decisions/0058-vision-revision-and-forecast-framing.md
+  unit: one draft-eligible college player-season (person, season)
+  origin_horizon: >-
+    origin the end of season s (the after-season moment); horizon the next
+    draft, the cycle after season s.
+  risk_set: >-
+    every draft-eligible, observed roster player-season (`draft_eligible` and
+    `outcome_observed_d` in `outcomes`).
+  outcome:
+    column: outcome_drafted_d
+    label: inst/dict/outcomes.yml
+    meaning: picked in the next draft.
+  information_set: >-
+    the whole college career through season s, by feature tier, per position
+    group on that season's roster position; a training window per tier;
+    combine data only at the pre-draft moment; no NFL-side data. A `left_data`
+    season counts as not drafted, with a censored sensitivity analysis.
+  evaluation: >-
+    out-of-time rolling origin by draft class over the 2022-2026 classes
+    against the naive baseline on log loss, calibration and top-N precision,
+    scored only after rung 1 passes.
 - tag: Undrafted entry forecast
   question: "After a season, will this player enter the NFL as an undrafted free agent?"
   status: in progress
   forecast: udfa
   spec: decisions/0058-vision-revision-and-forecast-framing.md
+  unit: one draft-eligible college player-season (person, season)
+  origin_horizon: >-
+    origin the end of season s (the after-season moment); horizon the next
+    draft, the cycle after season s.
+  risk_set: >-
+    every draft-eligible, observed roster player-season (`draft_eligible` and
+    `outcome_observed_d` in `outcomes`).
+  outcome:
+    column: outcome_signed_udfa_d
+    label: inst/dict/outcomes.yml
+    meaning: signed with an NFL team as an undrafted free agent out of the next draft cycle.
+  information_set: >-
+    the whole college career through season s, by feature tier, per position
+    group on that season's roster position; a training window per tier;
+    combine data only at the pre-draft moment; no NFL-side data. A `left_data`
+    season counts as no signing, with a censored sensitivity analysis.
+  evaluation: >-
+    out-of-time rolling origin by draft class over the 2022-2026 classes
+    against the naive baseline on log loss, calibration and top-N precision,
+    scored only after rung 1 passes; the direct P(UDFA) must agree with the
+    combined (P(career ends) minus P(drafted)) times P(signs if career ended
+    undrafted), a coherence check.
 - tag: Career ends
   question: "After a season, will this player's college career end?"
   status: in progress
   forecast: career_ends
   spec: decisions/0059-career-end-step.md
+  unit: one draft-eligible college player-season (person, season)
+  origin_horizon: >-
+    origin the end of season s (the after-season moment); horizon the next
+    season's rosters: no later college roster row for the player.
+  risk_set: >-
+    every draft-eligible, observed roster player-season (`draft_eligible` and
+    `outcome_observed_d` in `outcomes`); a `left_data` season (absent next
+    season, back later) is not an ending.
+  outcome:
+    column: status_end_of_season
+    values: [drafted, signed_udfa, exhausted_undrafted]
+    label: inst/dict/outcomes.yml
+    meaning: the season is the player's last on any college roster, leaving by draft pick, UDFA signing or exhaustion.
+  information_set: >-
+    the whole college career through season s, by feature tier, per position
+    group on that season's roster position; a training window per tier;
+    combine data only at the pre-draft moment; no NFL-side data. Data limit:
+    career end is inferred from roster omission, so a transfer to an
+    uncovered program or a missing roster season looks like an ending
+    (decision 0059 item 3).
+  evaluation: >-
+    out-of-time rolling origin by draft class over the 2022-2026 classes
+    against the naive baseline on log loss, calibration and top-N precision,
+    scored only after rung 1 passes; P(career ends) must be at least
+    P(drafted), a coherence check.
 - tag: Signs if career ended undrafted
   question: "For a player whose college career ended undrafted, how likely are they to sign with an NFL team?"
   status: in progress
   forecast: signs_given_ended_undrafted
   spec: decisions/0059-career-end-step.md
+  unit: one draft-eligible college player-season (person, season) whose career ended without a pick
+  origin_horizon: >-
+    origin the end of season s (the after-season moment); horizon the next
+    draft cycle's UDFA signings.
+  risk_set: >-
+    draft-eligible, observed roster player-seasons whose `status_end_of_season`
+    is `signed_udfa` or `exhausted_undrafted`; the condition (a career ended,
+    undrafted) is itself predicted by the career-ends and drafted models, so
+    this question forecasts only in combination.
+  outcome:
+    column: outcome_signed_udfa_d
+    label: inst/dict/outcomes.yml
+    meaning: signed with an NFL team as an undrafted free agent out of the next draft cycle.
+  information_set: >-
+    the whole college career through season s, by feature tier, per position
+    group on that season's roster position; a training window per tier;
+    combine data only at the pre-draft moment; no NFL-side data. Data limit:
+    the career-end condition is inferred from roster omission, so the risk
+    set itself is noisy where rosters are (decision 0059 item 3).
+  evaluation: >-
+    out-of-time rolling origin by draft class over the 2022-2026 classes
+    against the naive baseline on log loss, calibration and top-N precision,
+    scored only after rung 1 passes; forecast as (P(career ends) minus
+    P(drafted)) times P(signs), with the combined P(UDFA) agreeing with the
+    direct one, a coherence check.
 - tag: Draft round
   question: "For a player who is likely to be drafted, what round will they be drafted in?"
   status: in progress
   forecast: round_given_drafted
   spec: decisions/0058-vision-revision-and-forecast-framing.md
+  unit: one draft-eligible college player-season (person, season) followed by a draft pick
+  origin_horizon: >-
+    origin the end of season s (the after-season moment); horizon the next
+    draft, the round the player is picked in.
+  risk_set: >-
+    draft-eligible, observed roster player-seasons with `outcome_drafted_d`
+    equal to one; the condition is predicted by the drafted model, so this
+    question forecasts only in combination.
+  outcome:
+    column: outcome_draft_round_group_d
+    values: [r1, r2_3, r4_7]
+    label: inst/dict/outcomes.yml
+    meaning: the round group of the player's pick in the next draft.
+  information_set: >-
+    the whole college career through season s, by feature tier, per position
+    group on that season's roster position; a training window per tier;
+    combine data only at the pre-draft moment; no NFL-side data.
+  evaluation: >-
+    out-of-time rolling origin by draft class over the 2022-2026 classes
+    against the naive baseline on log loss, calibration and top-N precision,
+    scored only after the drafted rung passes; forecast as P(drafted) times
+    P(round given drafted). Pick-level prediction is out of scope (decision
+    0058 item 9).

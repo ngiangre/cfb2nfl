@@ -116,6 +116,87 @@ edit_lines <- function(lines, pattern, replacement) {
   sub(pattern, replacement, lines)
 }
 
+# A root whose questions.yml carries one forecast question with all six
+# parts, a label dict that defines its outcome column, and a card carrying
+# the question's tag.
+write_forecast_fixture <- function(root) {
+  dir.create(file.path(root, "inst", "dict"), recursive = TRUE)
+  writeLines(
+    c(
+      "dataset: outcomes",
+      "columns:",
+      "  - name: playerId",
+      "  - name: outcome_nfl_entry_d"
+    ),
+    file.path(root, "inst", "dict", "outcomes.yml")
+  )
+  writeLines(
+    c(
+      "- tag: Draft chance by position",
+      '  question: "After each season, what is a player\'s chance of being drafted, by position?"',
+      "  status: in progress",
+      "- tag: NFL entry forecast",
+      '  question: "After a season, will this player enter the NFL in the next draft?"',
+      "  status: in progress",
+      "  forecast: entry",
+      "  unit: one draft-eligible college player-season",
+      "  origin_horizon: origin the end of season s; horizon the next draft.",
+      "  risk_set: every draft-eligible, observed roster player-season.",
+      "  outcome:",
+      "    column: outcome_nfl_entry_d",
+      "    label: inst/dict/outcomes.yml",
+      "  information_set: the whole college career through season s.",
+      "  evaluation: rolling origin over the 2022-2026 classes."
+    ),
+    file.path(root, "inst", "cards", "questions.yml")
+  )
+  write_good_card(
+    root,
+    edit_lines(
+      good_card_lines(),
+      '"Question: Draft chance by position"\\]',
+      '"Question: Draft chance by position", "Question: NFL entry forecast"]'
+    )
+  )
+}
+
+test_that("a complete forecast spec passes, and runs inside check_cards_style", {
+  skip_if_not_installed("ggplot2")
+  root <- local_card_root()
+  write_forecast_fixture(root)
+  expect_equal(nrow(check_forecast_specs(root)), 0L)
+  bad <- check_cards_style(root = root)
+  bad <- bad[bad$severity == "error", ]
+  expect_equal(nrow(bad), 0L, info = paste(bad$rule, bad$message))
+})
+
+test_that("a forecast question needs all six parts, a dict column and a card", {
+  skip_if_not_installed("ggplot2")
+  root <- local_card_root()
+  write_forecast_fixture(root)
+  questions <- readLines(file.path(root, "inst", "cards", "questions.yml"))
+  writeLines(
+    questions[!grepl("origin_horizon|information_set", questions)],
+    file.path(root, "inst", "cards", "questions.yml")
+  )
+  rules <- check_forecast_specs(root)$rule
+  expect_equal(sum(rules == "forecast_part"), 2L)
+
+  root <- local_card_root()
+  write_forecast_fixture(root)
+  questions <- readLines(file.path(root, "inst", "cards", "questions.yml"))
+  writeLines(
+    edit_lines(questions, "outcome_nfl_entry_d", "outcome_made_up_d"),
+    file.path(root, "inst", "cards", "questions.yml")
+  )
+  expect_true("forecast_outcome" %in% check_forecast_specs(root)$rule)
+
+  root <- local_card_root()
+  write_forecast_fixture(root)
+  write_good_card(root)
+  expect_true("forecast_card" %in% check_forecast_specs(root)$rule)
+})
+
 test_that("function hashes ignore comments and layout but not code", {
   skip_if_not_installed("ggplot2")
   root <- local_card_root()

@@ -14,7 +14,8 @@ The card machinery reads a project's \verb{R/} functions, its card registries
 (\code{inst/cards}), its feature list and its cards, so its examples need a
 project. This writes a small one to a temporary directory: one \verb{R/} file
 (\code{toy_share()}), the real tag, question and glossary registries (copied
-from \code{inst/cards}), a one-line feature list, a card template, a data
+from \code{inst/cards}) with the outcomes dict the forecast specs read, a
+one-line feature list, a card template, a data
 release stamp, and one card, \code{vignettes/card-toy-share.qmd}, that passes
 the card style check except for its missing thumbnail.
 }
