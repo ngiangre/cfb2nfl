@@ -182,5 +182,25 @@ utils::globalVariables(c(
   "st_snaps",
   "offense_pct",
   "defense_pct",
-  "st_pct"
+  "st_pct",
+  # contract_dimension_identifier()/contract_dimension_person() (F26)
+  "person_key",
+  "namespace",
+  "identifier_value",
+  "link_method",
+  "reused_identifier",
+  "conflicting_link",
+  "first_source_table",
+  "identifier_count",
+  "merged_reused_identifier",
+  # contract_transfer_links() same-school branch (#238)
+  "chain",
+  "earlier_entrant",
+  "earlier_draft",
+  # parity_snapshot()/parity_diff()
+  "section",
+  "section_a",
+  "id_a",
+  "occurrence",
+  "status"
 ))
