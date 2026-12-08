@@ -1433,6 +1433,11 @@ list(
   tar_target(
     semantic_map_file,
     {
+      dir.create(
+        "vignettes/explorer-data",
+        showWarnings = FALSE,
+        recursive = TRUE
+      )
       jsonlite::write_json(
         build_semantic_graph(read_semantic_model()),
         "vignettes/explorer-data/semantic-map.json",
