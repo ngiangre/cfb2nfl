@@ -64,6 +64,7 @@ spine[c("who", "season", "team", "stage", "drafted", "draft_overall")]
 Other link stage:
 \code{\link[=build_dimension_identifier]{build_dimension_identifier()}},
 \code{\link[=build_dimension_person]{build_dimension_person()}},
+\code{\link[=build_fact_draft_selection]{build_fact_draft_selection()}},
 \code{\link[=build_player_season]{build_player_season()}},
 \code{\link[=id_text]{id_text()}},
 \code{\link[=identifier_columns]{identifier_columns()}},

@@ -179,3 +179,37 @@ test_that("team_draft dict matches build_team_draft() output schema", {
   )
   check_dict("team_draft", build_team_draft(cohort, ts))
 })
+
+test_that("dimension_identifier dict matches build_dimension_identifier() output", {
+  skip_if_not_installed("yaml")
+  tables <- list(
+    roster = example_roster(),
+    picks = example_picks(),
+    nfl_draft_picks = example_nfl_draft_picks()
+  )
+  check_dict("dimension_identifier", build_dimension_identifier(tables))
+})
+
+test_that("dimension_person dict matches build_dimension_person() output", {
+  skip_if_not_installed("yaml")
+  tables <- list(
+    roster = example_roster(),
+    picks = example_picks(),
+    nfl_draft_picks = example_nfl_draft_picks()
+  )
+  identifier <- build_dimension_identifier(tables)
+  check_dict("dimension_person", build_dimension_person(identifier, tables))
+})
+
+test_that("fact_draft_selection dict matches build_fact_draft_selection() output", {
+  skip_if_not_installed("yaml")
+  tables <- list(
+    picks = example_picks(),
+    nfl_draft_picks = example_nfl_draft_picks()
+  )
+  identifier <- build_dimension_identifier(tables)
+  check_dict(
+    "fact_draft_selection",
+    build_fact_draft_selection(tables$picks, tables$nfl_draft_picks, identifier)
+  )
+})

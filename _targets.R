@@ -850,6 +850,61 @@ list(
     )
   ),
   tar_target(
+    ok_dimension_identifier,
+    pointblank::all_passed(
+      contract_dimension_identifier(
+        dimension_identifier,
+        transfer_links = transfer_links,
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
+    ok_dimension_person,
+    pointblank::all_passed(
+      contract_dimension_person(
+        dimension_person,
+        dimension_identifier,
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
+    ok_fact_draft_selection,
+    pointblank::all_passed(
+      contract_fact_draft_selection(
+        fact_draft_selection,
+        picks,
+        dimension_person,
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
+    ok_semantic_model,
+    pointblank::all_passed(
+      contract_semantic_model(read_semantic_model(), stop_on_fail = FALSE)
+    )
+  ),
+  # Foreign keys are checked against the built DuckDB, so this target sits
+  # downstream of duckdb_file.
+  tar_target(
+    ok_foreign_keys,
+    pointblank::all_passed(
+      contract_foreign_keys(
+        duckdb_file,
+        read_semantic_model(),
+        queries = readLines(file.path(
+          "tests",
+          "testthat",
+          "fixtures",
+          "data-model-queries-2026-12-03.sql"
+        )),
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
     ok_team_season,
     pointblank::all_passed(
       contract_team_season(team_season, stop_on_fail = FALSE)
@@ -915,6 +970,11 @@ list(
       stat_taxonomy = ok_stat_taxonomy,
       outcomes = ok_outcomes,
       transfer_links = ok_transfer_links,
+      dimension_identifier = ok_dimension_identifier,
+      dimension_person = ok_dimension_person,
+      fact_draft_selection = ok_fact_draft_selection,
+      semantic_model = ok_semantic_model,
+      foreign_keys = ok_foreign_keys,
       team_season = ok_team_season,
       team_draft = ok_team_draft,
       explorer = ok_explorer,
@@ -1292,6 +1352,71 @@ list(
     transfer_links,
     link_transfer_ids(outcomes_unlinked, roster_enrolled, picks = picks)
   ),
+  # ---- identity dimensions (F26 slice 1, decision 0060) ----------------------
+  # One row per published identifier resolved to a person, and the people
+  # themselves; derived in track mode from published tables (no new parquet).
+  tar_target(
+    dimension_identifier,
+    build_dimension_identifier(
+      tables = list(
+        roster = roster,
+        player_stats = player_stats,
+        game_player_stats = game_player_stats,
+        play_stats = play_stats,
+        picks = picks,
+        nfl_draft_picks = nfl_draft_picks,
+        combine = combine,
+        recruiting = recruiting,
+        coaches = coaches,
+        nfl_rosters = nfl_rosters,
+        nfl_rosters_weekly = nfl_rosters_weekly,
+        nfl_player_stats = nfl_player_stats,
+        nfl_snap_counts = nfl_snap_counts,
+        outcomes = outcomes
+      ),
+      transfer_links = transfer_links
+    )
+  ),
+  tar_target(
+    dimension_person,
+    build_dimension_person(
+      dimension_identifier,
+      list(
+        roster = roster,
+        player_stats = player_stats,
+        game_player_stats = game_player_stats,
+        play_stats = play_stats,
+        picks = picks,
+        nfl_draft_picks = nfl_draft_picks,
+        combine = combine,
+        recruiting = recruiting,
+        coaches = coaches,
+        nfl_rosters = nfl_rosters,
+        nfl_rosters_weekly = nfl_rosters_weekly,
+        nfl_player_stats = nfl_player_stats,
+        nfl_snap_counts = nfl_snap_counts,
+        outcomes = outcomes
+      )
+    )
+  ),
+  tar_target(
+    fact_draft_selection,
+    build_fact_draft_selection(picks, nfl_draft_picks, dimension_identifier)
+  ),
+  tar_target(
+    semantic_map_file,
+    {
+      jsonlite::write_json(
+        build_semantic_graph(read_semantic_model()),
+        "vignettes/explorer-data/semantic-map.json",
+        auto_unbox = TRUE,
+        pretty = TRUE,
+        na = "null"
+      )
+      "vignettes/explorer-data/semantic-map.json"
+    },
+    format = "file"
+  ),
   tar_target(
     outcomes_file,
     parquet_asset(
@@ -1355,6 +1480,9 @@ list(
         team_season = team_season,
         team_draft = team_draft,
         outcomes = outcomes,
+        dimension_identifier = dimension_identifier,
+        dimension_person = dimension_person,
+        fact_draft_selection = fact_draft_selection,
         audit_log = db_audit_log
       ),
       "data/cfb2nfl.duckdb"
@@ -1669,6 +1797,29 @@ list(
         ps_pop,
         keys = c("playerId", "season"),
         contract_passed = ok_outcomes
+      ),
+      audit_step(
+        dimension_identifier,
+        "build_dimension_identifier",
+        "link",
+        keys = c("namespace", "identifier_value"),
+        contract_passed = ok_dimension_identifier
+      ),
+      audit_step(
+        dimension_person,
+        "build_dimension_person",
+        "link",
+        dimension_identifier,
+        keys = "person_key",
+        contract_passed = ok_dimension_person
+      ),
+      audit_step(
+        fact_draft_selection,
+        "build_fact_draft_selection",
+        "link",
+        picks,
+        keys = c("draft_year", "round", "pick_in_round"),
+        contract_passed = ok_fact_draft_selection
       ),
       audit_step(
         team_season,

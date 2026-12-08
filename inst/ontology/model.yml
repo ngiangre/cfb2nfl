@@ -1,0 +1,218 @@
+# The hand-edited semantic model (decision 0060, D5): the source of classes,
+# definitions, relationships, table/column mappings and foreign keys.
+# `cfb.ttl` (slice 2), the semantic map and the foreign-key contract are
+# generated from this file; nobody hand-edits Turtle.
+#
+# Slice 1 declares its three tables only; later slices extend this file.
+# A `source:` value names where the definition comes from ("hand-edited" for
+# the framing vocabulary, or the concept it was sourced from).
+
+classes:
+  - code: independent_continuant
+    definition: "A continuant that persists through time and of which nothing is a part-dependent."
+    source: BFO 2020 (BFO_0000004)
+  - code: person
+    definition: "An independent continuant that is a human being a record identifies."
+    source: hand-edited
+    parent: independent_continuant
+  - code: identifier
+    definition: "A symbol assigned by a data source to one person."
+    source: hand-edited
+    parent: independent_continuant
+  - code: college_football_data_athlete
+    definition: "An identifier in the CFBD athlete namespace (roster, player_stats, picks.collegeAthleteId)."
+    source: hand-edited
+    parent: identifier
+  - code: national_football_league_game_stats_and_info_service
+    definition: "An identifier in the NFL GSIS namespace (nflverse gsis_id)."
+    source: hand-edited
+    parent: identifier
+  - code: pro_football_reference
+    definition: "An identifier in the Pro Football Reference namespace."
+    source: hand-edited
+    parent: identifier
+  - code: sports_reference_college_football
+    definition: "An identifier in the Sports Reference college football namespace."
+    source: hand-edited
+    parent: identifier
+  - code: college_football_data_national_football_league_athlete
+    definition: "An identifier in the CFBD NFL athlete namespace (picks.nflAthleteId)."
+    source: hand-edited
+    parent: identifier
+  - code: college_football_data_recruit
+    definition: "An identifier in the CFBD recruiting namespace (untrusted, decision 0013)."
+    source: hand-edited
+    parent: identifier
+  - code: college_football_data_coach
+    definition: "An identifier in the CFBD coach namespace."
+    source: hand-edited
+    parent: identifier
+  - code: draft_selection
+    definition: "The event of one person being selected at one slot of one NFL draft."
+    source: hand-edited
+    parent: independent_continuant
+
+properties:
+  - code: person_key
+    domain: identifier
+    range: string
+    definition: "The '<namespace>:<value>' key of the person the identifier belongs to, named by the component's anchor id."
+  - code: namespace
+    domain: identifier
+    range: string
+    definition: "The concept code of the data source that assigned the identifier."
+  - code: identifier_value
+    domain: identifier
+    range: string
+    definition: "The identifier as text, exactly as the source records it."
+  - code: link_method
+    domain: identifier
+    range: string
+    definition: "How the identifier joined its person: native, same_source_row, draft_slot, name_guard, name_and_school, undrafted_name_match, transfer_link or unlinked."
+  - code: link_function
+    domain: identifier
+    range: string
+    definition: "The R function that made the link, where one did."
+  - code: reused_identifier
+    domain: identifier
+    range: boolean
+    definition: "The identifier is recycled across people by its source (decision 0022)."
+  - code: conflicting_link
+    domain: identifier
+    range: boolean
+    definition: "The identifier was claimed for a person the identity rules do not confirm (design doc section 6, rule 3)."
+  - code: first_source_table
+    domain: identifier
+    range: string
+    definition: "The first published table the identifier was seen in."
+  - code: full_name
+    domain: person
+    range: string
+    definition: "A display name for the person."
+  - code: name_source
+    domain: person
+    range: string
+    definition: "The source the display name was taken from."
+  - code: identifier_count
+    domain: person
+    range: integer
+    definition: "How many identifiers the person holds."
+  - code: merged_reused_identifier
+    domain: person
+    range: boolean
+    definition: "The person was merged through a recycled identifier (decision 0022)."
+  - code: draft_year
+    domain: draft_selection
+    range: integer
+    definition: "The calendar year of the draft."
+  - code: round
+    domain: draft_selection
+    range: integer
+    definition: "The draft round of the slot."
+  - code: pick_in_round
+    domain: draft_selection
+    range: integer
+    definition: "The pick number within the round."
+  - code: overall_pick
+    domain: draft_selection
+    range: integer
+    definition: "The overall pick number of the slot."
+  - code: sources_agree
+    domain: draft_selection
+    range: boolean
+    definition: "The CFBD and nflverse names agree under the normalized-name guard; FALSE on a guard failure, NA with no nflverse slot."
+  - code: national_football_league_club
+    domain: draft_selection
+    range: string
+    definition: "The drafting NFL club, as text until slice 3."
+  - code: college_team
+    domain: draft_selection
+    range: string
+    definition: "The college team, as text until slice 3."
+  - code: position
+    domain: draft_selection
+    range: string
+    definition: "The drafted position, as a code until slice 7."
+  - code: side_of_ball
+    domain: draft_selection
+    range: string
+    definition: "offense, defense or special_teams, from the nflverse side notation."
+  - code: age_at_draft
+    domain: draft_selection
+    range: integer
+    definition: "The selectee's age at the draft, from nflverse where a slot exists."
+
+tables:
+  - name: dimension_person
+    class: person
+    columns:
+      - name: person_key
+        property: person_key
+      - name: full_name
+        property: full_name
+      - name: name_source
+        property: name_source
+      - name: identifier_count
+        property: identifier_count
+      - name: merged_reused_identifier
+        property: merged_reused_identifier
+  - name: dimension_identifier
+    class: identifier
+    columns:
+      - name: person_key
+        property: person_key
+      - name: namespace
+        property: namespace
+      - name: identifier_value
+        property: identifier_value
+      - name: link_method
+        property: link_method
+      - name: link_function
+        property: link_function
+      - name: reused_identifier
+        property: reused_identifier
+      - name: conflicting_link
+        property: conflicting_link
+      - name: first_source_table
+        property: first_source_table
+  - name: fact_draft_selection
+    class: draft_selection
+    columns:
+      - name: draft_year
+        property: draft_year
+      - name: round
+        property: round
+      - name: pick_in_round
+        property: pick_in_round
+      - name: overall_pick
+        property: overall_pick
+      - name: selectee_person_key
+        property: person_key
+      - name: nflverse_selectee_person_key
+        property: person_key
+      - name: sources_agree
+        property: sources_agree
+      - name: national_football_league_club
+        property: national_football_league_club
+      - name: college_team
+        property: college_team
+      - name: position
+        property: position
+      - name: side_of_ball
+        property: side_of_ball
+      - name: age_at_draft
+        property: age_at_draft
+
+foreign_keys:
+  - table: dimension_identifier
+    column: person_key
+    references_table: dimension_person
+    references_column: person_key
+  - table: fact_draft_selection
+    column: selectee_person_key
+    references_table: dimension_person
+    references_column: person_key
+  - table: fact_draft_selection
+    column: nflverse_selectee_person_key
+    references_table: dimension_person
+    references_column: person_key

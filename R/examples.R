@@ -1192,6 +1192,11 @@ example_duckdb <- function() {
         play_stats = example_target("play_stats"),
         outcomes = example_target("outcomes"),
         conference_tiers = example_target("tiers"),
+        game_player_stats = example_target("game_player_stats"),
+        combine = example_combine(),
+        nfl_rosters = example_nfl_rosters(),
+        nfl_rosters_weekly = example_nfl_rosters_weekly(),
+        nfl_snap_counts = example_nfl_snap_counts(),
         stat_taxonomy = stat_taxonomy()
       ),
       db_path = path

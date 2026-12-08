@@ -6,6 +6,8 @@ description: >
   Historical NFL draft picks, the modeling outcome (drafted). Joins to player
   stats and roster on the shared athlete-id namespace once coerced to string.
   clean_picks passes every raw column through and adds playerId and drafted.
+  The 1988 and 1996 drafts are absent from the CFBD feed entirely (every other
+  year 1967 on is present); those slots cannot be joined to a college player.
 columns:
   - name: collegeAthleteId
     type: int32

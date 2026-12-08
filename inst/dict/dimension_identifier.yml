@@ -1,0 +1,45 @@
+dataset: dimension_identifier
+source: derived in-pipeline (build_dimension_identifier from published tables; no new parquet, decision 0060 D1)
+grain: one identifier (namespace, identifier_value)
+key: "(namespace, identifier_value); the person_key is resolved, not stable across releases"
+description: >
+  Every published id column except the two lazy NFL play tables
+  (nfl_pbp, nfl_participation), resolved to one person. Ids are nodes and
+  links are edges: an id a link_*() function nulled adds no edge. A recycled
+  CFBD id is flagged reused_identifier and still merges (decision 0022); a
+  gsis id name-matched to CFBD ids that transfer_links does not join is
+  flagged conflicting_link and keeps its own person. P2 readers join through
+  this table on a source id, never on person_key alone.
+columns:
+  - name: person_key
+    type: string
+    description: The person this identifier belongs to, "<namespace>:<value>" of the component's anchor id (CFBD athlete first, then namespace precedence, lowest value).
+    provenance: derived (build_dimension_identifier)
+  - name: namespace
+    type: string
+    description: Concept code of the source that assigned the identifier (one of the seven in R/identity.R).
+    provenance: derived (build_dimension_identifier)
+  - name: identifier_value
+    type: string
+    description: The identifier as text, exactly as the source records it.
+    provenance: derived (build_dimension_identifier)
+  - name: link_method
+    type: string
+    description: How the identifier joined its person; one of transfer_link, draft_slot, name_guard, name_and_school, undrafted_name_match, same_source_row, native, unlinked.
+    provenance: derived (build_dimension_identifier)
+  - name: link_function
+    type: string
+    description: The R function that made the link (link_nfl_draft, link_combine, link_recruiting, resolve_nfl_outcome, link_transfer_ids), NA for native/same_source_row/unlinked.
+    provenance: derived (build_dimension_identifier)
+  - name: reused_identifier
+    type: logical
+    description: TRUE when the source recycles this id across people (decision 0022).
+    provenance: derived (build_dimension_identifier)
+  - name: conflicting_link
+    type: logical
+    description: TRUE when the id was claimed for a person the identity rules do not confirm (design doc section 6, rule 3). This is a deliberate difference from outcomes, which attaches the gsis id.
+    provenance: derived (build_dimension_identifier)
+  - name: first_source_table
+    type: string
+    description: The first published table the identifier was seen in.
+    provenance: derived (build_dimension_identifier)

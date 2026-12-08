@@ -727,3 +727,140 @@ build_dimension_person <- function(identifier, tables) {
     ) |>
     dplyr::arrange(.data$person_key)
 }
+
+#' One row per draft pick, with its selectee resolved to a person
+#'
+#' The draft-selection fact (design doc section 6): every CFBD pick slot with
+#' its selectee resolved through [build_dimension_identifier()] and the CFBD
+#' and nflverse sources compared. `sources_agree` is `TRUE` when the nflverse
+#' slot exists and the two names agree under the [normalize_name()] guard,
+#' `FALSE` on a guard failure (the slot occupant is not the CFBD pick's
+#' player), and `NA` when the pick has no nflverse slot (outside the 2010+
+#' nflverse window). On a guard failure the nflverse person stays a separate
+#' row and is recorded in `nflverse_selectee_person_key`; on agreement that
+#' person is the selectee, so the column stays `NA`.
+#'
+#' `selectee_person_key` follows the design's fallback chain — CFBD athlete,
+#' then gsis, CFBD NFL athlete, PFR, Sports Reference — but the slot's ids
+#' count only when the name guard passed, because on a failure they identify
+#' a different person. Picks with no id at all (1988/1996 CFBD gap and other
+#' pre-2004 slots) keep `NA`.
+#'
+#' @param picks Cleaned CFBD picks from [clean_picks()].
+#' @param nfl_draft_picks Cleaned nflverse draft picks from
+#'   [clean_nfl_draft_picks()].
+#' @param identifier Output of [build_dimension_identifier()] over the same
+#'   tables.
+#'
+#' @return A tibble, one row per pick: `draft_year`, `round`, `pick_in_round`,
+#'   `overall_pick`, `selectee_person_key`, `nflverse_selectee_person_key`,
+#'   `sources_agree`, `national_football_league_club`, `college_team`,
+#'   `position`, `side_of_ball` and `age_at_draft`.
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#'   tables <- list(picks = example_picks(), nfl_draft_picks = example_nfl_draft_picks())
+#'   identifier <- build_dimension_identifier(tables)
+#'   build_fact_draft_selection(tables$picks, tables$nfl_draft_picks, identifier)
+#' }
+build_fact_draft_selection <- function(picks, nfl_draft_picks, identifier) {
+  ns <- as.list(identifier_namespaces)
+  person_of <- identifier |>
+    dplyr::select("namespace", "identifier_value", "person_key") |>
+    dplyr::distinct()
+  resolve <- function(ns, value) {
+    tibble::tibble(
+      namespace = ns,
+      identifier_value = id_text(value)
+    ) |>
+      dplyr::left_join(person_of, by = c("namespace", "identifier_value")) |>
+      dplyr::pull("person_key")
+  }
+  # The nflverse `pick` column is the overall pick number (decision 0014);
+  # the slot join is therefore on overall, while the fact's key keeps CFBD's
+  # round and pick-within-round.
+  slots <- nfl_draft_picks |>
+    dplyr::transmute(
+      draft_year = .data$season,
+      overall_pick = .data$pick,
+      nfl_gsis = .data$gsis_id,
+      nfl_pfr = .data$pfr_player_id,
+      nfl_cfb = .data$cfb_player_id,
+      .nfl_name = .data$pfr_player_name,
+      nfl_position = .data$position,
+      .side = .data$side,
+      nfl_college = .data$college,
+      .age = .data$age
+    )
+  fact <- picks |>
+    dplyr::transmute(
+      draft_year = .data$year,
+      round = .data$round,
+      pick_in_round = .data$pick,
+      overall_pick = .data$overall,
+      .athlete_id = id_text(.data$collegeAthleteId),
+      .nfl_athlete_id = id_text(.data$nflAthleteId),
+      .name = .data$name,
+      national_football_league_club = .data$nflTeam,
+      college_team = .data$collegeTeam,
+      position = .data$position
+    ) |>
+    dplyr::left_join(
+      slots,
+      by = c("draft_year", "overall_pick")
+    ) |>
+    dplyr::mutate(
+      .agree = !is.na(.data$.nfl_name) &
+        normalize_name(.data$.name) == normalize_name(.data$.nfl_name),
+      sources_agree = dplyr::case_when(
+        is.na(.data$.nfl_name) ~ NA,
+        .data$.agree ~ TRUE,
+        .default = FALSE
+      )
+    )
+  # Selectee: the CFBD athlete, then (when the slot is verified) the slot's
+  # gsis, the CFBD NFL athlete, then the slot's pfr and Sports Reference ids.
+  candidates <- list(
+    c(ns$athlete, fact$.athlete_id),
+    c(ns$gsis, dplyr::if_else(fact$.agree, fact$nfl_gsis, NA_character_)),
+    c(ns$nfl_athlete, fact$.nfl_athlete_id),
+    c(ns$pfr, dplyr::if_else(fact$.agree, fact$nfl_pfr, NA_character_)),
+    c(
+      ns$sports_reference,
+      dplyr::if_else(fact$.agree, fact$nfl_cfb, NA_character_)
+    )
+  )
+  keys <- vapply(candidates, \(v) resolve(v[1], v[-1]), character(nrow(fact)))
+  fact$selectee_person_key <- apply(keys, 1, \(k) dplyr::first(k[!is.na(k)]))
+  # The nflverse person, recorded only when it is not the selectee.
+  nfl_keys <- dplyr::coalesce(
+    resolve(ns$gsis, fact$nfl_gsis),
+    resolve(ns$pfr, fact$nfl_pfr),
+    resolve(ns$sports_reference, fact$nfl_cfb)
+  )
+  fact$nflverse_selectee_person_key <- dplyr::if_else(
+    !fact$.agree %in% TRUE,
+    nfl_keys,
+    NA_character_
+  )
+  side_words <- c(O = "offense", D = "defense", S = "special_teams")
+  fact$side_of_ball <- unname(side_words[fact$.side])
+  fact$age_at_draft <- fact$.age
+  fact |>
+    dplyr::select(
+      -dplyr::starts_with("."),
+      -"nfl_gsis",
+      -"nfl_pfr",
+      -"nfl_cfb",
+      -"nfl_position",
+      -"nfl_college"
+    ) |>
+    dplyr::relocate(
+      "selectee_person_key",
+      "nflverse_selectee_person_key",
+      "sources_agree",
+      .after = "overall_pick"
+    ) |>
+    dplyr::arrange(.data$draft_year, .data$overall_pick)
+}
