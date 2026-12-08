@@ -1185,7 +1185,8 @@ link_transfer_ids <- function(
             companion_season = .data$season,
             school = school_key(.data$team)
           ),
-        by = "school"
+        by = "school",
+        relationship = "many-to-many"
       ) |>
       dplyr::filter(
         .data$companion_id != .data$playerId,
