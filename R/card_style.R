@@ -121,6 +121,131 @@ feature_ids <- function(root) {
   sub("^### (F[0-9]+) .*", "\\1", grep("^### F[0-9]+ ", lines, value = TRUE))
 }
 
+#' Check the forecast questions carry a complete six-part spec
+#'
+#' Every `forecast:` entry in `inst/cards/questions.yml` must carry its six
+#' parts (unit, origin and horizon, risk set, outcome, information set,
+#' evaluation, decision 0058); its `outcome` part must name a column its
+#' label dict defines (so the spec follows data-model renames); and at least
+#' one card must carry the question's tag (decision 0058 item 8). Run by
+#' [check_cards_style()], so the post-style CI job covers it.
+#'
+#' @param root The checkout root.
+#' @param vocab The registries, built from `root` if not given.
+#' @return A tibble with one row per violation: `file`, `line` (`NA`; the
+#'   rules are registry-level), `rule`, `severity` (`error`) and `message`.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' root <- example_card_project()
+#' check_forecast_specs(root)
+#' }
+check_forecast_specs <- function(
+  root = card_root(),
+  vocab = card_vocabulary(root)
+) {
+  forecast_spec_parts <- c(
+    "unit",
+    "origin_horizon",
+    "risk_set",
+    "outcome",
+    "information_set",
+    "evaluation"
+  )
+  out <- list()
+  flag <- function(rule, message) {
+    out[[length(out) + 1L]] <<- tibble::tibble(
+      file = "questions.yml",
+      line = NA_integer_,
+      rule = rule,
+      severity = "error",
+      message = message
+    )
+  }
+  cards <- list.files(
+    file.path(root, "vignettes"),
+    "^card-.*[.]qmd$",
+    full.names = TRUE
+  )
+  card_tags <- unlist(lapply(cards, \(f) {
+    fm <- qmd_front_matter(readLines(f, warn = FALSE))
+    if (is.null(fm)) {
+      character()
+    } else {
+      grep("^Question: ", unlist(fm$meta$categories), value = TRUE)
+    }
+  }))
+  for (q in Filter(\(q) !is.null(q$forecast), vocab$questions)) {
+    for (part in setdiff(forecast_spec_parts, names(q))) {
+      flag(
+        "forecast_part",
+        paste0(
+          "Question \"",
+          q$tag,
+          "\" lacks its ",
+          gsub("_", " ", part),
+          " part (decision 0058)."
+        )
+      )
+    }
+    column <- q$outcome$column %||% ""
+    label <- q$outcome$label %||% ""
+    if (!nzchar(column) || !nzchar(label)) {
+      flag(
+        "forecast_outcome",
+        paste0(
+          "Question \"",
+          q$tag,
+          "\": the outcome part names a column and the dict defining it."
+        )
+      )
+    } else {
+      dict <- tryCatch(
+        yaml::read_yaml(file.path(root, label)),
+        error = \(e) NULL
+      )
+      cols <- vapply(dict$columns %||% list(), \(c) c$name %||% "", "")
+      if (is.null(dict)) {
+        flag(
+          "forecast_outcome",
+          paste0(
+            "Question \"",
+            q$tag,
+            "\": its label dict ",
+            label,
+            " is missing."
+          )
+        )
+      } else if (!column %in% cols) {
+        flag(
+          "forecast_outcome",
+          paste0(
+            "Question \"",
+            q$tag,
+            "\": outcome column ",
+            column,
+            " is not defined in ",
+            label,
+            "."
+          )
+        )
+      }
+    }
+    if (!paste0("Question: ", q$tag) %in% card_tags) {
+      flag(
+        "forecast_card",
+        paste0(
+          "Question \"",
+          q$tag,
+          "\" has no card carrying its tag (decision 0058 item 8)."
+        )
+      )
+    }
+  }
+  dplyr::bind_rows(no_violations(), out)
+}
+
 #' Which lines are R chunk code
 #'
 #' `TRUE` for each line that is an R chunk fence or inside one.
@@ -606,10 +731,10 @@ check_card_style <- function(
 
 #' Check every figure card
 #'
-#' Runs [check_card_style()] over `vignettes/card-*.qmd`, and checks that no
+#' Runs [check_card_style()] over `vignettes/card-*.qmd`, checks that no
 #' card recorded in the migration ledger (`inst/cards/migration.yml`) was
 #' renamed or deleted without an `aliases:` entry pointing its old page at a
-#' card.
+#' card, and runs [check_forecast_specs()] over the forecast questions.
 #'
 #' @param root The checkout root.
 #' @param release The current data release date, or `NULL`.
@@ -669,6 +794,7 @@ check_cards_style <- function(root = card_root(), release = NULL) {
       }
     }
   }
+  out[[length(out) + 1L]] <- check_forecast_specs(root = root, vocab = vocab)
   dplyr::bind_rows(no_violations(), out)
 }
 

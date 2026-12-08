@@ -18,10 +18,10 @@ an alias), with \code{file}, \code{line}, \code{rule}, \code{severity} and \code
 rows when every card passes.
 }
 \description{
-Runs \code{\link[=check_card_style]{check_card_style()}} over \verb{vignettes/card-*.qmd}, and checks that no
+Runs \code{\link[=check_card_style]{check_card_style()}} over \verb{vignettes/card-*.qmd}, checks that no
 card recorded in the migration ledger (\code{inst/cards/migration.yml}) was
 renamed or deleted without an \verb{aliases:} entry pointing its old page at a
-card.
+card, and runs \code{\link[=check_forecast_specs]{check_forecast_specs()}} over the forecast questions.
 }
 \examples{
 \dontrun{
@@ -47,6 +47,7 @@ Other card helpers:
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},
 \code{\link[=check_card_style]{check_card_style()}},
+\code{\link[=check_forecast_specs]{check_forecast_specs()}},
 \code{\link[=chunk_lines]{chunk_lines()}},
 \code{\link[=coach_change_rates]{coach_change_rates()}},
 \code{\link[=coach_draftee_links]{coach_draftee_links()}},

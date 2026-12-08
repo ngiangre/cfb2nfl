@@ -1258,7 +1258,8 @@ example_season_plays <- function() {
 #' (`inst/cards`), its feature list and its cards, so its examples need a
 #' project. This writes a small one to a temporary directory: one `R/` file
 #' (`toy_share()`), the real tag, question and glossary registries (copied
-#' from `inst/cards`), a one-line feature list, a card template, a data
+#' from `inst/cards`) with the outcomes dict the forecast specs read, a
+#' one-line feature list, a card template, a data
 #' release stamp, and one card, `vignettes/card-toy-share.qmd`, that passes
 #' the card style check except for its missing thumbnail.
 #'
@@ -1282,12 +1283,32 @@ example_card_project <- function() {
   for (reg in c("tags.yml", "questions.yml", "terms.yml")) {
     file.copy(app_sys("cards", reg), file.path(root, "inst", "cards", reg))
   }
+  # The forecast questions' specs read their outcome columns from this dict.
+  dir.create(file.path(root, "inst", "dict"), recursive = TRUE)
+  file.copy(
+    app_sys("dict", "outcomes.yml"),
+    file.path(root, "inst", "dict", "outcomes.yml")
+  )
   writeLines(
     "### F25 \u00b7 Figure cards",
     file.path(root, "product", "features.md")
   )
   writeLines("2026-11-29", file.path(root, "data", ".release-date"))
-  front <- function(id, question) {
+  # The toy card feeds every forecast question, so the forecast spec check
+  # finds coverage in the toy world however the registry grows.
+  questions <- yaml::read_yaml(app_sys("cards", "questions.yml"))
+  forecast_tags <- vapply(
+    Filter(\(q) !is.null(q$forecast), questions),
+    \(q) paste0("Question: ", q$tag),
+    ""
+  )
+  base_tags <- c(
+    "Topic: Draft outcomes",
+    "Position: All positions",
+    "Population: Draft-eligible seasons",
+    "Figure: Bar chart"
+  )
+  front <- function(id, question, tags = base_tags) {
     c(
       "---",
       paste0("title: \"", question, "\""),
@@ -1296,10 +1317,7 @@ example_card_project <- function() {
         "image-alt: \"A bar chart of the share of draft-eligible players ",
         "drafted in each position group, from the toy world.\""
       ),
-      paste0(
-        "categories: [\"Topic: Draft outcomes\", \"Position: All positions\", ",
-        "\"Population: Draft-eligible seasons\", \"Figure: Bar chart\"]"
-      ),
+      paste0("categories: [", paste0('"', tags, '"', collapse = ", "), "]"),
       "status: sketch",
       "graduated_to: null",
       "terms: [eligible-season, drafted]",
@@ -1318,7 +1336,11 @@ example_card_project <- function() {
   )
   writeLines(
     c(
-      front("toy-share", "What share of the toy players were drafted?"),
+      front(
+        "toy-share",
+        "What share of the toy players were drafted?",
+        c(base_tags, forecast_tags)
+      ),
       "",
       "```{r}",
       "#| label: setup",

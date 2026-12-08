@@ -59,6 +59,7 @@ Other card helpers:
 \code{\link[=card_vocabulary]{card_vocabulary()}},
 \code{\link[=check_card_style]{check_card_style()}},
 \code{\link[=check_cards_style]{check_cards_style()}},
+\code{\link[=check_forecast_specs]{check_forecast_specs()}},
 \code{\link[=chunk_lines]{chunk_lines()}},
 \code{\link[=coach_draftee_links]{coach_draftee_links()}},
 \code{\link[=coach_tenure]{coach_tenure()}},
