@@ -10,11 +10,11 @@ with_person_id(outcomes)
 \item{outcomes}{Rows of the \code{outcomes} table (\code{\link[=build_outcomes]{build_outcomes()}}).}
 }
 \value{
-\code{outcomes} with a \code{person_id} column.
+\code{outcomes} with a \code{person_identifier} column.
 }
 \description{
-\code{outcomes} rows keep their own CFBD id; \code{person_id} groups a transfer
-CFBD split across two ids (decision 0057). This adds \code{person_id} as a copy
+\code{outcomes} rows keep their own CFBD id; \code{person_identifier} groups a transfer
+CFBD split across two ids (decision 0057). This adds \code{person_identifier} as a copy
 of \code{playerId} when a table predates the column, so a builder can count
 people either way.
 }
@@ -26,6 +26,7 @@ with_person_id(tibble::tibble(playerId = "101", season = 2025L))
 \seealso{
 Other outcomes stage:
 \code{\link[=build_outcomes]{build_outcomes()}},
+\code{\link[=build_person_season]{build_person_season()}},
 \code{\link[=career_end_status]{career_end_status()}},
 \code{\link[=career_endings]{career_endings()}},
 \code{\link[=ending_hazards]{ending_hazards()}},

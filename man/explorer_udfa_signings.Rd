@@ -8,7 +8,7 @@ explorer_udfa_signings(outcomes, nfl_rosters, team_cities)
 }
 \arguments{
 \item{outcomes}{The \code{outcomes} table: \code{playerId}, \code{gsis_id},
-\code{outcome_signed_udfa_d}.}
+\code{outcome_signed_undrafted_free_agent_next_draft}.}
 
 \item{nfl_rosters}{nflverse season rosters: \code{gsis_id}, \code{season},
 \code{nfl_team}.}
@@ -20,7 +20,7 @@ A tibble, one row per signed player: \code{playerId}, \code{udfa_season},
 \code{udfa_team}.
 }
 \description{
-A player flagged \code{outcome_signed_udfa_d} in \code{outcomes} is dated by his
+A player flagged \code{outcome_signed_undrafted_free_agent_next_draft} in \code{outcomes} is dated by his
 first season on an NFL roster, and named by that season's team (its city
 from \code{team_cities}, else the abbreviation).
 }
@@ -73,6 +73,7 @@ Other explorer assets:
 \code{\link[=json_rows]{json_rows()}},
 \code{\link[=ontology_file]{ontology_file()}},
 \code{\link[=parse_query_joins]{parse_query_joins()}},
+\code{\link[=read_features]{read_features()}},
 \code{\link[=read_semantic_model]{read_semantic_model()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},

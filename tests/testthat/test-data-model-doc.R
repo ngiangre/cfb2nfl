@@ -4,7 +4,7 @@
 
 doc_table <- function() {
   lines <- readLines(
-    file.path(pkgload::pkg_path(), "inst", "data-model.md"),
+    checkout_path("inst", "data-model.md"),
     warn = FALSE
   )
   start <- which(lines == "<!-- person-namespaces:start -->")
@@ -17,6 +17,7 @@ doc_table <- function() {
 }
 
 test_that("the person-namespace table matches identifier_columns()", {
+  skip_without_checkout()
   table <- doc_table()
   expect_setequal(table$namespace, unname(identifier_namespaces))
   declared <- identifier_columns()

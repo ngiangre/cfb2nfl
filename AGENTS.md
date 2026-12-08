@@ -96,6 +96,29 @@ all of it. Years 2010–2026.
 
 ### Gotchas (do not ignore)
 
+- **Spelled-out names (decision 0062):** abbreviations are gone from the
+  published schema — `outcome_*_next_draft`,
+  `outcome_national_football_league_entry_*`,
+  `high_school_graduation_year`, `person_identifier` (the model grain key;
+  `playerId` stays, it is CFBD's source name), `player_season_changes`
+  (`coach_identifier`, `previous_*`, `head_coach_changed`,
+  `simple_rating_system`, `sp_plus_*`), and coded values like
+  `round_1`/`undrafted_free_agent`. `gsis_id` is a sourced proper noun — do
+  not spell it out. For **one release** the DuckDB keeps a `ps_change`
+  compatibility view with the old names (`inst/ontology/renames.csv`
+  drives it; slice 10, issue #199, removes it). Internal code reads
+  `player_season_changes` directly — the view is for downstream readers only.
+- **Labels live on `outcomes` only.** `link_drafted()` is deleted: no draft
+  label rides the player-season chain (`model_table` is label-free). Every
+  `model_table` column must be declared in `inst/ontology/features.yml`
+  (epoch `pre_enrollment`/`in_career`, window, input tables) or
+  `contract_timing()` fails the gate; labels declare only outcome-side
+  inputs (`picks_nfl`, `nfl_*`), never the roster/stat backbone.
+- **`person_season` is the model backbone at person grain**
+  (`build_person_season(outcomes, dimension_identifier)`): the non-label
+  columns of `outcomes` with `person_key` resolved through the identity
+  dimension. It is bundle-only (in the DuckDB, no separate parquet).
+
 - **The identity dimensions are DuckDB-only derived tables** (decision 0060,
   F26 slice 1): `dimension_identifier`, `dimension_person` and
   `fact_draft_selection` are built in track mode by `R/identity.R` from the

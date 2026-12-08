@@ -6,33 +6,33 @@
 
 career_fixture <- function() {
   tibble::tribble(
-    ~playerId  , ~first_season , ~last_season , ~seasons , ~transfers , ~gap_seasons ,
+    ~playerId              , ~first_season , ~last_season , ~seasons , ~transfers , ~gap_seasons ,
     # drafted (picks bridge), 2016-2019
-    "drafted"  , 2016L         , 2019L        , 4L       , 0L         , 0L           ,
+    "drafted"              , 2016L         , 2019L        , 4L       , 0L         , 0L           ,
     # undrafted, matched to an NFL roster
-    "udfa"     , 2017L         , 2019L        , 3L       , 0L         , 0L           ,
+    "undrafted_free_agent" , 2017L         , 2019L        , 3L       , 0L         , 0L           ,
     # 2014-2018 is five clock seasons, no NFL entry
-    "exhaust"  , 2014L         , 2018L        , 5L       , 0L         , 0L           ,
+    "exhaust"              , 2014L         , 2018L        , 5L       , 0L         , 0L           ,
     # 2018-2019 on one school with eligibility left
-    "early"    , 2018L         , 2019L        , 2L       , 0L         , 0L           ,
+    "early"                , 2018L         , 2019L        , 2L       , 0L         , 0L           ,
     # 2018-2019, two schools
-    "transfer" , 2018L         , 2019L        , 2L       , 1L         , 0L           ,
+    "transfer"             , 2018L         , 2019L        , 2L       , 1L         , 0L           ,
     # still on the most recent roster season
-    "active"   , 2024L         , 2026L        , 3L       , 0L         , 0L           ,
+    "active"               , 2024L         , 2026L        , 3L       , 0L         , 0L           ,
     # last season 2025: the 2026 draft is past last_complete_draft
-    "censor25" , 2022L         , 2025L        , 4L       , 0L         , 0L           ,
+    "censor25"             , 2022L         , 2025L        , 4L       , 0L         , 0L           ,
     # last season 2024: the 2025 draft is complete, so this is an early stop
-    "ended24"  , 2021L         , 2024L        , 4L       , 0L         , 0L           ,
+    "ended24"              , 2021L         , 2024L        , 4L       , 0L         , 0L           ,
     # no stat line, no pick: NFL status unresolved
-    "nostat"   , 2019L         , 2019L        , 1L       , 0L         , 0L           ,
+    "nostat"               , 2019L         , 2019L        , 1L       , 0L         , 0L           ,
     # no stat line, but drafted in 2021 via the picks bridge
-    "nostat_d" , 2019L         , 2019L        , 1L       , 0L         , 0L           ,
+    "nostat_d"             , 2019L         , 2019L        , 1L       , 0L         , 0L           ,
     # 2016-2020 with 2020 not counted: four clock seasons, eligibility left
-    "covid"    , 2016L         , 2020L        , 5L       , 0L         , 0L           ,
+    "covid"                , 2016L         , 2020L        , 5L       , 0L         , 0L           ,
     # first roster season is the data start (2010): clock start unobserved
-    "leftcens" , 2010L         , 2011L        , 2L       , 0L         , 0L           ,
+    "leftcens"             , 2010L         , 2011L        , 2L       , 0L         , 0L           ,
     # left-censored, but five seasons observed: exhausted regardless
-    "leftex"   , 2010L         , 2015L        , 6L       , 0L         , 0L
+    "leftex"               , 2010L         , 2015L        , 6L       , 0L         , 0L
   )
 }
 
@@ -40,7 +40,7 @@ outcomes_fixture <- function() {
   tibble::tibble(
     playerId = c(
       "drafted",
-      "udfa",
+      "undrafted_free_agent",
       "early",
       "transfer",
       "ended24",
@@ -52,7 +52,7 @@ outcomes_fixture <- function() {
       "censor25"
     ),
     season = 2019L,
-    outcome_drafted_d = c(
+    outcome_drafted_next_draft = c(
       TRUE,
       FALSE,
       FALSE,
@@ -65,7 +65,7 @@ outcomes_fixture <- function() {
       FALSE,
       FALSE
     ),
-    outcome_signed_udfa_d = c(
+    outcome_signed_undrafted_free_agent_next_draft = c(
       FALSE,
       TRUE,
       FALSE,
@@ -106,7 +106,7 @@ test_that("each category is assigned to its fixture career", {
     got[["drafted"]],
     "drafted"
   )
-  expect_equal(got[["udfa"]], "signed_udfa")
+  expect_equal(got[["undrafted_free_agent"]], "signed_undrafted_free_agent")
   expect_equal(got[["exhaust"]], "eligibility_exhausted")
   expect_equal(got[["early"]], "early_stop")
   expect_equal(got[["transfer"]], "transferred_then_stopped")
@@ -165,9 +165,14 @@ test_that("a left-censored clock is unknown unless already exhausted", {
 
 test_that("drafted and UDFA labels never both hold", {
   ce <- classify()
-  expect_false(any(ce$drafted & ce$signed_udfa))
+  expect_false(any(ce$drafted & ce$signed_undrafted_free_agent))
   expect_true(dplyr::filter(ce, .data$playerId == "drafted")$drafted)
-  expect_true(dplyr::filter(ce, .data$playerId == "udfa")$signed_udfa)
+  expect_true(
+    dplyr::filter(
+      ce,
+      .data$playerId == "undrafted_free_agent"
+    )$signed_undrafted_free_agent
+  )
 })
 
 test_that("the derived table passes its contract", {
@@ -213,23 +218,26 @@ test_that("a split transfer's earlier id takes his person's NFL ending", {
   )
   outcomes <- tibble::tibble(
     playerId = c("early", "late"),
-    person_id = "late",
+    person_identifier = "late",
     season = c(2019L, 2021L),
-    outcome_drafted_d = c(FALSE, TRUE),
-    outcome_signed_udfa_d = FALSE
+    outcome_drafted_next_draft = c(FALSE, TRUE),
+    outcome_signed_undrafted_free_agent_next_draft = FALSE
   )
   picks <- tibble::tibble(playerId = "late", year = 2022L)
   ce <- career_end_status(career, outcomes, picks, last_complete_draft = 2025L)
   expect_equal(ce$career_end[1:2], c("drafted", "drafted"))
-  expect_equal(ce$person_id, c("late", "late", "now"))
+  expect_equal(ce$person_identifier, c("late", "late", "now"))
   # A UDFA signing carries over the same way.
-  outcomes$outcome_drafted_d <- FALSE
-  outcomes$outcome_signed_udfa_d <- c(FALSE, TRUE)
+  outcomes$outcome_drafted_next_draft <- FALSE
+  outcomes$outcome_signed_undrafted_free_agent_next_draft <- c(FALSE, TRUE)
   ce <- career_end_status(
     career,
     outcomes,
     picks[0, ],
     last_complete_draft = 2025L
   )
-  expect_equal(ce$career_end[1:2], c("signed_udfa", "signed_udfa"))
+  expect_equal(
+    ce$career_end[1:2],
+    c("signed_undrafted_free_agent", "signed_undrafted_free_agent")
+  )
 })

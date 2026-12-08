@@ -69,7 +69,7 @@ gaps <- school_pos_all |>
       " entered the NFL (",
       drafted,
       " drafted, ",
-      udfa,
+      undrafted_free_agent,
       " undrafted), ",
       eligible - entered,
       " did not, of ",

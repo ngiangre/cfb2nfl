@@ -206,7 +206,11 @@ test_that("contract_nfl_bridge fails when entrants or snaps stop linking", {
   outcomes <- tibble::tibble(
     playerId = c("0", as.character(1:100), "999"),
     draft_year = c(2022L, rep(2023L, 100), 2021L),
-    outcome_nfl_entry_d = c(FALSE, rep(TRUE, 100), TRUE),
+    outcome_national_football_league_entry_next_draft = c(
+      FALSE,
+      rep(TRUE, 100),
+      TRUE
+    ),
     gsis_id = c(ids[1], ids, NA, "00-0099999")
   )
   weekly <- tibble::tibble(gsis_id = ids)

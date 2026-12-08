@@ -5,19 +5,33 @@ outcomes_fixture <- function() {
     playerId = c("a", "a", "b", "c", "d", "e"),
     season = c(2019L, 2020L, 2020L, 2020L, 2021L, 2022L),
     draft_eligible = c(TRUE, TRUE, TRUE, FALSE, TRUE, TRUE),
-    outcome_observed_d = c(TRUE, TRUE, TRUE, TRUE, TRUE, FALSE),
-    outcome_drafted_d = c(FALSE, TRUE, NA, FALSE, FALSE, NA),
-    outcome_signed_udfa_d = c(FALSE, FALSE, NA, FALSE, TRUE, NA),
-    outcome_nfl_entry_d = c(FALSE, TRUE, NA, FALSE, TRUE, NA),
-    outcome_draft_round_d = c(NA, 1L, NA, NA, NA, NA)
+    outcome_observed_next_draft = c(TRUE, TRUE, TRUE, TRUE, TRUE, FALSE),
+    outcome_drafted_next_draft = c(FALSE, TRUE, NA, FALSE, FALSE, NA),
+    outcome_signed_undrafted_free_agent_next_draft = c(
+      FALSE,
+      FALSE,
+      NA,
+      FALSE,
+      TRUE,
+      NA
+    ),
+    outcome_national_football_league_entry_next_draft = c(
+      FALSE,
+      TRUE,
+      NA,
+      FALSE,
+      TRUE,
+      NA
+    ),
+    outcome_draft_round_next_draft = c(NA, 1L, NA, NA, NA, NA)
   )
 }
 
 test_that("eligible_risk_set keeps eligible seasons with a known outcome and fills missing flags", {
   risk <- eligible_risk_set(outcomes_fixture())
   expect_equal(nrow(risk), 4L)
-  expect_false(any(is.na(risk$outcome_drafted_d)))
-  expect_equal(sum(risk$outcome_nfl_entry_d), 2L)
+  expect_false(any(is.na(risk$outcome_drafted_next_draft)))
+  expect_equal(sum(risk$outcome_national_football_league_entry_next_draft), 2L)
 })
 
 test_that("outcome_ledger counts each outcome over the eligible seasons with an interval", {

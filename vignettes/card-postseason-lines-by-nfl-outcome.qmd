@@ -52,8 +52,8 @@ games <- DBI::dbGetQuery(
 )
 outcomes <- DBI::dbGetQuery(
   con,
-  "SELECT playerId, season, last_season, draft_eligible, outcome_observed_d,
-          outcome_drafted_d, outcome_nfl_entry_d
+  "SELECT playerId, season, last_season, draft_eligible, outcome_observed_next_draft,
+          outcome_drafted_next_draft, outcome_national_football_league_entry_next_draft
    FROM outcomes"
 )
 roster <- DBI::dbGetQuery(con, "SELECT playerId, season, position FROM roster")

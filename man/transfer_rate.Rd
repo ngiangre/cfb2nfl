@@ -14,7 +14,7 @@ A one-row tibble with \code{players}, \code{transferred}, and \code{share}.
 }
 \description{
 Career-grain transfer rate from \code{\link[=build_career_summary]{build_career_summary()}} — the full roster
-backbone, so it includes players with no stat line (the \code{ps_change}-based
+backbone, so it includes players with no stat line (the \code{player_season_changes}-based
 per-season counts do not). A player changing teams is a transfer; a gap
 season (e.g. sitting out) between two schools still counts once.
 }

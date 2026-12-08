@@ -4,7 +4,7 @@ test_that("add_change_features derives transfer, direction, and coach changes", 
     season = c(2020L, 2021L, 2021L),
     team = c("Boise State", "USC", "Alabama"),
     tier = c(2L, 3L, 3L),
-    coach_id = c(10L, 20L, 30L)
+    coach_identifier = c(10L, 20L, 30L)
   )
   out <- add_change_features(ps)
 
@@ -12,7 +12,7 @@ test_that("add_change_features derives transfer, direction, and coach changes", 
   row <- out[out$playerId == "1" & out$season == 2021L, ]
   expect_true(row$transferred)
   expect_equal(row$transfer_direction, "up")
-  expect_true(row$hc_changed)
+  expect_true(row$head_coach_changed)
   expect_false(row$followed_coach)
 
   # First observed season has no prior: not a transfer.
@@ -27,7 +27,7 @@ test_that("followed_coach is TRUE when a transfer keeps the same head coach", {
     season = c(2022L, 2023L),
     team = c("Washington State", "Miami"),
     tier = c(2L, 3L),
-    coach_id = c(99L, 99L)
+    coach_identifier = c(99L, 99L)
   )
   out <- add_change_features(ps)
   row <- out[out$season == 2023L, ]
@@ -80,7 +80,7 @@ test_that("transfer_counts aggregates by season and direction", {
     season = c(2021L, 2022L, 2021L, 2022L),
     team = c("IU", "Miami", "IU", "OSU"),
     tier = c(2L, 3L, 3L, 3L),
-    coach_id = c(1L, 2L, 1L, 3L)
+    coach_identifier = c(1L, 2L, 1L, 3L)
   )
   out <- add_change_features(ps) |> transfer_counts()
   expect_equal(nrow(out), 2L)
@@ -152,7 +152,7 @@ test_that("build_model_table keys on every roster player-season, one row each", 
     team = "IU",
     position = "QB",
     tier = 2L,
-    coach_id = c(1L, 2L, 3L),
+    coach_identifier = c(1L, 2L, 3L),
     transferred = FALSE
   )
   roster <- tibble::tibble(
@@ -268,7 +268,7 @@ test_that("roster_transfers reads a split transfer once, per person", {
     season = 2019:2022
   ) |>
     dplyr::mutate(tier = 3L)
-  person <- tibble::tibble(playerId = c("A1", "A2"), person_id = "P")
+  person <- tibble::tibble(playerId = c("A1", "A2"), person_identifier = "P")
 
   out <- roster_transfers(roster, team_season, person = person)
   moved <- out[out$playerId == "A2" & out$season == 2021L, ]
@@ -276,7 +276,7 @@ test_that("roster_transfers reads a split transfer once, per person", {
   expect_equal(moved$prev_team, "Auburn")
   expect_equal(moved$prev_season, 2020L)
   expect_false(moved$gap)
-  expect_equal(unique(out$person_id), "P")
+  expect_equal(unique(out$person_identifier), "P")
 
   # Without the map the second id starts a career, so its move is lost.
   alone <- roster_transfers(roster, team_season)

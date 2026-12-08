@@ -221,7 +221,7 @@ build_explorer_draft <- function(
 #' they equal [transfer_counts()]; like it, they cover players with a stat
 #' line.
 #'
-#' @param ps_change Player-season change features (see
+#' @param player_season_changes Player-season change features (see
 #'   [add_change_features()]).
 #' @param teams Output of [build_explorer_teams()].
 #' @return A tibble, one row per arriving team, season and transfer direction
@@ -232,12 +232,12 @@ build_explorer_draft <- function(
 #' @examples
 #' \dontrun{
 #' build_explorer_transfers(
-#'   example_target("ps_change"),
+#'   example_target("player_season_changes"),
 #'   example_target("explorer_teams")
 #' )
 #' }
-build_explorer_transfers <- function(ps_change, teams) {
-  ps_change |>
+build_explorer_transfers <- function(player_season_changes, teams) {
+  player_season_changes |>
     dplyr::filter(.data$transferred) |>
     dplyr::count(
       .data$season,

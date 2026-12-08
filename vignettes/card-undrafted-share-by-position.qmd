@@ -39,25 +39,25 @@ risk <- eligible_risk_set(collect(tbl(con, "outcomes"))) |>
 
 ```{r}
 #| label: figure
-udfa <- risk |>
-  filter(outcome_nfl_entry_d) |>
+undrafted_free_agent <- risk |>
+  filter(outcome_national_football_league_entry_next_draft) |>
   group_by(group) |>
-  summarise(entrants = n(), udfa = sum(outcome_signed_udfa_d), .groups = "drop") |>
-  mutate(share = udfa / entrants) |>
+  summarise(entrants = n(), undrafted_free_agent = sum(outcome_signed_undrafted_free_agent_next_draft), .groups = "drop") |>
+  mutate(share = undrafted_free_agent / entrants) |>
   arrange(desc(share)) |>
   mutate(
     group_f = factor(group, levels = rev(group)),
     route = if_else(share < 0.5, "Mostly drafted", "Mostly undrafted")
   )
 
-p <- ggplot(udfa, aes(100 * share, group_f)) +
+p <- ggplot(undrafted_free_agent, aes(100 * share, group_f)) +
   geom_vline(xintercept = 50, linetype = "dashed", colour = "grey60") +
   geom_col_interactive(
     aes(
       fill = route,
       tooltip = sprintf(
         "%s: %s of %s entrants arrived undrafted (%.1f%%)",
-        group, fmt(udfa), fmt(entrants), 100 * share
+        group, fmt(undrafted_free_agent), fmt(entrants), 100 * share
       ),
       data_id = group
     ),
@@ -90,10 +90,10 @@ card_interactive(p)
 ```{r}
 #| label: by-class
 udfa_class <- risk |>
-  filter(outcome_nfl_entry_d) |>
+  filter(outcome_national_football_league_entry_next_draft) |>
   group_by(group, draft_year) |>
-  summarise(entrants = n(), udfa = sum(outcome_signed_udfa_d), .groups = "drop") |>
-  mutate(share = udfa / entrants)
+  summarise(entrants = n(), undrafted_free_agent = sum(outcome_signed_undrafted_free_agent_next_draft), .groups = "drop") |>
+  mutate(share = undrafted_free_agent / entrants)
 p_class <- ggplot(udfa_class, aes(draft_year, 100 * share, colour = group)) +
   geom_hline(yintercept = 50, linetype = "dashed", colour = "grey50") +
   geom_line_interactive(aes(data_id = group, tooltip = group), linewidth = 1.1) +
@@ -102,7 +102,7 @@ p_class <- ggplot(udfa_class, aes(draft_year, 100 * share, colour = group)) +
       data_id = group,
       tooltip = sprintf(
         "%s, %d class: %d of %d entrants undrafted (%.0f%%)",
-        group, draft_year, udfa, entrants, 100 * share
+        group, draft_year, undrafted_free_agent, entrants, 100 * share
       )
     ),
     size = 2.2

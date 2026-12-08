@@ -10,14 +10,14 @@ endings_fixture <- function() {
     playerId = c("A", "B", "C", "D", "E"),
     player = c("A", "B", "C", "D", "E"),
     group = "Receiver",
-    hs_year_imputed = FALSE,
+    high_school_graduation_year_imputed = FALSE,
     time = c(1L, 1L, 1L, 2L, 2L),
     ending = c(
       "drafted",
-      "exhausted_undrafted",
+      "final_roster_season_without_national_football_league_entry",
       "censored",
       "drafted",
-      "exhausted_undrafted"
+      "final_roster_season_without_national_football_league_entry"
     ),
     round = c(1L, NA, NA, 3L, NA),
     missed_season = FALSE
@@ -30,12 +30,18 @@ test_that("ending_incidence matches a hand-computed Aalen-Johansen estimate", {
   at <- function(t, s) ci$estimate[ci$time == t & ci$state == s]
   # Season 1: 5 at risk, 1 drafted, 1 ended -> 0.2 each, 0.6 still playing.
   expect_equal(at(1, "drafted"), 0.2)
-  expect_equal(at(1, "exhausted_undrafted"), 0.2)
+  expect_equal(
+    at(1, "final_roster_season_without_national_football_league_entry"),
+    0.2
+  )
   expect_equal(at(1, "playing"), 0.6)
   # C is censored after season 1, so D and E are the risk set in season 2:
   # each ending adds 0.6 * 1/2.
   expect_equal(at(2, "drafted"), 0.5)
-  expect_equal(at(2, "exhausted_undrafted"), 0.5)
+  expect_equal(
+    at(2, "final_roster_season_without_national_football_league_entry"),
+    0.5
+  )
   expect_equal(at(2, "playing"), 0)
   expect_equal(ci$n_risk[ci$time == 2 & ci$state == "drafted"], 2L)
   # Every season's shares sum to one, and time 0 starts everyone playing.
@@ -53,7 +59,7 @@ test_that("career_endings takes the final eligible row and censors the unknown",
     season = c(2016L, 2018L, 2019L, 2024L, 2025L),
     draft_eligible = TRUE,
     eligible_season_index = c(1L, 2L, 3L, 1L, 2L),
-    hs_year_imputed = FALSE,
+    high_school_graduation_year_imputed = FALSE,
     # Vaughn misses 2017 (a left_data row that is not his ending), then is
     # drafted; Later's 2025 outcome is not yet known.
     status_end_of_season = c(
@@ -63,8 +69,8 @@ test_that("career_endings takes the final eligible row and censors the unknown",
       "continuing",
       "censored"
     ),
-    outcome_observed_d = c(TRUE, TRUE, TRUE, TRUE, FALSE),
-    outcome_draft_round_d = c(NA, NA, 3L, NA, NA)
+    outcome_observed_next_draft = c(TRUE, TRUE, TRUE, TRUE, FALSE),
+    outcome_draft_round_next_draft = c(NA, NA, 3L, NA, NA)
   )
   roster_pos <- tibble::tibble(
     playerId = c("V", "W"),
@@ -89,8 +95,8 @@ test_that("never_eligible_entrants finds entrants outside every risk set", {
     player = c("Early", "Eligible"),
     season = c(2015L, 2016L),
     draft_eligible = c(FALSE, TRUE),
-    outcome_nfl_entry_d = c(TRUE, TRUE),
-    outcome_drafted_d = c(TRUE, FALSE)
+    outcome_national_football_league_entry_next_draft = c(TRUE, TRUE),
+    outcome_drafted_next_draft = c(TRUE, FALSE)
   )
   roster_pos <- tibble::tibble(playerId = "X", season = 2015L, position = "QB")
   n <- never_eligible_entrants(outcomes, roster_pos)
@@ -172,10 +178,10 @@ test_that("ending_multinom with a group term matches each group's ending totals"
       group = "Linebacker",
       ending = c(
         "censored",
-        "exhausted_undrafted",
+        "final_roster_season_without_national_football_league_entry",
         "censored",
         "drafted",
-        "exhausted_undrafted"
+        "final_roster_season_without_national_football_league_entry"
       )
     )
   )
@@ -206,17 +212,22 @@ test_that("ending_multinom with a group term matches each group's ending totals"
 split_outcomes <- function() {
   tibble::tibble(
     playerId = c("A", "A", "B", "B"),
-    person_id = "B",
+    person_identifier = "B",
     player = "Bo Nix",
     season = 2020:2023,
     draft_eligible = c(FALSE, TRUE, TRUE, TRUE),
     eligible_season_index = c(NA, 1L, 2L, 3L),
-    hs_year_imputed = FALSE,
+    high_school_graduation_year_imputed = FALSE,
     status_end_of_season = c(rep("continuing", 3), "drafted"),
-    outcome_observed_d = TRUE,
-    outcome_draft_round_d = c(NA, NA, NA, 1L),
-    outcome_nfl_entry_d = c(FALSE, FALSE, FALSE, TRUE),
-    outcome_drafted_d = c(FALSE, FALSE, FALSE, TRUE)
+    outcome_observed_next_draft = TRUE,
+    outcome_draft_round_next_draft = c(NA, NA, NA, 1L),
+    outcome_national_football_league_entry_next_draft = c(
+      FALSE,
+      FALSE,
+      FALSE,
+      TRUE
+    ),
+    outcome_drafted_next_draft = c(FALSE, FALSE, FALSE, TRUE)
   )
 }
 

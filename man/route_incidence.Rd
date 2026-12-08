@@ -13,7 +13,7 @@ route_incidence(endings, by = "group")
 }
 \value{
 A tibble, one row per \code{by} value, \code{time} and route: the
-\code{\link[=ending_incidence]{ending_incidence()}} rows for \code{drafted}, \code{signed_udfa} and \code{nfl} (either
+\code{\link[=ending_incidence]{ending_incidence()}} rows for \code{drafted}, \code{signed_undrafted_free_agent} and \code{nfl} (either
 route), with a reader-facing \code{route} factor.
 }
 \description{

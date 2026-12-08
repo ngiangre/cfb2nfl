@@ -1,9 +1,9 @@
 {
   "id": "win-pct-without-transfer-ins",
   "release": "2026-12-07",
-  "code_hash": "de0739229a6b1289ea2198adad74c361",
+  "code_hash": "6398fcdaa006f58dd65f98c886299cb6",
   "functions": {
-    "build_exit_cohort": "65ac2ea8f854a9c99c5bc4e5c4f45a4e",
+    "build_exit_cohort": "840025d8e73ade1e55da9f6788d5d9b1",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "expected_draftees": "64d5914e1011d8d926ae1eec91744dd7",
     "fit_tier_curves": "36cc3f978afa6fa6bf5acee3d6d4f4d8",

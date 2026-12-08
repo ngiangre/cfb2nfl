@@ -130,10 +130,10 @@ export function beeswarm(xs, r, maxOffset = Infinity) {
 }
 
 // A row's career key: the person (decision 0057), so a transfer CFBD split
-// across two ids is one player. The shard leaves person_id null where it is
+// across two ids is one player. The shard leaves person_identifier null where it is
 // the row's own id.
 export function personKey(d) {
-  return String(d.person_id ?? d.player_id);
+  return String(d.person_identifier ?? d.player_id);
 }
 
 // The person a picked id belongs to. The id can be either of a split

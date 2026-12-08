@@ -7,7 +7,7 @@
 contract_explorer_careers(
   careers,
   picks_nfl,
-  ps_change,
+  player_season_changes,
   first_season,
   path,
   max_gzip_bytes = 150000L,
@@ -19,7 +19,7 @@ contract_explorer_careers(
 
 \item{picks_nfl}{CFBD picks linked to nflverse.}
 
-\item{ps_change}{Player-season change features.}
+\item{player_season_changes}{Player-season change features.}
 
 \item{first_season}{First season of the data window (the first season in
 the conference tiers); picks from earlier drafts are not shipped.}
@@ -48,7 +48,7 @@ check <- function(...) {
   contract_explorer_careers(
     careers,
     example_target("picks_nfl"),
-    example_target("ps_change"),
+    example_target("player_season_changes"),
     2022L,
     path,
     ...,
@@ -74,7 +74,6 @@ Other contracts:
 \code{\link[=contract_conference_tiers]{contract_conference_tiers()}},
 \code{\link[=contract_dimension_identifier]{contract_dimension_identifier()}},
 \code{\link[=contract_dimension_person]{contract_dimension_person()}},
-\code{\link[=contract_drafted]{contract_drafted()}},
 \code{\link[=contract_explorer_combine]{contract_explorer_combine()}},
 \code{\link[=contract_explorer_players]{contract_explorer_players()}},
 \code{\link[=contract_explorer_plays]{contract_explorer_plays()}},
@@ -99,6 +98,7 @@ Other contracts:
 \code{\link[=contract_nfl_rosters_weekly]{contract_nfl_rosters_weekly()}},
 \code{\link[=contract_nfl_snap_counts]{contract_nfl_snap_counts()}},
 \code{\link[=contract_outcomes]{contract_outcomes()}},
+\code{\link[=contract_person_season]{contract_person_season()}},
 \code{\link[=contract_picks]{contract_picks()}},
 \code{\link[=contract_play_dimension]{contract_play_dimension()}},
 \code{\link[=contract_play_stats]{contract_play_stats()}},
@@ -124,6 +124,7 @@ Other contracts:
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},
 \code{\link[=contract_tier_link]{contract_tier_link()}},
+\code{\link[=contract_timing]{contract_timing()}},
 \code{\link[=contract_transfer_links]{contract_transfer_links()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},

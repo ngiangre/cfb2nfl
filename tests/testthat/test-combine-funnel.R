@@ -7,8 +7,8 @@ funnel_outcomes <- function() {
     season = c(2019L, 2019L, 2019L, 2019L, 2018L, 2019L, 2025L),
     draft_year = season + 1L,
     draft_eligible = c(TRUE, TRUE, TRUE, FALSE, TRUE, TRUE, TRUE),
-    outcome_observed_d = c(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE),
-    outcome_drafted_d = c(TRUE, FALSE, TRUE, FALSE, FALSE, TRUE, NA)
+    outcome_observed_next_draft = c(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE),
+    outcome_drafted_next_draft = c(TRUE, FALSE, TRUE, FALSE, FALSE, TRUE, NA)
   )
 }
 
@@ -50,7 +50,7 @@ test_that("combine_funnel_status places every invitee in one band", {
 test_that("build_combine_funnel keeps one row per observed eligible season", {
   out <- build_combine_funnel(funnel_combine(), funnel_outcomes())
   expected <- funnel_outcomes() |>
-    dplyr::filter(draft_eligible, outcome_observed_d)
+    dplyr::filter(draft_eligible, outcome_observed_next_draft)
   expect_equal(nrow(out), nrow(expected))
   expect_named(out, c("playerId", "season", "draft_year", "invited", "drafted"))
   invited <- out$invited[order(out$playerId, out$draft_year)]

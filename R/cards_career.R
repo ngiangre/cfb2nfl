@@ -487,12 +487,12 @@ drafted_stat_line <- function(usage, outcomes, seasons) {
   labels <- outcomes |>
     dplyr::filter(
       .data$draft_eligible %in% TRUE,
-      !is.na(.data$outcome_drafted_d)
+      !is.na(.data$outcome_drafted_next_draft)
     ) |>
     dplyr::transmute(
       playerId = as.character(.data$playerId),
       season = as.integer(.data$season),
-      drafted = .data$outcome_drafted_d %in% TRUE
+      drafted = .data$outcome_drafted_next_draft %in% TRUE
     )
   rostered_one_team(usage, seasons) |>
     dplyr::inner_join(labels, by = c("playerId", "season"))
@@ -513,12 +513,12 @@ drafted_stat_line <- function(usage, outcomes, seasons) {
 #'   career_end = c(
 #'     "early_stop",
 #'     "drafted",
-#'     "exhausted_undrafted",
-#'     "exhausted_undrafted",
+#'     "final_roster_season_without_national_football_league_entry",
+#'     "final_roster_season_without_national_football_league_entry",
 #'     "early_stop",
 #'     "early_stop",
-#'     "signed_udfa",
-#'     "exhausted_undrafted"
+#'     "signed_undrafted_free_agent",
+#'     "final_roster_season_without_national_football_league_entry"
 #'   )
 #' )
 #' early_stop_comparison(statline)
@@ -664,13 +664,13 @@ decline_summary <- function(decline, absence_by_pos) {
 #' statline <- tibble::tibble(
 #'   playerId = c("101", "201"),
 #'   last_season = 2025L,
-#'   career_end = c("drafted", "exhausted_undrafted")
+#'   career_end = c("drafted", "final_roster_season_without_national_football_league_entry")
 #' )
 #' final_endings(
 #'   statline,
 #'   absence,
 #'   window = 2025L,
-#'   final_endings = c("drafted", "exhausted_undrafted")
+#'   final_endings = c("drafted", "final_roster_season_without_national_football_league_entry")
 #' )
 #' }
 final_endings <- function(statline, absence, window, final_endings) {

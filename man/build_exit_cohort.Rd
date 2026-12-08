@@ -30,7 +30,7 @@ free agents (from \code{outcomes}).}
 \value{
 One row per player: \code{playerId}, \code{team}, \code{last_season},
 \code{first_season}, \code{seasons}, \code{position}, \code{position_group}, \code{draft_class},
-\code{drafted}, \code{draft_round}, \code{udfa}, \code{eligible}.
+\code{drafted}, \code{draft_round}, \code{undrafted_free_agent}, \code{eligible}.
 }
 \description{
 A drafted player is credited to the team of their final roster season
@@ -49,15 +49,16 @@ later for rates. Roster coverage jumps (2022 lists 307 teams versus about
 \examples{
 \dontrun{
 outcomes <- example_target("outcomes")
-udfa <- unique(outcomes$playerId[outcomes$outcome_signed_udfa_d \%in\% TRUE])
+udfa <- outcomes[outcomes$outcome_signed_undrafted_free_agent_next_draft \%in\% TRUE, ]
+undrafted_free_agent <- unique(udfa$playerId)
 exits <- build_exit_cohort(
   example_roster(),
   example_picks(),
-  udfa,
+  undrafted_free_agent,
   reused = character()
 )
 # Lee is still playing in 2026, so he has no exit yet.
-exits[c("playerId", "team", "last_season", "drafted", "udfa", "eligible")]
+exits[c("playerId", "team", "last_season", "drafted", "undrafted_free_agent", "eligible")]
 }
 }
 \seealso{

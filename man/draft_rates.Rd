@@ -11,7 +11,7 @@ draft_rates(d)
 \code{n_udfa}, optionally grouped.}
 }
 \value{
-One row per group: \code{schools}, \code{eligible}, \code{drafted}, \code{udfa},
+One row per group: \code{schools}, \code{eligible}, \code{drafted}, \code{undrafted_free_agent},
 \code{draft_rate} and \code{udfa_rate} (shares of eligible players).
 }
 \description{

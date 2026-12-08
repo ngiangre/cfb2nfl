@@ -104,19 +104,19 @@ test("searchPlayers matches name starts first, then school, one row per player",
 // Bo Nix as CFBD split him (decision 0057): Auburn on 4567218, Oregon on
 // 4426338, both rows keyed to the Oregon id as the person.
 const split = [
-  {player_id: "4567218", person_id: "4426338", name: "Bo Nix", season: 2021, tier: 3, team_id: 2, outcome: "r1", passing_yds: 2294, passing_yds_pct: 70},
-  {player_id: "4426338", person_id: "4426338", name: "Bo Nix", season: 2022, tier: 3, team_id: 3, outcome: "r1", passing_yds: 3593, passing_yds_pct: 90},
-  {player_id: "4426338", person_id: "4426338", name: "Bo Nix", season: 2023, tier: 3, team_id: 3, outcome: "r1", passing_yds: 4508, passing_yds_pct: 99},
-  {player_id: "9", person_id: "9", name: "Other Passer", season: 2021, tier: 3, team_id: 2, outcome: "none", passing_yds: 1500, passing_yds_pct: 40}
+  {player_id: "4567218", person_identifier: "4426338", name: "Bo Nix", season: 2021, tier: 3, team_id: 2, outcome: "round_1", passing_yds: 2294, passing_yds_pct: 70},
+  {player_id: "4426338", person_identifier: "4426338", name: "Bo Nix", season: 2022, tier: 3, team_id: 3, outcome: "round_1", passing_yds: 3593, passing_yds_pct: 90},
+  {player_id: "4426338", person_identifier: "4426338", name: "Bo Nix", season: 2023, tier: 3, team_id: 3, outcome: "round_1", passing_yds: 4508, passing_yds_pct: 99},
+  {player_id: "9", person_identifier: "9", name: "Other Passer", season: 2021, tier: 3, team_id: 2, outcome: "none", passing_yds: 1500, passing_yds_pct: 40}
 ];
 
 test("personOf resolves either id of a split transfer to the person", () => {
   assert.equal(personOf(split, "4567218"), "4426338");
   assert.equal(personOf(split, "4426338"), "4426338");
   assert.equal(personOf(split, 9), "9");
-  // Rows without person_id (older shards) and unknown ids are their own person.
+  // Rows without person_identifier (older shards) and unknown ids are their own person.
   assert.equal(personOf(rows, "1"), "1");
-  assert.equal(personOf([{player_id: "5", person_id: null}], "5"), "5");
+  assert.equal(personOf([{player_id: "5", person_identifier: null}], "5"), "5");
   assert.equal(personOf(split, "123"), "123");
   assert.equal(personOf(split, null), null);
 });
@@ -153,24 +153,24 @@ test("hasStatLine tells a roster-only season from a stat season", () => {
 
 const outcomeMeta = {
   outcomes: [
-    {outcome: "r1", lane: "drafted"}, {outcome: "r2_3", lane: "drafted"},
-    {outcome: "r4_7", lane: "drafted"}, {outcome: "udfa", lane: "udfa"},
+    {outcome: "round_1", lane: "drafted"}, {outcome: "rounds_2_to_3", lane: "drafted"},
+    {outcome: "rounds_4_to_7", lane: "drafted"}, {outcome: "undrafted_free_agent", lane: "undrafted_free_agent"},
     {outcome: "none", lane: "none"}, {outcome: "active", lane: "active"}
   ],
   outcome_lanes: [
-    {lane: "drafted", label: "Drafted"}, {lane: "udfa", label: "Undrafted free agent"},
+    {lane: "drafted", label: "Drafted"}, {lane: "undrafted_free_agent", label: "Undrafted free agent"},
     {lane: "none", label: "No NFL"}, {lane: "active", label: "Still playing"}
   ]
 };
 
 const laneRows = [
-  {player_id: "1", outcome: "r1"}, {player_id: "2", outcome: "none"},
-  {player_id: "3", outcome: "udfa"}, {player_id: "4", outcome: "r4_7"},
+  {player_id: "1", outcome: "round_1"}, {player_id: "2", outcome: "none"},
+  {player_id: "3", outcome: "undrafted_free_agent"}, {player_id: "4", outcome: "rounds_4_to_7"},
   {player_id: "5", outcome: "active"}
 ];
 
 test("laneOutcomes lists the outcome codes in the checked lanes", () => {
-  assert.deepEqual(laneOutcomes(outcomeMeta, ["drafted", "udfa"]), ["r1", "r2_3", "r4_7", "udfa"]);
+  assert.deepEqual(laneOutcomes(outcomeMeta, ["drafted", "undrafted_free_agent"]), ["round_1", "rounds_2_to_3", "rounds_4_to_7", "undrafted_free_agent"]);
   assert.deepEqual(laneOutcomes(outcomeMeta, []), []);
 });
 
@@ -181,8 +181,8 @@ test("withOutcomes keeps the shown outcomes, plus the selected player", () => {
 });
 
 test("outcomeLanes splits dots into the checked lanes, in lane order", () => {
-  const lanes = outcomeLanes(laneRows, outcomeMeta, ["none", "drafted", "udfa"]);
-  assert.deepEqual(lanes.map(l => l.lane), ["drafted", "udfa", "none"]);
+  const lanes = outcomeLanes(laneRows, outcomeMeta, ["none", "drafted", "undrafted_free_agent"]);
+  assert.deepEqual(lanes.map(l => l.lane), ["drafted", "undrafted_free_agent", "none"]);
   assert.deepEqual(lanes[0].rows.map(d => d.player_id), ["1", "4"]);
   assert.equal(lanes[1].label, "Undrafted free agent");
   // An empty checked lane stays, so the page can say why it is empty.
@@ -192,10 +192,10 @@ test("outcomeLanes splits dots into the checked lanes, in lane order", () => {
 
 test("swarmRows narrows to shown outcomes but keeps the selected player", () => {
   const r = [
-    {player_id: "1", season: 2019, tier: 3, outcome: "r1", passing_yds_pct: 90},
+    {player_id: "1", season: 2019, tier: 3, outcome: "round_1", passing_yds_pct: 90},
     {player_id: "2", season: 2019, tier: 3, outcome: "none", passing_yds_pct: 50}
   ];
-  const base = {season: 2019, key: "passing_yds", tiers: [3], player: null, outcomes: ["r1"]};
+  const base = {season: 2019, key: "passing_yds", tiers: [3], player: null, outcomes: ["round_1"]};
   assert.deepEqual(swarmRows(r, base).map(d => d.player_id), ["1"]);
   assert.deepEqual(swarmRows(r, {...base, player: "2"}).map(d => d.player_id), ["1", "2"]);
   // No outcomes given: every outcome, as before.

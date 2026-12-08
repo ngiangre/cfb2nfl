@@ -28,7 +28,7 @@ The model population reaches the play-level NFL tables two ways:
 \code{outcomes.gsis_id} (drafted and undrafted alike) joins \code{nfl_rosters_weekly}
 and \code{nfl_pbp} directly, and \code{nfl_snap_counts} reaches a \code{gsis_id} through
 the nflverse pfr -> gsis crosswalk (\code{nfl_players}). The entrants are the
-distinct players with an NFL entry (\code{outcome_nfl_entry_d}) on a row with
+distinct players with an NFL entry (\code{outcome_national_football_league_entry_next_draft}) on a row with
 \code{draft_year >= nfl_play_min_season}; those with no \code{gsis_id} are counted
 separately, since they cannot join any NFL table.
 }
@@ -56,7 +56,6 @@ Other contracts:
 \code{\link[=contract_conference_tiers]{contract_conference_tiers()}},
 \code{\link[=contract_dimension_identifier]{contract_dimension_identifier()}},
 \code{\link[=contract_dimension_person]{contract_dimension_person()}},
-\code{\link[=contract_drafted]{contract_drafted()}},
 \code{\link[=contract_explorer_careers]{contract_explorer_careers()}},
 \code{\link[=contract_explorer_combine]{contract_explorer_combine()}},
 \code{\link[=contract_explorer_players]{contract_explorer_players()}},
@@ -82,6 +81,7 @@ Other contracts:
 \code{\link[=contract_nfl_rosters_weekly]{contract_nfl_rosters_weekly()}},
 \code{\link[=contract_nfl_snap_counts]{contract_nfl_snap_counts()}},
 \code{\link[=contract_outcomes]{contract_outcomes()}},
+\code{\link[=contract_person_season]{contract_person_season()}},
 \code{\link[=contract_picks]{contract_picks()}},
 \code{\link[=contract_play_dimension]{contract_play_dimension()}},
 \code{\link[=contract_play_stats]{contract_play_stats()}},
@@ -107,6 +107,7 @@ Other contracts:
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},
 \code{\link[=contract_tier_link]{contract_tier_link()}},
+\code{\link[=contract_timing]{contract_timing()}},
 \code{\link[=contract_transfer_links]{contract_transfer_links()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},

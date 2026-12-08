@@ -17,7 +17,9 @@ when neither the checkout nor an installed package has it.
 Resolve a file under inst/ontology
 }
 \examples{
+\dontrun{
 ontology_file("model.yml")
+}
 }
 \seealso{
 Other explorer assets:
@@ -59,6 +61,7 @@ Other explorer assets:
 \code{\link[=explorer_udfa_signings]{explorer_udfa_signings()}},
 \code{\link[=json_rows]{json_rows()}},
 \code{\link[=parse_query_joins]{parse_query_joins()}},
+\code{\link[=read_features]{read_features()}},
 \code{\link[=read_semantic_model]{read_semantic_model()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},

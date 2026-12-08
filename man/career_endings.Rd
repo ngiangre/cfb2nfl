@@ -14,7 +14,7 @@ career_endings(outcomes, roster_pos)
 \value{
 A tibble, one row per career (key \code{playerId}, the person's id) of
 the draft-eligible players in \code{outcomes}: \code{player}, \code{group},
-\code{hs_year_imputed}, \code{time} (eligible seasons played, integer), \code{ending} (an
+\code{high_school_graduation_year_imputed}, \code{time} (eligible seasons played, integer), \code{ending} (an
 \code{\link[=ending_labels]{ending_labels()}} code or \code{"censored"}), \code{round} (draft round, \code{NA} unless
 drafted) and \code{missed_season} (the career has a mid-career \code{left_data}
 row).
@@ -28,7 +28,7 @@ row is \code{continuing} or \code{censored} are right-censored at the last eligi
 season whose outcome is known (0 when none is, which drops them from every
 risk set). The position group is the roster position in the first
 eligible season. A transfer CFBD split across two ids is one career, keyed
-by his \code{person_id} (decision 0057).
+by his \code{person_identifier} (decision 0057).
 }
 \examples{
 \dontrun{
@@ -40,6 +40,7 @@ endings
 \seealso{
 Other outcomes stage:
 \code{\link[=build_outcomes]{build_outcomes()}},
+\code{\link[=build_person_season]{build_person_season()}},
 \code{\link[=career_end_status]{career_end_status()}},
 \code{\link[=ending_hazards]{ending_hazards()}},
 \code{\link[=ending_incidence]{ending_incidence()}},

@@ -10,7 +10,7 @@ combine_funnel_status(combine, outcomes)
 \item{combine}{Cleaned, linked combine table (\code{season}, \code{athlete_id}).}
 
 \item{outcomes}{The outcomes table (\code{playerId}, \code{draft_year},
-\code{draft_eligible}, \code{outcome_observed_d}, \code{outcome_drafted_d}).}
+\code{draft_eligible}, \code{outcome_observed_next_draft}, \code{outcome_drafted_next_draft}).}
 }
 \value{
 \code{combine} with a \code{funnel_status} column, one row per input row.

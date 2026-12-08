@@ -17,7 +17,7 @@ career_end_levels <- c(
   right_censored = "Still active, or the next draft is not yet observed",
   not_in_model_population = "No stat line; undrafted NFL status not resolved",
   drafted = "Drafted",
-  signed_udfa = "Signed as an undrafted free agent",
+  signed_undrafted_free_agent = "Signed as an undrafted free agent",
   eligibility_exhausted = "Eligibility used up, no NFL entry",
   eligibility_unknown = "Stopped; the eligibility clock starts before the data",
   transferred_then_stopped = "Changed schools, then stopped with eligibility left",
@@ -40,7 +40,7 @@ career_end_levels <- c(
 #'    follows it is past `last_complete_draft` (decision 0032). Censored careers
 #'    are never early stops.
 #' 2. `drafted`: a CFBD pick bridged to the career (any career, stat line or not).
-#' 3. `signed_udfa`: an undrafted player matched to an NFL roster by the name
+#' 3. `signed_undrafted_free_agent`: an undrafted player matched to an NFL roster by the name
 #'    guard (decision 0014). Only players in the model population carry this.
 #' 4. `not_in_model_population`: no stat line and not drafted, so [build_outcomes()]
 #'    holds no UDFA label for the career. Its undrafted-NFL status is unknown
@@ -54,9 +54,9 @@ career_end_levels <- c(
 #' 8. `early_stop`: eligibility remains, a single school, no NFL entry. This is
 #'    the proxy.
 #'
-#' A transfer CFBD split across two ids (`outcomes$person_id`, decision 0057)
+#' A transfer CFBD split across two ids (`outcomes$person_identifier`, decision 0057)
 #' keeps a row per id, and the earlier id takes his person's NFL entry: his
-#' first school's career ends `drafted` or `signed_udfa`, not as a stop.
+#' first school's career ends `drafted` or `signed_undrafted_free_agent`, not as a stop.
 #'
 #' **Eligibility clock.** Calendar seasons from the first roster season through
 #' the last, minus the 2020 season (NCAA's COVID-19 waiver did not count it),
@@ -64,11 +64,11 @@ career_end_levels <- c(
 #' redshirt-year rules are not observable, so "exhausted" can be wrong for an
 #' athlete who received one.
 #'
-#' **Not the same as `exhausted_undrafted`.** The `status_end_of_season` column
-#' of [build_outcomes()] has an `exhausted_undrafted` value, set on the player's
+#' **Not the same as `final_roster_season_without_national_football_league_entry`.** The `status_end_of_season` column
+#' of [build_outcomes()] has an `final_roster_season_without_national_football_league_entry` value, set on the player's
 #' last observed season that is not censored, with no draft or NFL entry. It
 #' never checks the clock, so a player who leaves after two seasons is
-#' `exhausted_undrafted` there but typically `early_stop` or
+#' `final_roster_season_without_national_football_league_entry` there but typically `early_stop` or
 #' `transferred_then_stopped` here. Use this function's
 #' `career_end` for "used up eligibility", and the outcome column for "last
 #' college season, undrafted".
@@ -76,7 +76,7 @@ career_end_levels <- c(
 #' @param career Per-player career summary (see [build_career_summary()]): `playerId`,
 #'   `first_season`, `last_season`, `seasons`, `transfers`, `gap_seasons`.
 #' @param outcomes Person-period outcome table (see [build_outcomes()]):
-#'   `playerId`, `outcome_signed_udfa_d`, and `person_id` when it has one.
+#'   `playerId`, `outcome_signed_undrafted_free_agent_next_draft`, and `person_identifier` when it has one.
 #'   Players absent from it are outside the model population and have no UDFA
 #'   label.
 #' @param picks_nfl CFBD picks bridged to nflverse (see [link_nfl_draft()]):
@@ -86,10 +86,10 @@ career_end_levels <- c(
 #' @param last_complete_draft Last NFL draft class with complete outcome data
 #'   (default [last_complete_nfl_draft()]).
 #'
-#' @return One row per `playerId` with `person_id`, `seasons`, `first_season`,
+#' @return One row per `playerId` with `person_identifier`, `seasons`, `first_season`,
 #'   `last_season`,
 #'   `transfers`, `gap_seasons`, `clock_seasons_used`, `eligibility_remaining`,
-#'   `clock_start_observed`, `in_model_population`, `drafted`, `signed_udfa`,
+#'   `clock_start_observed`, `in_model_population`, `drafted`, `signed_undrafted_free_agent`,
 #'   `right_censored`, `career_end` (see `career_end_levels`), and
 #'   `early_stop_proxy` (TRUE only for `career_end == "early_stop"`).
 #' @family outcomes stage
@@ -122,10 +122,15 @@ career_end_status <- function(
   last_roster_season <- max(career$last_season)
   # Each career's person: a split transfer's earlier id takes his NFL id.
   persons <- with_person_id(outcomes) |>
-    dplyr::distinct(.data$playerId, .data$person_id)
+    dplyr::distinct(.data$playerId, .data$person_identifier)
   career <- career |>
     dplyr::left_join(persons, by = "playerId", relationship = "one-to-one") |>
-    dplyr::mutate(person_id = dplyr::coalesce(.data$person_id, .data$playerId))
+    dplyr::mutate(
+      person_identifier = dplyr::coalesce(
+        .data$person_identifier,
+        .data$playerId
+      )
+    )
 
   # Drafted comes from the CFBD picks bridge for EVERY career, not from
   # `outcomes`, which only covers the stat-line population: a drafted walk-on
@@ -145,34 +150,40 @@ career_end_status <- function(
     dplyr::filter(.data$year > .data$first_season) |>
     dplyr::distinct(.data$playerId) |>
     dplyr::inner_join(
-      dplyr::select(career, "playerId", "person_id"),
+      dplyr::select(career, "playerId", "person_identifier"),
       by = "playerId"
     ) |>
-    dplyr::distinct(.data$person_id) |>
+    dplyr::distinct(.data$person_identifier) |>
     dplyr::mutate(drafted = TRUE)
 
   # UDFA: name-guarded roster match from `outcomes` (decision 0014). Only
   # players in the model population have it.
   udfa_ids <- with_person_id(outcomes) |>
-    dplyr::filter(.data$outcome_signed_udfa_d %in% TRUE) |>
-    dplyr::distinct(.data$person_id) |>
+    dplyr::filter(
+      .data$outcome_signed_undrafted_free_agent_next_draft %in% TRUE
+    ) |>
+    dplyr::distinct(.data$person_identifier) |>
     dplyr::mutate(udfa_match = TRUE)
 
-  nfl <- dplyr::full_join(drafted_ids, udfa_ids, by = "person_id") |>
+  nfl <- dplyr::full_join(drafted_ids, udfa_ids, by = "person_identifier") |>
     dplyr::mutate(
       drafted = dplyr::coalesce(.data$drafted, FALSE),
       # Drafted wins: a same-name roster match cannot also make the player an
       # undrafted signee, keeping the categories mutually exclusive.
-      signed_udfa = dplyr::coalesce(.data$udfa_match, FALSE) & !.data$drafted
+      signed_undrafted_free_agent = dplyr::coalesce(.data$udfa_match, FALSE) &
+        !.data$drafted
     ) |>
-    dplyr::select("person_id", "drafted", "signed_udfa")
+    dplyr::select("person_identifier", "drafted", "signed_undrafted_free_agent")
 
   career |>
-    dplyr::left_join(nfl, by = "person_id") |>
+    dplyr::left_join(nfl, by = "person_identifier") |>
     dplyr::mutate(
       in_model_population = .data$playerId %in% outcomes$playerId,
       drafted = dplyr::coalesce(.data$drafted, FALSE),
-      signed_udfa = dplyr::coalesce(.data$signed_udfa, FALSE),
+      signed_undrafted_free_agent = dplyr::coalesce(
+        .data$signed_undrafted_free_agent,
+        FALSE
+      ),
       clock_seasons_used = .data$last_season -
         .data$first_season +
         1L -
@@ -187,7 +198,7 @@ career_end_status <- function(
       career_end = dplyr::case_when(
         .data$right_censored ~ "right_censored",
         .data$drafted ~ "drafted",
-        .data$signed_udfa ~ "signed_udfa",
+        .data$signed_undrafted_free_agent ~ "signed_undrafted_free_agent",
         !.data$in_model_population ~ "not_in_model_population",
         .data$eligibility_remaining <= 0L ~ "eligibility_exhausted",
         !.data$clock_start_observed ~ "eligibility_unknown",
@@ -198,7 +209,7 @@ career_end_status <- function(
     ) |>
     dplyr::select(
       "playerId",
-      "person_id",
+      "person_identifier",
       "first_season",
       "last_season",
       "seasons",
@@ -209,7 +220,7 @@ career_end_status <- function(
       "clock_start_observed",
       "in_model_population",
       "drafted",
-      "signed_udfa",
+      "signed_undrafted_free_agent",
       "right_censored",
       "career_end",
       "early_stop_proxy"

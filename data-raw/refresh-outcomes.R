@@ -94,8 +94,10 @@ summ <- function(x, label) {
     rows = nrow(x),
     players = length(unique(x$playerId)),
     eligible = sum(x$draft_eligible),
-    drafted = sum(x$outcome_drafted_d %in% TRUE),
-    signed_udfa = sum(x$outcome_signed_udfa_d %in% TRUE)
+    drafted = sum(x$outcome_drafted_next_draft %in% TRUE),
+    signed_undrafted_free_agent = sum(
+      x$outcome_signed_undrafted_free_agent_next_draft %in% TRUE
+    )
   )
 }
 print(rbind(summ(before, "before"), summ(after, "after")), row.names = FALSE)

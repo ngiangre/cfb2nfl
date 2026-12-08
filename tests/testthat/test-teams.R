@@ -231,7 +231,7 @@ test_that("build_exit_cohort credits the last pre-draft roster team", {
   expect_false("3" %in% out$playerId)
   # UDFA lineman with 3 seasons.
   p4 <- out[out$playerId == "4", ]
-  expect_true(p4$udfa && p4$eligible && !p4$drafted)
+  expect_true(p4$undrafted_free_agent && p4$eligible && !p4$drafted)
   expect_equal(p4$position_group, "Offensive line")
   # Same-season duplicate resolves to the alphabetical team.
   expect_equal(out$team[out$playerId == "5"], "Alpha")
@@ -267,7 +267,7 @@ test_that("build_team_draft aggregates exits by team, final season, position", {
     position_group = c("Quarterback", "Quarterback", "Offensive line"),
     drafted = c(TRUE, FALSE, FALSE),
     draft_round = c(1L, NA, NA),
-    udfa = c(FALSE, TRUE, FALSE),
+    undrafted_free_agent = c(FALSE, TRUE, FALSE),
     eligible = c(TRUE, TRUE, FALSE)
   )
   ts <- tibble::tibble(

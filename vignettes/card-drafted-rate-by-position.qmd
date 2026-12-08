@@ -42,7 +42,7 @@ risk <- eligible_risk_set(collect(tbl(con, "outcomes"))) |>
 #| label: figure
 rates <- risk |>
   group_by(group) |>
-  summarise(seasons = n(), drafted_ev = sum(outcome_drafted_d), .groups = "drop") |>
+  summarise(seasons = n(), drafted_ev = sum(outcome_drafted_next_draft), .groups = "drop") |>
   mutate(
     drafted = drafted_ev / seasons,
     lo = 100 * vapply(seq_along(seasons), \(i) wilson(drafted_ev[i], seasons[i])[["lo"]], numeric(1)),
@@ -96,7 +96,7 @@ card_interactive(p)
 #| label: by-class
 rate_class <- risk |>
   group_by(group, draft_year) |>
-  summarise(seasons = n(), drafted_ev = sum(outcome_drafted_d), .groups = "drop") |>
+  summarise(seasons = n(), drafted_ev = sum(outcome_drafted_next_draft), .groups = "drop") |>
   mutate(drafted = drafted_ev / seasons)
 p_class <- ggplot(rate_class, aes(draft_year, 100 * drafted, colour = group)) +
   geom_line_interactive(aes(data_id = group, tooltip = group), linewidth = 1.1) +

@@ -42,7 +42,7 @@ roster_pos <- DBI::dbGetQuery(
 endings <- career_endings(outcomes, roster_pos) |> label_endings()
 study_pop <- filter(endings, group != "Position not recorded")
 state_fill <- ending_palette()
-hz_lab <- c(drafted = "Drafted", signed_udfa = "Signed undrafted")
+hz_lab <- c(drafted = "Drafted", signed_undrafted_free_agent = "Signed undrafted")
 # Too few players at risk make a per-season rate noise.
 min_risk <- 500
 min_curve <- 30
@@ -55,7 +55,7 @@ hz_all <- ending_hazards(study_pop, by = NULL) |>
 hz_wide <- hz_all |>
   select(time, ending, hazard) |>
   tidyr::pivot_wider(names_from = ending, values_from = hazard)
-cross_season <- min(hz_wide$time[hz_wide$signed_udfa > hz_wide$drafted])
+cross_season <- min(hz_wide$time[hz_wide$signed_undrafted_free_agent > hz_wide$drafted])
 
 p <- ggplot(hz_all, aes(time, 100 * hazard, colour = hz_lab[ending])) +
   annotate("rect", xmin = cross_season - 0.5, xmax = Inf, ymin = -Inf, ymax = Inf, fill = "#7570B3", alpha = 0.08) +
@@ -143,7 +143,7 @@ hazard_era <- risk |>
     )
   ) |>
   group_by(era, eligible_season_index) |>
-  summarise(seasons = n(), p = mean(outcome_nfl_entry_d), .groups = "drop") |>
+  summarise(seasons = n(), p = mean(outcome_national_football_league_entry_next_draft), .groups = "drop") |>
   filter(seasons >= 100)
 p_era <- ggplot(hazard_era, aes(eligible_season_index, p, colour = era)) +
   geom_line_interactive(aes(data_id = era, tooltip = era), linewidth = 1.3) +

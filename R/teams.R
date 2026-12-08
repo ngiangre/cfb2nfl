@@ -258,21 +258,22 @@ build_team_season <- function(roster, games, tiers, player_season, coaches) {
 #' @param last_roster_season Latest roster season in the data.
 #' @return One row per player: `playerId`, `team`, `last_season`,
 #'   `first_season`, `seasons`, `position`, `position_group`, `draft_class`,
-#'   `drafted`, `draft_round`, `udfa`, `eligible`.
+#'   `drafted`, `draft_round`, `undrafted_free_agent`, `eligible`.
 #' @family features stage
 #' @export
 #' @examples
 #' \dontrun{
 #' outcomes <- example_target("outcomes")
-#' udfa <- unique(outcomes$playerId[outcomes$outcome_signed_udfa_d %in% TRUE])
+#' udfa <- outcomes[outcomes$outcome_signed_undrafted_free_agent_next_draft %in% TRUE, ]
+#' undrafted_free_agent <- unique(udfa$playerId)
 #' exits <- build_exit_cohort(
 #'   example_roster(),
 #'   example_picks(),
-#'   udfa,
+#'   undrafted_free_agent,
 #'   reused = character()
 #' )
 #' # Lee is still playing in 2026, so he has no exit yet.
-#' exits[c("playerId", "team", "last_season", "drafted", "udfa", "eligible")]
+#' exits[c("playerId", "team", "last_season", "drafted", "undrafted_free_agent", "eligible")]
 #' }
 build_exit_cohort <- function(
   roster,
@@ -312,13 +313,15 @@ build_exit_cohort <- function(
     ) |>
     dplyr::mutate(
       drafted = !is.na(.data$draft_year),
-      udfa = !.data$drafted & .data$playerId %in% udfa_ids,
+      undrafted_free_agent = !.data$drafted & .data$playerId %in% udfa_ids,
       draft_class = dplyr::if_else(
         .data$drafted,
         .data$draft_year,
         .data$last_season + 1L
       ),
-      eligible = .data$drafted | .data$udfa | .data$seasons >= 3L,
+      eligible = .data$drafted |
+        .data$undrafted_free_agent |
+        .data$seasons >= 3L,
       position_group = position_group(.data$position)
     ) |>
     dplyr::filter(
@@ -335,7 +338,7 @@ build_exit_cohort <- function(
       "draft_class",
       "drafted",
       "draft_round",
-      "udfa",
+      "undrafted_free_agent",
       "eligible"
     )
 }
@@ -370,7 +373,7 @@ build_team_draft <- function(cohort, team_season) {
       n_eligible = sum(.data$eligible),
       n_drafted = sum(.data$drafted),
       n_round1 = sum(.data$draft_round %in% 1L),
-      n_udfa = sum(.data$udfa),
+      n_udfa = sum(.data$undrafted_free_agent),
       .groups = "drop"
     ) |>
     dplyr::mutate(dplyr::across(dplyr::starts_with("n_"), as.integer)) |>

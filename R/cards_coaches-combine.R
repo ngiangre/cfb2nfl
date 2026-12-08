@@ -121,8 +121,8 @@ coach_tenure <- function(coaches, producer_ids, from = 2013L, to = 2025L) {
 #' )
 #' risk <- dplyr::left_join(
 #'   eligible_risk_set(example_target("outcomes")),
-#'   dplyr::select(rd, "person_id", "season", "route"),
-#'   by = c("person_id", "season")
+#'   dplyr::select(rd, "person_identifier", "season", "route"),
+#'   by = c("person_identifier", "season")
 #' )
 #' coach_change_rates(risk, by = "tier", min_at_risk = 1L)
 #' }
@@ -132,8 +132,10 @@ coach_change_rates <- function(risk, by = character(), min_at_risk = 30L) {
     dplyr::group_by(dplyr::across(dplyr::all_of(c(by, "route")))) |>
     dplyr::summarise(
       at_risk = dplyr::n(),
-      drafted = sum(.data$outcome_drafted_d),
-      `nfl entry` = sum(.data$outcome_nfl_entry_d),
+      drafted = sum(.data$outcome_drafted_next_draft),
+      `nfl entry` = sum(
+        .data$outcome_national_football_league_entry_next_draft
+      ),
       .groups = "drop"
     ) |>
     tidyr::pivot_longer(

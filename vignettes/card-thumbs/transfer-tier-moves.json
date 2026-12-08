@@ -1,7 +1,7 @@
 {
   "id": "transfer-tier-moves",
   "release": "2026-12-07",
-  "code_hash": "c7b6ecda1f42f04c0bb7d79711e581a3",
+  "code_hash": "136162fe41378412b3f0c4c308f56abd",
   "functions": {
     "and_join": "dc55c6fdab7332bc4a191891c4e6c3e5",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
@@ -11,7 +11,7 @@
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
     "transfer_direction_levels": "8a564b60a63a731b00831c7e0a722701",
-    "transfer_events": "909013dec0e8684af416347375fc4160",
+    "transfer_events": "cca3b6a327371e1c87a4974f5f12abd5",
     "transfer_tier_levels": "6d8438139bdab2139e1eb5571615f99a"
   }
 }

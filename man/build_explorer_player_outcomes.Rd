@@ -23,7 +23,7 @@ name each undrafted signing in its label, or \code{NULL} for the route alone.}
 }
 \value{
 A tibble, one row per career in \code{career_end} (key \code{playerId}),
-with the \code{person_id} it belongs to, \code{outcome} (an
+with the \code{person_identifier} it belongs to, \code{outcome} (an
 \code{\link[=explorer_outcome_levels]{explorer_outcome_levels()}} code) and its \code{outcome_label} (e.g.
 "Drafted 2023, round 2, pick 40 (Chicago)").
 }
@@ -81,6 +81,7 @@ Other explorer assets:
 \code{\link[=json_rows]{json_rows()}},
 \code{\link[=ontology_file]{ontology_file()}},
 \code{\link[=parse_query_joins]{parse_query_joins()}},
+\code{\link[=read_features]{read_features()}},
 \code{\link[=read_semantic_model]{read_semantic_model()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},

@@ -34,8 +34,8 @@ rd <- coach_change_reading(
 )
 risk <- dplyr::left_join(
   eligible_risk_set(example_target("outcomes")),
-  dplyr::select(rd, "person_id", "season", "route"),
-  by = c("person_id", "season")
+  dplyr::select(rd, "person_identifier", "season", "route"),
+  by = c("person_identifier", "season")
 )
 coach_change_rates(risk, by = "tier", min_at_risk = 1L)
 }

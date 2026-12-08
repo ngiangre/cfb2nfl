@@ -13,7 +13,7 @@ build_outcomes(
   nfl_player_stats,
   nfl_draft_picks = NULL,
   k = 1L,
-  min_years_since_hs = 3L,
+  min_years_since_high_school_graduation = 3L,
   last_complete_draft = last_complete_nfl_draft(),
   roster = NULL,
   team_season = NULL,
@@ -42,9 +42,9 @@ backbone; used for the last observed college season).}
 as drafted players the undrafted name guard must never link.}
 
 \item{k}{Fixed-horizon window (in draft classes) for
-\code{outcome_nfl_entry_by_d_plus_k}.}
+\code{outcome_national_football_league_entry_by_next_draft_plus_k}.}
 
-\item{min_years_since_hs}{Required gap between HS graduation and the draft
+\item{min_years_since_high_school_graduation}{Required gap between HS graduation and the draft
 (3 for 2010-2026; stored as a column so it can vary by draft year later).}
 
 \item{last_complete_draft}{Last NFL draft class with complete outcome data
@@ -64,7 +64,7 @@ over the person's seasons on both ids.}
 \value{
 A tibble, one row per \verb{(playerId, season)} in
 \code{\link[=outcomes_backbone]{outcomes_backbone()}}. Each row keeps its own CFBD \code{playerId};
-\code{person_id} is the id the person's labels were built on (the NFL id for
+\code{person_identifier} is the id the person's labels were built on (the NFL id for
 a folded transfer id, else \code{playerId}).
 }
 \description{
@@ -78,18 +78,18 @@ player's first roster season, and:
 \details{
 \itemize{
 \item an \strong{eligibility clock} anchored at high-school graduation \code{h}
-(\code{hs_grad_year}): the draft following \code{s} is \code{d = s + 1}, the player is
-draft-eligible when \code{d - h >= min_years_since_hs} (3 for 2010-2026);
+(\code{high_school_graduation_year}): the draft following \code{s} is \code{d = s + 1}, the player is
+draft-eligible when \code{d - h >= min_years_since_high_school_graduation} (3 for 2010-2026);
 \item \strong{drafted} labels for draft \code{d} (event flag, round, overall pick, round
 group) from the one-pick-per-player lookup (decision 0011);
-\item \strong{NFL entry} labels: \code{outcome_signed_udfa_d} (name-guarded match against
+\item \strong{NFL entry} labels: \code{outcome_signed_undrafted_free_agent_next_draft} (name-guarded match against
 NFL rosters for undrafted players, decision 0013/0014) and the combined
-\code{outcome_nfl_entry_d} / type / fixed-horizon flag;
+\code{outcome_national_football_league_entry_next_draft} / type / fixed-horizon flag;
 \item \strong{NFL success} labels: made the regular-season roster and rookie games in
 the entry year;
 \item \strong{survival bookkeeping}: event time, event indicator, end-of-season
-status, and administrative right-censoring (\code{outcome_observed_d}).
-\code{status_end_of_season = "exhausted_undrafted"} marks the last observed
+status, and administrative right-censoring (\code{outcome_observed_next_draft}).
+\code{status_end_of_season = "final_roster_season_without_national_football_league_entry"} marks the last observed
 season with no draft or NFL roster, without checking eligibility. It
 differs from the career-level \code{eligibility_exhausted} in
 \code{\link[=career_end_status]{career_end_status()}}, which counts the clock across the whole career.
@@ -109,11 +109,11 @@ Rows whose outcome year is after \code{last_complete_draft} carry \code{NA} outc
 \code{status_end_of_season = "censored"} — administrative right-censoring, never a
 fabricated 0.
 
-\code{hs_grad_year} comes from the name-guarded recruiting link (\code{hs_class},
+\code{high_school_graduation_year} comes from the name-guarded recruiting link (\code{hs_class},
 decision 0013); when unavailable it is \strong{imputed} as the first observed
 college season (a direct HS enrollee's class, decision 0051), taking
 the earlier of the first roster season and the first stat season, and
-\code{hs_year_imputed} is set to 1, so models can filter or flag the mis-timed
+\code{high_school_graduation_year_imputed} is set to 1, so models can filter or flag the mis-timed
 clock (redshirts, JUCO, late enrollees).
 }
 \examples{
@@ -144,6 +144,7 @@ dplyr::slice_max(outcomes, season, by = playerId)[cols]
 }
 \seealso{
 Other outcomes stage:
+\code{\link[=build_person_season]{build_person_season()}},
 \code{\link[=career_end_status]{career_end_status()}},
 \code{\link[=career_endings]{career_endings()}},
 \code{\link[=ending_hazards]{ending_hazards()}},

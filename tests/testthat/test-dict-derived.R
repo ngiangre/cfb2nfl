@@ -42,35 +42,32 @@ test_that("build_career_summary dict matches build_career_summary() output schem
   check_dict("career_summary", build_career_summary(roster))
 })
 
-test_that("ps_change dict matches add_change_features() output schema", {
+test_that("player_season_changes dict matches add_change_features() output schema", {
   skip_if_not_installed("yaml")
-  # Full-fidelity ps_draft fixture: every pass-through column of the link chain
-  # (all ps_change columns minus the seven add_change_features() derives).
-  ps_draft <- tibble::tibble(
+  # Full-fidelity ps fixture: every pass-through column of the link chain
+  # (all player_season_changes columns minus the seven add_change_features()
+  # derives). No label columns: they live only in outcomes (F26 slice 9).
+  ps <- tibble::tibble(
     playerId = c("1", "1", "2"),
     player = "Test Player",
     season = c(2015L, 2016L, 2015L),
     team = c("Alpha", "Beta", "Alpha"),
     conference = c("SEC", "SEC", "SEC"),
     position = "QB",
-    coach_id = c(1L, 1L, 1L),
+    coach_identifier = c(1L, 1L, 1L),
     coach_name = "Head One",
-    conference_coach = "SEC",
+    coach_conference = "SEC",
     games = 13L,
     wins = 9L,
     losses = 4L,
-    srs = 5.1,
-    sp_overall = 1.2,
-    sp_offense = 0.9,
-    sp_defense = 1.5,
+    simple_rating_system = 5.1,
+    sp_plus_overall = 1.2,
+    sp_plus_offense = 0.9,
+    sp_plus_defense = 1.5,
     tier = c(3L, 3L, 3L),
-    tier_label = "Power",
-    draft_year = NA_integer_,
-    draft_round = NA_integer_,
-    draft_overall = NA_integer_,
-    drafted = FALSE
+    tier_label = "Power"
   )
-  check_dict("ps_change", add_change_features(ps_draft))
+  check_dict("player_season_changes", add_change_features(ps))
 })
 
 test_that("player_game dict matches build_player_game() output schema", {

@@ -4,15 +4,18 @@
 \alias{fit_draft_model}
 \title{Placeholder draft model}
 \usage{
-fit_draft_model(model_table)
+fit_draft_model(model_table, outcomes)
 }
 \arguments{
 \item{model_table}{The feature table (draft-eligible player-seasons).}
+
+\item{outcomes}{The outcome table; \code{model_table} carries no labels, so the
+placeholder's draft rate reads \code{outcome_drafted_next_draft} here.}
 }
 \value{
 A \code{cfb_model_stub} list with \code{n_rows}, \code{n_features}, \code{features}
-(the column names) and \code{draft_rate} (the mean of \code{drafted}); no model is
-fit yet.
+(the column names) and \code{draft_rate} (the mean of
+\code{outcome_drafted_next_draft}); no model is fit yet.
 }
 \description{
 A stand-in for the modeling stage: records the shape of the modeling table so
@@ -21,7 +24,10 @@ Replace with the real explanatory + predictive models (VISION §5).
 }
 \examples{
 \dontrun{
-fit <- fit_draft_model(example_target("model_table"))
+fit <- fit_draft_model(
+  example_target("model_table"),
+  example_target("outcomes")
+)
 fit$n_rows
 fit$draft_rate
 }

@@ -42,8 +42,8 @@ trend <- risk |>
   group_by(draft_year) |>
   summarise(
     seasons = n(),
-    drafted_ev = sum(outcome_drafted_d),
-    entry_ev = sum(outcome_nfl_entry_d),
+    drafted_ev = sum(outcome_drafted_next_draft),
+    entry_ev = sum(outcome_national_football_league_entry_next_draft),
     .groups = "drop"
   ) |>
   mutate(

@@ -7,20 +7,22 @@
 add_change_features(player_season)
 }
 \arguments{
-\item{player_season}{Player-season table with \code{team}, \code{tier}, \code{coach_id}.}
+\item{player_season}{Player-season table with \code{team}, \code{tier},
+\code{coach_identifier}.}
 }
 \value{
 \code{player_season} with the same rows, sorted by \code{playerId} and
-\code{season}, plus \code{prev_team}, \code{prev_tier}, \code{prev_coach_id}, \code{transferred},
-\code{transfer_direction} (\code{up}, \code{lateral}, \code{down}, \code{NA} in a first season),
-\code{hc_changed} and \code{followed_coach}.
+\code{season}, plus \code{previous_team}, \code{previous_tier},
+\code{previous_coach_identifier}, \code{transferred}, \code{transfer_direction}
+(\code{up}, \code{lateral}, \code{down}, \code{NA} in a first season), \code{head_coach_changed}
+and \code{followed_coach}.
 }
 \description{
 Sorts each athlete's seasons chronologically and derives:
 \itemize{
 \item \code{transferred} — team differs from prior season;
 \item \code{transfer_direction} — \code{up} / \code{lateral} / \code{down} from the tier delta;
-\item \code{hc_changed} — head coach differs from prior season;
+\item \code{head_coach_changed} — head coach differs from prior season;
 \item \code{followed_coach} — same head coach as prior season \emph{and} transferred.
 }
 }
@@ -38,7 +40,7 @@ cols <- c(
   "team",
   "transferred",
   "transfer_direction",
-  "hc_changed"
+  "head_coach_changed"
 )
 out[out$playerId \%in\% c("101", "201"), cols]
 }

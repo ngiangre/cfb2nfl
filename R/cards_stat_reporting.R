@@ -46,8 +46,8 @@ stat_category_order <- function() {
 reporting_outcome_labels <- function() {
   c(
     drafted = "Drafted",
-    signed_udfa = "Signed as an undrafted free agent",
-    exhausted_undrafted = "Last college season, undrafted",
+    signed_undrafted_free_agent = "Signed as an undrafted free agent",
+    final_roster_season_without_national_football_league_entry = "Last college season, undrafted",
     left_data = "Gone the next season, reason unknown",
     continuing = "Still playing next season",
     censored = "Next draft still to come"
@@ -124,7 +124,7 @@ reporting_outcome_palette <- function() {
 stat_reporting_cells <- function(
   con,
   per_outcome = 10L,
-  outcomes = c("drafted", "signed_udfa", "continuing")
+  outcomes = c("drafted", "signed_undrafted_free_agent", "continuing")
 ) {
   stopifnot(all(outcomes %in% names(reporting_outcome_labels())))
   # Each outcome owns a fixed block of columns, one blank column apart, so

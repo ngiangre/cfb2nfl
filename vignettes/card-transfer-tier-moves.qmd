@@ -35,7 +35,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
-ps <- collect(tbl(con, "ps_change"))
+ps <- collect(tbl(con, "player_season_changes"))
 DBI::dbDisconnect(con, shutdown = TRUE)
 # The current college season is still being played, so its partial stat lines
 # are left out of the shares (decision 0053 and the card rules).
@@ -221,7 +221,7 @@ ev |>
   transmute(
     player = player,
     season = season,
-    from = prev_team,
+    from = previous_team,
     to = team,
     direction = as.character(direction)
   ) |>

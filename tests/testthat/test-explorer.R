@@ -130,7 +130,7 @@ test_that("build_explorer_meta carries the default season and sources", {
     "At least 100 pass attempts"
   )
   expect_true(is.na(m$positions$qualifier[[1]]))
-  expect_equal(m$outcomes$outcome[[1]], "r1")
+  expect_equal(m$outcomes$outcome[[1]], "round_1")
   expect_true(all(c("lane", "color", "stroke") %in% names(m$outcomes)))
   expect_equal(m$outcome_lanes, explorer_outcome_lanes())
   expect_true("color" %in% names(m$combine_outcomes))

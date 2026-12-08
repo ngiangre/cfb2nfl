@@ -35,7 +35,7 @@ release <- data_release_date()
 outcomes <- collect(tbl(con, "outcomes"))
 roster <- collect(select(tbl(con, "roster"), playerId, season, team, position))
 team_season <- collect(select(tbl(con, "team_season"), team, season, tier))
-stat_lines <- collect(select(tbl(con, "ps_change"), playerId, season, transferred))
+stat_lines <- collect(select(tbl(con, "player_season_changes"), playerId, season, transferred))
 DBI::dbDisconnect(con, shutdown = TRUE)
 
 # The roster backbone reads every roster season, so a lineman or a season with
@@ -45,10 +45,10 @@ DBI::dbDisconnect(con, shutdown = TRUE)
 # The roster is read in the outcome seasons only: a player's pre-enrollment
 # copy (decision 0052) would otherwise read as a move.
 # A split transfer (decision 0057) is one person across two ids, so the move is
-# joined on person_id and season: the second id's first season reads as the move.
+# joined on person_identifier and season: the second id's first season reads as the move.
 transfers <- roster |>
   semi_join(outcomes, by = c("playerId", "season")) |>
-  roster_transfers(team_season, person = distinct(outcomes, playerId, person_id))
+  roster_transfers(team_season, person = distinct(outcomes, playerId, person_identifier))
 risk <- eligible_risk_set(outcomes) |>
   join_transfers(transfers) |>
   add_position_group(roster) |>
@@ -127,7 +127,7 @@ card_interactive(p)
 #| label: entry
 # The same moves on the NFL-entry label (drafted or signed as an undrafted free
 # agent), so the card answers the forecast question as well as the draft one.
-entry <- transfer_draft_rates(moves, outcome = "outcome_nfl_entry_d") |>
+entry <- transfer_draft_rates(moves, outcome = "outcome_national_football_league_entry_next_draft") |>
   mutate(
     label = dplyr::recode(
       as.character(move),
@@ -189,7 +189,7 @@ by_group <- moves |>
   group_by(group, kind) |>
   summarise(
     seasons = n(),
-    drafted = sum(outcome_drafted_d),
+    drafted = sum(outcome_drafted_next_draft),
     .groups = "drop"
   )
 thin <- by_group |>

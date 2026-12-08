@@ -1,10 +1,10 @@
 {
   "id": "recruiting-stars-draft-round",
   "release": "2026-12-07",
-  "code_hash": "2fdd2e7295f75d9869f901e478fc2c93",
+  "code_hash": "9284e415fbd512255851ea1775cadd1a",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "eligible_risk_set": "454454253743138b58529b8ff72e9fa8",
+    "eligible_risk_set": "f0c10d4f193f3a58cf9e060c8169860c",
     "ending_palette": "85f0e7f0c9562b9bbc535350335a7253",
     "fmt": "d4c89f195c447af907ba425a860522de",
     "leaf_palette": "2adc4f2a0da24bc21e44f854199fa635",

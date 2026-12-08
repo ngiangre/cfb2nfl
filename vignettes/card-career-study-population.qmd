@@ -55,7 +55,7 @@ state_lab <- c(ending_labels(), playing = "Still playing")
 ```{r}
 #| label: figure
 never <- never_eligible_entrants(outcomes, select(roster_pos, -team))
-n_roster <- n_distinct(outcomes$person_id)
+n_roster <- n_distinct(outcomes$person_identifier)
 n_players <- nrow(endings)
 n_never <- nrow(never)
 n_no_pos <- sum(endings$group == "Position not recorded")
@@ -111,7 +111,7 @@ flow_end <- study_pop |>
     x = seq(-3.6, 3.6, length.out = n()),
     box = sprintf("%s\n%s (%s)", sub(", ", ",\n", label), fmt(n), pct(share)),
     text_colour = if_else(
-      state %in% c("drafted", "signed_udfa"),
+      state %in% c("drafted", "signed_undrafted_free_agent"),
       "#FFFFFF",
       "#111827"
     )
@@ -484,7 +484,7 @@ subjects |>
       sprintf("Drafted, round %d", round),
       unname(ending_lab[ending])
     ),
-    hs = if_else(hs_year_imputed, "Estimated", "From recruiting"),
+    hs = if_else(high_school_graduation_year_imputed, "Estimated", "From recruiting"),
     missed = if_else(missed_season, "Yes", "No")
   ) |>
   arrange(match(ending, names(ending_lab)), desc(missed_season)) |>

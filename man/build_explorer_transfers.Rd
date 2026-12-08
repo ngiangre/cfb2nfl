@@ -4,10 +4,10 @@
 \alias{build_explorer_transfers}
 \title{Explorer transfer arrivals}
 \usage{
-build_explorer_transfers(ps_change, teams)
+build_explorer_transfers(player_season_changes, teams)
 }
 \arguments{
-\item{ps_change}{Player-season change features (see
+\item{player_season_changes}{Player-season change features (see
 \code{\link[=add_change_features]{add_change_features()}}).}
 
 \item{teams}{Output of \code{\link[=build_explorer_teams]{build_explorer_teams()}}.}
@@ -26,7 +26,7 @@ line.
 \examples{
 \dontrun{
 build_explorer_transfers(
-  example_target("ps_change"),
+  example_target("player_season_changes"),
   example_target("explorer_teams")
 )
 }
@@ -71,6 +71,7 @@ Other explorer assets:
 \code{\link[=json_rows]{json_rows()}},
 \code{\link[=ontology_file]{ontology_file()}},
 \code{\link[=parse_query_joins]{parse_query_joins()}},
+\code{\link[=read_features]{read_features()}},
 \code{\link[=read_semantic_model]{read_semantic_model()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},

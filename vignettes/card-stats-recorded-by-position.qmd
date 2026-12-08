@@ -37,7 +37,7 @@ release <- data_release_date()
 # grid all run in DuckDB; only the drawn players come into R.
 per_outcome <- 10L
 # The outcomes shown, the same in every figure.
-kept_outcomes <- c("drafted", "signed_udfa", "continuing")
+kept_outcomes <- c("drafted", "signed_undrafted_free_agent", "continuing")
 cells <- stat_reporting_cells(
   con,
   per_outcome = per_outcome,

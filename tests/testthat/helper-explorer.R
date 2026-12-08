@@ -225,7 +225,15 @@ explorer_player_stats_fixture <- function() {
 explorer_player_outcomes_fixture <- function() {
   tibble::tibble(
     playerId = c("q1", "q2", "q3", "w1", "o1", "o2", "o3"),
-    outcome = c("active", "udfa", "r1", "active", "none", "r1", "udfa"),
+    outcome = c(
+      "active",
+      "undrafted_free_agent",
+      "round_1",
+      "active",
+      "none",
+      "round_1",
+      "undrafted_free_agent"
+    ),
     outcome_label = c(
       "Still playing",
       "Signed UDFA",

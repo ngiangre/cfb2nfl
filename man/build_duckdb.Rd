@@ -4,7 +4,12 @@
 \alias{build_duckdb}
 \title{Bundle cleaned tables into a queryable DuckDB database}
 \usage{
-build_duckdb(tables, db_path = "data/cfb2nfl.duckdb", max_bytes = 2 * 1024^3)
+build_duckdb(
+  tables,
+  db_path = "data/cfb2nfl.duckdb",
+  max_bytes = 2 * 1024^3,
+  views = list()
+)
 }
 \arguments{
 \item{tables}{A named list of data frames. Each name becomes a DuckDB table
@@ -13,6 +18,11 @@ build_duckdb(tables, db_path = "data/cfb2nfl.duckdb", max_bytes = 2 * 1024^3)
 \item{db_path}{Output DuckDB file path.}
 
 \item{max_bytes}{Largest allowed file size; the default is GitHub's 2 GiB
+release-asset limit.}
+
+\item{views}{Named list from \code{\link[=compatibility_views]{compatibility_views()}}: each element carries
+\code{table} (the new table) and \code{renames} (old column name = new column
+name). The view selects the renamed columns under their old names.
 release-asset limit, so an oversized bundle fails the build instead of
 the upload.}
 }
@@ -65,6 +75,7 @@ tables; \code{\link[=format_arrow_lazy]{format_arrow_lazy()}} for the lazy input
 
 Other data assets:
 \code{\link[=build_meta]{build_meta()}},
+\code{\link[=compatibility_views]{compatibility_views()}},
 \code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
 \code{\link{lazy_arrow}},
 \code{\link[=schema_manifest]{schema_manifest()}},

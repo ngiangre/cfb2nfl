@@ -11,7 +11,7 @@ funnel_population(outcomes)
 }
 \value{
 A tibble, one row per eligible, observed \verb{(playerId, draft_year)},
-with \code{season} and \code{outcome_drafted_d}.
+with \code{season} and \code{outcome_drafted_next_draft}.
 }
 \description{
 The combine funnel's denominator: outcome rows that are draft-eligible

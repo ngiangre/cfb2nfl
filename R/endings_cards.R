@@ -27,7 +27,7 @@ label_endings <- function(endings) {
         c(position_group_levels(), "Position not recorded")
       ),
       recruited = dplyr::if_else(
-        .data$hs_year_imputed,
+        .data$high_school_graduation_year_imputed,
         "No matched recruiting record",
         "Matched recruiting record"
       )
@@ -64,7 +64,7 @@ ending_palette <- function() {
 #' @param endings Output of [career_endings()].
 #' @param by Grouping column, or `NULL` for everyone together.
 #' @return A tibble, one row per `by` value, `time` and route: the
-#'   [ending_incidence()] rows for `drafted`, `signed_udfa` and `nfl` (either
+#'   [ending_incidence()] rows for `drafted`, `signed_undrafted_free_agent` and `nfl` (either
 #'   route), with a reader-facing `route` factor.
 #' @family card helpers
 #' @export
@@ -78,13 +78,13 @@ ending_palette <- function() {
 route_incidence <- function(endings, by = "group") {
   route_lab <- c(
     drafted = "Drafted",
-    signed_udfa = "Signed undrafted",
+    signed_undrafted_free_agent = "Signed undrafted",
     nfl = "Either NFL route"
   )
   either <- endings |>
     dplyr::mutate(
       ending = dplyr::if_else(
-        .data$ending == "signed_udfa",
+        .data$ending == "signed_undrafted_free_agent",
         "drafted",
         .data$ending
       )
@@ -93,7 +93,9 @@ route_incidence <- function(endings, by = "group") {
     dplyr::filter(.data$state == "drafted") |>
     dplyr::mutate(state = "nfl")
   ending_incidence(endings, by = by) |>
-    dplyr::filter(.data$state %in% c("drafted", "signed_udfa")) |>
+    dplyr::filter(
+      .data$state %in% c("drafted", "signed_undrafted_free_agent")
+    ) |>
     dplyr::bind_rows(either) |>
     dplyr::mutate(route = factor(route_lab[.data$state], route_lab))
 }
@@ -161,7 +163,7 @@ leaf_palette <- function() {
 #' position group is the first eligible season's for eligible players (as in
 #' [career_endings()]), the NFL entry season's for those ruled out, and the
 #' final roster season's for the never eligible. A transfer CFBD split
-#' across two ids is one player, keyed by his `person_id` (decision 0057).
+#' across two ids is one player, keyed by his `person_identifier` (decision 0057).
 #'
 #' @inheritParams career_endings
 #' @return One row per player in `outcomes`: `playerId` (the person's id),
@@ -178,8 +180,11 @@ population_leaves <- function(outcomes, roster_pos) {
   # The final season is on the person's own id, so the roster position
   # there joins on it.
   final <- with_person_id(outcomes) |>
-    dplyr::summarise(final_season = max(.data$season), .by = "person_id") |>
-    dplyr::rename(playerId = "person_id")
+    dplyr::summarise(
+      final_season = max(.data$season),
+      .by = "person_identifier"
+    ) |>
+    dplyr::rename(playerId = "person_identifier")
   endings <- career_endings(outcomes, roster_pos) |>
     dplyr::transmute(
       .data$playerId,

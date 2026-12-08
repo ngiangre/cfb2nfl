@@ -24,12 +24,12 @@ statline <- tibble::tibble(
   career_end = c(
     "early_stop",
     "drafted",
-    "exhausted_undrafted",
-    "exhausted_undrafted",
+    "final_roster_season_without_national_football_league_entry",
+    "final_roster_season_without_national_football_league_entry",
     "early_stop",
     "early_stop",
-    "signed_udfa",
-    "exhausted_undrafted"
+    "signed_undrafted_free_agent",
+    "final_roster_season_without_national_football_league_entry"
   )
 )
 early_stop_comparison(statline)

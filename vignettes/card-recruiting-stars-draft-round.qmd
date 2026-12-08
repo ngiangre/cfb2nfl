@@ -37,13 +37,13 @@ release <- data_release_date()
 # The conditional risk set of decision 0058: eligible seasons followed by a
 # pick. Ratings attach only through the name guard (decision 0013).
 picked <- eligible_risk_set(collect(tbl(con, "outcomes"))) |>
-  filter(outcome_drafted_d)
+  filter(outcome_drafted_next_draft)
 picked <- link_recruiting(picked, collect(tbl(con, "recruiting")))
 band_levels <- c(
   "Five stars", "Four stars", "Three stars", "Two stars",
   "Recruiting record, no stars", "No recruiting record found"
 )
-round_levels <- c(r1 = "Round 1", r2_3 = "Rounds 2 to 3", r4_7 = "Rounds 4 to 7")
+round_levels <- c(round_1 = "Round 1", rounds_2_to_3 = "Rounds 2 to 3", rounds_4_to_7 = "Rounds 4 to 7")
 picked <- picked |>
   mutate(
     band = case_when(
@@ -55,7 +55,7 @@ picked <- picked |>
       TRUE ~ "Two stars"
     ),
     band = factor(band, rev(band_levels)),
-    round_group = factor(unname(round_levels[outcome_draft_round_group_d]), rev(unname(round_levels)))
+    round_group = factor(unname(round_levels[outcome_draft_round_group_next_draft]), rev(unname(round_levels)))
   )
 stopifnot(!anyNA(picked$round_group))
 leaves <- leaf_palette()

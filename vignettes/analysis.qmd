@@ -35,8 +35,8 @@ DBI::dbDisconnect(con, shutdown = TRUE)
 ### How often eligible seasons end in the NFL {#how-often-eligible-seasons-end-in-the-nfl}
 
 Out of every hundred draft-eligible college seasons, about
-`r round(100 * mean(risk$outcome_drafted_d))` end in a draft pick and about
-`r round(100 * mean(risk$outcome_nfl_entry_d))` in the NFL by either route.
+`r round(100 * mean(risk$outcome_drafted_next_draft))` end in a draft pick and about
+`r round(100 * mean(risk$outcome_national_football_league_entry_next_draft))` in the NFL by either route.
 From the card [How often does an eligible college season end in the draft or
 the NFL?](card-outcome-ledger.html).
 

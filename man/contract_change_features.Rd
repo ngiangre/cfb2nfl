@@ -4,10 +4,10 @@
 \alias{contract_change_features}
 \title{Data contract for change features}
 \usage{
-contract_change_features(ps_change, ps_pop, stop_on_fail = TRUE)
+contract_change_features(player_season_changes, ps_pop, stop_on_fail = TRUE)
 }
 \arguments{
-\item{ps_change}{Player-seasons with change features
+\item{player_season_changes}{Player-seasons with change features
 (see \code{\link[=add_change_features]{add_change_features()}}).}
 
 \item{ps_pop}{Model population (the \code{ps_pop} target).}
@@ -20,24 +20,24 @@ The interrogated pointblank agent, invisibly.
 \description{
 Asserts \code{\link[=add_change_features]{add_change_features()}} is row-preserving and that the lag-derived
 flags equal their definitions (no drift between formula and data):
-\code{transferred} / \code{hc_changed} compare the previous observed season, and
-\code{followed_coach} combines both. \code{hc_changed} / \code{followed_coach} may be \code{NA}
+\code{transferred} / \code{head_coach_changed} compare the previous observed season, and
+\code{followed_coach} combines both. \code{head_coach_changed} / \code{followed_coach} may be \code{NA}
 when a coach record is missing on either side (the comparison is then
 unknowable, not FALSE) — the contract compares both sides \code{NA}-coalesced
 to \code{FALSE} so the flag always agrees with its definition.
 }
 \examples{
 \dontrun{
-ps_change <- example_target("ps_change")
+changes <- example_target("player_season_changes")
 ps_pop <- example_target("ps_pop")
 pointblank::all_passed(contract_change_features(
-  ps_change,
+  changes,
   ps_pop,
   stop_on_fail = FALSE
 ))
 # A lost row means the change features dropped a player-season.
 pointblank::all_passed(contract_change_features(
-  ps_change[-1, ],
+  changes[-1, ],
   ps_pop,
   stop_on_fail = FALSE
 ))
@@ -56,7 +56,6 @@ Other contracts:
 \code{\link[=contract_conference_tiers]{contract_conference_tiers()}},
 \code{\link[=contract_dimension_identifier]{contract_dimension_identifier()}},
 \code{\link[=contract_dimension_person]{contract_dimension_person()}},
-\code{\link[=contract_drafted]{contract_drafted()}},
 \code{\link[=contract_explorer_careers]{contract_explorer_careers()}},
 \code{\link[=contract_explorer_combine]{contract_explorer_combine()}},
 \code{\link[=contract_explorer_players]{contract_explorer_players()}},
@@ -82,6 +81,7 @@ Other contracts:
 \code{\link[=contract_nfl_rosters_weekly]{contract_nfl_rosters_weekly()}},
 \code{\link[=contract_nfl_snap_counts]{contract_nfl_snap_counts()}},
 \code{\link[=contract_outcomes]{contract_outcomes()}},
+\code{\link[=contract_person_season]{contract_person_season()}},
 \code{\link[=contract_picks]{contract_picks()}},
 \code{\link[=contract_play_dimension]{contract_play_dimension()}},
 \code{\link[=contract_play_stats]{contract_play_stats()}},
@@ -107,6 +107,7 @@ Other contracts:
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},
 \code{\link[=contract_tier_link]{contract_tier_link()}},
+\code{\link[=contract_timing]{contract_timing()}},
 \code{\link[=contract_transfer_links]{contract_transfer_links()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},

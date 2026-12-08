@@ -48,9 +48,8 @@ test_that("the toy source tables clean to their documented grains", {
 
 test_that("the toy world links the way the examples describe", {
   ps <- build_player_season(example_player_stats())
-  drafted <- link_drafted(ps, example_picks())
-  expect_equal(nrow(drafted), nrow(ps))
-  expect_equal(unique(drafted$draft_year[drafted$playerId == "101"]), 2026L)
+  # The ps chain carries no draft labels (F26 slice 9); they live in outcomes.
+  expect_false(any(grepl("draft|^drafted$", names(ps))))
   recruits <- link_recruiting(ps, example_recruiting())
   expect_false(any(recruits$recruit_matched[recruits$playerId == "301"]))
   combine <- link_combine(
@@ -72,8 +71,8 @@ test_that("the toy pipeline ends each career a different way", {
     c(
       "101" = "drafted",
       "102" = "censored",
-      "201" = "signed_udfa",
-      "301" = "exhausted_undrafted"
+      "201" = "signed_undrafted_free_agent",
+      "301" = "final_roster_season_without_national_football_league_entry"
     )
   )
   expect_equal(nrow(example_target("model_table")), nrow(example_roster()))

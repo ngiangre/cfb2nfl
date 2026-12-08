@@ -4,10 +4,10 @@
 \alias{transfer_events}
 \title{The transfer events, with their direction and tiers}
 \usage{
-transfer_events(ps_change)
+transfer_events(player_season_changes)
 }
 \arguments{
-\item{ps_change}{The \code{ps_change} table.}
+\item{player_season_changes}{The \code{player_season_changes} table.}
 }
 \value{
 The transferred rows, with \code{direction}, \code{from_tier}, \code{to_tier} and
@@ -21,11 +21,11 @@ position's group (\code{\link[=position_group]{position_group()}}).
 }
 \examples{
 \dontrun{
-events <- transfer_events(example_target("ps_change"))
+events <- transfer_events(example_target("player_season_changes"))
 events[c(
   "playerId",
   "season",
-  "prev_team",
+  "previous_team",
   "team",
   "direction",
   "from_tier",

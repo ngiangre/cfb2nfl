@@ -41,13 +41,13 @@ absence <- tibble::tibble(
 statline <- tibble::tibble(
   playerId = c("101", "201"),
   last_season = 2025L,
-  career_end = c("drafted", "exhausted_undrafted")
+  career_end = c("drafted", "final_roster_season_without_national_football_league_entry")
 )
 final_endings(
   statline,
   absence,
   window = 2025L,
-  final_endings = c("drafted", "exhausted_undrafted")
+  final_endings = c("drafted", "final_roster_season_without_national_football_league_entry")
 )
 }
 }

@@ -84,11 +84,25 @@ explorer_combine_measures <- function() {
 explorer_combine_outcome_levels <- function() {
   players <- explorer_outcome_levels()
   same <- match(
-    c("r1", "r2_3", "r4_7", "udfa", "none", "active"),
+    c(
+      "round_1",
+      "rounds_2_to_3",
+      "rounds_4_to_7",
+      "undrafted_free_agent",
+      "none",
+      "active"
+    ),
     players$outcome
   )
   tibble::tibble(
-    outcome = c("r1", "r2_3", "r4_7", "udfa", "undrafted", "pending"),
+    outcome = c(
+      "round_1",
+      "rounds_2_to_3",
+      "rounds_4_to_7",
+      "undrafted_free_agent",
+      "undrafted",
+      "pending"
+    ),
     label = c(
       "Drafted, round 1",
       "Drafted, rounds 2-3",
@@ -215,7 +229,7 @@ build_explorer_combine <- function(
       outcome = dplyr::case_when(
         !is.na(.data$draft_round) ~ explorer_round_outcome(.data$draft_round),
         .data$season > last_drafted ~ "pending",
-        !is.na(.data$nfl_rookie) ~ "udfa",
+        !is.na(.data$nfl_rookie) ~ "undrafted_free_agent",
         TRUE ~ "undrafted"
       ),
       outcome_label = dplyr::case_when(
@@ -232,7 +246,7 @@ build_explorer_combine <- function(
           .data$draft_ovr,
           .data$draft_team
         ),
-        .data$outcome == "udfa" ~ dplyr::if_else(
+        .data$outcome == "undrafted_free_agent" ~ dplyr::if_else(
           .data$nfl_rookie == .data$nfl_last,
           sprintf("UDFA, NFL roster (%d)", .data$nfl_rookie),
           sprintf(

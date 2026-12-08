@@ -63,8 +63,8 @@ card_interactive(p)
 ```{r}
 #| label: by-round
 by_round <- risk |>
-  filter(outcome_drafted_d) |>
-  count(round = outcome_draft_round_d, name = "n") |>
+  filter(outcome_drafted_next_draft) |>
+  count(round = outcome_draft_round_next_draft, name = "n") |>
   mutate(per100 = 100 * n / nrow(risk))
 p_round <- ggplot(by_round, aes(factor(round), per100)) +
   geom_col_interactive(
@@ -100,14 +100,14 @@ status_tab <- risk |>
     status_label = recode(
       status_end_of_season,
       "continuing" = "Still playing next season",
-      "exhausted_undrafted" = "Last college season, undrafted",
+      "final_roster_season_without_national_football_league_entry" = "Last college season, undrafted",
       "left_data" = "Gone the next season, reason unknown",
-      "signed_udfa" = "Signed as an undrafted free agent",
+      "signed_undrafted_free_agent" = "Signed as an undrafted free agent",
       "drafted" = "Drafted"
     ),
     route = case_when(
       status_end_of_season == "drafted" ~ "drafted",
-      status_end_of_season == "signed_udfa" ~ "undrafted",
+      status_end_of_season == "signed_undrafted_free_agent" ~ "undrafted",
       TRUE ~ "other"
     ),
     status_label = reorder(status_label, share)
@@ -148,9 +148,9 @@ rounds <- tibble(
     "  Drafted, rounds 4 to 7"
   ),
   events = c(
-    sum(risk$outcome_drafted_d & risk$outcome_draft_round_d == 1L),
-    sum(risk$outcome_drafted_d & risk$outcome_draft_round_d %in% 2:3),
-    sum(risk$outcome_drafted_d & risk$outcome_draft_round_d >= 4L)
+    sum(risk$outcome_drafted_next_draft & risk$outcome_draft_round_next_draft == 1L),
+    sum(risk$outcome_drafted_next_draft & risk$outcome_draft_round_next_draft %in% 2:3),
+    sum(risk$outcome_drafted_next_draft & risk$outcome_draft_round_next_draft >= 4L)
   )
 )
 n_seasons <- nrow(risk)
@@ -174,7 +174,7 @@ bind_rows(
       "Each outcome over the ",
       fmt(n_seasons),
       " eligible seasons of ",
-      fmt(n_distinct(risk$person_id)),
+      fmt(n_distinct(risk$person_identifier)),
       " players, with the draft split by round. A player usually has several eligible seasons, and his NFL entry, if any, falls on exactly one of them."
     )
   )

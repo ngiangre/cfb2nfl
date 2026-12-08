@@ -9,19 +9,24 @@
 #' Replace with the real explanatory + predictive models (VISION §5).
 #'
 #' @param model_table The feature table (draft-eligible player-seasons).
+#' @param outcomes The outcome table; `model_table` carries no labels, so the
+#'   placeholder's draft rate reads `outcome_drafted_next_draft` here.
 #'
 #' @return A `cfb_model_stub` list with `n_rows`, `n_features`, `features`
-#'   (the column names) and `draft_rate` (the mean of `drafted`); no model is
-#'   fit yet.
+#'   (the column names) and `draft_rate` (the mean of
+#'   `outcome_drafted_next_draft`); no model is fit yet.
 #' @family model stage
 #' @export
 #' @examples
 #' \dontrun{
-#' fit <- fit_draft_model(example_target("model_table"))
+#' fit <- fit_draft_model(
+#'   example_target("model_table"),
+#'   example_target("outcomes")
+#' )
 #' fit$n_rows
 #' fit$draft_rate
 #' }
-fit_draft_model <- function(model_table) {
+fit_draft_model <- function(model_table, outcomes) {
   cli::cli_inform(
     "Model stage is a placeholder (decision 0004); no model is fit yet."
   )
@@ -30,7 +35,7 @@ fit_draft_model <- function(model_table) {
       n_rows = nrow(model_table),
       n_features = ncol(model_table),
       features = names(model_table),
-      draft_rate = mean(model_table$drafted, na.rm = TRUE)
+      draft_rate = mean(outcomes$outcome_drafted_next_draft, na.rm = TRUE)
     ),
     class = "cfb_model_stub"
   )

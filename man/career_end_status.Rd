@@ -18,7 +18,7 @@ career_end_status(
 \code{first_season}, \code{last_season}, \code{seasons}, \code{transfers}, \code{gap_seasons}.}
 
 \item{outcomes}{Person-period outcome table (see \code{\link[=build_outcomes]{build_outcomes()}}):
-\code{playerId}, \code{outcome_signed_udfa_d}, and \code{person_id} when it has one.
+\code{playerId}, \code{outcome_signed_undrafted_free_agent_next_draft}, and \code{person_identifier} when it has one.
 Players absent from it are outside the model population and have no UDFA
 label.}
 
@@ -33,10 +33,10 @@ label.}
 (default \code{\link[=last_complete_nfl_draft]{last_complete_nfl_draft()}}).}
 }
 \value{
-One row per \code{playerId} with \code{person_id}, \code{seasons}, \code{first_season},
+One row per \code{playerId} with \code{person_identifier}, \code{seasons}, \code{first_season},
 \code{last_season},
 \code{transfers}, \code{gap_seasons}, \code{clock_seasons_used}, \code{eligibility_remaining},
-\code{clock_start_observed}, \code{in_model_population}, \code{drafted}, \code{signed_udfa},
+\code{clock_start_observed}, \code{in_model_population}, \code{drafted}, \code{signed_undrafted_free_agent},
 \code{right_censored}, \code{career_end} (see \code{career_end_levels}), and
 \code{early_stop_proxy} (TRUE only for \code{career_end == "early_stop"}).
 }
@@ -56,7 +56,7 @@ roster season is the latest season in the data, or the NFL draft that
 follows it is past \code{last_complete_draft} (decision 0032). Censored careers
 are never early stops.
 \item \code{drafted}: a CFBD pick bridged to the career (any career, stat line or not).
-\item \code{signed_udfa}: an undrafted player matched to an NFL roster by the name
+\item \code{signed_undrafted_free_agent}: an undrafted player matched to an NFL roster by the name
 guard (decision 0014). Only players in the model population carry this.
 \item \code{not_in_model_population}: no stat line and not drafted, so \code{\link[=build_outcomes]{build_outcomes()}}
 holds no UDFA label for the career. Its undrafted-NFL status is unknown
@@ -71,9 +71,9 @@ than one roster team. A school change makes the exit ambiguous.
 the proxy.
 }
 
-A transfer CFBD split across two ids (\code{outcomes$person_id}, decision 0057)
+A transfer CFBD split across two ids (\code{outcomes$person_identifier}, decision 0057)
 keeps a row per id, and the earlier id takes his person's NFL entry: his
-first school's career ends \code{drafted} or \code{signed_udfa}, not as a stop.
+first school's career ends \code{drafted} or \code{signed_undrafted_free_agent}, not as a stop.
 
 \strong{Eligibility clock.} Calendar seasons from the first roster season through
 the last, minus the 2020 season (NCAA's COVID-19 waiver did not count it),
@@ -81,11 +81,11 @@ compared against \code{eligibility_seasons} (5). Medical hardship waivers and
 redshirt-year rules are not observable, so "exhausted" can be wrong for an
 athlete who received one.
 
-\strong{Not the same as \code{exhausted_undrafted}.} The \code{status_end_of_season} column
-of \code{\link[=build_outcomes]{build_outcomes()}} has an \code{exhausted_undrafted} value, set on the player's
+\strong{Not the same as \code{final_roster_season_without_national_football_league_entry}.} The \code{status_end_of_season} column
+of \code{\link[=build_outcomes]{build_outcomes()}} has an \code{final_roster_season_without_national_football_league_entry} value, set on the player's
 last observed season that is not censored, with no draft or NFL entry. It
 never checks the clock, so a player who leaves after two seasons is
-\code{exhausted_undrafted} there but typically \code{early_stop} or
+\code{final_roster_season_without_national_football_league_entry} there but typically \code{early_stop} or
 \code{transferred_then_stopped} here. Use this function's
 \code{career_end} for "used up eligibility", and the outcome column for "last
 college season, undrafted".
@@ -110,6 +110,7 @@ ends[c(
 \seealso{
 Other outcomes stage:
 \code{\link[=build_outcomes]{build_outcomes()}},
+\code{\link[=build_person_season]{build_person_season()}},
 \code{\link[=career_endings]{career_endings()}},
 \code{\link[=ending_hazards]{ending_hazards()}},
 \code{\link[=ending_incidence]{ending_incidence()}},

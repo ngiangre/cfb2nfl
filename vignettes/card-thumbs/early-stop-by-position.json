@@ -1,12 +1,12 @@
 {
   "id": "early-stop-by-position",
   "release": "2026-12-07",
-  "code_hash": "07c34ee53f9b68f3ef89e4b924dc5fd5",
+  "code_hash": "25059f0e01ca0d78925ac998b6ba5390",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "career_end_status": "d54b45111d1199f84a73a52526d0628c",
+    "career_end_status": "cd3940587ccd5ae3e13d41199888639a",
     "early_stop_comparison": "3c430ad10ee95191ddf7937390ee44df",
-    "ending_labels": "d7e87df8d8263aa1b5193e5033cc1268",
+    "ending_labels": "a8c203f53e4b8a836d097dc0afdb9dfe",
     "fmt": "d4c89f195c447af907ba425a860522de",
     "harmonize_position": "931d9b7daa25b80c9cd17abd32e7b3fd",
     "harmonized_position_levels": "aefe6b78c6d8766f44b35e70824df851",
@@ -19,6 +19,6 @@
     "scale_colour_position": "4cafb87d0ef9e51cdf13934043361fe6",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
-    "with_person_id": "593d038e61ac2c8a14feab34343cf3fd"
+    "with_person_id": "2f69a8c475bf818096792f8abe5f3728"
   }
 }

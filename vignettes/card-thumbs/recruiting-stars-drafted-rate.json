@@ -1,11 +1,11 @@
 {
   "id": "recruiting-stars-drafted-rate",
   "release": "2026-12-07",
-  "code_hash": "d83e0d7815f1a2f860d04a9457956d30",
+  "code_hash": "32c536b3bd419bd08c16a7551e5f2316",
   "functions": {
     "add_position_group": "1da282ac9bc54c33518bf49d6a53a8d8",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "eligible_risk_set": "454454253743138b58529b8ff72e9fa8",
+    "eligible_risk_set": "f0c10d4f193f3a58cf9e060c8169860c",
     "fmt": "d4c89f195c447af907ba425a860522de",
     "link_recruiting": "ffd48457e7367de3a5fdf0bae9f7048f",
     "normalize_name": "aa6da7ad0932823bc881cabd08eba079",

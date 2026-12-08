@@ -28,6 +28,10 @@
 #'   (e.g. `conference_tiers = tiers`).
 #' @param db_path Output DuckDB file path.
 #' @param max_bytes Largest allowed file size; the default is GitHub's 2 GiB
+#'   release-asset limit.
+#' @param views Named list from [compatibility_views()]: each element carries
+#'   `table` (the new table) and `renames` (old column name = new column
+#'   name). The view selects the renamed columns under their old names.
 #'   release-asset limit, so an oversized bundle fails the build instead of
 #'   the upload.
 #'
@@ -63,7 +67,8 @@
 build_duckdb <- function(
   tables,
   db_path = "data/cfb2nfl.duckdb",
-  max_bytes = 2 * 1024^3
+  max_bytes = 2 * 1024^3,
+  views = list()
 ) {
   rlang::check_installed(
     c("DBI", "duckdb", "yaml"),
@@ -86,6 +91,38 @@ build_duckdb <- function(
 
   for (name in names(tables)) {
     write_duckdb_table(con, name, tables[[name]])
+  }
+  # Compatibility views over renamed tables (decision 0062): one release.
+  for (name in names(views)) {
+    target <- views[[name]]$table
+    cols <- names(DBI::dbGetQuery(
+      con,
+      sprintf("SELECT * FROM %s LIMIT 0", target)
+    ))
+    select_list <- paste(
+      vapply(
+        cols,
+        function(col) {
+          old <- names(views[[name]]$renames)[views[[name]]$renames == col]
+          if (length(old)) {
+            sprintf('\"%s\" AS \"%s\"', col, old[1])
+          } else {
+            sprintf('\"%s\"', col)
+          }
+        },
+        character(1)
+      ),
+      collapse = ", "
+    )
+    DBI::dbExecute(
+      con,
+      sprintf(
+        "CREATE VIEW %s AS SELECT %s FROM %s",
+        name,
+        select_list,
+        target
+      )
+    )
   }
 
   # Materialize first: dbWriteTable takes its value argument lazily, and its
@@ -252,4 +289,51 @@ build_meta <- function(as_of = Sys.Date()) {
     last_complete_cfb_season = complete_cfb,
     last_complete_nfl_draft = complete_draft
   )
+}
+
+#' Compatibility views from the rename ledger
+#'
+#' F26 renames tables and columns (decision 0062). Inside the DuckDB asset, a
+#' renamed table gets a compatibility VIEW under its old name, selecting the
+#' renamed columns under their old names, so a query written before the
+#' release keeps running for one release (the views are removed by the next
+#' slice). A rename inside a table that keeps its name (`outcomes`) cannot be
+#' viewed over, so those ledger rows are documentation only; a column that
+#' moved to another table (the drafted labels) likewise has no view.
+#'
+#' @param path The rename ledger (`inst/ontology/renames.csv`).
+#' @return A named list, one element per renamed table: `table` (the new table
+#'   the old name resolves to) and `renames` (a named character vector,
+#'   old column name = new column name). An empty list when the ledger has no
+#'   table renames.
+#' @family data assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' compatibility_views() # ps_change: table player_season_changes, old column names
+#' }
+compatibility_views <- function(path = ontology_file("renames.csv")) {
+  ledger <- utils::read.csv(path, colClasses = "character")
+  ledger <- ledger[ledger$old_table != ledger$new_table, , drop = FALSE]
+  # The marker row (empty old_column) says which new table the old name
+  # resolves to; rows aimed at another table (a moved column) are
+  # documentation only, since no view can restore them.
+  markers <- ledger[!nzchar(ledger$old_column), , drop = FALSE]
+  if (!nrow(markers)) {
+    return(list())
+  }
+  lapply(stats::setNames(nm = markers$old_table), function(old_table) {
+    new_table <- markers$new_table[markers$old_table == old_table]
+    rows <- ledger[
+      nzchar(ledger$old_column) &
+        ledger$old_table == old_table &
+        ledger$new_table == new_table,
+      ,
+      drop = FALSE
+    ]
+    list(
+      table = new_table,
+      renames = stats::setNames(rows$new_column, rows$old_column)
+    )
+  })
 }

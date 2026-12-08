@@ -14,7 +14,7 @@
 #' @return A tibble, one row per `(playerId, season, team)` with `player`,
 #'   `conference` and `position`: the long stats collapsed (far fewer rows than
 #'   `player_stats`).
-#' @seealso [link_coaches()], [link_tiers()], [link_drafted()] and
+#' @seealso [link_coaches()], [link_tiers()] and
 #'   [link_recruiting()], which attach context to it.
 #' @family link stage
 #' @export
@@ -59,15 +59,26 @@ build_player_season <- function(player_stats) {
 #' out[out$playerId == "101", c("season", "team", "coach_name", "wins")]
 #' }
 link_coaches <- function(player_season, coaches) {
-  player_season |>
-    dplyr::left_join(
-      dplyr::rename(coaches, team = "school"),
-      by = c("team", "season"),
-      suffix = c("", "_coach"),
-      # A school can have >1 head coach in a season (midseason changes); this
-      # intentionally fans out and the audit layer reports the row inflation.
-      relationship = "many-to-many"
-    )
+  # The spelled-out ps-chain column names (decision 0062): the coaches table
+  # keeps its own familiar names; the player-season view renames them.
+  dplyr::left_join(
+    player_season,
+    dplyr::rename(
+      coaches,
+      team = "school",
+      coach_identifier = "coach_id",
+      coach_conference = "conference",
+      simple_rating_system = "srs",
+      sp_plus_overall = "sp_overall",
+      sp_plus_offense = "sp_offense",
+      sp_plus_defense = "sp_defense"
+    ),
+    by = c("team", "season"),
+    suffix = c("", "_coach"),
+    # A school can have >1 head coach in a season (midseason changes); this
+    # intentionally fans out and the audit layer reports the row inflation.
+    relationship = "many-to-many"
+  )
 }
 
 #' Attach season-aware conference tier
@@ -98,65 +109,6 @@ link_tiers <- function(player_season, tiers) {
       dplyr::select(tiers, "season", "conference", "tier", "tier_label"),
       by = c("season", "conference")
     )
-}
-
-#' Attach the draft outcome
-#'
-#' Marks each player-season with whether that athlete was ever drafted and, if
-#' so, the draft year/round/overall. Joins on the shared string `playerId`
-#' (decision 0003). Outcome definition is refined in the features/model stages
-#' (draft-eligible seasons only; out-of-time framing).
-#'
-#' `picks` carries the full NFL draft history (back to 1936) and CFBD reuses
-#' `collegeAthleteId` across eras, so a modern player's id can match a pick from
-#' decades earlier. Left unchecked that fans out the join (duplicating a
-#' player-season) and falsely attributes an ancient draft to a current player
-#' (decision 0011). Since a 2010-2026 college career can only lead to a
-#' 2010-2027 draft, picks outside `draft_window` are dropped before the join —
-#' this removes the pre-window collision artifacts entirely. The lookup is then
-#' collapsed to **one pick per `playerId`** (most recent, a guard against any
-#' future intra-window collision), so the join is strictly 1:1 on `playerId`,
-#' adds no rows, and marks `drafted` only for a plausible in-window pick.
-#'
-#' @param player_season Player-season backbone.
-#' @param picks Cleaned picks from [clean_picks()].
-#' @param draft_window Integer vector of plausible draft years for players in
-#'   the backbone; picks outside it are ignored. Defaults to `2010:2027` (the
-#'   2010-2026 stats window plus the following spring's draft).
-#'
-#' @return `player_season` with `drafted`, `draft_year`, `draft_round`,
-#'   `draft_overall`. Same row count as `player_season`.
-#' @family link stage
-#' @export
-#' @examples
-#' \dontrun{
-#' ps <- build_player_season(example_player_stats())
-#' picks <- example_picks() # id 101 is on a 2026 pick and a 1985 pick
-#' out <- link_drafted(ps, picks)
-#' # Only the in-window 2026 pick attaches; rows are unchanged.
-#' c(nrow(ps), nrow(out))
-#' cols <- c("playerId", "season", "drafted", "draft_year", "draft_overall")
-#' out[out$playerId %in% c("101", "102"), cols]
-#' }
-link_drafted <- function(player_season, picks, draft_window = 2010:2027) {
-  draft_lookup <- picks |>
-    dplyr::filter(
-      !is.na(.data$playerId),
-      .data$year %in% draft_window
-    ) |>
-    dplyr::transmute(
-      .data$playerId,
-      draft_year = .data$year,
-      draft_round = .data$round,
-      draft_overall = .data$overall
-    ) |>
-    # Guard against any future intra-window id collision: keep the most recent
-    # pick so the lookup is one row per player (decision 0011).
-    dplyr::arrange(.data$playerId, dplyr::desc(.data$draft_year)) |>
-    dplyr::distinct(.data$playerId, .keep_all = TRUE)
-  player_season |>
-    dplyr::left_join(draft_lookup, by = "playerId") |>
-    dplyr::mutate(drafted = !is.na(.data$draft_year))
 }
 
 #' Normalize a player name for guarded matching
@@ -993,7 +945,7 @@ link_coaches_picks <- function(
 #' never candidates.
 #'
 #' @param outcomes Outcome rows built without links ([build_outcomes()]):
-#'   `playerId`, `player`, `season`, `nfl_entry_event`.
+#'   `playerId`, `player`, `season`, `national_football_league_entry_event`.
 #' @param roster Cleaned roster ([clean_roster()]) with `home_city` and
 #'   `home_state`.
 #' @param max_gap Most seasons off every roster between the two ids.
@@ -1017,7 +969,7 @@ link_coaches_picks <- function(
 #' roster <- example_roster()
 #' troy <- outcomes$playerId == "201" & outcomes$team == "Troy"
 #' outcomes$playerId[troy] <- "202"
-#' outcomes$nfl_entry_event[troy] <- FALSE
+#' outcomes$national_football_league_entry_event[troy] <- FALSE
 #' roster$playerId[roster$playerId == "201" & roster$team == "Troy"] <- "202"
 #' link_transfer_ids(outcomes, roster)
 #' }
@@ -1056,7 +1008,7 @@ link_transfer_ids <- function(
       player = dplyr::first(.data$player),
       first = min(.data$season),
       last = max(.data$season),
-      nfl = any(.data$nfl_entry_event %in% TRUE),
+      nfl = any(.data$national_football_league_entry_event %in% TRUE),
       .by = "playerId"
     ) |>
     dplyr::mutate(norm = normalize_name(.data$player))

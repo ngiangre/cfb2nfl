@@ -249,9 +249,14 @@ postseason_outcomes_fixture <- function() {
     season = 2020L,
     last_season = 2020L,
     draft_eligible = TRUE,
-    outcome_observed_d = 1L,
-    outcome_drafted_d = c(TRUE, FALSE, FALSE, TRUE),
-    outcome_nfl_entry_d = c(TRUE, TRUE, FALSE, TRUE)
+    outcome_observed_next_draft = 1L,
+    outcome_drafted_next_draft = c(TRUE, FALSE, FALSE, TRUE),
+    outcome_national_football_league_entry_next_draft = c(
+      TRUE,
+      TRUE,
+      FALSE,
+      TRUE
+    )
   )
 }
 
@@ -281,7 +286,7 @@ test_that("build_postseason_lines keeps only draft-eligible, observed final seas
   out <- build_postseason_lines(postseason_fixture(), oc)
   expect_equal(nrow(out), 0L)
   oc <- postseason_outcomes_fixture()
-  oc$outcome_observed_d[oc$playerId == "a1"] <- 0L
+  oc$outcome_observed_next_draft[oc$playerId == "a1"] <- 0L
   expect_equal(
     build_postseason_lines(postseason_fixture(), oc)$playerId,
     "a2"

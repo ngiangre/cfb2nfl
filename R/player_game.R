@@ -447,13 +447,15 @@ build_postseason_lines <- function(
     dplyr::filter(
       .data$season == .data$last_season,
       .data$draft_eligible,
-      .data$outcome_observed_d == 1
+      .data$outcome_observed_next_draft == 1
     ) |>
     dplyr::transmute(
       .data$playerId,
       .data$season,
-      drafted = as.logical(.data$outcome_drafted_d),
-      nfl_entry = as.logical(.data$outcome_nfl_entry_d)
+      drafted = as.logical(.data$outcome_drafted_next_draft),
+      nfl_entry = as.logical(
+        .data$outcome_national_football_league_entry_next_draft
+      )
     )
   out <- regular |>
     dplyr::inner_join(finals, by = c("playerId", "season")) |>

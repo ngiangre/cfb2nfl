@@ -139,7 +139,7 @@ test_that("drafted_stat_line labels rostered seasons with the draft outcome", {
     playerId = c("1", "2"),
     season = c(2020L, 2020L),
     draft_eligible = c(TRUE, TRUE),
-    outcome_drafted_d = c(TRUE, FALSE)
+    outcome_drafted_next_draft = c(TRUE, FALSE)
   )
   out <- drafted_stat_line(usage, outcomes, seasons = 2019:2025)
   expect_equal(nrow(out), 2L)
@@ -155,7 +155,7 @@ test_that("early_stop_comparison sets each group's early stop against its runner
       "early_stop",
       "drafted",
       "drafted",
-      "signed_udfa"
+      "signed_undrafted_free_agent"
     )
   )
   out <- early_stop_comparison(statline)

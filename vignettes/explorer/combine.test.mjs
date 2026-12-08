@@ -13,7 +13,7 @@ const rows = columnsToRows({
   height: [75, 78, 74, 78, 71],
   weight: [221, 230, 210, 315, 195],
   forty: [null, 4.8, 4.6, 5.2, 4.5],
-  outcome: ["r1", "undrafted", "pending", "r4_7", "udfa"],
+  outcome: ["round_1", "undrafted", "pending", "rounds_4_to_7", "undrafted_free_agent"],
   outcome_label: [
     "Drafted R1 #1 (Cincinnati)",
     "Not drafted",
@@ -31,8 +31,8 @@ const measures = [
   {key: "forty", label: "40-yard dash", unit: "s"}
 ];
 const outcomes = [
-  {outcome: "r1", label: "Drafted, round 1"},
-  {outcome: "udfa", label: "UDFA, made NFL roster"},
+  {outcome: "round_1", label: "Drafted, round 1"},
+  {outcome: "undrafted_free_agent", label: "UDFA, made NFL roster"},
   {outcome: "undrafted", label: "Not drafted"},
   {outcome: "pending", label: "Draft pending (draft not yet in data)"}
 ];
@@ -73,7 +73,7 @@ test("canOpenPlayer needs a CFBD id and a Players group", () => {
 
 test("combineTraces makes one trace per outcome present, plus the selected player", () => {
   const points = combinePoints(rows, {pos: "QB", from: 2020, to: 2021, axes: ["height", "weight", "forty"]});
-  const colors = new Map([["r1", "#000"], ["undrafted", "#999"], ["pending", "#0f0"]]);
+  const colors = new Map([["round_1", "#000"], ["undrafted", "#999"], ["pending", "#0f0"]]);
   const t = combineTraces(points, {axes: ["height", "weight", "forty"], measures, outcomes, colors, selected: "9"});
   assert.deepEqual(t.map(d => d.name), ["Not drafted (N=1)", "Draft pending (draft not yet in data) (N=1)", "Later"]);
   assert.deepEqual(t[0].customdata, [0]);
@@ -93,7 +93,7 @@ test("combineTraces outlines an outcome whose pale fill carries a stroke", () =>
 });
 
 const field = Array.from({length: 9}, (_, i) => ({
-  name: `P${i}`, school: "S", season: 2020, combine_pos: "WR", outcome: i % 2 ? "r1" : "undrafted",
+  name: `P${i}`, school: "S", season: 2020, combine_pos: "WR", outcome: i % 2 ? "round_1" : "undrafted",
   outcome_label: "x", height: 70 + i, weight: 180 + i, forty: 4.3 + i / 100
 }));
 const axes = ["height", "weight", "forty"];
@@ -115,8 +115,8 @@ test("inRegion keeps players in every picked third; Any (null) keeps the axis", 
 });
 
 test("combineTraces fades everyone outside the region and counts both", () => {
-  const colors = new Map([["r1", "#000"], ["undrafted", "#999"]]);
-  const outcomes2 = [{outcome: "r1", label: "Drafted, round 1"}, {outcome: "undrafted", label: "Not drafted"}];
+  const colors = new Map([["round_1", "#000"], ["undrafted", "#999"]]);
+  const outcomes2 = [{outcome: "round_1", label: "Drafted, round 1"}, {outcome: "undrafted", label: "Not drafted"}];
   const cuts = regionCuts(field, axes);
   const t = combineTraces(field, {axes, measures, outcomes: outcomes2, colors, selected: null, region: [2, null, null], cuts});
   assert.deepEqual(t.map(d => d.name), ["Everyone else (N=6)", "Drafted, round 1 (N=1)", "Not drafted (N=2)"]);

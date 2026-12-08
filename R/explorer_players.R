@@ -90,7 +90,14 @@ explorer_outcome_levels <- function() {
   ends <- ending_palette()
   rounds <- leaf_palette()[paste("Drafted, round", c(1L, 3L, 6L))]
   tibble::tibble(
-    outcome = c("r1", "r2_3", "r4_7", "udfa", "none", "active"),
+    outcome = c(
+      "round_1",
+      "rounds_2_to_3",
+      "rounds_4_to_7",
+      "undrafted_free_agent",
+      "none",
+      "active"
+    ),
     label = c(
       "Drafted, round 1",
       "Drafted, rounds 2-3",
@@ -99,7 +106,14 @@ explorer_outcome_levels <- function() {
       "No NFL",
       "Still playing or draft pending"
     ),
-    lane = c("drafted", "drafted", "drafted", "udfa", "none", "active"),
+    lane = c(
+      "drafted",
+      "drafted",
+      "drafted",
+      "undrafted_free_agent",
+      "none",
+      "active"
+    ),
     color = unname(c(
       rounds,
       ends[c("Signed undrafted", "Eligibility ended, undrafted")],
@@ -123,7 +137,7 @@ explorer_outcome_levels <- function() {
 #' }
 explorer_outcome_lanes <- function() {
   tibble::tibble(
-    lane = c("drafted", "udfa", "none", "active"),
+    lane = c("drafted", "undrafted_free_agent", "none", "active"),
     label = c(
       "Drafted",
       "Undrafted free agent",
@@ -173,12 +187,12 @@ explorer_nfl_team_cities <- function(picks_nfl, nfl_rosters) {
 
 #' When and where each undrafted free agent signed
 #'
-#' A player flagged `outcome_signed_udfa_d` in `outcomes` is dated by his
+#' A player flagged `outcome_signed_undrafted_free_agent_next_draft` in `outcomes` is dated by his
 #' first season on an NFL roster, and named by that season's team (its city
 #' from `team_cities`, else the abbreviation).
 #'
 #' @param outcomes The `outcomes` table: `playerId`, `gsis_id`,
-#'   `outcome_signed_udfa_d`.
+#'   `outcome_signed_undrafted_free_agent_next_draft`.
 #' @param nfl_rosters nflverse season rosters: `gsis_id`, `season`,
 #'   `nfl_team`.
 #' @param team_cities Output of [explorer_nfl_team_cities()].
@@ -197,7 +211,7 @@ explorer_nfl_team_cities <- function(picks_nfl, nfl_rosters) {
 explorer_udfa_signings <- function(outcomes, nfl_rosters, team_cities) {
   outcomes |>
     dplyr::filter(
-      .data$outcome_signed_udfa_d %in% TRUE,
+      .data$outcome_signed_undrafted_free_agent_next_draft %in% TRUE,
       !is.na(.data$gsis_id)
     ) |>
     dplyr::distinct(.data$playerId, .data$gsis_id) |>
@@ -239,9 +253,9 @@ explorer_udfa_signings <- function(outcomes, nfl_rosters, team_cities) {
 #' }
 explorer_round_outcome <- function(round) {
   dplyr::case_when(
-    round == 1L ~ "r1",
-    round %in% 2:3 ~ "r2_3",
-    round >= 4L ~ "r4_7"
+    round == 1L ~ "round_1",
+    round %in% 2:3 ~ "rounds_2_to_3",
+    round >= 4L ~ "rounds_4_to_7"
   )
 }
 
@@ -261,7 +275,7 @@ explorer_round_outcome <- function(round) {
 #' @param udfa_signings Output of [explorer_udfa_signings()], to date and
 #'   name each undrafted signing in its label, or `NULL` for the route alone.
 #' @return A tibble, one row per career in `career_end` (key `playerId`),
-#'   with the `person_id` it belongs to, `outcome` (an
+#'   with the `person_identifier` it belongs to, `outcome` (an
 #'   [explorer_outcome_levels()] code) and its `outcome_label` (e.g.
 #'   "Drafted 2023, round 2, pick 40 (Chicago)").
 #' @family explorer assets
@@ -287,7 +301,7 @@ build_explorer_player_outcomes <- function(
     dplyr::arrange(.data$playerId, .data$year, .data$overall) |>
     dplyr::distinct(.data$playerId, .keep_all = TRUE) |>
     dplyr::select(
-      person_id = "playerId",
+      person_identifier = "playerId",
       draft_year = "year",
       "round",
       "overall",
@@ -310,17 +324,21 @@ build_explorer_player_outcomes <- function(
   # The pick and the signing sit on the person's own id; a split
   # transfer's earlier id shows them too (decision 0057).
   with_person_id(career_end) |>
-    dplyr::left_join(draft, by = "person_id", relationship = "many-to-one") |>
     dplyr::left_join(
-      dplyr::rename(udfa_signings, person_id = "playerId"),
-      by = "person_id",
+      draft,
+      by = "person_identifier",
+      relationship = "many-to-one"
+    ) |>
+    dplyr::left_join(
+      dplyr::rename(udfa_signings, person_identifier = "playerId"),
+      by = "person_identifier",
       relationship = "many-to-one"
     ) |>
     dplyr::mutate(
       drafted = .data$drafted & !is.na(.data$round),
       outcome = dplyr::case_when(
         .data$drafted ~ explorer_round_outcome(as.integer(.data$round)),
-        .data$signed_udfa ~ "udfa",
+        .data$signed_undrafted_free_agent ~ "undrafted_free_agent",
         .data$last_season >= current_season ~ "active",
         .data$censored ~ "active",
         TRUE ~ "none"
@@ -333,19 +351,21 @@ build_explorer_player_outcomes <- function(
           as.integer(.data$overall),
           .data$nflTeam
         ),
-        .data$outcome == "udfa" & !is.na(.data$udfa_season) ~ sprintf(
+        .data$outcome == "undrafted_free_agent" &
+          !is.na(.data$udfa_season) ~ sprintf(
           "Signed as an undrafted free agent, %d (%s)",
           .data$udfa_season,
           .data$udfa_team
         ),
-        .data$outcome == "udfa" ~ "Signed as an undrafted free agent",
+        .data$outcome ==
+          "undrafted_free_agent" ~ "Signed as an undrafted free agent",
         .data$outcome == "active" & .data$last_season >= current_season ~
           "Still playing",
         .data$outcome == "active" ~ "Draft pending",
         TRUE ~ "No NFL"
       )
     ) |>
-    dplyr::select("playerId", "person_id", "outcome", "outcome_label")
+    dplyr::select("playerId", "person_identifier", "outcome", "outcome_label")
 }
 
 #' Position group per player-season
@@ -461,7 +481,7 @@ explorer_percentile <- function(x, reverse = FALSE) {
 #' @param teams Explorer teams ([build_explorer_teams()]): FBS and FCS names
 #'   to `team_id`. Lower-division teams keep their name and have no id.
 #' @param player_outcomes Output of [build_explorer_player_outcomes()]. Its
-#'   `person_id` (decision 0057) keys a split transfer's seasons as one
+#'   `person_identifier` (decision 0057) keys a split transfer's seasons as one
 #'   career; without it every id is its own person.
 #' @param roster Cleaned roster, for the season's jersey number (display
 #'   only). A player-team-season row is matched first, then any jersey the
@@ -470,7 +490,7 @@ explorer_percentile <- function(x, reverse = FALSE) {
 #'   outcome row (no roster career).
 #' @return A tibble, one row per player-season with a stat line, plus the
 #'   roster-only seasons of NFL entrants: `pos` (the Players-tab position
-#'   code), `player_id` (the season's CFBD id), `person_id` (the career
+#'   code), `player_id` (the season's CFBD id), `person_identifier` (the career
 #'   key), `name`, roster `position`, `jersey`, `season`, `team`,
 #'   `team_id`, `conference`, `tier`, `outcome`, `outcome_label`, then each
 #'   position's headline stat columns and their within-position percentiles
@@ -556,7 +576,8 @@ build_explorer_player_seasons <- function(
   # roster weight and height, ranked among the NFL linemen of their season.
   # Only NFL entrants, to keep each group's file small.
   entrants <- player_outcomes$playerId[
-    player_outcomes$outcome %in% c("r1", "r2_3", "r4_7", "udfa")
+    player_outcomes$outcome %in%
+      c("round_1", "rounds_2_to_3", "rounds_4_to_7", "undrafted_free_agent")
   ]
   roster_defs <- dplyr::filter(defs, .data$category == "roster")
   ros <- roster |>
@@ -671,7 +692,10 @@ build_explorer_player_seasons <- function(
       relationship = "many-to-one"
     ) |>
     dplyr::mutate(
-      person_id = dplyr::coalesce(.data$person_id, .data$playerId),
+      person_identifier = dplyr::coalesce(
+        .data$person_identifier,
+        .data$playerId
+      ),
       last_stat_season = max(.data$season),
       .by = "playerId"
     ) |>
@@ -694,7 +718,7 @@ build_explorer_player_seasons <- function(
     dplyr::select(
       "pos",
       player_id = "playerId",
-      "person_id",
+      "person_identifier",
       "name",
       "position",
       "jersey",
@@ -715,7 +739,7 @@ build_explorer_player_seasons <- function(
 #' One parquet file per position group, `players/<pos>.parquet`, carrying
 #' only that group's stat columns, sorted by season. The team name is kept
 #' only for teams without an id (the page reads names from `teams.json`), and
-#' the `person_id` only where it differs from `player_id` (a split transfer's
+#' the `person_identifier` only where it differs from `player_id` (a split transfer's
 #' earlier id; the page falls back to `player_id`).
 #' Files are uncompressed because GitHub Pages gzips them in transit, which
 #' beats snappy plus gzip. The directory is cleared first so a dropped group
@@ -744,7 +768,7 @@ write_explorer_players <- function(
   defs <- explorer_positions()
   common <- c(
     "player_id",
-    "person_id",
+    "person_identifier",
     "name",
     "position",
     "jersey",
@@ -766,10 +790,10 @@ write_explorer_players <- function(
         jersey = as.integer(.data$jersey),
         team_id = as.integer(.data$team_id),
         team = dplyr::if_else(is.na(.data$team_id), .data$team, NA_character_),
-        person_id = dplyr::if_else(
-          .data$person_id == .data$player_id,
+        person_identifier = dplyr::if_else(
+          .data$person_identifier == .data$player_id,
           NA_character_,
-          .data$person_id
+          .data$person_identifier
         )
       ) |>
       dplyr::arrange(.data$season, .data$player_id)
