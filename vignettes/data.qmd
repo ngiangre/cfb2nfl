@@ -111,6 +111,86 @@ purrr::map_dfr(dict_files, function(f) {
   )
 ```
 
+## How the data is represented
+
+The identity layer's classes and relationships come from a hand-edited
+semantic model, `inst/ontology/model.yml` (decision 0060): classes with
+definitions, properties, the tables and columns mapped to them, and the
+foreign keys that `contract_foreign_keys()` enforces. The graph below shows
+that model for the slice-1 tables (people, identifiers and draft
+selections); hover a node to read its definition, or click to see which
+tables and columns map to it. Slice 2 extends the same file to every
+published table and generates the project's Turtle ontology from it.
+
+```{r}
+#| label: semantic-map
+#| column: page
+graph <- build_semantic_graph(read_semantic_model())
+nodes <- graph$nodes |>
+  dplyr::mutate(
+    title = paste0(
+      "<b>", id, "</b><br>", definition,
+      ifelse(is.na(source), "", paste0("<br><i>source: ", source, "</i>"))
+    ),
+    group = type,
+    label = label,
+    shape = dplyr::case_when(
+      type == "class" ~ "dot",
+      type == "table" ~ "box",
+      type == "column" ~ "ellipse",
+      TRUE ~ "text"
+    ),
+    size = dplyr::case_when(type == "class" ~ 25, type == "table" ~ 20, 12)
+  )
+edges <- graph$edges |>
+  dplyr::transmute(from, to, title = definition, label = kind)
+visNetwork(nodes, edges, height = "500px") |>
+  visOptions(highlightNearest = TRUE, nodesIdSelection = FALSE) |>
+  visEdges(arrows = "to") |>
+  visLegend()
+```
+
+The same definitions as a plain table (the graph is decoration; the table is
+the record), and the running rename table — the old names that later F26
+slices replace, one compatibility release each:
+
+```{r}
+#| label: semantic-table
+props <- read_semantic_model()
+defs <- dplyr::bind_rows(
+  props$classes |>
+    dplyr::transmute(what = "class", name = code, definition),
+  props$properties |>
+    dplyr::transmute(what = "property", name = code, definition)
+)
+reactable::reactable(
+  defs,
+  searchable = TRUE,
+  columns = list(
+    what = reactable::colDef(header = "Kind", filterable = TRUE),
+    name = reactable::colDef(header = "Name"),
+    definition = reactable::colDef(header = "Definition", minWidth = 300)
+  ),
+  striped = TRUE
+)
+```
+
+```{r}
+#| label: renames
+renames_path <- file.path(root, "inst", "ontology", "renames.csv")
+renames <- read.csv(renames_path)
+if (nrow(renames) == 0) {
+  cat(
+    "No renames yet: F26 has not moved any published name.",
+    "When a slice renames a table or column, its old name, the new name and",
+    "the slice that did it land here, and the old name keeps working through",
+    "a compatibility view for one release."
+  )
+} else {
+  reactable::reactable(renames)
+}
+```
+
 ## Querying the DuckDB bundle
 
 Every cleaned table, and every derived table shared across investigations,

@@ -1,5 +1,23 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Identity (feature F26 slice 1, issue #190): **every published identifier
+  resolves to one person.** The DuckDB bundle gains `dimension_identifier`
+  (one row per id, with the `link_method` and `link_function` that joined it,
+  and `reused_identifier`/`conflicting_link` flags), `dimension_person` (one
+  row per resolved person, named by its anchor id) and `fact_draft_selection`
+  (one row per draft pick, the selectee resolved through the identifier
+  dimension and `sources_agree` comparing the CFBD and nflverse sources; the
+  1988 and 1996 drafts are absent from CFBD and 115 slots fail the name
+  guard, 103 of them benign name variants, [#243](https://github.com/ngiangre/cfb2nfl/issues/243)).
+  The hand-edited semantic model `inst/ontology/model.yml` is the source
+  (decision 0060); the Data page renders it as a searchable map, and
+  `contract_foreign_keys()` plus a name-token vocabulary
+  (`inst/ontology/words.txt`) gate new tables and columns. No CFBD calls; no
+  parquet changes.
+- Check hygiene: the gitignored `parity/` directory is excluded from the
+  source package and #238's new globals are declared, so `R CMD check`
+  carries no notes.
+
 - Forecast specs (feature F17, issue #228): **every forecast question carries
   its full six-part spec inline.** Each `forecast:` entry in
   `inst/cards/questions.yml` now states its unit, origin and horizon, risk

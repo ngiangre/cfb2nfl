@@ -1,0 +1,30 @@
+dataset: dimension_person
+source: derived in-pipeline (build_dimension_person from dimension_identifier; no new parquet, decision 0060 D1)
+grain: one person (a connected component of resolved identifiers)
+key: "person_key, unique; named by the component's anchor id"
+description: >
+  One row per person the published identifiers resolve to, including people
+  who only ever appear on the NFL side (decision 0060 D3). The name is
+  display only; height, weight and hometown stay in the membership and
+  assessment facts (slices 3 and 6).
+columns:
+  - name: person_key
+    type: string
+    description: The person, "<namespace>:<value>" of the anchor id. Changes only when a new link merges two people; do not store it, join through dimension_identifier on a source id.
+    provenance: derived (build_dimension_identifier)
+  - name: full_name
+    type: string
+    description: A display name, taken from the first source that names any of the person's ids (roster, picks, nflverse, recruiting, combine, coaches).
+    provenance: derived (build_dimension_person)
+  - name: name_source
+    type: string
+    description: The source the display name came from.
+    provenance: derived (build_dimension_person)
+  - name: identifier_count
+    type: int32
+    description: How many identifiers the person holds.
+    provenance: derived (build_dimension_person)
+  - name: merged_reused_identifier
+    type: logical
+    description: TRUE when one of the person's identifiers is a recycled CFBD id (decision 0022).
+    provenance: derived (build_dimension_person)

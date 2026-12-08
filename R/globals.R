@@ -26,10 +26,31 @@ utils::globalVariables(c(
   "has_stats",
   "redshirt_season",
   "redshirt_career",
+  # contract_dimension_identifier() (decision 0060)
+  "person_key",
+  "namespace",
+  "identifier_value",
+  "link_method",
+  "reused_identifier",
+  "conflicting_link",
+  "first_source_table",
+  "identifier_count",
+  "merged_reused_identifier",
+  # contract_fact_draft_selection() (decision 0060)
+  "pick_in_round",
+  # parity_snapshot()/parity_diff() (R/audit.R)
+  "section",
+  "section_a",
+  "id_a",
+  "occurrence",
+  "status",
   # contract_transfer_links() (decision 0057)
   "linked_id",
   "gap_seasons",
   "span_seasons",
+  "chain",
+  "earlier_entrant",
+  "earlier_draft",
   # career_end_status() / contract_career_end() (decision 0039)
   "right_censored",
   "early_stop_proxy",

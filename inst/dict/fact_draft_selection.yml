@@ -1,0 +1,59 @@
+dataset: fact_draft_selection
+source: derived in-pipeline (build_fact_draft_selection from picks, nfl_draft_picks and dimension_identifier; no new parquet, decision 0060 D1)
+grain: one NFL draft slot occupied by a player
+key: "(draft_year, round, pick_in_round), unique; one row per CFBD pick (13,080 across 1967-2026)"
+description: >
+  Every draft slot with its selectee resolved to a person through
+  dimension_identifier and the CFBD and nflverse sources compared. The
+  1988 and 1996 drafts are absent from the CFBD feed entirely, so those
+  slots cannot appear. picks.playerId (a copy of collegeAthleteId) and
+  picks.drafted (always TRUE) are left out; they stay in picks.
+columns:
+  - name: draft_year
+    type: int32
+    description: Draft year.
+    provenance: raw (picks.year)
+  - name: round
+    type: int32
+    description: Draft round.
+    provenance: raw (picks.round)
+  - name: pick_in_round
+    type: int32
+    description: Pick number within the round.
+    provenance: raw (picks.pick)
+  - name: overall_pick
+    type: int32
+    description: Overall pick number; the nflverse slot join key (nfl_draft_picks.pick is the overall number, decision 0014).
+    provenance: raw (picks.overall)
+  - name: selectee_person_key
+    type: string
+    description: The person picked, from the first id present (CFBD athlete, then on an agreeing slot gsis, CFBD NFL athlete, pfr, Sports Reference). On real data every row resolves.
+    provenance: derived (build_fact_draft_selection)
+  - name: nflverse_selectee_person_key
+    type: string
+    description: The nflverse-side person, set only when sources_agree is FALSE (the slot occupant is a different person).
+    provenance: derived (build_fact_draft_selection)
+  - name: sources_agree
+    type: logical
+    description: TRUE when the slot exists and the CFBD and nflverse names agree under the normalized-name guard; FALSE on a guard failure; NA with no nflverse slot (outside 2010-2026).
+    provenance: derived (build_fact_draft_selection)
+  - name: national_football_league_club
+    type: string
+    description: The drafting NFL club, as text until slice 3.
+    provenance: raw (picks.nflTeam)
+  - name: college_team
+    type: string
+    description: The college team, as text until slice 3.
+    provenance: raw (picks.collegeTeam)
+  - name: position
+    type: string
+    description: The drafted position, as a code until slice 7.
+    provenance: raw (picks.position)
+  - name: side_of_ball
+    type: string
+    description: offense, defense or special_teams, spelled out from the nflverse side notation; NA with no nflverse slot.
+    provenance: derived (build_fact_draft_selection)
+  - name: age_at_draft
+    type: int32
+    description: The selectee's age at the draft, from nflverse; NA with no slot.
+    provenance: raw (nfl_draft_picks.age)

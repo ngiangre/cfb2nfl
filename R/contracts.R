@@ -3031,8 +3031,46 @@ contract_dimension_identifier <- function(
       .by = c("person_key", "namespace")
     ) |>
     dplyr::mutate(
+      # Source-variant ids (design doc section 6, rule 5): two ids of a
+      # non-athlete namespace whose links come from rows sharing another of
+      # the person's identifiers — e.g. the two Sports Reference slugs the
+      # combine and the draft-picks sources record for one person.
+      source_variant = .data$namespace != athlete_ns &
+        .data$link_method %in%
+          c(
+            "same_source_row",
+            "draft_slot",
+            "name_guard",
+            "name_and_school"
+          ),
+      placeholder = .data$namespace == athlete_ns &
+        !is.na(suppressWarnings(as.numeric(.data$identifier_value))) &
+        suppressWarnings(as.numeric(.data$identifier_value)) <= 0
+    ) |>
+    dplyr::mutate(
+      source_variant_person = all(.data$source_variant),
+      placeholder_person = all(.data$placeholder),
+      .by = c("person_key", "namespace")
+    ) |>
+    dplyr::mutate(
+      # A counted exception (decision 0060): two athlete ids of one person
+      # joined only through a name-guarded match outside the transfer fold
+      # (an outcome-side undrafted match or the combine's name-and-school
+      # link) — a CFBD split id link_transfer_ids did not catch, tracked for
+      # a name-variant fold fix.
+      source_split = .data$namespace == athlete_ns &
+        any(
+          .data$link_method %in% c("undrafted_name_match", "name_and_school")
+        ),
+      .by = "person_key"
+    ) |>
+    dplyr::mutate(
       unexplained_multi = .data$ids_in_person_ns > 1L &
-        !(.data$in_transfer | .data$person_recycled),
+        !(.data$in_transfer |
+          .data$person_recycled |
+          .data$source_variant_person |
+          .data$placeholder_person |
+          .data$source_split),
       bad_conflict = .data$conflicting_link &
         !.data$namespace %in% c(gsis_ns, athlete_ns),
       conflict_not_alone = .data$conflicting_link &
@@ -3138,6 +3176,84 @@ contract_dimension_person <- function(
     pointblank::col_vals_equal("one_per_component", TRUE) |>
     pointblank::interrogate()
   enforce_contract(agent, "dimension_person", stop_on_fail)
+}
+
+#' Contract for the draft-selection fact table
+#'
+#' Validates [build_fact_draft_selection()] output: one row per CFBD pick (no
+#' silent join loss against the picks table), a unique
+#' `(draft_year, round, pick_in_round)` key, every resolved selectee (CFBD-side
+#' and, on a name-guard failure, the nflverse side) resolving to a
+#' [build_dimension_person()] person, and `side_of_ball` spelled out.
+#'
+#' @param fact Output of [build_fact_draft_selection()].
+#' @param picks Cleaned CFBD picks the fact was built from.
+#' @param person Output of [build_dimension_person()].
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' tables <- list(picks = example_picks(), nfl_draft_picks = example_nfl_draft_picks())
+#' identifier <- build_dimension_identifier(tables)
+#' fact <- build_fact_draft_selection(tables$picks, tables$nfl_draft_picks, identifier)
+#' person <- build_dimension_person(identifier, tables)
+#' pointblank::all_passed(
+#'   contract_fact_draft_selection(fact, tables$picks, person, stop_on_fail = FALSE)
+#' )
+#' }
+contract_fact_draft_selection <- function(
+  fact,
+  picks,
+  person,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the draft-selection data contract."
+  )
+  fact <- dplyr::collect(fact)
+  person <- dplyr::collect(person)
+  checked <- fact |>
+    dplyr::mutate(
+      count_matches_picks = nrow(fact) == nrow(picks),
+      selectee_resolves = is.na(.data$selectee_person_key) |
+        .data$selectee_person_key %in% person$person_key,
+      nflverse_resolves = is.na(.data$nflverse_selectee_person_key) |
+        .data$nflverse_selectee_person_key %in% person$person_key,
+      side_ok = is.na(.data$side_of_ball) |
+        .data$side_of_ball %in% c("offense", "defense", "special_teams")
+    )
+
+  agent <- pointblank::create_agent(checked, label = "fact_draft_selection") |>
+    pointblank::col_exists(c(
+      "draft_year",
+      "round",
+      "pick_in_round",
+      "overall_pick",
+      "selectee_person_key",
+      "nflverse_selectee_person_key",
+      "sources_agree",
+      "national_football_league_club",
+      "college_team",
+      "position",
+      "side_of_ball",
+      "age_at_draft"
+    )) |>
+    pointblank::rows_distinct(pointblank::vars(
+      draft_year,
+      round,
+      pick_in_round
+    )) |>
+    pointblank::col_vals_equal("count_matches_picks", TRUE) |>
+    pointblank::col_vals_equal("selectee_resolves", TRUE) |>
+    pointblank::col_vals_equal("nflverse_resolves", TRUE) |>
+    pointblank::col_vals_equal("side_ok", TRUE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "fact_draft_selection", stop_on_fail)
 }
 
 # ---- person-period outcome table (decision 0032) ---------------------------

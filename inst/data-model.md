@@ -109,6 +109,23 @@ dbListTables(con)
 dbGetQuery(con, "SELECT COUNT(*) FROM player_stats")
 ```
 
+### The identity dimensions (F26 slice 1)
+
+The F26 identity dimensions (decision 0060) are derived in-pipeline from the
+cleaned tables with no new parquet, and bundled alongside them:
+
+| Table | Grain | Notes |
+|---|---|---|
+| `dimension_identifier` | one identifier `(namespace, identifier_value)` | every published id resolved to a `person_key`, with `link_method`/`link_function` recording how; dict [`dict/dimension_identifier.yml`](dict/dimension_identifier.yml) |
+| `dimension_person` | one person | one row per resolved person; name display-only; dict [`dict/dimension_person.yml`](dict/dimension_person.yml) |
+| `fact_draft_selection` | one draft slot | `selectee_person_key` resolved through the fallback chain, `sources_agree` the CFBD-vs-nflverse comparison; dict [`dict/fact_draft_selection.yml`](dict/fact_draft_selection.yml) |
+
+Join people through `dimension_identifier` on a source id; do not store
+`person_key` values (they change when a new link merges two people). The
+semantic model behind these tables is `inst/ontology/model.yml`, rendered on
+the Data page; `contract_foreign_keys()` holds its declared foreign keys in
+the bundle.
+
 ## Entity-relationship diagram
 
 ```mermaid
@@ -154,32 +171,61 @@ links) are **name-guarded** links, not plain key joins (see below).
 
 ## Join keys & namespaces
 
-There are six distinct join namespaces. Using the wrong one silently produces
-wrong rows, so they are called out explicitly.
+**Join people through `dimension_identifier`.** Every id column in every
+published table is one row of `dimension_identifier`, with the
+`person_key` of the person it identifies and the `link_method` that says how
+confident the link is. Join your source table to `dimension_identifier` on
+`(namespace, identifier_value)` and carry `person_key` — but do not store
+`person_key` values: a key changes when a new link merges two people, while
+the source id is stable.
 
-1. **College athlete id (`playerId`, string) — the canonical player key.**
-   `player_stats.playerId`, `roster.playerId`, and `picks.playerId` (coerced from
-   `collegeAthleteId`) are one namespace. Join players on this id, **never on
-   name**. `roster` adds `season` for the player-season grain.
+### Person namespaces
 
-2. **Team / school name (string).** `player_stats.team` = `roster.team` =
+One row per person namespace, parsed and checked against
+`dimension_identifier` by a test — edit this table and
+`identifier_columns()` together. Joining across two different namespaces
+without going through `dimension_identifier` silently produces wrong rows.
+
+<!-- person-namespaces:start -->
+| namespace | id columns (table.column) | notes |
+|---|---|---|
+| college_football_data_athlete | roster.playerId; player_stats.playerId; game_player_stats.playerId; play_stats.athleteId; picks.collegeAthleteId; combine.athlete_id; outcomes.playerId | the canonical player key; join players on it, never on name; ids are recycled across people over long spans (decision 0022) |
+| national_football_league_game_stats_and_info_service | nfl_draft_picks.gsis_id; nfl_rosters.gsis_id; nfl_rosters_weekly.gsis_id; nfl_player_stats.gsis_id; nfl_pbp.passer_player_id; nfl_pbp.rusher_player_id; nfl_pbp.receiver_player_id; nfl_pbp.tackler1_player_id; nfl_pbp.tackler2_player_id; nfl_pbp.tackler3_player_id; nfl_pbp.tackler4_player_id; outcomes.gsis_id | the NFL player key; `outcomes.gsis_id` is attached by draft slot behind a name guard, and by name match for undrafted entrants |
+| pro_football_reference | nfl_draft_picks.pfr_player_id; nfl_rosters_weekly.pfr_id; nfl_snap_counts.pfr_player_id; combine.pfr_id | the snap-count grain joins `nfl_rosters_weekly` on `pfr_id` plus `season` and `week` |
+| sports_reference_college_football | nfl_draft_picks.cfb_player_id; combine.cfb_id | a Sports-Reference id, not the CFBD athlete id |
+| college_football_data_national_football_league_athlete | picks.nflAthleteId | CFBD's NFL-side athlete id; shares nothing with nflverse `gsis_id` |
+| college_football_data_recruit | recruiting.playerId | NOT the shared athlete namespace: it collides across different people (decision 0013); go through `link_recruiting()`, which name-guards the join |
+| college_football_data_coach | coaches.coach_id | head coaches only |
+<!-- person-namespaces:end -->
+
+The `nfl_pbp.*_player_id` columns (2022 on, feature F23) are gsis ids read
+directly, not collected into the identifier dimension (`nfl_pbp` and
+`nfl_participation` are excluded from it). All NFL data is an outcome, never
+a model input.
+
+### Team, conference, draft-slot and game keys
+
+1. **Team / school name (string).** `player_stats.team` = `roster.team` =
    `coaches.school` = `teams.team`. `teams` is DISPLAY metadata only
    (logos/colors, home-stadium location for maps); keep it off the model path.
    Its `conference` is the *current* one: color a map by season through
    `(team, season)` in `player_season`/`conference_tiers` instead.
 
-3. **`(team, season)`** links a player-season to its head coach in `coaches`
+2. **`(team, season)`** links a player-season to its head coach in `coaches`
    (a school can have >1 head coach in a season, so this is many-to-one and can
    inflate rows — intentional).
 
-4. **`(conference, season)`** links to `conference_tiers`, which is
+3. **`(conference, season)`** links to `conference_tiers`, which is
    **season-aware** (realignment over 2010–2026). Use the lookup; do not
    hard-code tiers.
 
-5. **Draft slot then `gsis_id` (the NFL side).** CFBD `picks` bridges to
+4. **Draft slot then `gsis_id` (the NFL side).** CFBD `picks` bridges to
    `nfl_draft_picks` by draft slot — `(year, round, overall)` ==
    `(season, round, pick)` — **not** by `nflAthleteId` (a different namespace).
-   From `nfl_draft_picks`, `gsis_id` is the key into `nfl_rosters` and
+   The bridged fact table is `fact_draft_selection`, one row per pick with
+   `selectee_person_key` resolved through `dimension_identifier` and
+   `sources_agree` saying whether the two sources agree. From
+   `nfl_draft_picks`, `gsis_id` is the key into `nfl_rosters` and
    `nfl_player_stats` (both keyed `(gsis_id, season)`).
    **Play-level NFL tables (2022 on, feature F23).** `outcomes.gsis_id`
    (drafted and undrafted alike) joins `nfl_rosters_weekly.gsis_id` and every
@@ -195,27 +241,27 @@ wrong rows, so they are called out explicitly.
    arrives some time after a season ends. All of it is outcome data, never a
    model input.
 
-6. **CFBD game id (`games.id` == `game_*_stats.gameId`, integer).** The
+5. **CFBD game id (`games.id` == `game_*_stats.gameId`, integer).** The
    game-level namespace. Both game-stat tables also carry `season`/`week`/
    `seasonType` attached at ingest, so period filters need no join to `games`
    (note postseason weeks renumber from 1 — filter by `seasonType` too).
    `game_player_stats.playerId` is the **shared** college athlete id
-   (namespace 1), so game-level features join the career backbone directly;
-   `game_team_stats.teamId` is CFBD's team-id namespace (distinct from athlete
-   ids — join teams by name). `player_game` is the derived player × game grain
-   on the same keys: `(playerId, gameId)` is unique, its `gameId` joins
-   `games.id`, and `team_games` is the team's games played in the season (the
-   denominator for games appeared).
+   (person namespaces above), so game-level features join the career backbone
+   directly; `game_team_stats.teamId` is CFBD's team-id namespace (distinct
+   from athlete ids — join teams by name). `player_game` is the derived
+   player × game grain on the same keys: `(playerId, gameId)` is unique, its
+   `gameId` joins `games.id`, and `team_games` is the team's games played in
+   the season (the denominator for games appeared).
    **Play-by-play** sits under the same game id: `plays.gameId` joins
    `games.id`, `play_stats.playId` joins `plays.id` (play and drive ids are
    strings), and both carry `season`/`week` (`plays` also `seasonType`).
-   `play_stats.athleteId` is the shared college athlete id (namespace 1; 100%
+   `play_stats.athleteId` is the shared college athlete id (100%
    of probed ids are roster `playerId`s, no name guard). `plays` itself names
    no athlete. `play_stats` covers the current season (2026 on, added game by
    game each week, decision 0045) and any past season backfilled on demand
    (2025 and 2024 so far); seasons not yet pulled have no rows. `plays` covers every season.
 
-### Two namespaces that look joinable but are not
+### Namespaces that look joinable but are not
 
 - **`recruiting.playerId` is NOT the shared college-athlete namespace.** The
   CFBD `/recruiting/players` `athleteId` collides across different people. Never

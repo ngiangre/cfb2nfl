@@ -70,6 +70,7 @@ recruit_link_method(
 Other link stage:
 \code{\link[=build_dimension_identifier]{build_dimension_identifier()}},
 \code{\link[=build_dimension_person]{build_dimension_person()}},
+\code{\link[=build_fact_draft_selection]{build_fact_draft_selection()}},
 \code{\link[=build_player_season]{build_player_season()}},
 \code{\link[=build_player_trajectory]{build_player_trajectory()}},
 \code{\link[=id_text]{id_text()}},

@@ -485,3 +485,257 @@ test_that("contract_dimension_person catches a duplicated or missing person", {
   expect_false(ok(dplyr::bind_rows(x$person, x$person[1, ])))
   expect_false(ok(x$person[-1, ]))
 })
+
+# build_fact_draft_selection(): one row per draft pick, with the selectee
+# resolved through the identifier dimension and the two sources compared.
+
+fact_table <- function() {
+  x <- person_table()
+  fact <- build_fact_draft_selection(
+    example_picks(),
+    example_nfl_draft_picks(),
+    x$identifier
+  )
+  list(
+    identifier = x$identifier,
+    person = x$person,
+    fact = fact
+  )
+}
+
+row_of_pick <- function(fact, year, overall) {
+  fact[fact$draft_year == year & fact$overall_pick == overall, ]
+}
+
+test_that("one row per pick, with the designed columns and key", {
+  x <- fact_table()
+  expect_equal(nrow(x$fact), nrow(example_picks()))
+  expect_named(
+    x$fact,
+    c(
+      "draft_year",
+      "round",
+      "pick_in_round",
+      "overall_pick",
+      "selectee_person_key",
+      "nflverse_selectee_person_key",
+      "sources_agree",
+      "national_football_league_club",
+      "college_team",
+      "position",
+      "side_of_ball",
+      "age_at_draft"
+    )
+  )
+  expect_false(
+    anyDuplicated(
+      x$fact[c("draft_year", "round", "pick_in_round")]
+    ) >
+      0
+  )
+})
+
+test_that("an agreeing slot resolves to the CFBD person", {
+  x <- fact_table()
+  brooks <- row_of_pick(x$fact, 2026, 40)
+  expect_true(brooks$sources_agree)
+  expect_equal(
+    brooks$selectee_person_key,
+    person_of(
+      x$identifier,
+      athlete,
+      "101"
+    )
+  )
+  expect_true(is.na(brooks$nflverse_selectee_person_key))
+  expect_equal(brooks$national_football_league_club, "Kansas City")
+  expect_equal(brooks$college_team, "Alabama")
+  expect_equal(brooks$pick_in_round, 8L)
+  expect_equal(brooks$side_of_ball, "offense")
+  expect_equal(brooks$age_at_draft, 22L)
+})
+
+test_that("the split transfer resolves to its folded person", {
+  # Owen Reyes' draft id 402 is folded into 401 by transfer_links (0057), so
+  # the pick's person is the earlier id's component.
+  x <- fact_table()
+  reyes <- row_of_pick(x$fact, 2026, 150)
+  expect_true(reyes$sources_agree)
+  expect_equal(
+    reyes$selectee_person_key,
+    person_of(x$identifier, athlete, "401")
+  )
+})
+
+test_that("a name-guard failure keeps the two people apart", {
+  x <- fact_table()
+  mahoney <- row_of_pick(x$fact, 2026, 80)
+  expect_false(mahoney$sources_agree)
+  expect_equal(
+    mahoney$selectee_person_key,
+    person_of(x$identifier, athlete, "501")
+  )
+  expect_equal(
+    mahoney$nflverse_selectee_person_key,
+    person_of(x$identifier, gsis, "00-0099501")
+  )
+})
+
+test_that("a pick outside the nflverse window has no source comparison", {
+  x <- fact_table()
+  hadley <- row_of_pick(x$fact, 1998, 1)
+  expect_true(is.na(hadley$sources_agree))
+  expect_true(is.na(hadley$selectee_person_key))
+  expect_true(is.na(hadley$nflverse_selectee_person_key))
+  # A pre-2004 pick with a CFBD id still resolves its selectee.
+  watts <- row_of_pick(x$fact, 1985, 87)
+  expect_true(is.na(watts$sources_agree))
+  expect_equal(
+    watts$selectee_person_key,
+    person_of(x$identifier, athlete, "101")
+  )
+})
+
+test_that("side_of_ball is spelled out", {
+  x <- fact_table()
+  expect_setequal(
+    unique(stats::na.omit(x$fact$side_of_ball)),
+    "offense"
+  )
+  slots <- example_nfl_draft_picks()
+  slots$side <- c("O", "D", "S", "O")
+  x2 <- person_table(
+    tables = utils::modifyList(
+      toy_tables(),
+      list(
+        nfl_draft_picks = slots
+      )
+    )
+  )
+  fact2 <- build_fact_draft_selection(
+    example_picks(),
+    slots,
+    x2$identifier
+  )
+  expect_setequal(
+    unique(fact2$side_of_ball[!is.na(fact2$side_of_ball)]),
+    c("offense", "defense", "special_teams")
+  )
+})
+
+test_that("real data builds 13,080 draft selections", {
+  skip_if_not_installed("DBI")
+  skip_if_not_installed("duckdb")
+  db <- file.path(pkgload::pkg_path(), "data", "cfb2nfl.duckdb")
+  skip_if_not(file.exists(db), "real DuckDB not present")
+  con <- DBI::dbConnect(
+    duckdb::duckdb(),
+    db,
+    read_only = TRUE
+  )
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+  tables <- list(
+    picks = DBI::dbGetQuery(con, "SELECT * FROM picks"),
+    nfl_draft_picks = DBI::dbGetQuery(con, "SELECT * FROM nfl_draft_picks")
+  )
+  identifier <- build_dimension_identifier(tables)
+  fact <- build_fact_draft_selection(
+    tables$picks,
+    tables$nfl_draft_picks,
+    identifier
+  )
+  expect_equal(nrow(fact), 13080L)
+  # Every real pick resolves a selectee through the fallback chain.
+  expect_false(any(is.na(fact$selectee_person_key)))
+})
+
+test_that("contract_fact_draft_selection passes the toy world", {
+  skip_if_not_installed("pointblank")
+  x <- fact_table()
+  expect_true(pointblank::all_passed(contract_fact_draft_selection(
+    x$fact,
+    example_picks(),
+    x$person,
+    stop_on_fail = FALSE
+  )))
+})
+
+test_that("contract_fact_draft_selection catches a bad fact", {
+  skip_if_not_installed("pointblank")
+  x <- fact_table()
+  ok <- function(f) {
+    pointblank::all_passed(contract_fact_draft_selection(
+      f,
+      example_picks(),
+      x$person,
+      stop_on_fail = FALSE
+    ))
+  }
+  # A duplicated slot.
+  expect_false(ok(dplyr::bind_rows(x$fact, x$fact[1, ])))
+  # A dropped pick.
+  expect_false(ok(x$fact[-1, ]))
+  # A selectee that resolves to nobody.
+  orphan <- x$fact
+  orphan$selectee_person_key[1] <- "college_football_data_athlete:999999"
+  expect_false(ok(orphan))
+  # An unspelled side of ball.
+  bad_side <- x$fact
+  bad_side$side_of_ball[!is.na(bad_side$side_of_ball)][1] <- "O"
+  expect_false(ok(bad_side))
+})
+
+test_that("contract_dimension_identifier accepts the documented exceptions", {
+  skip_if_not_installed("pointblank")
+  x <- person_table()
+  ok <- function(id) {
+    pointblank::all_passed(contract_dimension_identifier(
+      id,
+      transfer_links = toy_transfers(),
+      stop_on_fail = FALSE
+    ))
+  }
+  # Two Sports Reference slugs one source-variant bridge joined: explained.
+  variant <- x$identifier
+  extra <- variant[1, ]
+  extra$namespace <- sports_ref
+  extra$identifier_value <- "same-person-1"
+  extra$link_method <- "same_source_row"
+  extra$reused_identifier <- FALSE
+  extra$conflicting_link <- FALSE
+  variant <- dplyr::bind_rows(
+    variant,
+    extra,
+    dplyr::mutate(
+      extra,
+      identifier_value = "same-person-2",
+      link_method = "draft_slot"
+    )
+  )
+  expect_true(ok(variant))
+  # A non-positive CFBD athlete id is a placeholder, not a person split.
+  placeholder <- x$identifier
+  extra2 <- placeholder[1, ]
+  extra2$identifier_value <- "-42"
+  extra2$link_method <- "native"
+  extra2$reused_identifier <- FALSE
+  extra2$conflicting_link <- FALSE
+  placeholder <- dplyr::bind_rows(placeholder, extra2)
+  expect_true(ok(placeholder))
+  # Two athlete ids joined only by an outcome-side name match: the counted
+  # exception (issue #244), allowed but still one person.
+  split <- x$identifier
+  extra3 <- split[1, ]
+  extra3$identifier_value <- "999999"
+  extra3$link_method <- "undrafted_name_match"
+  extra3$reused_identifier <- FALSE
+  extra3$conflicting_link <- FALSE
+  split <- dplyr::bind_rows(split, extra3)
+  expect_true(ok(split))
+  # But two unrelated athletes the same gsis claims stay conflicted.
+  conf <- x$identifier
+  conf2 <- conf[conf$namespace == gsis, ][1, ]
+  conf3 <- conf[conf$namespace == athlete, ][1, ]
+  conf3$person_key <- "college_football_data_athlete:777"
+  expect_false(ok(dplyr::bind_rows(conf, conf3)))
+})

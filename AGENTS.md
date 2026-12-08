@@ -96,6 +96,15 @@ all of it. Years 2010–2026.
 
 ### Gotchas (do not ignore)
 
+- **The identity dimensions are DuckDB-only derived tables** (decision 0060,
+  F26 slice 1): `dimension_identifier`, `dimension_person` and
+  `fact_draft_selection` are built in track mode by `R/identity.R` from the
+  cleaned tables, bundled into `cfb2nfl.duckdb` (no new parquet), and the
+  semantic model behind them is the hand-edited `inst/ontology/model.yml`
+  (`R/semantic_map.R`; `contract_foreign_keys()` and the name-token test gate
+  new tables). Join people through `dimension_identifier` on a source id;
+  `person_key` values change when a new link merges two people.
+
 - **`data/` is gitignored — NO parquet is tracked in git.** Do **not** `git add`
   or commit `data/*.parquet` (a `git status` won't even show it). The **cleaned**
   tables (parquet == DuckDB == dict schema, decision 0018) ship as assets on the
@@ -286,13 +295,13 @@ all of it. Years 2010–2026.
   which is also its roxygen `@family` (the Reference page groups by it):
   refresh mode (`refresh.R`), ingest stage (`ingest.R`), clean stage
   (`clean.R`, `conference_tiers.R`, `stat_taxonomy.R`), link stage
-  (`link.R`, `combine.R`), features stage (`features.R`, `teams.R`,
+  (`link.R`, `combine.R`, `identity.R`), features stage (`features.R`, `teams.R`,
   `position_path.R`, `usage.R`, `player_game.R`, `play_involvement.R`,
   `absence.R`, `season_arc.R`, `game_production.R`, `combine_funnel.R`),
   outcomes stage (`outcomes.R`, `career_end.R`, `competing_outcomes.R`),
   model stage (`model.R`, `rates.R`), contracts (`contracts.R`), audit
   (`audit.R`), data assets (`duckdb.R`, `lazy.R`), explorer assets
-  (`explorer*.R`), card helpers (`card.R`, `card_style.R`, `cards_*.R`,
+  (`explorer*.R`, `semantic_map.R`), card helpers (`card.R`, `card_style.R`, `cards_*.R`,
   `draft_cards.R`, `endings_cards.R`), app modules (`app_*.R`, `mod_*.R`,
   `run_app.R`, `disable_autoreload.R`, `erd.R`), shared helpers
   (`seasons.R`, `release.R`, `position.R`, `format.R`, `viz.R`,

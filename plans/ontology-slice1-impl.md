@@ -124,7 +124,7 @@ the AGENTS.md layer list (collected in Task 11).
   `nflreadr::load_players()` would add) once in a scratch script, not
   committed, and report it in #190 only.
 
-## Task 5: `build_fact_draft_selection()` (test first)
+## Task 5 (implemented 2026-12-08): `build_fact_draft_selection()` (test first)
 
 - [ ] Tests: one row per pick in the toy world; `sources_agree` FALSE
   exactly on name-guard failures, with `nflverse_selectee_person_key` set
@@ -138,7 +138,7 @@ the AGENTS.md layer list (collected in Task 11).
   if any, file an F22 issue (no fix here).
 - [ ] Record the 1988/1996 gap in `inst/dict/picks.yml` and the new dict.
 
-## Task 6: Semantic model source (before the foreign-key contract)
+## Task 6 (implemented 2026-12-08): Semantic model source (before the foreign-key contract)
 
 Built before Task 7 so foreign-key rules have a source to read.
 
@@ -157,7 +157,7 @@ Built before Task 7 so foreign-key rules have a source to read.
   starts in slice 2): each is declared, every declared foreign key names a
   real column.
 
-## Task 7: Foreign keys, names, renames
+## Task 7 (implemented 2026-12-08): Foreign keys, names, renames
 
 - [ ] Failing fixture first: a toy DuckDB with an orphan key must fail.
 - [ ] `contract_foreign_keys()` in `R/contracts.R`, wired into
@@ -173,7 +173,7 @@ Built before Task 7 so foreign-key rules have a source to read.
   column, slice) created header-only: slice 1 renames nothing. The Data
   page renders it with an empty-state message.
 
-## Task 8: Old-query test and join keys
+## Task 8 (implemented 2026-12-08): Old-query test and join keys
 
 - [ ] Freeze the 2026-12-03 `data-model.md` example queries into
   `tests/testthat/fixtures/data-model-queries-2026-12-03.sql`.
@@ -187,7 +187,7 @@ Built before Task 7 so foreign-key rules have a source to read.
   join through `dimension_identifier` on a source id, not to store
   `person_key`.
 
-## Task 9: Pipeline wiring
+## Task 9 (implemented 2026-12-08): Pipeline wiring
 
 - [ ] Targets in `_targets.R`: `dimension_identifier`, `dimension_person`,
   `fact_draft_selection`, each with an `audit_step()` row.
