@@ -140,7 +140,7 @@ nodes <- graph$nodes |>
       type == "column" ~ "ellipse",
       TRUE ~ "text"
     ),
-    size = dplyr::case_when(type == "class" ~ 25, type == "table" ~ 20, 12)
+    size = dplyr::case_when(type == "class" ~ 25, type == "table" ~ 20, .default = 12)
   )
 edges <- graph$edges |>
   dplyr::transmute(from, to, title = definition, label = kind)
