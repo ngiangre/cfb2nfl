@@ -563,7 +563,6 @@ acceptance criteria.
   applied: cost dependency dropped, glossary-only labels, transfer wording,
   testable criterion 1; built as a figure card).
 - **Tasks:**
-- **Tasks:**
 <!-- tasks F29 -->
 <!-- /tasks -->
 
@@ -866,7 +865,7 @@ acceptance criteria.
     runs in a test against the new DuckDB with no more joins between fact
     and statistic tables than before (dimension lookups not counted); the
     decision record gives the before/after counts and DuckDB size.
-  - [ ] Model inputs and labels are separate. `person_season` is
+  - [x] Model inputs and labels are separate (slice 9, #198, closed). `person_season` is
     `outcomes_backbone()` under a new name (same grain and row count),
     labels come only from `outcomes`, and each feature and label definition
     records its inputs and time window. One contract fails if a
