@@ -407,7 +407,7 @@ acceptance criteria.
 - [x] [PR #220](https://github.com/ngiangre/cfb2nfl/pull/220) docs(product): sync feature task lists after the card review (F17)
 - [x] [#221](https://github.com/ngiangre/cfb2nfl/issues/221) Card: are players drafted more often in the seasons after they transfer? (F08)
 - [x] [#222](https://github.com/ngiangre/cfb2nfl/issues/222) Card: are players drafted less often after their head coach changes? (F09)
-- [ ] [#228](https://github.com/ngiangre/cfb2nfl/issues/228) docs(forecast): a six-part spec and a justifying card for each forecast question (F17)
+- [x] [#228](https://github.com/ngiangre/cfb2nfl/issues/228) docs(forecast): a six-part spec and a justifying card for each forecast question (F17)
 - [ ] [#229](https://github.com/ngiangre/cfb2nfl/issues/229) feat(model): forecast features in model_table, by feature tier and position group (F17)
 - [ ] [#230](https://github.com/ngiangre/cfb2nfl/issues/230) feat(model): rolling-origin evaluation, the naive baseline and the pass rule (F17)
 - [ ] [#231](https://github.com/ngiangre/cfb2nfl/issues/231) feat(model): the NFL entry model per position group, scored against the baseline (F17)
@@ -416,6 +416,7 @@ acceptance criteria.
 - [ ] [#234](https://github.com/ngiangre/cfb2nfl/issues/234) feat(model): the draft-round rung given drafted (F17)
 - [ ] [#235](https://github.com/ngiangre/cfb2nfl/issues/235) feat(release): freeze forecast-2027-after-season before the draft and score it after (F17)
 - [ ] [#236](https://github.com/ngiangre/cfb2nfl/issues/236) feat(explorer): look up a named player's forecast probabilities (F17)
+- [x] [PR #237](https://github.com/ngiangre/cfb2nfl/pull/237) docs(product): ship F22, link the F17 forecast issues, renumber F26 slice 1 decision
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one
@@ -644,6 +645,8 @@ acceptance criteria.
 - [x] [PR #203](https://github.com/ngiangre/cfb2nfl/pull/203) fix(outcomes): fold a transfer's split CFBD id into his NFL id (F22)
 - [x] [PR #223](https://github.com/ngiangre/cfb2nfl/pull/223) docs(outcomes): tell exhausted_undrafted apart from eligibility_exhausted (F22)
 - [x] [PR #227](https://github.com/ngiangre/cfb2nfl/pull/227) fix(check): declare person_id as a global variable
+- [x] [PR #237](https://github.com/ngiangre/cfb2nfl/pull/237) docs(product): ship F22, link the F17 forecast issues, renumber F26 slice 1 decision
+- [ ] [#243](https://github.com/ngiangre/cfb2nfl/issues/243) fix(link): 103 of the 115 draft name-guard failures are benign name variants (F22)
 <!-- /tasks -->
 
 ### F23 · NFL play, snap and roster-status data, 2022 on
@@ -933,7 +936,7 @@ acceptance criteria.
 - **Tasks:**
 <!-- tasks F26 -->
 - [ ] [#162](https://github.com/ngiangre/cfb2nfl/issues/162) refactor(data): align the data model with a BFO-based American football ontology and consolidate tables (F26)
-- [ ] [#190](https://github.com/ngiangre/cfb2nfl/issues/190) feat(data): one person and identifier table plus one draft-selection table (F26 slice 1)
+- [x] [#190](https://github.com/ngiangre/cfb2nfl/issues/190) feat(data): one person and identifier table plus one draft-selection table (F26 slice 1)
 - [ ] [#191](https://github.com/ngiangre/cfb2nfl/issues/191) feat(ontology): American football ontology in Turtle aligned with BFO 2020 (F26 slice 2)
 - [ ] [#192](https://github.com/ngiangre/cfb2nfl/issues/192) refactor(data): seasons, organizations, places and memberships (F26 slice 3)
 - [ ] [#193](https://github.com/ngiangre/cfb2nfl/issues/193) refactor(data): games, teams in games and plays (F26 slice 4)
@@ -941,9 +944,10 @@ acceptance criteria.
 - [ ] [#195](https://github.com/ngiangre/cfb2nfl/issues/195) refactor(data): one assessment table for recruiting, combine and pre-draft grades (F26 slice 6)
 - [ ] [#196](https://github.com/ngiangre/cfb2nfl/issues/196) refactor(data): one concept table for every coded value (F26 slice 7)
 - [ ] [#197](https://github.com/ngiangre/cfb2nfl/issues/197) refactor(data): spelled-out names for the NFL play-level tables (F26 slice 8)
-- [ ] [#198](https://github.com/ngiangre/cfb2nfl/issues/198) refactor(model): person-season unit, labels out of feature tables, timing contract (F26 slice 9)
+- [x] [#198](https://github.com/ngiangre/cfb2nfl/issues/198) refactor(model): person-season unit, labels out of feature tables, timing contract (F26 slice 9)
 - [ ] [#199](https://github.com/ngiangre/cfb2nfl/issues/199) refactor(data): semantic-layer views and retiring the compatibility views (F26 slice 10)
 - [x] [PR #201](https://github.com/ngiangre/cfb2nfl/pull/201) docs(product): add F26 ontology-aligned data model card and plan (F26)
+- [x] [PR #237](https://github.com/ngiangre/cfb2nfl/pull/237) docs(product): ship F22, link the F17 forecast issues, renumber F26 slice 1 decision
 <!-- /tasks -->
 
 ## C2 · Stay current within the API budget
