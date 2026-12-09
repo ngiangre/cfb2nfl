@@ -78,6 +78,21 @@ test_that("build_semantic_graph produces nodes and edges", {
   expect_false(any(is.na(graph$edges$definition)))
 })
 
+test_that("a table named after its class shares that class's node", {
+  model <- read_toy(paste0(
+    'classes:\n  - code: thing\n    definition: "x"\n  - code: t\n    definition: "t class."\n',
+    'properties:\n  - code: p\n    definition: "p."\n',
+    'tables:\n  - name: t\n    class: t\n    columns:\n      - name: c\n        property: p\n',
+    'foreign_keys: []'
+  ))
+  graph <- build_semantic_graph(model)
+  expect_equal(sum(graph$nodes$id == "t"), 1L)
+  # and no self-loop maps-to edge
+  expect_false(any(
+    graph$edges$kind == "maps-to" & graph$edges$from == graph$edges$to
+  ))
+})
+
 test_that("build_semantic_graph renders declared foreign keys as edges", {
   yml <- paste(
     sub(

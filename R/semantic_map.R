@@ -230,7 +230,9 @@ build_semantic_graph <- function(model) {
     property_nodes,
     table_nodes,
     column_nodes
-  )
+  ) |>
+    # a table named after its class is that class's node; class_nodes win
+    dplyr::distinct(.data$id, .keep_all = TRUE)
 
   is_a <- model$classes |>
     dplyr::filter(!is.na(.data$parent)) |>
@@ -246,7 +248,7 @@ build_semantic_graph <- function(model) {
       )
     )
   table_maps <- model$tables |>
-    dplyr::filter(!is.na(.data$class)) |>
+    dplyr::filter(!is.na(.data$class), .data$name != .data$class) |>
     dplyr::transmute(
       from = .data$name,
       to = .data$class,
