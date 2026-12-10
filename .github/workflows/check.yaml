@@ -34,3 +34,48 @@ jobs:
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
+
+  # The ontology reasoner check (F26 slice 2, decision 0063): ROBOT runs the
+  # ELK reasoner over the generated cfb.ttl. Temurin 21 avoids the
+  # sun.misc.Unsafe warnings newer JDKs print. Locally the test skips when
+  # robot is absent.
+  ontology:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      ROBOT_VERSION: "1.9.11"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::testthat
+
+      - name: Cache the ROBOT jar
+        id: robot-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/robot/robot.jar
+          key: robot-${{ env.ROBOT_VERSION }}
+
+      - name: Download ROBOT
+        if: steps.robot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/robot
+          curl -fsSL -o ~/robot/robot.jar \
+            "https://github.com/ontodev/robot/releases/download/v${ROBOT_VERSION}/robot.jar"
+
+      - name: Reasoner and Turtle tests
+        shell: bash
+        run: |
+          export ROBOT_JAR="$HOME/robot/robot.jar"
+          Rscript -e 'testthat::test_local(filter = "ontology", stop_on_failure = TRUE)'
