@@ -63,11 +63,18 @@ are. **3b** will publish the person-grain membership facts as parquet.
 - Real-data counts: `dimension_place` 12,455 rows, `dimension_organization`
   1,982, `dimension_season` 397 (2010 to 2026), `fact_organization_membership`
   3,897 (no null tiers).
-- Conference names that `conference_tiers` does not list resolve to no
-  organization: before the 2010 trim, 575 program-seasons from `coaches` (34
-  historical names such as Big 8, Southwest, Skyline, spanning 1891 to 2020).
-  They are reported on `attr(, "unresolved")`, not dropped silently; the count
-  after the trim was not re-measured.
+- After the 2010 trim, one conference name from `coaches` still resolves to no
+  organization (reported on `attr(, "unresolved")`); no school is unresolved,
+  and the membership contract now fails if one is. Before the trim it was 575
+  program-seasons across 34 historical names (Big 8, Southwest, Skyline).
+- Coverage of source team strings (`organization_coverage_report` target):
+  `roster.team` 391 strings, 0 unresolved; `coaches.school` 220, 0;
+  `picks.collegeTeam` 423, 0; nflverse `nfl_rosters.college` (split on `;`)
+  653, 213 unresolved, mostly schools outside CFBD's `teams`. That last gap is
+  reported, not gated; slice 3b decides whether to add non-FBS programs.
+- `dimension_season` carries NFL seasons 2010 to 2026 from the union of
+  `nfl_rosters_weekly`, `nfl_rosters`, `nfl_player_stats` and
+  `nfl_draft_picks`, and its contract requires them.
 - The parity diff against `main` (03fd659) shows no change to any existing
   contract, audit row, explorer file, frozen card or outcomes count; only four
   contracts and four audit rows are added. (The snapshot also listed three

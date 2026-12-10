@@ -5161,6 +5161,12 @@ contract_fact_organization_membership <- function(
     "pointblank",
     reason = "to run the membership data contract."
   )
+  unresolved <- attr(membership, "unresolved")
+  unresolved_schools <- if (is.null(unresolved)) {
+    0L
+  } else {
+    sum(unresolved$type == "college_program")
+  }
   membership <- dplyr::collect(membership)
   organization <- dplyr::collect(organization)
   expected <- seq(first_season %||% min(membership$season), last_season)
@@ -5187,10 +5193,12 @@ contract_fact_organization_membership <- function(
       )
     )
   }
+  checked$no_unresolved_school <- unresolved_schools == 0L
   agent <- pointblank::create_agent(
     checked,
     label = "fact_organization_membership"
   ) |>
+    pointblank::col_vals_equal("no_unresolved_school", TRUE) |>
     pointblank::rows_distinct("membership_key") |>
     pointblank::col_vals_equal("program_resolves", TRUE) |>
     pointblank::col_vals_equal("conference_resolves", TRUE) |>

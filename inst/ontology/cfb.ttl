@@ -2585,7 +2585,7 @@ cfb:college_football_data_team_number
     a owl:DatatypeProperty ;
     rdfs:label "college football data team number" ;
     skos:definition "The CFBD team id of a college program; null for conferences and clubs." ;
-    rdfs:range xsd:integer .
+    rdfs:range xsd:string .
 
 cfb:primary_color
     a owl:DatatypeProperty ;

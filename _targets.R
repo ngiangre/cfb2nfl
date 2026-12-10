@@ -895,7 +895,12 @@ list(
     pointblank::all_passed(
       contract_dimension_season(
         dimension_season,
-        required = list(college = membership_seasons),
+        required = list(
+          college = membership_seasons,
+          national_football_league = min(nfl_season_values):max(
+            nfl_season_values
+          )
+        ),
         stop_on_fail = FALSE
       )
     )
@@ -1483,12 +1488,41 @@ list(
     build_dimension_organization(teams, tiers, dimension_place)
   ),
   tar_target(
+    nfl_season_values,
+    sort(unique(c(
+      collect_cols(nfl_rosters_weekly, "season")$season,
+      collect_cols(nfl_rosters, "season")$season,
+      collect_cols(nfl_player_stats, "season")$season,
+      nfl_draft_picks$season
+    )))
+  ),
+  tar_target(
+    organization_coverage_report,
+    organization_coverage(
+      dimension_organization,
+      list(
+        roster_team = list(strings = roster$team, type = "college_program"),
+        coaches_school = list(
+          strings = coaches$school,
+          type = "college_program"
+        ),
+        picks_college = list(
+          strings = picks$collegeTeam,
+          type = "college_program"
+        ),
+        nfl_rosters_college = list(
+          strings = collect_cols(nfl_rosters, "college")$college,
+          type = "college_program",
+          split = TRUE
+        )
+      )
+    )
+  ),
+  tar_target(
     dimension_season,
     build_dimension_season(
       college_seasons = membership_seasons,
-      national_football_league_seasons = sort(unique(
-        collect_cols(nfl_rosters_weekly, "season")$season
-      )),
+      national_football_league_seasons = nfl_season_values,
       games = games,
       nfl_rosters_weekly = collect_cols(
         nfl_rosters_weekly,

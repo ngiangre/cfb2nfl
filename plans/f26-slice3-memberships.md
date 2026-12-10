@@ -6,7 +6,7 @@
 **Issue:** #192 (`Feature: F26`, `goal:G2`, `constraint:trust`). Parent #162.
 **Design:** `plans/ontology-data-model.md` sections 3, 4 and 7 are the spec;
 this file is the build order. When the two disagree, fix the design doc first.
-**Status:** draft, not started (2026-12-09).
+**Status:** slice 3a built on feat/f26-slice3a-organizations; 3b not started (2026-12-09).
 
 **Goal:** Replace `teams`, `conference_tiers`, `roster`, `coaches`,
 `nfl_rosters` and `nfl_rosters_weekly` with six star-schema tables, in two

@@ -1653,7 +1653,7 @@ properties:
     definition: "The organization's name as its source spells it."
   - code: college_football_data_team_number
     kind: datatype
-    range: integer
+    range: string
     definition: "The CFBD team id of a college program; null for conferences and clubs."
   - code: primary_color
     kind: datatype
