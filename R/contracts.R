@@ -4968,3 +4968,78 @@ contract_dimension_place <- function(place, stop_on_fail = TRUE) {
     pointblank::interrogate()
   enforce_contract(agent, "dimension_place", stop_on_fail)
 }
+
+#' Contract for the organization dimension
+#'
+#' Validates [build_dimension_organization()] output: a unique non-null
+#' `organization_key`, a known type and name, and every place and conference
+#' foreign key resolving. Unresolved source strings are counted by
+#' [organization_coverage()], not failed here.
+#'
+#' @param organization Output of [build_dimension_organization()].
+#' @param place Optional output of [build_dimension_place()]; when given,
+#'   `venue_place_key` and `home_place_key` must resolve in it.
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' pointblank::all_passed(
+#'   contract_dimension_organization(org, place, stop_on_fail = FALSE)
+#' )
+#' }
+contract_dimension_organization <- function(
+  organization,
+  place = NULL,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the organization data contract."
+  )
+  organization <- dplyr::collect(organization)
+  dangling <- \(key, pool) !is.na(key) & !key %in% pool
+  checked <- organization |>
+    dplyr::mutate(
+      dangling_conference = dangling(
+        .data$current_conference_organization_key,
+        .data$organization_key
+      ),
+      dangling_venue = if (is.null(place)) {
+        FALSE
+      } else {
+        dangling(.data$venue_place_key, place$place_key)
+      },
+      dangling_home = if (is.null(place)) {
+        FALSE
+      } else {
+        dangling(.data$home_place_key, place$place_key)
+      }
+    )
+  agent <- pointblank::create_agent(
+    checked,
+    label = "dimension_organization"
+  ) |>
+    pointblank::col_exists(organization_columns) |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      organization_key,
+      organization_type,
+      organization_name
+    )) |>
+    pointblank::rows_distinct("organization_key") |>
+    pointblank::col_vals_in_set(
+      "organization_type",
+      c("college_program", "conference", "national_football_league_club")
+    ) |>
+    pointblank::col_vals_equal("dangling_conference", FALSE) |>
+    pointblank::col_vals_equal("dangling_venue", FALSE) |>
+    pointblank::col_vals_equal("dangling_home", FALSE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "dimension_organization", stop_on_fail)
+}

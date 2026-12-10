@@ -249,3 +249,372 @@ build_dimension_place <- function(
     ) |>
     dplyr::arrange(.data$place_key)
 }
+
+#' NFL club crosswalk
+#'
+#' A static table with one row per club abbreviation seen in nflverse,
+#' current or historical. `current_abbreviation` points a relocated or
+#' re-spelled abbreviation (`OAK`, `SD`, `STL`, `LAR`, `WSH`...) at its club's
+#' current one, so a relocation is one organization (plan decision D8). `city`
+#' and `state` are where that abbreviation's club played; they feed
+#' [build_dimension_place()] as `nfl_clubs`.
+#'
+#' @return A tibble: `nfl_abbreviation`, `current_abbreviation`, `club_name`,
+#'   `city`, `state`.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' nfl_club_crosswalk()
+#' }
+nfl_club_crosswalk <- function() {
+  current <- tibble::tribble(
+    ~nfl_abbreviation , ~club_name              , ~city             , ~state ,
+    "ARI"             , "Arizona Cardinals"     , "Glendale"        , "AZ"   ,
+    "ATL"             , "Atlanta Falcons"       , "Atlanta"         , "GA"   ,
+    "BAL"             , "Baltimore Ravens"      , "Baltimore"       , "MD"   ,
+    "BUF"             , "Buffalo Bills"         , "Orchard Park"    , "NY"   ,
+    "CAR"             , "Carolina Panthers"     , "Charlotte"       , "NC"   ,
+    "CHI"             , "Chicago Bears"         , "Chicago"         , "IL"   ,
+    "CIN"             , "Cincinnati Bengals"    , "Cincinnati"      , "OH"   ,
+    "CLE"             , "Cleveland Browns"      , "Cleveland"       , "OH"   ,
+    "DAL"             , "Dallas Cowboys"        , "Arlington"       , "TX"   ,
+    "DEN"             , "Denver Broncos"        , "Denver"          , "CO"   ,
+    "DET"             , "Detroit Lions"         , "Detroit"         , "MI"   ,
+    "GB"              , "Green Bay Packers"     , "Green Bay"       , "WI"   ,
+    "HOU"             , "Houston Texans"        , "Houston"         , "TX"   ,
+    "IND"             , "Indianapolis Colts"    , "Indianapolis"    , "IN"   ,
+    "JAX"             , "Jacksonville Jaguars"  , "Jacksonville"    , "FL"   ,
+    "KC"              , "Kansas City Chiefs"    , "Kansas City"     , "MO"   ,
+    "LA"              , "Los Angeles Rams"      , "Inglewood"       , "CA"   ,
+    "LAC"             , "Los Angeles Chargers"  , "Inglewood"       , "CA"   ,
+    "LV"              , "Las Vegas Raiders"     , "Las Vegas"       , "NV"   ,
+    "MIA"             , "Miami Dolphins"        , "Miami Gardens"   , "FL"   ,
+    "MIN"             , "Minnesota Vikings"     , "Minneapolis"     , "MN"   ,
+    "NE"              , "New England Patriots"  , "Foxborough"      , "MA"   ,
+    "NO"              , "New Orleans Saints"    , "New Orleans"     , "LA"   ,
+    "NYG"             , "New York Giants"       , "East Rutherford" , "NJ"   ,
+    "NYJ"             , "New York Jets"         , "East Rutherford" , "NJ"   ,
+    "PHI"             , "Philadelphia Eagles"   , "Philadelphia"    , "PA"   ,
+    "PIT"             , "Pittsburgh Steelers"   , "Pittsburgh"      , "PA"   ,
+    "SEA"             , "Seattle Seahawks"      , "Seattle"         , "WA"   ,
+    "SF"              , "San Francisco 49ers"   , "Santa Clara"     , "CA"   ,
+    "TB"              , "Tampa Bay Buccaneers"  , "Tampa"           , "FL"   ,
+    "TEN"             , "Tennessee Titans"      , "Nashville"       , "TN"   ,
+    "WAS"             , "Washington Commanders" , "Landover"        , "MD"
+  ) |>
+    dplyr::mutate(current_abbreviation = .data$nfl_abbreviation)
+
+  # Alternate spellings share the club's city; relocations keep their own.
+  alias <- tibble::tribble(
+    ~nfl_abbreviation , ~current_abbreviation , ~city       , ~state ,
+    "ARZ"             , "ARI"                 , NA          , NA     ,
+    "BLT"             , "BAL"                 , NA          , NA     ,
+    "CLV"             , "CLE"                 , NA          , NA     ,
+    "HST"             , "HOU"                 , NA          , NA     ,
+    "JAC"             , "JAX"                 , NA          , NA     ,
+    "LAR"             , "LA"                  , NA          , NA     ,
+    "LVR"             , "LV"                  , NA          , NA     ,
+    "WSH"             , "WAS"                 , NA          , NA     ,
+    "OAK"             , "LV"                  , "Oakland"   , "CA"   ,
+    "SD"              , "LAC"                 , "San Diego" , "CA"   ,
+    "STL"             , "LA"                  , "St. Louis" , "MO"   ,
+    "SL"              , "LA"                  , "St. Louis" , "MO"
+  ) |>
+    dplyr::left_join(
+      current |>
+        dplyr::select(
+          "current_abbreviation",
+          "club_name",
+          current_city = "city",
+          current_state = "state"
+        ),
+      by = "current_abbreviation"
+    ) |>
+    dplyr::mutate(
+      city = dplyr::coalesce(.data$city, .data$current_city),
+      state = dplyr::coalesce(.data$state, .data$current_state)
+    ) |>
+    dplyr::select(-"current_city", -"current_state")
+
+  dplyr::bind_rows(current, alias) |>
+    dplyr::select(
+      "nfl_abbreviation",
+      "current_abbreviation",
+      "club_name",
+      "city",
+      "state"
+    )
+}
+
+#' Split a multi-school college string
+#'
+#' nflverse records a player's college as one string, sometimes several
+#' schools joined by `;` ("Old Dominion; Penn State"). Splits on `;`, trims,
+#' and drops empty and `"NA"` pieces.
+#'
+#' @param x A character vector.
+#' @return A list the length of `x` of character vectors (`character()` for a
+#'   missing or empty string).
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' split_school_names(c("Old Dominion; Penn State", NA))
+#' }
+split_school_names <- function(x) {
+  lapply(as.character(x), function(s) {
+    if (is.na(s)) {
+      return(character())
+    }
+    pieces <- trimws(strsplit(s, ";", fixed = TRUE)[[1]])
+    pieces[nzchar(pieces) & toupper(pieces) != "NA"]
+  })
+}
+
+#' Build the organization dimension
+#'
+#' One row per college program (a `teams` row), per conference and per NFL
+#' club (plan decisions D6 and D8). A conference is an organization, named
+#' from `conference_tiers` and `teams`; an NFL club is one row per
+#' `current_abbreviation` of [nfl_club_crosswalk()], so a relocation is one
+#' key. Programs carry their venue and home town as keys into `place`.
+#' Colors and logos are display-only (decision 0008).
+#'
+#' @param teams Cleaned `teams`.
+#' @param conference_tiers Cleaned `conference_tiers` (`conference`).
+#' @param place Output of [build_dimension_place()].
+#' @param nfl_clubs A club crosswalk; defaults to [nfl_club_crosswalk()].
+#'
+#' @return A tibble: `organization_key`, `organization_type`
+#'   (`college_program`, `conference`, `national_football_league_club`),
+#'   `organization_name`, `mascot`, `abbreviation`, `classification`,
+#'   `college_football_data_team_identifier`, `primary_color`,
+#'   `alternate_color`, `logo_light`, `logo_dark`, `venue_place_key`,
+#'   `home_place_key`, `current_conference_organization_key`.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' build_dimension_organization(e$teams, e$conference_tiers, place)
+#' }
+build_dimension_organization <- function(
+  teams,
+  conference_tiers,
+  place,
+  nfl_clubs = nfl_club_crosswalk()
+) {
+  teams <- dplyr::collect(teams)
+  conference_tiers <- dplyr::collect(conference_tiers)
+  place <- dplyr::collect(place)
+  blank <- \(x) {
+    x <- trimws(as.character(x))
+    x[!is.na(x) & toupper(x) %in% c("", "NA")] <- NA_character_
+    x
+  }
+  conference_key <- \(x) {
+    ifelse(is.na(blank(x)), NA_character_, paste0("conference|", blank(x)))
+  }
+  place_lookup <- function(type, name, city, state) {
+    hit <- place |>
+      dplyr::filter(.data$place_type == type) |>
+      dplyr::distinct(
+        .data$place_name,
+        .data$city,
+        .data$state,
+        .keep_all = TRUE
+      )
+    idx <- match(
+      paste(name, city, state, sep = "\r"),
+      paste(hit$place_name, hit$city, hit$state, sep = "\r")
+    )
+    hit$place_key[idx]
+  }
+
+  programs <- tibble::tibble(
+    organization_key = paste0("college_program|", teams$team_id),
+    organization_type = "college_program",
+    organization_name = teams$team,
+    mascot = teams$mascot,
+    abbreviation = teams$abbreviation,
+    classification = teams$classification,
+    college_football_data_team_identifier = as.character(teams$team_id),
+    primary_color = teams$color,
+    alternate_color = teams$alt_color,
+    logo_light = teams$logo_light,
+    logo_dark = teams$logo_dark,
+    venue_place_key = place_lookup(
+      "stadium",
+      blank(teams$venue),
+      blank(teams$city),
+      blank(teams$state)
+    ),
+    home_place_key = place_lookup(
+      "city",
+      blank(teams$city),
+      blank(teams$city),
+      blank(teams$state)
+    ),
+    current_conference_organization_key = conference_key(teams$conference)
+  )
+
+  conference_names <- sort(unique(stats::na.omit(blank(c(
+    conference_tiers$conference,
+    teams$conference
+  )))))
+  conferences <- tibble::tibble(
+    organization_key = conference_key(conference_names),
+    organization_type = "conference",
+    organization_name = conference_names
+  )
+
+  clubs <- nfl_clubs |>
+    dplyr::filter(.data$nfl_abbreviation == .data$current_abbreviation) |>
+    dplyr::transmute(
+      organization_key = paste0(
+        "national_football_league_club|",
+        .data$current_abbreviation
+      ),
+      organization_type = "national_football_league_club",
+      organization_name = .data$club_name,
+      abbreviation = .data$current_abbreviation,
+      home_place_key = place_lookup(
+        "city",
+        .data$city,
+        .data$city,
+        .data$state
+      )
+    )
+
+  dplyr::bind_rows(programs, conferences, clubs) |>
+    dplyr::select(dplyr::all_of(organization_columns))
+}
+
+organization_columns <- c(
+  "organization_key",
+  "organization_type",
+  "organization_name",
+  "mascot",
+  "abbreviation",
+  "classification",
+  "college_football_data_team_identifier",
+  "primary_color",
+  "alternate_color",
+  "logo_light",
+  "logo_dark",
+  "venue_place_key",
+  "home_place_key",
+  "current_conference_organization_key"
+)
+
+#' Resolve source names to organization keys
+#'
+#' The crosswalk slices 4 and 5 reuse. A college program resolves by exact
+#' name, then by [link_school_key()] (so "Texas-El Paso" finds UTEP) when that
+#' is unambiguous; a conference by exact name; an NFL club by any abbreviation
+#' in [nfl_club_crosswalk()]. A missing, blank, `"NA"`, `;`-joined or
+#' unmatched name is `NA`, never a guess.
+#'
+#' @param name Character vector of source names.
+#' @param organization Output of [build_dimension_organization()].
+#' @param type One of `"college_program"`, `"conference"`,
+#'   `"national_football_league_club"`.
+#'
+#' @return A character vector of `organization_key`, `NA` when unresolved.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' organization_key_for(c("Texas-El Paso", "Nowhere"), org, "college_program")
+#' }
+organization_key_for <- function(
+  name,
+  organization,
+  type = c(
+    "college_program",
+    "conference",
+    "national_football_league_club"
+  )
+) {
+  type <- match.arg(type)
+  name <- trimws(as.character(name))
+  name[!is.na(name) & (toupper(name) == "NA" | grepl(";", name))] <- NA
+  name[!is.na(name) & !nzchar(name)] <- NA
+  org <- dplyr::collect(organization) |>
+    dplyr::filter(.data$organization_type == type)
+
+  if (type == "national_football_league_club") {
+    xw <- nfl_club_crosswalk()
+    key <- paste0(type, "|", xw$current_abbreviation)
+    key[!key %in% org$organization_key] <- NA_character_
+    return(key[match(toupper(name), xw$nfl_abbreviation)])
+  }
+
+  exact <- org$organization_key[match(name, org$organization_name)]
+  if (type == "conference") {
+    return(exact)
+  }
+  school <- link_school_key(org$organization_name)
+  unique_school <- school[
+    !(duplicated(school) | duplicated(school, fromLast = TRUE))
+  ]
+  by_school <- org$organization_key[match(
+    link_school_key(name),
+    school
+  )]
+  by_school[!link_school_key(name) %in% unique_school] <- NA_character_
+  dplyr::coalesce(exact, by_school)
+}
+
+#' Count team strings that do not resolve to an organization
+#'
+#' The silent-row-loss guard for the organization dimension: for each source,
+#' the number of distinct non-null strings and how many do not resolve through
+#' [organization_key_for()].
+#'
+#' @param organization Output of [build_dimension_organization()].
+#' @param sources A named list; each element is a list with `strings` (the
+#'   source's team column), `type` (an organization type) and optionally
+#'   `split = TRUE` to split `;`-joined schools first
+#'   ([split_school_names()]).
+#'
+#' @return A tibble: `source`, `type`, `distinct_strings`,
+#'   `unresolved_strings`.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' organization_coverage(
+#'   org,
+#'   list(roster = list(strings = e$roster$team, type = "college_program"))
+#' )
+#' }
+organization_coverage <- function(organization, sources) {
+  rows <- lapply(names(sources), function(nm) {
+    s <- sources[[nm]]
+    strings <- as.character(s$strings)
+    if (isTRUE(s$split)) {
+      strings <- unlist(split_school_names(strings))
+    }
+    strings <- unique(trimws(strings))
+    strings <- strings[
+      !is.na(strings) & nzchar(strings) & toupper(strings) != "NA"
+    ]
+    keys <- organization_key_for(strings, organization, s$type)
+    tibble::tibble(
+      source = nm,
+      type = s$type,
+      distinct_strings = length(strings),
+      unresolved_strings = sum(is.na(keys))
+    )
+  })
+  dplyr::bind_rows(rows)
+}

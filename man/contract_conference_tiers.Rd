@@ -54,6 +54,7 @@ Other contracts:
 \code{\link[=contract_coaches_picks]{contract_coaches_picks()}},
 \code{\link[=contract_combine]{contract_combine()}},
 \code{\link[=contract_dimension_identifier]{contract_dimension_identifier()}},
+\code{\link[=contract_dimension_organization]{contract_dimension_organization()}},
 \code{\link[=contract_dimension_person]{contract_dimension_person()}},
 \code{\link[=contract_dimension_place]{contract_dimension_place()}},
 \code{\link[=contract_explorer_careers]{contract_explorer_careers()}},
