@@ -3,22 +3,166 @@
 # `cfb.ttl` (slice 2), the semantic map and the foreign-key contract are
 # generated from this file; nobody hand-edits Turtle.
 #
-# Slice 1 declares its three tables only; later slices extend this file.
 # A `source:` value names where the definition comes from ("hand-edited" for
 # the framing vocabulary, or the concept it was sourced from).
+#
+# Slice 2 additions (plans/f26-slice2-ontology.md, section 9):
+#   prefixes        CURIE prefixes; `cfb:` is minted here, the rest are external
+#   external_terms  every external IRI the model may cite, with the release it
+#                   was verified against on 2026-12-09 (referenced, not imported)
+#   classes         `iri:` marks a class that IS an external term; `aligned_to:`
+#                   gives `subclass_of`, `exact_match` or `close_match` to one
+#   properties      `kind:` datatype or object; an object property carries
+#                   `sub_property_of:` an RO, BFO or IAO property
+#   foreign_keys    optional `property:` names the object property it instantiates
+#   concepts        sourced vocabulary; each abbreviation is a `notation:`
+
+prefixes:
+  cfb: https://ngiangre.github.io/cfb2nfl/ontology/cfb#
+  obo: http://purl.obolibrary.org/obo/
+  cco: https://www.commoncoreontologies.org/
+  time: http://www.w3.org/2006/time#
+  skos: http://www.w3.org/2004/02/skos/core#
+  prov: http://www.w3.org/ns/prov#
+  dcterms: http://purl.org/dc/terms/
+  rdfs: http://www.w3.org/2000/01/rdf-schema#
+  owl: http://www.w3.org/2002/07/owl#
+  xsd: http://www.w3.org/2001/XMLSchema#
+
+external_terms:
+  # BFO 2020 core (obo:bfo/2020/bfo-core.owl)
+  - {curie: "obo:BFO_0000004", label: independent continuant, kind: class, ontology: BFO 2020}
+  - {curie: "obo:BFO_0000040", label: material entity, kind: class, ontology: BFO 2020}
+  - {curie: "obo:BFO_0000030", label: object, kind: class, ontology: BFO 2020}
+  - {curie: "obo:BFO_0000027", label: object aggregate, kind: class, ontology: BFO 2020}
+  - {curie: "obo:BFO_0000029", label: site, kind: class, ontology: BFO 2020}
+  - {curie: "obo:BFO_0000023", label: role, kind: class, ontology: BFO 2020}
+  - {curie: "obo:BFO_0000015", label: process, kind: class, ontology: BFO 2020}
+  - {curie: "obo:BFO_0000031", label: generically dependent continuant, kind: class, ontology: BFO 2020}
+  - {curie: "obo:BFO_0000202", label: temporal interval, kind: class, ontology: BFO 2020}
+  - {curie: "obo:BFO_0000038", label: one-dimensional temporal region, kind: class, ontology: BFO 2020}
+  - {curie: "obo:BFO_0000055", label: realizes, kind: object_property, ontology: BFO 2020}
+  - {curie: "obo:BFO_0000054", label: has realization, kind: object_property, ontology: BFO 2020}
+  - {curie: "obo:BFO_0000066", label: occurs in, kind: object_property, ontology: BFO 2020}
+  # RO 2026-09-04 (obo:BFO_0000050 and 0000051 are declared in RO, not in bfo-core.owl)
+  - {curie: "obo:BFO_0000050", label: part of, kind: object_property, ontology: RO 2026-09-04}
+  - {curie: "obo:BFO_0000051", label: has part, kind: object_property, ontology: RO 2026-09-04}
+  - {curie: "obo:RO_0000087", label: has role, kind: object_property, ontology: RO 2026-09-04}
+  - {curie: "obo:RO_0000056", label: participates in, kind: object_property, ontology: RO 2026-09-04}
+  - {curie: "obo:RO_0000057", label: has participant, kind: object_property, ontology: RO 2026-09-04}
+  - {curie: "obo:RO_0002350", label: member of, kind: object_property, ontology: RO 2026-09-04}
+  - {curie: "obo:RO_0002351", label: has member, kind: object_property, ontology: RO 2026-09-04}
+  - {curie: "obo:RO_0001025", label: located in, kind: object_property, ontology: RO 2026-09-04}
+  - {curie: "obo:RO_0002234", label: has output, kind: object_property, ontology: RO 2026-09-04}
+  - {curie: "obo:RO_0002233", label: has input, kind: object_property, ontology: RO 2026-09-04}
+  # IAO 2026-03-30
+  - {curie: "obo:IAO_0000030", label: information content entity, kind: class, ontology: IAO 2026-03-30}
+  - {curie: "obo:IAO_0020000", label: identifier, kind: class, ontology: IAO 2026-03-30}
+  - {curie: "obo:IAO_0000109", label: measurement datum, kind: class, ontology: IAO 2026-03-30}
+  - {curie: "obo:IAO_0000219", label: denotes, kind: object_property, ontology: IAO 2026-03-30}
+  - {curie: "obo:IAO_0000136", label: is about, kind: object_property, ontology: IAO 2026-03-30}
+  # CCO merged 2026-08-13 (referenced, not imported)
+  - {curie: "cco:ont00001262", label: Person, kind: class, ontology: CCO 2026-08-13}
+  - {curie: "cco:ont00001180", label: Organization, kind: class, ontology: CCO 2026-08-13}
+  # OWL-Time 2016
+  - {curie: "time:ProperInterval", label: Proper interval, kind: class, ontology: OWL-Time 2016}
+  - {curie: "time:intervalDuring", label: interval during, kind: object_property, ontology: OWL-Time 2016}
+  - {curie: "time:hasBeginning", label: has beginning, kind: object_property, ontology: OWL-Time 2016}
+  - {curie: "time:hasEnd", label: has end, kind: object_property, ontology: OWL-Time 2016}
+  # SKOS
+  - {curie: "skos:Concept", label: Concept, kind: class, ontology: SKOS}
+  - {curie: "skos:ConceptScheme", label: Concept Scheme, kind: class, ontology: SKOS}
+  - {curie: "skos:broader", label: has broader, kind: object_property, ontology: SKOS}
+  - {curie: "skos:narrower", label: has narrower, kind: object_property, ontology: SKOS}
+  - {curie: "skos:inScheme", label: is in scheme, kind: object_property, ontology: SKOS}
+  - {curie: "skos:exactMatch", label: has exact match, kind: object_property, ontology: SKOS}
+  - {curie: "skos:closeMatch", label: has close match, kind: object_property, ontology: SKOS}
+  - {curie: "skos:notation", label: notation, kind: datatype_property, ontology: SKOS}
+  - {curie: "skos:definition", label: definition, kind: annotation_property, ontology: SKOS}
+  - {curie: "skos:prefLabel", label: preferred label, kind: annotation_property, ontology: SKOS}
+  - {curie: "skos:altLabel", label: alternative label, kind: annotation_property, ontology: SKOS}
+  # PROV-O and Dublin Core terms
+  - {curie: "prov:Activity", label: Activity, kind: class, ontology: PROV-O 2013-04-30}
+  - {curie: "prov:Entity", label: Entity, kind: class, ontology: PROV-O 2013-04-30}
+  - {curie: "prov:wasGeneratedBy", label: wasGeneratedBy, kind: object_property, ontology: PROV-O 2013-04-30}
+  - {curie: "prov:used", label: used, kind: object_property, ontology: PROV-O 2013-04-30}
+  - {curie: "prov:wasDerivedFrom", label: wasDerivedFrom, kind: object_property, ontology: PROV-O 2013-04-30}
+  - {curie: "dcterms:source", label: Source, kind: annotation_property, ontology: Dublin Core terms}
 
 classes:
   - code: independent_continuant
     definition: "A continuant that persists through time and of which nothing is a part-dependent."
     source: BFO 2020 (BFO_0000004)
+    iri: "obo:BFO_0000004"
+  - code: generically_dependent_continuant
+    definition: "A continuant that depends on one or more independent continuants and can migrate from one bearer to another, such as a piece of information."
+    source: BFO 2020 (BFO_0000031)
+    iri: "obo:BFO_0000031"
+  - code: process
+    definition: "An occurrent that has temporal proper parts and depends on some material entity at every time it exists."
+    source: BFO 2020 (BFO_0000015)
+    iri: "obo:BFO_0000015"
+  - code: role
+    definition: "A realizable entity that exists because its bearer is in some special physical, social or institutional circumstance."
+    source: BFO 2020 (BFO_0000023)
+    iri: "obo:BFO_0000023"
   - code: person
     definition: "An independent continuant that is a human being a record identifies."
     source: hand-edited
     parent: independent_continuant
+    aligned_to:
+      - {relation: subclass_of, term: "obo:BFO_0000030"}
+      - {relation: exact_match, term: "cco:ont00001262"}
+  - code: organization
+    definition: "A group of people organised for football, such as a college program, an NFL club, a conference or an evaluator."
+    source: hand-edited
+    parent: independent_continuant
+    aligned_to:
+      - {relation: subclass_of, term: "obo:BFO_0000027"}
+      - {relation: exact_match, term: "cco:ont00001180"}
+  - code: place
+    definition: "A site where a game is played or a person is from, such as a stadium or a hometown."
+    source: hand-edited
+    parent: independent_continuant
+    aligned_to:
+      - {relation: subclass_of, term: "obo:BFO_0000029"}
+  - code: season
+    definition: "A league's season, or one week of it, as a bounded stretch of time."
+    source: hand-edited
+    parent: independent_continuant
+    aligned_to:
+      - {relation: subclass_of, term: "obo:BFO_0000202"}
+      - {relation: close_match, term: "time:ProperInterval"}
+  - code: game
+    definition: "A contest between two teams, made of plays."
+    source: hand-edited
+    parent: process
+  - code: play
+    definition: "One snap-to-whistle action in a game, a part of a drive and so of the game."
+    source: hand-edited
+    parent: process
+  - code: assessment
+    definition: "An evaluator rating or measuring a person: a recruiting rating, a combine measurement or a pre-draft grade."
+    source: hand-edited
+    parent: process
+  - code: statistic
+    definition: "A count or rate about someone taking part in a play, a game or a season."
+    source: hand-edited
+    parent: generically_dependent_continuant
+    aligned_to:
+      - {relation: subclass_of, term: "obo:IAO_0000109"}
+  - code: concept
+    definition: "One coded value of a controlled vocabulary, with a spelled-out name, a notation and a sourced definition."
+    source: hand-edited
+    parent: generically_dependent_continuant
+    aligned_to:
+      - {relation: exact_match, term: "skos:Concept"}
   - code: identifier
     definition: "A symbol assigned by a data source to one person."
     source: hand-edited
-    parent: independent_continuant
+    parent: generically_dependent_continuant
+    aligned_to:
+      - {relation: subclass_of, term: "obo:IAO_0020000"}
   - code: college_football_data_athlete
     definition: "An identifier in the CFBD athlete namespace (roster, player_stats, picks.collegeAthleteId)."
     source: hand-edited
@@ -50,7 +194,7 @@ classes:
   - code: draft_selection
     definition: "The event of one person being selected at one slot of one NFL draft."
     source: hand-edited
-    parent: independent_continuant
+    parent: process
   - code: person_season
     definition: "One season of one person's college football career: the population's observation of him for that season (on a roster, with a stat line, or both)."
     source: hand-edited
@@ -66,128 +210,1563 @@ classes:
   - code: coach
     definition: "The head coach of one program for one season, as the CFBD coach feed records him."
     source: hand-edited
-    parent: independent_continuant
+    parent: role
+
+  - code: conference_tier_assignment
+    definition: "The tier a conference holds in one season (3 Power, 2 Group of Five, 1 below)."
+    source: hand-edited
+    parent: generically_dependent_continuant
+  - code: roster_entry
+    definition: "One player's place on one team's roster for one season or week."
+    source: hand-edited
+    parent: generically_dependent_continuant
+  - code: audit_record
+    definition: "A record of one pipeline step: its row counts, key coverage and contract result."
+    source: hand-edited
+    parent: generically_dependent_continuant
 
 properties:
   - code: person_key
     domain: identifier
+    kind: datatype
     range: string
     definition: "The '<namespace>:<value>' key of the person the identifier belongs to, named by the component's anchor id."
   - code: namespace
     domain: identifier
+    kind: datatype
     range: string
     definition: "The concept code of the data source that assigned the identifier."
   - code: identifier_value
     domain: identifier
+    kind: datatype
     range: string
     definition: "The identifier as text, exactly as the source records it."
   - code: link_method
     domain: identifier
+    kind: datatype
     range: string
     definition: "How the identifier joined its person: native, same_source_row, draft_slot, name_guard, name_and_school, undrafted_name_match, transfer_link or unlinked."
   - code: link_function
     domain: identifier
+    kind: datatype
     range: string
     definition: "The R function that made the link, where one did."
   - code: reused_identifier
     domain: identifier
+    kind: datatype
     range: boolean
     definition: "The identifier is recycled across people by its source (decision 0022)."
   - code: conflicting_link
     domain: identifier
+    kind: datatype
     range: boolean
     definition: "The identifier was claimed for a person the identity rules do not confirm (design doc section 6, rule 3)."
   - code: first_source_table
     domain: identifier
+    kind: datatype
     range: string
     definition: "The first published table the identifier was seen in."
   - code: full_name
     domain: person
+    kind: datatype
     range: string
     definition: "A display name for the person."
   - code: name_source
     domain: person
+    kind: datatype
     range: string
     definition: "The source the display name was taken from."
   - code: identifier_count
     domain: person
+    kind: datatype
     range: integer
     definition: "How many identifiers the person holds."
   - code: merged_reused_identifier
     domain: person
+    kind: datatype
     range: boolean
     definition: "The person was merged through a recycled identifier (decision 0022)."
   - code: draft_year
     domain: draft_selection
+    kind: datatype
     range: integer
     definition: "The calendar year of the draft."
   - code: round
     domain: draft_selection
+    kind: datatype
     range: integer
     definition: "The draft round of the slot."
   - code: pick_in_round
     domain: draft_selection
+    kind: datatype
     range: integer
     definition: "The pick number within the round."
   - code: overall_pick
     domain: draft_selection
+    kind: datatype
     range: integer
     definition: "The overall pick number of the slot."
   - code: sources_agree
     domain: draft_selection
+    kind: datatype
     range: boolean
     definition: "The CFBD and nflverse names agree under the normalized-name guard; FALSE on a guard failure, NA with no nflverse slot."
   - code: national_football_league_club
     domain: draft_selection
+    kind: datatype
     range: string
     definition: "The drafting NFL club, as text until slice 3."
   - code: college_team
     domain: draft_selection
+    kind: datatype
     range: string
     definition: "The college team, as text until slice 3."
   - code: position
     domain: draft_selection
+    kind: datatype
     range: string
     definition: "The drafted position, as a code until slice 7."
   - code: side_of_ball
     domain: draft_selection
+    kind: datatype
     range: string
     definition: "offense, defense or special_teams, from the nflverse side notation."
   - code: person_identifier
     domain: identifier
+    kind: datatype
     range: string
     definition: "The CFBD athlete identifier a person's outcome labels are built on (the NFL-side id for a split transfer, decision 0057)."
   - code: coach_identifier
     domain: identifier
+    kind: datatype
     range: string
     definition: "A CFBD coach identifier attached to the player-season (NA when the program-season is outside the head-coach feed)."
   - code: previous_coach_identifier
     domain: identifier
+    kind: datatype
     range: string
     definition: "The head-coach identifier in the player's prior observed season (lag)."
   - code: coach_id
     domain: coach
+    kind: datatype
     range: string
     definition: "The CFBD coach identifier, the source column name of the head-coach feed."
   - code: age_at_draft
     domain: draft_selection
+    kind: datatype
     range: integer
     definition: "The selectee's age at the draft, from nflverse where a slot exists."
 
+  # Object properties: each is a sub-property of an RO, BFO or IAO property and
+  # is instantiated by the foreign key that names it (`property:` below).
+  - code: denotes
+    domain: identifier
+    range: person
+    kind: object
+    sub_property_of: "obo:IAO_0000219"
+    definition: "The identifier denotes the person it was assigned to."
+  - code: has_selectee
+    domain: draft_selection
+    range: person
+    kind: object
+    sub_property_of: "obo:RO_0000057"
+    definition: "The person picked at the slot, by the CFBD source or the first source that names him."
+  - code: has_nflverse_selectee
+    domain: draft_selection
+    range: person
+    kind: object
+    sub_property_of: "obo:RO_0000057"
+    definition: "The person picked at the slot as nflverse names him; set only when the sources disagree."
+  - code: is_about_person
+    domain: person_season
+    range: person
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The person-season is an observation of this person."
+  - code: is_about_identifier
+    domain: person_season
+    range: identifier
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The CFBD athlete identifier the person-season's outcome labels are built on."
+  - code: is_about_head_coach
+    domain: player_season_change
+    range: coach
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The head coach of the player's program in the season."
+  - code: is_about_previous_head_coach
+    domain: player_season_change
+    range: coach
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The head coach of the player's program in his prior observed season."
+
+
+  # Columns of the published tables, mapped in slice 2 (definitions come from inst/dict).
+  - code: step
+    kind: datatype
+    range: string
+    definition: "Pipeline step name (e.g. clean_picks, link_coaches)."
+  - code: stage
+    kind: datatype
+    range: string
+    definition: "Pipeline stage — ingest / clean / link / features."
+  - code: number_rows_in
+    kind: datatype
+    range: integer
+    definition: "Rows of the step's input (NA when no input is tracked)."
+  - code: number_rows_out
+    kind: datatype
+    range: integer
+    definition: "Rows produced by the step."
+  - code: rows_delta
+    kind: datatype
+    range: integer
+    definition: "n_rows_out - n_rows_in (conflates joins and filters; check pct_keys_matched to tell them apart)."
+  - code: keys_dropped
+    kind: datatype
+    range: integer
+    definition: "Input key combos missing from the output (0 = pure fan-out/addition)."
+  - code: percent_keys_matched
+    kind: datatype
+    range: integer
+    definition: "Share of input key combos surviving into the output (0-1)."
+  - code: number_columns_out
+    kind: datatype
+    range: integer
+    definition: "Columns of the output."
+  - code: number_keys_out
+    kind: datatype
+    range: integer
+    definition: "Distinct key combos in the output."
+  - code: percent_linked
+    kind: datatype
+    range: double
+    definition: "Share of output rows a link step matched (0-1), e.g. combine invitees with a CFBD athlete id; NA for steps that report no link rate."
+  - code: number_missing_cells
+    kind: datatype
+    range: integer
+    definition: "Total NA cells in the output."
+  - code: number_columns_with_missing_cells
+    kind: datatype
+    range: integer
+    definition: "Columns containing at least one NA."
+  - code: schema_hash
+    kind: datatype
+    range: string
+    definition: "Hash of the output schema (column names + types); drift detector."
+  - code: contract_passed
+    kind: datatype
+    range: boolean
+    definition: "Whether the step's data contract passed (NA when the step has no contract yet)."
+  - code: timestamp
+    kind: datatype
+    range: double
+    definition: "POSIXct time the step ran."
+  - code: git_commit_hash
+    kind: datatype
+    range: string
+    definition: "Git commit SHA the step ran under."
+  - code: player_id
+    kind: datatype
+    range: string
+    definition: "Athlete id (the shared college-athlete namespace); ids with a roster span > 7 seasons are excluded as CFBD id reuse."
+  - code: seasons
+    kind: datatype
+    range: integer
+    definition: "Distinct roster seasons observed for the player."
+  - code: first_season
+    kind: datatype
+    range: integer
+    definition: "First season the player appears on a roster."
+  - code: last_season
+    kind: datatype
+    range: integer
+    definition: "Last season the player appears on a roster."
+  - code: teams
+    kind: datatype
+    range: integer
+    definition: "Distinct teams across the player's roster seasons."
+  - code: gap_seasons
+    kind: datatype
+    range: integer
+    definition: "Seasons absent between first and last (span minus observed seasons). Contract: non-negative."
+  - code: transfers
+    kind: datatype
+    range: integer
+    definition: "Team changes (teams - 1). A gap between two schools still counts once. Contract: 0-6."
+  - code: coach_name
+    kind: datatype
+    range: string
+    definition: "firstName + lastName."
+  - code: school
+    kind: datatype
+    range: string
+    definition: "Program; join key to player-season team."
+  - code: conference
+    kind: datatype
+    range: string
+    definition: "Program's conference that season."
+  - code: season
+    kind: datatype
+    range: integer
+    definition: "Season year."
+  - code: simple_rating_system
+    kind: datatype
+    range: double
+    definition: "Simple Rating System (points above/below average, 0 is average; roughly -25 to +30)."
+  - code: sp_overall
+    kind: datatype
+    range: double
+    definition: "SP+ overall rating (points per game vs average, roughly -25 to +30)."
+  - code: sp_offense
+    kind: datatype
+    range: double
+    definition: "SP+ offense rating (same scale as sp_overall)."
+  - code: sp_defense
+    kind: datatype
+    range: double
+    definition: "SP+ defense rating (same scale as sp_overall; sign follows the feed)."
+  - code: games
+    kind: datatype
+    range: integer
+    definition: "Games coached that season."
+  - code: wins
+    kind: datatype
+    range: integer
+    definition: "Regular-season wins."
+  - code: losses
+    kind: datatype
+    range: integer
+    definition: "Regular-season losses."
+  - code: player_name
+    kind: datatype
+    range: string
+    definition: "Invitee name per nflverse/PFR; used for the link-time name guard. Do not join on name."
+  - code: assessment_position
+    kind: datatype
+    range: string
+    definition: "Combine position (PFR abbreviations, e.g. QB, OT, OLB)."
+  - code: height
+    kind: datatype
+    range: integer
+    definition: "Height in inches (from \"6-2\"); NA outside 60-85."
+  - code: weight
+    kind: datatype
+    range: integer
+    definition: "Weight in pounds; NA outside 100-500."
+  - code: forty
+    kind: datatype
+    range: double
+    definition: "40-yard dash, seconds; NA if not run or outside 4.0-6.5."
+  - code: bench
+    kind: datatype
+    range: integer
+    definition: "225-lb bench press repetitions; NA if not done or outside 0-60."
+  - code: vertical
+    kind: datatype
+    range: double
+    definition: "Vertical jump, inches; NA if not done or outside 10-55."
+  - code: broad_jump
+    kind: datatype
+    range: double
+    definition: "Broad jump, inches; NA if not done or outside 60-160."
+  - code: cone
+    kind: datatype
+    range: double
+    definition: "3-cone drill, seconds; NA if not run or outside 6-10."
+  - code: shuttle
+    kind: datatype
+    range: double
+    definition: "20-yard shuttle, seconds; NA if not run or outside 3.5-6."
+  - code: assessment_draft_year
+    kind: datatype
+    range: integer
+    definition: "Draft year if drafted (NA if undrafted, or when nflverse attached a different year's pick)."
+  - code: draft_round
+    kind: datatype
+    range: integer
+    definition: "Draft round if drafted."
+  - code: draft_overall
+    kind: datatype
+    range: integer
+    definition: "Overall pick if drafted (== CFBD picks `overall`); the tier-1 link key with draft_year/draft_round."
+  - code: draft_team
+    kind: datatype
+    range: string
+    definition: "Drafting NFL team name."
+  - code: pro_football_reference_id
+    kind: datatype
+    range: string
+    definition: "Pro-Football-Reference player id (== nfl_draft_picks.pfr_player_id for drafted invitees)."
+  - code: college_football_id
+    kind: datatype
+    range: string
+    definition: "Sports-Reference college football id; NOT the CFBD athlete id."
+  - code: athlete_id
+    kind: datatype
+    range: string
+    definition: "CFBD athlete id (the playerId namespace of roster/player_stats/picks); NA when unmatched."
+  - code: assessment_link_method
+    kind: datatype
+    range: string
+    definition: "How athlete_id was matched — draft_slot, name_school, or unmatched."
+  - code: pro_football_reference_agrees
+    kind: datatype
+    range: boolean
+    definition: "The invitee's pfr_id equals nflverse draft picks' pfr_player_id at the same draft slot (NA when undrafted or either id is missing)."
+  - code: tier
+    kind: datatype
+    range: integer
+    definition: "Ordinal tier (1 FCS-and-below, 2 Group of 5, 3 Power)."
+  - code: tier_label
+    kind: datatype
+    range: string
+    definition: "Human-readable tier (\"Power\" / \"Group of 5\" / \"FCS and below\")."
+  - code: game_id
+    kind: datatype
+    range: integer
+    definition: "CFBD game id; joins to games.id."
+  - code: week
+    kind: datatype
+    range: integer
+    definition: "Week number (per seasonType)."
+  - code: season_type
+    kind: datatype
+    range: string
+    definition: "regular or postseason."
+  - code: team
+    kind: datatype
+    range: string
+    definition: "School name (teams.team namespace, display)."
+  - code: home_away
+    kind: datatype
+    range: string
+    definition: "home or away."
+  - code: points
+    kind: datatype
+    range: integer
+    definition: "Points scored by the player's team in the game."
+  - code: category
+    kind: datatype
+    range: string
+    definition: "Stat category (passing, rushing, ...). Pivot dimension."
+  - code: statistic_type
+    kind: datatype
+    range: string
+    definition: "Stat type within category. Pivot dimension."
+  - code: player
+    kind: datatype
+    range: string
+    definition: "Player display name (display only, do not join on name)."
+  - code: statistic
+    kind: datatype
+    range: string
+    definition: "Stat value (string in the raw feed)."
+  - code: team_id
+    kind: datatype
+    range: integer
+    definition: "CFBD team id (a different namespace from athlete ids)."
+  - code: id
+    kind: datatype
+    range: integer
+    definition: "CFBD game id; the gameId key in game_team_stats / game_player_stats."
+  - code: start_date
+    kind: datatype
+    range: string
+    definition: "Kickoff timestamp (ISO string)."
+  - code: start_time_to_be_determined
+    kind: datatype
+    range: boolean
+    definition: "Kickoff time not yet announced."
+  - code: completed
+    kind: datatype
+    range: boolean
+    definition: "Game finished (FALSE for scheduled future games)."
+  - code: neutral_site
+    kind: datatype
+    range: boolean
+    definition: "Neutral-site game?"
+  - code: conference_game
+    kind: datatype
+    range: boolean
+    definition: "Conference game?"
+  - code: attendance
+    kind: datatype
+    range: double
+    definition: "Announced attendance (may be NA)."
+  - code: venue_id
+    kind: datatype
+    range: integer
+    definition: "CFBD venue id."
+  - code: venue_name
+    kind: datatype
+    range: string
+    definition: "Venue display name."
+  - code: home_id
+    kind: datatype
+    range: integer
+    definition: "CFBD team id, home side."
+  - code: home_team
+    kind: datatype
+    range: string
+    definition: "School name, home side (teams.team namespace, display)."
+  - code: home_classification
+    kind: datatype
+    range: string
+    definition: "fbs / fcs / ii / iii, home side."
+  - code: home_conference
+    kind: datatype
+    range: string
+    definition: "Conference, home side."
+  - code: home_points
+    kind: datatype
+    range: integer
+    definition: "Final points, home side (NA before completion)."
+  - code: home_pregame_elo
+    kind: datatype
+    range: double
+    definition: "CFBD pregame Elo, home side."
+  - code: home_postgame_elo
+    kind: datatype
+    range: double
+    definition: "CFBD postgame Elo, home side."
+  - code: home_postgame_win_probability
+    kind: datatype
+    range: double
+    definition: "Postgame win probability, home side."
+  - code: away_id
+    kind: datatype
+    range: integer
+    definition: "CFBD team id, away side."
+  - code: away_team
+    kind: datatype
+    range: string
+    definition: "School name, away side (teams.team namespace, display)."
+  - code: away_classification
+    kind: datatype
+    range: string
+    definition: "fbs / fcs / ii / iii, away side."
+  - code: away_conference
+    kind: datatype
+    range: string
+    definition: "Conference, away side."
+  - code: away_points
+    kind: datatype
+    range: integer
+    definition: "Final points, away side (NA before completion)."
+  - code: away_pregame_elo
+    kind: datatype
+    range: double
+    definition: "CFBD pregame Elo, away side."
+  - code: away_postgame_elo
+    kind: datatype
+    range: double
+    definition: "CFBD postgame Elo, away side."
+  - code: away_postgame_win_probability
+    kind: datatype
+    range: double
+    definition: "Postgame win probability, away side."
+  - code: excitement_index
+    kind: datatype
+    range: double
+    definition: "CFBD excitement index (NA for many games)."
+  - code: notes
+    kind: datatype
+    range: string
+    definition: "Free-text game notes (bowl names etc.); often empty."
+  - code: draft_selection_round
+    kind: datatype
+    range: integer
+    definition: "Draft round."
+  - code: pick
+    kind: datatype
+    range: integer
+    definition: "Overall pick number (== CFBD `overall`)."
+  - code: national_football_league_team
+    kind: datatype
+    range: string
+    definition: "Drafting NFL team abbreviation."
+  - code: game_stats_and_info_service_id
+    kind: datatype
+    range: string
+    definition: "nflverse GSIS player id; the key into rosters and player stats."
+  - code: pro_football_reference_player_id
+    kind: datatype
+    range: string
+    definition: "Pro-Football-Reference player id."
+  - code: college_football_player_id
+    kind: datatype
+    range: string
+    definition: "nflverse's college-football player id; corroborates the slot bridge but is not the authoritative key."
+  - code: pro_football_reference_player_name
+    kind: datatype
+    range: string
+    definition: "Player name per PFR; used for the link-time name guard. Do not join on name."
+  - code: draft_selection_position
+    kind: datatype
+    range: string
+    definition: "Position per PFR."
+  - code: side
+    kind: datatype
+    range: string
+    definition: "Side of ball (offense/defense/special)."
+  - code: college
+    kind: datatype
+    range: string
+    definition: "College per PFR."
+  - code: age
+    kind: datatype
+    range: integer
+    definition: "Age at draft."
+  - code: to
+    kind: datatype
+    range: integer
+    definition: "Last season the player was active (PFR \"To\"); NA if never played."
+  - code: hall_of_fame
+    kind: datatype
+    range: boolean
+    definition: "Hall of Fame flag."
+  - code: all_pro
+    kind: datatype
+    range: integer
+    definition: "Career first-team All-Pro selections."
+  - code: pro_bowls
+    kind: datatype
+    range: integer
+    definition: "Career Pro Bowl selections."
+  - code: seasons_started
+    kind: datatype
+    range: integer
+    definition: "Number of seasons as a primary starter (PFR)."
+  - code: weighted_approximate_value
+    kind: datatype
+    range: integer
+    definition: "Weighted career Approximate Value (PFR); NA where unavailable."
+  - code: drafting_team_approximate_value
+    kind: datatype
+    range: integer
+    definition: "Approximate Value accrued for the drafting team (PFR)."
+  - code: pass_completions
+    kind: datatype
+    range: integer
+    definition: "Career passing completions."
+  - code: pass_attempts
+    kind: datatype
+    range: integer
+    definition: "Career passing attempts."
+  - code: pass_yards
+    kind: datatype
+    range: integer
+    definition: "Career passing yards."
+  - code: pass_touchdowns
+    kind: datatype
+    range: integer
+    definition: "Career passing touchdowns."
+  - code: pass_interceptions
+    kind: datatype
+    range: integer
+    definition: "Career interceptions thrown."
+  - code: rush_attempts
+    kind: datatype
+    range: integer
+    definition: "Career rushing attempts."
+  - code: rush_yards
+    kind: datatype
+    range: integer
+    definition: "Career rushing yards."
+  - code: rush_touchdowns
+    kind: datatype
+    range: integer
+    definition: "Career rushing touchdowns."
+  - code: receptions
+    kind: datatype
+    range: integer
+    definition: "Career receptions."
+  - code: receiving_yards
+    kind: datatype
+    range: integer
+    definition: "Career receiving yards."
+  - code: receiving_touchdowns
+    kind: datatype
+    range: integer
+    definition: "Career receiving touchdowns."
+  - code: defensive_solo_tackles
+    kind: datatype
+    range: integer
+    definition: "Career solo tackles."
+  - code: defensive_interceptions
+    kind: datatype
+    range: integer
+    definition: "Career defensive interceptions."
+  - code: defensive_sacks
+    kind: datatype
+    range: double
+    definition: "Career sacks (may be fractional)."
+  - code: national_football_league_participation_column
+    kind: datatype
+    definition: "One column of the nflverse participation table (who was on the field for each play); mapped as a group (slice 2 decision)."
+  - code: national_football_league_play_by_play_column
+    kind: datatype
+    definition: "One column of the nflverse play-by-play table, which ships every nflfastR column (EPA, WPA, success and the per-play identifiers); mapped as a group (slice 2 decision)."
+  - code: targets
+    kind: datatype
+    range: integer
+    definition: "Season targets."
+  - code: roster_entry_position
+    kind: datatype
+    range: string
+    definition: "Roster position."
+  - code: status
+    kind: datatype
+    range: string
+    definition: "Roster status (e.g. ACT, RES, CUT)."
+  - code: years_experience
+    kind: datatype
+    range: integer
+    definition: "Years of NFL experience entering the season."
+  - code: roster_entry_height
+    kind: datatype
+    range: double
+    definition: "Height in inches."
+  - code: jersey_number
+    kind: datatype
+    range: integer
+    definition: "Jersey number for the season, the most common non-NA week value (nflverse rosters are weekly and a traded player's number can change mid-season; ties take the smaller number). NA where unknown."
+  - code: rookie_year
+    kind: datatype
+    range: integer
+    definition: "The player's rookie NFL season; NA where unknown."
+  - code: game_type
+    kind: datatype
+    range: string
+    definition: "Game type of that week: REG, WC, DIV, CON or SB."
+  - code: roster_entry_full_name
+    kind: datatype
+    range: string
+    definition: "Full name as per NFL.com"
+  - code: depth_chart_position
+    kind: datatype
+    range: string
+    definition: "Position assigned on depth chart. Not always accurate!"
+  - code: status_description_abbreviation
+    kind: datatype
+    range: string
+    definition: "A code corresponding to a particular NFL status."
+  - code: entry_year
+    kind: datatype
+    range: integer
+    definition: "The year a player first became eligible to play in the NFL."
+  - code: draft_club
+    kind: datatype
+    range: string
+    definition: "The team that originally drafted a player. NA if a player went undrafted in their draft-eligible year."
+  - code: draft_number
+    kind: datatype
+    range: integer
+    definition: "The number pick that was used to select a given player."
+  - code: statistic_game_id
+    kind: datatype
+    range: string
+    definition: "nflfastR game ID"
+  - code: pro_football_reference_game_id
+    kind: datatype
+    range: string
+    definition: "PFR game ID"
+  - code: statistic_position
+    kind: datatype
+    range: string
+    definition: "Position of player"
+  - code: opponent
+    kind: datatype
+    range: string
+    definition: "Opposing team of player"
+  - code: offense_snaps
+    kind: datatype
+    range: double
+    definition: "Number of snaps on offense"
+  - code: offense_percent
+    kind: datatype
+    range: double
+    definition: "Percent of offensive snaps taken"
+  - code: defense_snaps
+    kind: datatype
+    range: double
+    definition: "Number of snaps on defense"
+  - code: defense_percent
+    kind: datatype
+    range: double
+    definition: "Percent of defensive snaps taken"
+  - code: special_teams_snaps
+    kind: datatype
+    range: double
+    definition: "Number of snaps on special teams"
+  - code: special_teams_percent
+    kind: datatype
+    range: double
+    definition: "Percent of special teams snaps taken"
+  - code: has_statistic_line
+    kind: datatype
+    range: boolean
+    definition: "1 if the player has a stat line in `player_stats` that season, else 0 (on a roster without one)."
+  - code: first_roster_season
+    kind: datatype
+    range: integer
+    definition: "The player's first season on any college roster in the data. NA only for the few stat-line players never on a roster. Earlier college years may be missing (transfers from programs the data does not cover, or careers that began before 2010)."
+  - code: is_first_roster_season
+    kind: datatype
+    range: boolean
+    definition: "1 on the row of the player's first roster season, else 0. Never NA. Use it to check how much a result rests on players' first seasons in the data; flagged rows are kept."
+  - code: high_school_graduation_year
+    kind: datatype
+    range: integer
+    definition: "High-school graduation year (h), the time origin of the eligibility clock. Recruiting `hs_class` via the name-guarded link when available; otherwise imputed as the first observed college season (the earlier of the first roster season and the first stat season), a direct enrollee's class (decision 0051), with `high_school_graduation_year_imputed = 1`. The imputation dates the clock too late for players whose earlier college years the data does not cover (JUCO, transfers from uncovered programs, prep years); use the flag to filter or sensitivity-check."
+  - code: high_school_graduation_year_imputed
+    kind: datatype
+    range: boolean
+    definition: "1 if `high_school_graduation_year` was imputed from the first observed college season, else 0."
+  - code: outcome_draft_year
+    kind: datatype
+    range: integer
+    definition: "The draft this row's outcome is about: the draft after the season (d = s + 1), except on the player's latest row before his NFL entry when the entry comes later (a season off every roster, or a roster that skips seasons), where it is that entry's draft. The eligibility clock is computed against it."
+  - code: years_since_high_school_graduation
+    kind: datatype
+    range: integer
+    definition: "The eligibility clock, d - h; increases by 1 each row."
+  - code: minimum_years_since_high_school_graduation
+    kind: datatype
+    range: integer
+    definition: "Required gap between HS graduation and the draft (3 for 2010-2026), stored as a column so it can vary by draft year later."
+  - code: draft_eligible
+    kind: datatype
+    range: boolean
+    definition: "TRUE when years_since_high_school_graduation >= min_years_since_high_school_graduation, the risk-set indicator. Only TRUE rows form the at-risk population."
+  - code: eligible_season_index
+    kind: datatype
+    range: integer
+    definition: "1 in the first eligible season, 2 in the second, and so on; NA before eligibility. The discrete-time baseline hazard index."
+  - code: outcome_observed_next_draft
+    kind: datatype
+    range: boolean
+    definition: "1 if the year this row's outcome is decided (draft_year, or the later NFL entry year on a player's last stat row) is <= the last draft year with complete data, else 0. Rows with 0 get NA outcomes, not 0 (administrative right-censoring)."
+  - code: outcome_drafted_next_draft
+    kind: datatype
+    range: boolean
+    definition: "1 if selected in draft d, else 0 (NA when censored). On a player's last stat row, a pick in a later draft also counts (his final college seasons had no stat line, e.g. a lineman or an injured senior), so the event lands on the last row the population observes. The pick joins by athlete id, or, when the pick's CFBD id is outside the population, by normalized name + college team with exactly one candidate on each side. The event indicator for a draft-only analysis."
+  - code: outcome_draft_round_next_draft
+    kind: datatype
+    range: integer
+    definition: "Round selected (1-7), NA if undrafted or censored. For ordinal models."
+  - code: outcome_draft_pick_next_draft
+    kind: datatype
+    range: integer
+    definition: "Overall pick number, NA if undrafted or censored. For continuous draft-capital models."
+  - code: outcome_draft_round_group_next_draft
+    kind: datatype
+    range: string
+    definition: "Ordered category round_1 / rounds_2_to_3 / rounds_4_to_7 / undrafted (NA when censored). Can define competing events or strata."
+  - code: outcome_signed_undrafted_free_agent_next_draft
+    kind: datatype
+    range: boolean
+    definition: "1 if not drafted but first on an NFL roster in the season after draft d (or, on a player's last stat row, any later season in the entry window), else 0 (NA when censored). The name guard never links a gsis_id that belongs to a draft pick (CFBD or nflverse), never links a player who holds a pick, and requires the first NFL season to follow the player's last college stat season (an earlier one is a namesake). Mutually exclusive with `outcome_drafted_next_draft`."
+  - code: outcome_national_football_league_entry_next_draft
+    kind: datatype
+    range: boolean
+    definition: "1 if drafted OR signed_undrafted_free_agent, else 0 (NA when censored). The broadest event indicator and the best default for sparse positive cases."
+  - code: outcome_national_football_league_entry_type_next_draft
+    kind: datatype
+    range: string
+    definition: "Competing-risks event type: drafted_round_1 / drafted_rounds_2_to_3 / drafted_rounds_4_to_7 / undrafted_free_agent / none (NA when censored)."
+  - code: outcome_national_football_league_entry_by_next_draft_plus_k
+    kind: datatype
+    range: boolean
+    definition: "1 if the player entered the NFL (either route) in any draft class from d through d + k - 1 (k = 1 by default). A fixed-horizon binary outcome."
+  - code: outcome_made_roster_entry_year
+    kind: datatype
+    range: boolean
+    definition: "1 if on an NFL roster in the entry year, else 0; NA when the player did not enter (or is censored). A second-stage event."
+  - code: outcome_rookie_games_entry_year
+    kind: datatype
+    range: integer
+    definition: "Games played in the entry season, 0 if none; NA when the player did not enter (or is censored). A numeric outcome. Partial for the latest draft class until its first NFL season ends."
+  - code: outcome_source
+    kind: datatype
+    range: string
+    definition: "Where the label came from: draft_table / roster_table / none. Audit only."
+  - code: years_to_national_football_league_entry
+    kind: datatype
+    range: integer
+    definition: "Seasons from the HS time origin to NFL entry (entry draft year - h); for players who never entered, the time to last observation. The event time for time-to-event models. Contract: positive."
+  - code: national_football_league_entry_event
+    kind: datatype
+    range: boolean
+    definition: "1 if entry occurred, 0 if the player is still at risk (censored). Pairs with `years_to_national_football_league_entry` for a Cox-style analysis."
+  - code: status_end_of_season
+    kind: datatype
+    range: string
+    definition: "Competing-risks status: drafted / signed_undrafted_free_agent / final_roster_season_without_national_football_league_entry / left_data / continuing / censored. `continuing` and `censored` are right-censored; `left_data` (absent from the next season but not at the roster backbone's last observed season) is informative censoring (transfers, injuries, early departures) to be treated deliberately. `final_roster_season_without_national_football_league_entry` is set on the player's last observed season (`season == last_season`) that is not censored, with no draft and no NFL roster. It does NOT test the eligibility clock, so a player who leaves after two seasons with eligibility left is `final_roster_season_without_national_football_league_entry` here. The career-level `eligibility_exhausted` in `career_end_status()` counts calendar seasons from the first to the last roster season (minus 2020) against five, and is the measure for \"used up eligibility\". The two disagree mainly when a player leaves with eligibility left."
+  - code: person_season_draft_year
+    kind: datatype
+    range: integer
+    definition: "The draft this row's outcome is about (d); the entry draft on the entry row."
+  - code: college_athlete_id
+    kind: datatype
+    range: integer
+    definition: "CFBD college athlete id, the canonical player key. Not unique (id reuse) and missing for most pre-2004 picks."
+  - code: national_football_league_athlete_id
+    kind: datatype
+    range: integer
+    definition: "CFBD NFL athlete id (not used for the college-side join)."
+  - code: college_id
+    kind: datatype
+    range: integer
+    definition: "CFBD college team id."
+  - code: draft_selection_college_team
+    kind: datatype
+    range: string
+    definition: "College team."
+  - code: college_conference
+    kind: datatype
+    range: string
+    definition: "College conference."
+  - code: national_football_league_team_id
+    kind: datatype
+    range: integer
+    definition: "CFBD id of the drafting NFL team."
+  - code: year
+    kind: datatype
+    range: integer
+    definition: "Draft year."
+  - code: overall
+    kind: datatype
+    range: integer
+    definition: "Overall pick number."
+  - code: name
+    kind: datatype
+    range: string
+    definition: "Player display name (display only, do not join on name)."
+  - code: pre_draft_ranking
+    kind: datatype
+    range: integer
+    definition: "Pre-draft overall ranking."
+  - code: pre_draft_position_ranking
+    kind: datatype
+    range: integer
+    definition: "Pre-draft ranking within position."
+  - code: pre_draft_grade
+    kind: datatype
+    range: integer
+    definition: "Pre-draft scouting grade."
+  - code: hometown_info_city
+    kind: datatype
+    range: string
+    definition: "Hometown city."
+  - code: hometown_info_state
+    kind: datatype
+    range: string
+    definition: "Hometown state."
+  - code: hometown_info_country
+    kind: datatype
+    range: string
+    definition: "Hometown country."
+  - code: hometown_info_latitude
+    kind: datatype
+    range: string
+    definition: "Hometown latitude (string in the raw feed)."
+  - code: hometown_info_longitude
+    kind: datatype
+    range: string
+    definition: "Hometown longitude (string in the raw feed)."
+  - code: hometown_info_county_federal_information_processing_standards
+    kind: datatype
+    range: string
+    definition: "Hometown county FIPS code (string in the raw feed)."
+  - code: drafted
+    kind: datatype
+    range: boolean
+    definition: "Always TRUE here; the positive outcome label."
+  - code: team_score
+    kind: datatype
+    range: integer
+    definition: "The athlete's team's score before the play."
+  - code: opponent_score
+    kind: datatype
+    range: integer
+    definition: "Opponent's score before the play."
+  - code: drive_id
+    kind: datatype
+    range: string
+    definition: "CFBD drive id (string)."
+  - code: play_id
+    kind: datatype
+    range: string
+    definition: "CFBD play id; joins plays.id."
+  - code: period
+    kind: datatype
+    range: integer
+    definition: "Quarter (5 and up are overtimes)."
+  - code: clock_minutes
+    kind: datatype
+    range: integer
+    definition: "Minutes left in the period."
+  - code: clock_seconds
+    kind: datatype
+    range: integer
+    definition: "Seconds past clock_minutes left in the period."
+  - code: yards_to_goal
+    kind: datatype
+    range: integer
+    definition: "Yards from the ball to the offense's goal line."
+  - code: down
+    kind: datatype
+    range: integer
+    definition: "Down before the play."
+  - code: distance
+    kind: datatype
+    range: integer
+    definition: "Yards to go for a first down."
+  - code: athlete_name
+    kind: datatype
+    range: string
+    definition: "Athlete display name (display only, do not join on name)."
+  - code: statistic_type_id
+    kind: datatype
+    range: integer
+    definition: "Play-stat-type id, looked up from play_stat_types by statType."
+  - code: statistic_statistic
+    kind: datatype
+    range: double
+    definition: "Value of the credit (yards for rushes and receptions, else a count)."
+  - code: text
+    kind: datatype
+    range: string
+    definition: "Play-type label (the text plays.playType carries)."
+  - code: abbreviation
+    kind: datatype
+    range: string
+    definition: "Short label (NA for many types)."
+  - code: team_conference
+    kind: datatype
+    range: string
+    definition: "Conference of the player's team in that game (from games)."
+  - code: opponent_conference
+    kind: datatype
+    range: string
+    definition: "Conference of the opponent (NA where games lists none; 725 player-games, all also without an opponent Elo)."
+  - code: team_points
+    kind: datatype
+    range: integer
+    definition: "Points scored by the player's team (NA before completion)."
+  - code: opponent_points
+    kind: datatype
+    range: integer
+    definition: "Points scored by the opponent (NA before completion)."
+  - code: team_pregame_elo
+    kind: datatype
+    range: double
+    definition: "CFBD pregame Elo of the player's team. NA where CFBD has no Elo (about 26% of player-games, mostly FCS / lower-division)."
+  - code: opponent_pregame_elo
+    kind: datatype
+    range: double
+    definition: "CFBD pregame Elo of the opponent. NA where CFBD has no Elo (about 27% of player-games)."
+  - code: team_games
+    kind: datatype
+    range: integer
+    definition: "The player's team's games played in the season (final score, all divisions, postseason included). Denominator for games appeared per team-season. Contract: 1-20."
+  - code: statistic_pass_completions
+    kind: datatype
+    range: double
+    definition: "Passing completions (CFBD passing C/ATT, numerator). NA if no passing line."
+  - code: statistic_pass_attempts
+    kind: datatype
+    range: double
+    definition: "Passing attempts (CFBD passing C/ATT, denominator). NA if no passing line."
+  - code: statistic_pass_yards
+    kind: datatype
+    range: double
+    definition: "Passing yards. NA if no passing line."
+  - code: pass_touchdown
+    kind: datatype
+    range: double
+    definition: "Passing touchdowns. NA if no passing line."
+  - code: pass_interception
+    kind: datatype
+    range: double
+    definition: "Interceptions thrown. NA if no passing line."
+  - code: rush_carries
+    kind: datatype
+    range: double
+    definition: "Rushing attempts (carries). NA if no rushing line."
+  - code: statistic_rush_yards
+    kind: datatype
+    range: double
+    definition: "Rushing yards. NA if no rushing line."
+  - code: rush_touchdown
+    kind: datatype
+    range: double
+    definition: "Rushing touchdowns. NA if no rushing line."
+  - code: statistic_receptions
+    kind: datatype
+    range: double
+    definition: "Receptions. NA if no receiving line."
+  - code: statistic_receiving_yards
+    kind: datatype
+    range: double
+    definition: "Receiving yards. NA if no receiving line."
+  - code: receiving_touchdown
+    kind: datatype
+    range: double
+    definition: "Receiving touchdowns. NA if no receiving line."
+  - code: tackles
+    kind: datatype
+    range: double
+    definition: "Total tackles (defensive TOT). NA if no defensive line."
+  - code: solo_tackles
+    kind: datatype
+    range: double
+    definition: "Solo tackles. NA if no defensive line."
+  - code: tackles_for_loss
+    kind: datatype
+    range: double
+    definition: "Tackles for loss. NA if no defensive line."
+  - code: sacks
+    kind: datatype
+    range: double
+    definition: "Sacks (may be fractional, shared sacks). NA if no defensive line."
+  - code: player_season_change_position
+    kind: datatype
+    range: string
+    definition: "Position as reported on the stat line."
+  - code: coach_conference
+    kind: datatype
+    range: string
+    definition: "Conference reported by the coaches endpoint."
+  - code: sp_plus_overall
+    kind: datatype
+    range: double
+    definition: "Team-season SP+ overall rating."
+  - code: sp_plus_offense
+    kind: datatype
+    range: double
+    definition: "Team-season SP+ offense rating."
+  - code: sp_plus_defense
+    kind: datatype
+    range: double
+    definition: "Team-season SP+ defense rating."
+  - code: previous_team
+    kind: datatype
+    range: string
+    definition: "Team in the player's prior observed season (lag)."
+  - code: previous_tier
+    kind: datatype
+    range: integer
+    definition: "Tier in the player's prior observed season (lag)."
+  - code: transferred
+    kind: datatype
+    range: boolean
+    definition: "TRUE if the team differs from the prior observed season."
+  - code: transfer_direction
+    kind: datatype
+    range: string
+    definition: "Tier move vs prior season — up / lateral / down; NA when either tier is missing."
+  - code: head_coach_changed
+    kind: datatype
+    range: boolean
+    definition: "TRUE if the head coach differs from the prior observed season."
+  - code: followed_coach
+    kind: datatype
+    range: boolean
+    definition: "TRUE if transferred AND the new head coach is the prior season's head coach."
+  - code: drive_number
+    kind: datatype
+    range: integer
+    definition: "Drive sequence number within the game."
+  - code: play_number
+    kind: datatype
+    range: integer
+    definition: "Play sequence number within the drive."
+  - code: offense
+    kind: datatype
+    range: string
+    definition: "Team with the ball (teams.team namespace, display)."
+  - code: offense_conference
+    kind: datatype
+    range: string
+    definition: "Offense's conference this season."
+  - code: offense_score
+    kind: datatype
+    range: integer
+    definition: "Offense's score before the play."
+  - code: defense
+    kind: datatype
+    range: string
+    definition: "Defending team (teams.team namespace, display)."
+  - code: defense_conference
+    kind: datatype
+    range: string
+    definition: "Defense's conference this season."
+  - code: defense_score
+    kind: datatype
+    range: integer
+    definition: "Defense's score before the play."
+  - code: home
+    kind: datatype
+    range: string
+    definition: "Home team."
+  - code: away
+    kind: datatype
+    range: string
+    definition: "Away team."
+  - code: offense_timeouts
+    kind: datatype
+    range: integer
+    definition: "Offense's timeouts remaining."
+  - code: defense_timeouts
+    kind: datatype
+    range: integer
+    definition: "Defense's timeouts remaining."
+  - code: yardline
+    kind: datatype
+    range: integer
+    definition: "Ball spot on CFBD's 0-100 home-relative yardline."
+  - code: yards_gained
+    kind: datatype
+    range: integer
+    definition: "Yards gained on the play."
+  - code: scoring
+    kind: datatype
+    range: boolean
+    definition: "Did the play score?"
+  - code: play_type_id
+    kind: datatype
+    range: integer
+    definition: "Play-type id, looked up from play_types by playType text."
+  - code: play_type
+    kind: datatype
+    range: string
+    definition: "Play-type label (play_types.text)."
+  - code: play_text
+    kind: datatype
+    range: string
+    definition: "Play-by-play description (jersey numbers, names, formation hints)."
+  - code: predicted_points_added
+    kind: datatype
+    range: double
+    definition: "Predicted points added (NA on kicks, returns, and non-plays)."
+  - code: wallclock
+    kind: datatype
+    range: string
+    definition: "Real-world timestamp of the play (ISO string; often NA in older seasons)."
+  - code: recruit_name
+    kind: datatype
+    range: string
+    definition: "Recruit name as reported by the feed; used for the link-time name guard. May disagree with the athlete-id namespace name on a collision."
+  - code: high_school_class
+    kind: datatype
+    range: integer
+    definition: "High-school recruiting class year."
+  - code: stars
+    kind: datatype
+    range: integer
+    definition: "Industry star rating (2–5); NA where unrated."
+  - code: rating
+    kind: datatype
+    range: double
+    definition: "Composite 0–1 rating (most rated players ~0.7–1.0); NA where unrated. Contract bounds it to [0, 1]."
+  - code: national_rank
+    kind: datatype
+    range: integer
+    definition: "National recruit ranking; NA where unranked."
+  - code: recruit_position
+    kind: datatype
+    range: string
+    definition: "Recruiting position."
+  - code: committed_to
+    kind: datatype
+    range: string
+    definition: "School the recruit committed to per the feed. May reflect a later commitment, not the first college."
+  - code: first_name
+    kind: datatype
+    range: string
+    definition: "First name as CFBD lists it. Names the roster-only players (no stat line) for the recruiting and undrafted-signing name guards in `outcomes` (decision 0050)."
+  - code: last_name
+    kind: datatype
+    range: string
+    definition: "Last name as CFBD lists it."
+  - code: class_year
+    kind: datatype
+    range: integer
+    definition: "Player eligibility class (1-5), the endpoint's own `year` field renamed, NOT the season. Older CFBD seasons return the queried year here instead of a class; values outside 1-5 are coerced to NA by clean_roster() and enforced by contract_roster()."
+  - code: jersey
+    kind: datatype
+    range: integer
+    definition: "Jersey number."
+  - code: home_state
+    kind: datatype
+    range: string
+    definition: "Hometown state."
+  - code: home_city
+    kind: datatype
+    range: string
+    definition: "Hometown city."
+  - code: phase
+    kind: datatype
+    range: string
+    definition: "Game phase — offense, defense, or special_teams."
+  - code: label
+    kind: datatype
+    range: string
+    definition: "Plain-language name for the stat (disambiguates bare statTypes)."
+  - code: kind
+    kind: datatype
+    range: string
+    definition: "Stat kind — scoring, volume, or rate."
+  - code: description
+    kind: datatype
+    range: string
+    definition: "One-line human description of the stat."
+  - code: position_group
+    kind: datatype
+    range: string
+    definition: "Reader-facing position group."
+  - code: number_exits
+    kind: datatype
+    range: integer
+    definition: "Players whose college career ended here that season."
+  - code: number_eligible
+    kind: datatype
+    range: integer
+    definition: "Exits meeting the eligibility proxy."
+  - code: number_drafted
+    kind: datatype
+    range: integer
+    definition: "Exits drafted into the NFL."
+  - code: number_round_one
+    kind: datatype
+    range: integer
+    definition: "Exits drafted in round 1."
+  - code: number_undrafted_free_agent
+    kind: datatype
+    range: integer
+    definition: "Undrafted exits who signed with an NFL team."
+  - code: classification
+    kind: datatype
+    range: string
+    definition: "Division: fbs, fcs, ii, iii (filled from the nearest season when the team has no games; NA if never in games or when the games list none)."
+  - code: conference_filled
+    kind: datatype
+    range: boolean
+    definition: "TRUE when the team played no games that season (e.g. UAB 2015-16, COVID opt-outs 2020) and conference/classification were carried from its previous (else next) season."
+  - code: games_played
+    kind: datatype
+    range: integer
+    definition: "Completed games with a score."
+  - code: ties
+    kind: datatype
+    range: integer
+    definition: "Ties in completed games."
+  - code: win_percent
+    kind: datatype
+    range: double
+    definition: "(wins + ties / 2) / games_played; NA with no completed games."
+  - code: number_roster
+    kind: datatype
+    range: integer
+    definition: "Distinct players on the roster that season (0 if no roster)."
+  - code: number_statistic_players
+    kind: datatype
+    range: integer
+    definition: "Distinct players with a stat line that season."
+  - code: has_statistic_lines
+    kind: datatype
+    range: boolean
+    definition: "n_stat_players > 0."
+  - code: mascot
+    kind: datatype
+    range: string
+    definition: "Team mascot."
+  - code: color
+    kind: datatype
+    range: string
+    definition: "Primary team color (hex)."
+  - code: alternate_color
+    kind: datatype
+    range: string
+    definition: "Alternate team color (hex)."
+  - code: logo_light
+    kind: datatype
+    range: string
+    definition: "Light-background logo URL; NA for a few small programs."
+  - code: logo_dark
+    kind: datatype
+    range: string
+    definition: "Dark-background logo URL; NA when unavailable."
+  - code: venue
+    kind: datatype
+    range: string
+    definition: "Home stadium name; NA when CFBD has no home venue (most lower-division and phantom rows)."
+  - code: city
+    kind: datatype
+    range: string
+    definition: "Home stadium city."
+  - code: state
+    kind: datatype
+    range: string
+    definition: "Home stadium state (two-letter code)."
+  - code: latitude
+    kind: datatype
+    range: double
+    definition: "Home stadium latitude (decimal degrees); places the program on a map. Present for every FBS program."
+  - code: longitude
+    kind: datatype
+    range: double
+    definition: "Home stadium longitude (decimal degrees, negative west)."
+
+# `source_named: true` marks a table whose own and column names are the source's
+# (CFBD, nflverse); its properties are still spelled out. `column_groups` maps many
+# columns to one property.
 tables:
-  - name: dimension_person
-    class: person
+  - name: audit_log
+    class: audit_record
+    source_named: true
     columns:
-      - name: person_key
-        property: person_key
-      - name: full_name
-        property: full_name
-      - name: name_source
-        property: name_source
-      - name: identifier_count
-        property: identifier_count
-      - name: merged_reused_identifier
-        property: merged_reused_identifier
+      - name: step
+        property: step
+      - name: stage
+        property: stage
+      - name: n_rows_in
+        property: number_rows_in
+      - name: n_rows_out
+        property: number_rows_out
+      - name: rows_delta
+        property: rows_delta
+      - name: keys_dropped
+        property: keys_dropped
+      - name: pct_keys_matched
+        property: percent_keys_matched
+      - name: n_cols_out
+        property: number_columns_out
+      - name: n_keys_out
+        property: number_keys_out
+      - name: pct_linked
+        property: percent_linked
+      - name: n_na_cells
+        property: number_missing_cells
+      - name: n_cols_with_na
+        property: number_columns_with_missing_cells
+      - name: schema_hash
+        property: schema_hash
+      - name: contract_passed
+        property: contract_passed
+      - name: timestamp
+        property: timestamp
+      - name: git_sha
+        property: git_commit_hash
+  - name: career_summary
+    class: statistic
+    source_named: true
+    columns:
+      - name: playerId
+        property: player_id
+      - name: seasons
+        property: seasons
+      - name: first_season
+        property: first_season
+      - name: last_season
+        property: last_season
+      - name: teams
+        property: teams
+      - name: gap_seasons
+        property: gap_seasons
+      - name: transfers
+        property: transfers
+  - name: coaches
+    class: coach
+    source_named: true
+    columns:
+      - name: coach_id
+        property: coach_id
+      - name: coach_name
+        property: coach_name
+      - name: school
+        property: school
+      - name: conference
+        property: conference
+      - name: season
+        property: season
+      - name: srs
+        property: simple_rating_system
+      - name: sp_overall
+        property: sp_overall
+      - name: sp_offense
+        property: sp_offense
+      - name: sp_defense
+        property: sp_defense
+      - name: games
+        property: games
+      - name: wins
+        property: wins
+      - name: losses
+        property: losses
+  - name: combine
+    class: assessment
+    source_named: true
+    columns:
+      - name: season
+        property: season
+      - name: player_name
+        property: player_name
+      - name: pos
+        property: assessment_position
+      - name: school
+        property: school
+      - name: height
+        property: height
+      - name: weight
+        property: weight
+      - name: forty
+        property: forty
+      - name: bench
+        property: bench
+      - name: vertical
+        property: vertical
+      - name: broad_jump
+        property: broad_jump
+      - name: cone
+        property: cone
+      - name: shuttle
+        property: shuttle
+      - name: draft_year
+        property: assessment_draft_year
+      - name: draft_round
+        property: draft_round
+      - name: draft_ovr
+        property: draft_overall
+      - name: draft_team
+        property: draft_team
+      - name: pfr_id
+        property: pro_football_reference_id
+      - name: cfb_id
+        property: college_football_id
+      - name: athlete_id
+        property: athlete_id
+      - name: link_method
+        property: assessment_link_method
+      - name: pfr_agrees
+        property: pro_football_reference_agrees
+  - name: conference_tiers
+    class: conference_tier_assignment
+    source_named: true
+    columns:
+      - name: season
+        property: season
+      - name: conference
+        property: conference
+      - name: tier
+        property: tier
+      - name: tier_label
+        property: tier_label
   - name: dimension_identifier
     class: identifier
     columns:
@@ -207,6 +1786,19 @@ tables:
         property: conflicting_link
       - name: first_source_table
         property: first_source_table
+  - name: dimension_person
+    class: person
+    columns:
+      - name: person_key
+        property: person_key
+      - name: full_name
+        property: full_name
+      - name: name_source
+        property: name_source
+      - name: identifier_count
+        property: identifier_count
+      - name: merged_reused_identifier
+        property: merged_reused_identifier
   - name: fact_draft_selection
     class: draft_selection
     columns:
@@ -234,61 +1826,1664 @@ tables:
         property: side_of_ball
       - name: age_at_draft
         property: age_at_draft
+  - name: game_player_stats
+    class: statistic
+    source_named: true
+    columns:
+      - name: gameId
+        property: game_id
+      - name: season
+        property: season
+      - name: week
+        property: week
+      - name: seasonType
+        property: season_type
+      - name: team
+        property: team
+      - name: conference
+        property: conference
+      - name: homeAway
+        property: home_away
+      - name: points
+        property: points
+      - name: category
+        property: category
+      - name: statType
+        property: statistic_type
+      - name: playerId
+        property: player_id
+      - name: player
+        property: player
+      - name: stat
+        property: statistic
+  - name: game_team_stats
+    class: statistic
+    source_named: true
+    columns:
+      - name: gameId
+        property: game_id
+      - name: season
+        property: season
+      - name: week
+        property: week
+      - name: seasonType
+        property: season_type
+      - name: teamId
+        property: team_id
+      - name: team
+        property: team
+      - name: conference
+        property: conference
+      - name: homeAway
+        property: home_away
+      - name: points
+        property: points
+      - name: category
+        property: category
+      - name: stat
+        property: statistic
+  - name: games
+    class: game
+    source_named: true
+    columns:
+      - name: id
+        property: id
+      - name: season
+        property: season
+      - name: week
+        property: week
+      - name: seasonType
+        property: season_type
+      - name: startDate
+        property: start_date
+      - name: startTimeTBD
+        property: start_time_to_be_determined
+      - name: completed
+        property: completed
+      - name: neutralSite
+        property: neutral_site
+      - name: conferenceGame
+        property: conference_game
+      - name: attendance
+        property: attendance
+      - name: venueId
+        property: venue_id
+      - name: venue_name
+        property: venue_name
+      - name: homeId
+        property: home_id
+      - name: homeTeam
+        property: home_team
+      - name: homeClassification
+        property: home_classification
+      - name: homeConference
+        property: home_conference
+      - name: homePoints
+        property: home_points
+      - name: homePregameElo
+        property: home_pregame_elo
+      - name: homePostgameElo
+        property: home_postgame_elo
+      - name: homePostgameWinProbability
+        property: home_postgame_win_probability
+      - name: awayId
+        property: away_id
+      - name: awayTeam
+        property: away_team
+      - name: awayClassification
+        property: away_classification
+      - name: awayConference
+        property: away_conference
+      - name: awayPoints
+        property: away_points
+      - name: awayPregameElo
+        property: away_pregame_elo
+      - name: awayPostgameElo
+        property: away_postgame_elo
+      - name: awayPostgameWinProbability
+        property: away_postgame_win_probability
+      - name: excitementIndex
+        property: excitement_index
+      - name: notes
+        property: notes
+  - name: nfl_draft_picks
+    class: draft_selection
+    source_named: true
+    columns:
+      - name: season
+        property: season
+      - name: round
+        property: draft_selection_round
+      - name: pick
+        property: pick
+      - name: nfl_team
+        property: national_football_league_team
+      - name: gsis_id
+        property: game_stats_and_info_service_id
+      - name: pfr_player_id
+        property: pro_football_reference_player_id
+      - name: cfb_player_id
+        property: college_football_player_id
+      - name: pfr_player_name
+        property: pro_football_reference_player_name
+      - name: position
+        property: draft_selection_position
+      - name: side
+        property: side
+      - name: college
+        property: college
+      - name: age
+        property: age
+      - name: to
+        property: to
+      - name: hof
+        property: hall_of_fame
+      - name: allpro
+        property: all_pro
+      - name: probowls
+        property: pro_bowls
+      - name: seasons_started
+        property: seasons_started
+      - name: w_av
+        property: weighted_approximate_value
+      - name: dr_av
+        property: drafting_team_approximate_value
+      - name: games
+        property: games
+      - name: pass_completions
+        property: pass_completions
+      - name: pass_attempts
+        property: pass_attempts
+      - name: pass_yards
+        property: pass_yards
+      - name: pass_tds
+        property: pass_touchdowns
+      - name: pass_ints
+        property: pass_interceptions
+      - name: rush_atts
+        property: rush_attempts
+      - name: rush_yards
+        property: rush_yards
+      - name: rush_tds
+        property: rush_touchdowns
+      - name: receptions
+        property: receptions
+      - name: rec_yards
+        property: receiving_yards
+      - name: rec_tds
+        property: receiving_touchdowns
+      - name: def_solo_tackles
+        property: defensive_solo_tackles
+      - name: def_ints
+        property: defensive_interceptions
+      - name: def_sacks
+        property: defensive_sacks
+  - name: nfl_participation
+    class: play
+    source_named: true
+    column_groups:
+      - property: national_football_league_participation_column
+        columns:
+          - nflverse_game_id
+          - old_game_id
+          - play_id
+          - season
+          - possession_team
+          - offense_formation
+          - offense_personnel
+          - defenders_in_box
+          - defense_personnel
+          - number_of_pass_rushers
+          - players_on_play
+          - offense_players
+          - defense_players
+          - n_offense
+          - n_defense
+          - ngs_air_yards
+          - time_to_throw
+          - was_pressure
+          - route
+          - defense_man_zone_type
+          - defense_coverage_type
+          - offense_names
+          - defense_names
+          - offense_positions
+          - defense_positions
+          - offense_numbers
+          - defense_numbers
+  - name: nfl_pbp
+    class: play
+    source_named: true
+    column_groups:
+      - property: national_football_league_play_by_play_column
+        columns:
+          - play_id
+          - game_id
+          - old_game_id
+          - home_team
+          - away_team
+          - season_type
+          - week
+          - posteam
+          - posteam_type
+          - defteam
+          - side_of_field
+          - yardline_100
+          - game_date
+          - quarter_seconds_remaining
+          - half_seconds_remaining
+          - game_seconds_remaining
+          - game_half
+          - quarter_end
+          - drive
+          - sp
+          - qtr
+          - down
+          - goal_to_go
+          - time
+          - yrdln
+          - ydstogo
+          - ydsnet
+          - desc
+          - play_type
+          - yards_gained
+          - shotgun
+          - no_huddle
+          - qb_dropback
+          - qb_kneel
+          - qb_spike
+          - qb_scramble
+          - pass_length
+          - pass_location
+          - air_yards
+          - yards_after_catch
+          - run_location
+          - run_gap
+          - field_goal_result
+          - kick_distance
+          - extra_point_result
+          - two_point_conv_result
+          - home_timeouts_remaining
+          - away_timeouts_remaining
+          - timeout
+          - timeout_team
+          - td_team
+          - td_player_name
+          - td_player_id
+          - posteam_timeouts_remaining
+          - defteam_timeouts_remaining
+          - total_home_score
+          - total_away_score
+          - posteam_score
+          - defteam_score
+          - score_differential
+          - posteam_score_post
+          - defteam_score_post
+          - score_differential_post
+          - no_score_prob
+          - opp_fg_prob
+          - opp_safety_prob
+          - opp_td_prob
+          - fg_prob
+          - safety_prob
+          - td_prob
+          - extra_point_prob
+          - two_point_conversion_prob
+          - ep
+          - epa
+          - total_home_epa
+          - total_away_epa
+          - total_home_rush_epa
+          - total_away_rush_epa
+          - total_home_pass_epa
+          - total_away_pass_epa
+          - air_epa
+          - yac_epa
+          - comp_air_epa
+          - comp_yac_epa
+          - total_home_comp_air_epa
+          - total_away_comp_air_epa
+          - total_home_comp_yac_epa
+          - total_away_comp_yac_epa
+          - total_home_raw_air_epa
+          - total_away_raw_air_epa
+          - total_home_raw_yac_epa
+          - total_away_raw_yac_epa
+          - wp
+          - def_wp
+          - home_wp
+          - away_wp
+          - wpa
+          - vegas_wpa
+          - vegas_home_wpa
+          - home_wp_post
+          - away_wp_post
+          - vegas_wp
+          - vegas_home_wp
+          - total_home_rush_wpa
+          - total_away_rush_wpa
+          - total_home_pass_wpa
+          - total_away_pass_wpa
+          - air_wpa
+          - yac_wpa
+          - comp_air_wpa
+          - comp_yac_wpa
+          - total_home_comp_air_wpa
+          - total_away_comp_air_wpa
+          - total_home_comp_yac_wpa
+          - total_away_comp_yac_wpa
+          - total_home_raw_air_wpa
+          - total_away_raw_air_wpa
+          - total_home_raw_yac_wpa
+          - total_away_raw_yac_wpa
+          - punt_blocked
+          - first_down_rush
+          - first_down_pass
+          - first_down_penalty
+          - third_down_converted
+          - third_down_failed
+          - fourth_down_converted
+          - fourth_down_failed
+          - incomplete_pass
+          - touchback
+          - interception
+          - punt_inside_twenty
+          - punt_in_endzone
+          - punt_out_of_bounds
+          - punt_downed
+          - punt_fair_catch
+          - kickoff_inside_twenty
+          - kickoff_in_endzone
+          - kickoff_out_of_bounds
+          - kickoff_downed
+          - kickoff_fair_catch
+          - fumble_forced
+          - fumble_not_forced
+          - fumble_out_of_bounds
+          - solo_tackle
+          - safety
+          - penalty
+          - tackled_for_loss
+          - fumble_lost
+          - own_kickoff_recovery
+          - own_kickoff_recovery_td
+          - qb_hit
+          - rush_attempt
+          - pass_attempt
+          - sack
+          - touchdown
+          - pass_touchdown
+          - rush_touchdown
+          - return_touchdown
+          - extra_point_attempt
+          - two_point_attempt
+          - field_goal_attempt
+          - kickoff_attempt
+          - punt_attempt
+          - fumble
+          - complete_pass
+          - assist_tackle
+          - lateral_reception
+          - lateral_rush
+          - lateral_return
+          - lateral_recovery
+          - passer_player_id
+          - passer_player_name
+          - passing_yards
+          - receiver_player_id
+          - receiver_player_name
+          - receiving_yards
+          - rusher_player_id
+          - rusher_player_name
+          - rushing_yards
+          - lateral_receiver_player_id
+          - lateral_receiver_player_name
+          - lateral_receiving_yards
+          - lateral_rusher_player_id
+          - lateral_rusher_player_name
+          - lateral_rushing_yards
+          - lateral_sack_player_id
+          - lateral_sack_player_name
+          - interception_player_id
+          - interception_player_name
+          - lateral_interception_player_id
+          - lateral_interception_player_name
+          - punt_returner_player_id
+          - punt_returner_player_name
+          - lateral_punt_returner_player_id
+          - lateral_punt_returner_player_name
+          - kickoff_returner_player_name
+          - kickoff_returner_player_id
+          - lateral_kickoff_returner_player_id
+          - lateral_kickoff_returner_player_name
+          - punter_player_id
+          - punter_player_name
+          - kicker_player_name
+          - kicker_player_id
+          - own_kickoff_recovery_player_id
+          - own_kickoff_recovery_player_name
+          - blocked_player_id
+          - blocked_player_name
+          - tackle_for_loss_1_player_id
+          - tackle_for_loss_1_player_name
+          - tackle_for_loss_2_player_id
+          - tackle_for_loss_2_player_name
+          - qb_hit_1_player_id
+          - qb_hit_1_player_name
+          - qb_hit_2_player_id
+          - qb_hit_2_player_name
+          - forced_fumble_player_1_team
+          - forced_fumble_player_1_player_id
+          - forced_fumble_player_1_player_name
+          - forced_fumble_player_2_team
+          - forced_fumble_player_2_player_id
+          - forced_fumble_player_2_player_name
+          - solo_tackle_1_team
+          - solo_tackle_2_team
+          - solo_tackle_1_player_id
+          - solo_tackle_2_player_id
+          - solo_tackle_1_player_name
+          - solo_tackle_2_player_name
+          - assist_tackle_1_player_id
+          - assist_tackle_1_player_name
+          - assist_tackle_1_team
+          - assist_tackle_2_player_id
+          - assist_tackle_2_player_name
+          - assist_tackle_2_team
+          - assist_tackle_3_player_id
+          - assist_tackle_3_player_name
+          - assist_tackle_3_team
+          - assist_tackle_4_player_id
+          - assist_tackle_4_player_name
+          - assist_tackle_4_team
+          - tackle_with_assist
+          - tackle_with_assist_1_player_id
+          - tackle_with_assist_1_player_name
+          - tackle_with_assist_1_team
+          - tackle_with_assist_2_player_id
+          - tackle_with_assist_2_player_name
+          - tackle_with_assist_2_team
+          - pass_defense_1_player_id
+          - pass_defense_1_player_name
+          - pass_defense_2_player_id
+          - pass_defense_2_player_name
+          - fumbled_1_team
+          - fumbled_1_player_id
+          - fumbled_1_player_name
+          - fumbled_2_player_id
+          - fumbled_2_player_name
+          - fumbled_2_team
+          - fumble_recovery_1_team
+          - fumble_recovery_1_yards
+          - fumble_recovery_1_player_id
+          - fumble_recovery_1_player_name
+          - fumble_recovery_2_team
+          - fumble_recovery_2_yards
+          - fumble_recovery_2_player_id
+          - fumble_recovery_2_player_name
+          - sack_player_id
+          - sack_player_name
+          - half_sack_1_player_id
+          - half_sack_1_player_name
+          - half_sack_2_player_id
+          - half_sack_2_player_name
+          - return_team
+          - return_yards
+          - penalty_team
+          - penalty_player_id
+          - penalty_player_name
+          - penalty_yards
+          - replay_or_challenge
+          - replay_or_challenge_result
+          - penalty_type
+          - defensive_two_point_attempt
+          - defensive_two_point_conv
+          - defensive_extra_point_attempt
+          - defensive_extra_point_conv
+          - safety_player_name
+          - safety_player_id
+          - season
+          - cp
+          - cpoe
+          - series
+          - series_success
+          - series_result
+          - order_sequence
+          - start_time
+          - time_of_day
+          - stadium
+          - weather
+          - nfl_api_id
+          - play_clock
+          - play_deleted
+          - play_type_nfl
+          - special_teams_play
+          - st_play_type
+          - end_clock_time
+          - end_yard_line
+          - fixed_drive
+          - fixed_drive_result
+          - drive_real_start_time
+          - drive_play_count
+          - drive_time_of_possession
+          - drive_first_downs
+          - drive_inside20
+          - drive_ended_with_score
+          - drive_quarter_start
+          - drive_quarter_end
+          - drive_yards_penalized
+          - drive_start_transition
+          - drive_end_transition
+          - drive_game_clock_start
+          - drive_game_clock_end
+          - drive_start_yard_line
+          - drive_end_yard_line
+          - drive_play_id_started
+          - drive_play_id_ended
+          - away_score
+          - home_score
+          - location
+          - result
+          - total
+          - spread_line
+          - total_line
+          - div_game
+          - roof
+          - surface
+          - temp
+          - wind
+          - home_coach
+          - away_coach
+          - stadium_id
+          - game_stadium
+          - aborted_play
+          - success
+          - passer
+          - passer_jersey_number
+          - rusher
+          - rusher_jersey_number
+          - receiver
+          - receiver_jersey_number
+          - pass
+          - rush
+          - first_down
+          - special
+          - play
+          - passer_id
+          - rusher_id
+          - receiver_id
+          - name
+          - jersey_number
+          - id
+          - fantasy_player_name
+          - fantasy_player_id
+          - fantasy
+          - fantasy_id
+          - out_of_bounds
+          - home_opening_kickoff
+          - qb_epa
+          - xyac_epa
+          - xyac_mean_yardage
+          - xyac_median_yardage
+          - xyac_success
+          - xyac_fd
+          - xpass
+          - pass_oe
+  - name: nfl_player_stats
+    class: statistic
+    source_named: true
+    columns:
+      - name: gsis_id
+        property: game_stats_and_info_service_id
+      - name: player_name
+        property: player_name
+      - name: season
+        property: season
+      - name: games
+        property: games
+      - name: pass_completions
+        property: pass_completions
+      - name: pass_attempts
+        property: pass_attempts
+      - name: pass_yards
+        property: pass_yards
+      - name: pass_tds
+        property: pass_touchdowns
+      - name: pass_ints
+        property: pass_interceptions
+      - name: rush_atts
+        property: rush_attempts
+      - name: rush_yards
+        property: rush_yards
+      - name: rush_tds
+        property: rush_touchdowns
+      - name: targets
+        property: targets
+      - name: receptions
+        property: receptions
+      - name: rec_yards
+        property: receiving_yards
+      - name: rec_tds
+        property: receiving_touchdowns
+      - name: def_solo_tackles
+        property: defensive_solo_tackles
+      - name: def_sacks
+        property: defensive_sacks
+      - name: def_ints
+        property: defensive_interceptions
+  - name: nfl_rosters
+    class: roster_entry
+    source_named: true
+    columns:
+      - name: gsis_id
+        property: game_stats_and_info_service_id
+      - name: season
+        property: season
+      - name: player_name
+        property: player_name
+      - name: nfl_team
+        property: national_football_league_team
+      - name: position
+        property: roster_entry_position
+      - name: status
+        property: status
+      - name: years_exp
+        property: years_experience
+      - name: height
+        property: roster_entry_height
+      - name: weight
+        property: weight
+      - name: college
+        property: college
+      - name: jersey_number
+        property: jersey_number
+      - name: rookie_year
+        property: rookie_year
+  - name: nfl_rosters_weekly
+    class: roster_entry
+    source_named: true
+    columns:
+      - name: season
+        property: season
+      - name: week
+        property: week
+      - name: game_type
+        property: game_type
+      - name: team
+        property: team
+      - name: gsis_id
+        property: game_stats_and_info_service_id
+      - name: pfr_id
+        property: pro_football_reference_id
+      - name: full_name
+        property: roster_entry_full_name
+      - name: position
+        property: roster_entry_position
+      - name: depth_chart_position
+        property: depth_chart_position
+      - name: jersey_number
+        property: jersey_number
+      - name: status
+        property: status
+      - name: status_description_abbr
+        property: status_description_abbreviation
+      - name: years_exp
+        property: years_experience
+      - name: entry_year
+        property: entry_year
+      - name: rookie_year
+        property: rookie_year
+      - name: draft_club
+        property: draft_club
+      - name: draft_number
+        property: draft_number
+  - name: nfl_snap_counts
+    class: statistic
+    source_named: true
+    columns:
+      - name: game_id
+        property: statistic_game_id
+      - name: pfr_game_id
+        property: pro_football_reference_game_id
+      - name: season
+        property: season
+      - name: game_type
+        property: game_type
+      - name: week
+        property: week
+      - name: player
+        property: player
+      - name: pfr_player_id
+        property: pro_football_reference_player_id
+      - name: position
+        property: statistic_position
+      - name: team
+        property: team
+      - name: opponent
+        property: opponent
+      - name: offense_snaps
+        property: offense_snaps
+      - name: offense_pct
+        property: offense_percent
+      - name: defense_snaps
+        property: defense_snaps
+      - name: defense_pct
+        property: defense_percent
+      - name: st_snaps
+        property: special_teams_snaps
+      - name: st_pct
+        property: special_teams_percent
+  - name: outcomes
+    class: outcome
+    source_named: true
+    columns:
+      - name: playerId
+        property: player_id
+      - name: person_identifier
+        property: person_identifier
+      - name: player
+        property: player
+      - name: season
+        property: season
+      - name: has_stat_line
+        property: has_statistic_line
+      - name: team
+        property: team
+      - name: tier
+        property: tier
+      - name: tier_label
+        property: tier_label
+      - name: first_roster_season
+        property: first_roster_season
+      - name: is_first_roster_season
+        property: is_first_roster_season
+      - name: high_school_graduation_year
+        property: high_school_graduation_year
+      - name: high_school_graduation_year_imputed
+        property: high_school_graduation_year_imputed
+      - name: last_season
+        property: last_season
+      - name: draft_year
+        property: outcome_draft_year
+      - name: years_since_high_school_graduation
+        property: years_since_high_school_graduation
+      - name: min_years_since_high_school_graduation
+        property: minimum_years_since_high_school_graduation
+      - name: draft_eligible
+        property: draft_eligible
+      - name: eligible_season_index
+        property: eligible_season_index
+      - name: gsis_id
+        property: game_stats_and_info_service_id
+      - name: outcome_observed_next_draft
+        property: outcome_observed_next_draft
+      - name: outcome_drafted_next_draft
+        property: outcome_drafted_next_draft
+      - name: outcome_draft_round_next_draft
+        property: outcome_draft_round_next_draft
+      - name: outcome_draft_pick_next_draft
+        property: outcome_draft_pick_next_draft
+      - name: outcome_draft_round_group_next_draft
+        property: outcome_draft_round_group_next_draft
+      - name: outcome_signed_undrafted_free_agent_next_draft
+        property: outcome_signed_undrafted_free_agent_next_draft
+      - name: outcome_national_football_league_entry_next_draft
+        property: outcome_national_football_league_entry_next_draft
+      - name: outcome_national_football_league_entry_type_next_draft
+        property: outcome_national_football_league_entry_type_next_draft
+      - name: outcome_national_football_league_entry_by_next_draft_plus_k
+        property: outcome_national_football_league_entry_by_next_draft_plus_k
+      - name: outcome_made_roster_entry_year
+        property: outcome_made_roster_entry_year
+      - name: outcome_rookie_games_entry_year
+        property: outcome_rookie_games_entry_year
+      - name: outcome_source
+        property: outcome_source
+      - name: years_to_national_football_league_entry
+        property: years_to_national_football_league_entry
+      - name: national_football_league_entry_event
+        property: national_football_league_entry_event
+      - name: status_end_of_season
+        property: status_end_of_season
   - name: person_season
     class: person_season
+    source_named: true
     columns:
       - name: person_key
         property: person_key
+      - name: playerId
+        property: player_id
       - name: person_identifier
         property: person_identifier
+      - name: player
+        property: player
+      - name: season
+        property: season
+      - name: has_stat_line
+        property: has_statistic_line
+      - name: team
+        property: team
+      - name: tier
+        property: tier
+      - name: tier_label
+        property: tier_label
+      - name: first_roster_season
+        property: first_roster_season
+      - name: is_first_roster_season
+        property: is_first_roster_season
+      - name: high_school_graduation_year
+        property: high_school_graduation_year
+      - name: high_school_graduation_year_imputed
+        property: high_school_graduation_year_imputed
+      - name: last_season
+        property: last_season
+      - name: draft_year
+        property: person_season_draft_year
+      - name: years_since_high_school_graduation
+        property: years_since_high_school_graduation
+      - name: min_years_since_high_school_graduation
+        property: minimum_years_since_high_school_graduation
+      - name: draft_eligible
+        property: draft_eligible
+      - name: eligible_season_index
+        property: eligible_season_index
+  - name: picks
+    class: draft_selection
+    source_named: true
+    columns:
+      - name: collegeAthleteId
+        property: college_athlete_id
+      - name: nflAthleteId
+        property: national_football_league_athlete_id
+      - name: collegeId
+        property: college_id
+      - name: collegeTeam
+        property: draft_selection_college_team
+      - name: collegeConference
+        property: college_conference
+      - name: nflTeamId
+        property: national_football_league_team_id
+      - name: nflTeam
+        property: national_football_league_team
+      - name: year
+        property: year
+      - name: overall
+        property: overall
+      - name: round
+        property: draft_selection_round
+      - name: pick
+        property: pick
+      - name: name
+        property: name
+      - name: position
+        property: draft_selection_position
+      - name: height
+        property: height
+      - name: weight
+        property: weight
+      - name: preDraftRanking
+        property: pre_draft_ranking
+      - name: preDraftPositionRanking
+        property: pre_draft_position_ranking
+      - name: preDraftGrade
+        property: pre_draft_grade
+      - name: hometownInfo_city
+        property: hometown_info_city
+      - name: hometownInfo_state
+        property: hometown_info_state
+      - name: hometownInfo_country
+        property: hometown_info_country
+      - name: hometownInfo_latitude
+        property: hometown_info_latitude
+      - name: hometownInfo_longitude
+        property: hometown_info_longitude
+      - name: hometownInfo_countyFips
+        property: hometown_info_county_federal_information_processing_standards
+      - name: playerId
+        property: player_id
+      - name: drafted
+        property: drafted
+  - name: play_stat_types
+    class: concept
+    source_named: true
+    columns:
+      - name: id
+        property: id
+      - name: name
+        property: name
+  - name: play_stats
+    class: statistic
+    source_named: true
+    columns:
+      - name: gameId
+        property: game_id
+      - name: season
+        property: season
+      - name: week
+        property: week
+      - name: team
+        property: team
+      - name: conference
+        property: conference
+      - name: opponent
+        property: opponent
+      - name: teamScore
+        property: team_score
+      - name: opponentScore
+        property: opponent_score
+      - name: driveId
+        property: drive_id
+      - name: playId
+        property: play_id
+      - name: period
+        property: period
+      - name: clock_minutes
+        property: clock_minutes
+      - name: clock_seconds
+        property: clock_seconds
+      - name: yardsToGoal
+        property: yards_to_goal
+      - name: down
+        property: down
+      - name: distance
+        property: distance
+      - name: athleteId
+        property: athlete_id
+      - name: athleteName
+        property: athlete_name
+      - name: statTypeId
+        property: statistic_type_id
+      - name: statType
+        property: statistic_type
+      - name: stat
+        property: statistic_statistic
+  - name: play_types
+    class: concept
+    source_named: true
+    columns:
+      - name: id
+        property: id
+      - name: text
+        property: text
+      - name: abbreviation
+        property: abbreviation
+  - name: player_game
+    class: statistic
+    source_named: true
+    columns:
+      - name: playerId
+        property: player_id
+      - name: gameId
+        property: game_id
+      - name: season
+        property: season
+      - name: week
+        property: week
+      - name: seasonType
+        property: season_type
+      - name: team
+        property: team
+      - name: team_conference
+        property: team_conference
+      - name: opponent
+        property: opponent
+      - name: opponent_conference
+        property: opponent_conference
+      - name: home_away
+        property: home_away
+      - name: neutral_site
+        property: neutral_site
+      - name: team_points
+        property: team_points
+      - name: opponent_points
+        property: opponent_points
+      - name: team_pregame_elo
+        property: team_pregame_elo
+      - name: opponent_pregame_elo
+        property: opponent_pregame_elo
+      - name: team_games
+        property: team_games
+      - name: pass_cmp
+        property: statistic_pass_completions
+      - name: pass_att
+        property: statistic_pass_attempts
+      - name: pass_yds
+        property: statistic_pass_yards
+      - name: pass_td
+        property: pass_touchdown
+      - name: pass_int
+        property: pass_interception
+      - name: rush_car
+        property: rush_carries
+      - name: rush_yds
+        property: statistic_rush_yards
+      - name: rush_td
+        property: rush_touchdown
+      - name: rec
+        property: statistic_receptions
+      - name: rec_yds
+        property: statistic_receiving_yards
+      - name: rec_td
+        property: receiving_touchdown
+      - name: tackles
+        property: tackles
+      - name: solo_tackles
+        property: solo_tackles
+      - name: tfl
+        property: tackles_for_loss
+      - name: sacks
+        property: sacks
   - name: player_season_changes
     class: player_season_change
+    source_named: true
     columns:
+      - name: playerId
+        property: player_id
+      - name: player
+        property: player
+      - name: season
+        property: season
+      - name: team
+        property: team
+      - name: conference
+        property: conference
+      - name: position
+        property: player_season_change_position
       - name: coach_identifier
         property: coach_identifier
+      - name: coach_name
+        property: coach_name
+      - name: coach_conference
+        property: coach_conference
+      - name: games
+        property: games
+      - name: wins
+        property: wins
+      - name: losses
+        property: losses
+      - name: simple_rating_system
+        property: simple_rating_system
+      - name: sp_plus_overall
+        property: sp_plus_overall
+      - name: sp_plus_offense
+        property: sp_plus_offense
+      - name: sp_plus_defense
+        property: sp_plus_defense
+      - name: tier
+        property: tier
+      - name: tier_label
+        property: tier_label
+      - name: previous_team
+        property: previous_team
+      - name: previous_tier
+        property: previous_tier
       - name: previous_coach_identifier
         property: previous_coach_identifier
-  - name: outcomes
-    class: outcome
+      - name: transferred
+        property: transferred
+      - name: transfer_direction
+        property: transfer_direction
+      - name: head_coach_changed
+        property: head_coach_changed
+      - name: followed_coach
+        property: followed_coach
+  - name: player_stats
+    class: statistic
+    source_named: true
     columns:
-      - name: person_identifier
-        property: person_identifier
-  - name: coaches
-    class: coach
+      - name: season
+        property: season
+      - name: playerId
+        property: player_id
+      - name: player
+        property: player
+      - name: position
+        property: statistic_position
+      - name: team
+        property: team
+      - name: conference
+        property: conference
+      - name: category
+        property: category
+      - name: statType
+        property: statistic_type
+      - name: stat
+        property: statistic
+  - name: plays
+    class: play
+    source_named: true
     columns:
-      - name: coach_id
-        property: coach_id
+      - name: id
+        property: play_id
+      - name: gameId
+        property: game_id
+      - name: driveId
+        property: drive_id
+      - name: season
+        property: season
+      - name: week
+        property: week
+      - name: seasonType
+        property: season_type
+      - name: driveNumber
+        property: drive_number
+      - name: playNumber
+        property: play_number
+      - name: offense
+        property: offense
+      - name: offenseConference
+        property: offense_conference
+      - name: offenseScore
+        property: offense_score
+      - name: defense
+        property: defense
+      - name: defenseConference
+        property: defense_conference
+      - name: defenseScore
+        property: defense_score
+      - name: home
+        property: home
+      - name: away
+        property: away
+      - name: period
+        property: period
+      - name: clock_minutes
+        property: clock_minutes
+      - name: clock_seconds
+        property: clock_seconds
+      - name: offenseTimeouts
+        property: offense_timeouts
+      - name: defenseTimeouts
+        property: defense_timeouts
+      - name: yardline
+        property: yardline
+      - name: yardsToGoal
+        property: yards_to_goal
+      - name: down
+        property: down
+      - name: distance
+        property: distance
+      - name: yardsGained
+        property: yards_gained
+      - name: scoring
+        property: scoring
+      - name: playTypeId
+        property: play_type_id
+      - name: playType
+        property: play_type
+      - name: playText
+        property: play_text
+      - name: ppa
+        property: predicted_points_added
+      - name: wallclock
+        property: wallclock
+  - name: recruiting
+    class: assessment
+    source_named: true
+    columns:
+      - name: playerId
+        property: player_id
+      - name: recruit_name
+        property: recruit_name
+      - name: hs_class
+        property: high_school_class
+      - name: stars
+        property: stars
+      - name: rating
+        property: rating
+      - name: national_rank
+        property: national_rank
+      - name: recruit_position
+        property: recruit_position
+      - name: committed_to
+        property: committed_to
+  - name: roster
+    class: roster_entry
+    source_named: true
+    columns:
+      - name: playerId
+        property: player_id
+      - name: season
+        property: season
+      - name: first_name
+        property: first_name
+      - name: last_name
+        property: last_name
+      - name: class_year
+        property: class_year
+      - name: team
+        property: team
+      - name: position
+        property: roster_entry_position
+      - name: height
+        property: height
+      - name: weight
+        property: weight
+      - name: jersey
+        property: jersey
+      - name: home_state
+        property: home_state
+      - name: home_city
+        property: home_city
+  - name: stat_taxonomy
+    class: concept
+    source_named: true
+    columns:
+      - name: category
+        property: category
+      - name: statType
+        property: statistic_type
+      - name: phase
+        property: phase
+      - name: label
+        property: label
+      - name: kind
+        property: kind
+      - name: description
+        property: description
+  - name: team_draft
+    class: statistic
+    source_named: true
+    columns:
+      - name: team
+        property: team
+      - name: season
+        property: season
+      - name: conference
+        property: conference
+      - name: tier
+        property: tier
+      - name: tier_label
+        property: tier_label
+      - name: position_group
+        property: position_group
+      - name: n_exits
+        property: number_exits
+      - name: n_eligible
+        property: number_eligible
+      - name: n_drafted
+        property: number_drafted
+      - name: n_round1
+        property: number_round_one
+      - name: n_udfa
+        property: number_undrafted_free_agent
+  - name: team_season
+    class: statistic
+    source_named: true
+    columns:
+      - name: team
+        property: team
+      - name: season
+        property: season
+      - name: conference
+        property: conference
+      - name: classification
+        property: classification
+      - name: conference_filled
+        property: conference_filled
+      - name: tier
+        property: tier
+      - name: tier_label
+        property: tier_label
+      - name: games_played
+        property: games_played
+      - name: wins
+        property: wins
+      - name: losses
+        property: losses
+      - name: ties
+        property: ties
+      - name: win_pct
+        property: win_percent
+      - name: srs
+        property: simple_rating_system
+      - name: sp_overall
+        property: sp_overall
+      - name: n_roster
+        property: number_roster
+      - name: n_stat_players
+        property: number_statistic_players
+      - name: has_stat_lines
+        property: has_statistic_lines
+  - name: teams
+    class: organization
+    source_named: true
+    columns:
+      - name: team
+        property: team
+      - name: team_id
+        property: team_id
+      - name: mascot
+        property: mascot
+      - name: abbreviation
+        property: abbreviation
+      - name: conference
+        property: conference
+      - name: classification
+        property: classification
+      - name: color
+        property: color
+      - name: alt_color
+        property: alternate_color
+      - name: logo_light
+        property: logo_light
+      - name: logo_dark
+        property: logo_dark
+      - name: venue
+        property: venue
+      - name: city
+        property: city
+      - name: state
+        property: state
+      - name: latitude
+        property: latitude
+      - name: longitude
+        property: longitude
 
 foreign_keys:
   - table: dimension_identifier
     column: person_key
+    property: denotes
     references_table: dimension_person
     references_column: person_key
   - table: fact_draft_selection
     column: selectee_person_key
+    property: has_selectee
     references_table: dimension_person
     references_column: person_key
   - table: fact_draft_selection
     column: nflverse_selectee_person_key
+    property: has_nflverse_selectee
     references_table: dimension_person
     references_column: person_key
   - table: outcomes
     column: person_identifier
+    property: is_about_identifier
     references_table: dimension_identifier
     references_column: identifier_value
   - table: person_season
     column: person_key
+    property: is_about_person
     references_table: dimension_person
     references_column: person_key
   - table: person_season
     column: person_identifier
+    property: is_about_identifier
     references_table: dimension_identifier
     references_column: identifier_value
   - table: player_season_changes
     column: coach_identifier
+    property: is_about_head_coach
     references_table: coaches
     references_column: coach_id
   - table: player_season_changes
     column: previous_coach_identifier
+    property: is_about_previous_head_coach
     references_table: coaches
     references_column: coach_id
+
+# Sourced vocabulary moved from the #162 brainstorm comment (2026-12-03). Each
+# abbreviation survives only as the concept's `notation`. Positions, play types,
+# season statistic codes and split team statistics join in slice 7
+# (`dimension_concept`); this slice carries the abbreviations the names use.
+concepts:
+  - code: national_football_league
+    notation: "NFL"
+    scheme: organizations_and_standards
+    definition: "The professional American football league of the United States."
+    source: "Wikipedia, \"National Football League\""
+  - code: college_football_data
+    notation: "CFBD"
+    scheme: organizations_and_standards
+    definition: "The college football data service whose API this project reads."
+    source: "API host collegefootballdata.com"
+  - code: entertainment_and_sports_programming_network
+    notation: "ESPN"
+    scheme: organizations_and_standards
+    definition: "The sports network; the expansion is historical, used until 1985."
+    source: "Wikipedia, \"ESPN\""
+  - code: game_stats_and_info_service
+    notation: "GSIS"
+    scheme: organizations_and_standards
+    definition: "The service whose id is the primary id for NFL play-by-play data."
+    source: "nflverse roster dictionary"
+  - code: pro_football_reference
+    notation: "PFR"
+    scheme: organizations_and_standards
+    definition: "The Pro Football Reference site, maintained by Sports Reference."
+    source: "nflverse roster dictionary; Wikipedia"
+  - code: sports_reference_college_football
+    notation: "CFB"
+    scheme: organizations_and_standards
+    definition: "The Sports Reference college football site, the source of the cfb_id values."
+    source: "nflverse combine dictionary"
+  - code: associated_press
+    notation: "AP"
+    scheme: organizations_and_standards
+    definition: "The news agency whose All-Pro selections are the most widely recognized."
+    source: "Wikipedia, \"All-Pro\""
+  - code: federal_information_processing_standards
+    notation: "FIPS"
+    scheme: organizations_and_standards
+    definition: "The US standards that give each county a five-digit code."
+    source: "Wikipedia, \"FIPS county code\""
+  - code: identifier
+    notation: "id"
+    scheme: organizations_and_standards
+    definition: "A symbol assigned by a data source to one person."
+    source: "Information Artifact Ontology class identifier"
+  - code: play_by_play
+    notation: "pbp"
+    scheme: organizations_and_standards
+    definition: "A record of every play of a game."
+    source: "nflreadr load_pbp()"
+  - code: next_draft
+    notation: "d"
+    scheme: organizations_and_standards
+    definition: "The draft after the season (d = season + 1)."
+    source: "inst/dict/outcomes.yml"
+  - code: undrafted_free_agent
+    notation: "UDFA"
+    scheme: organizations_and_standards
+    definition: "A player signed by a club without having been drafted."
+    source: "inst/cards/terms.yml"
+  - code: national_collegiate_athletic_association
+    notation: "NCAA"
+    scheme: organizations_and_standards
+    definition: "The body that governs college sports in the United States."
+    source: "Wikipedia, NCAA division articles"
+  - code: predicted_points_added
+    notation: "PPA"
+    scheme: ratings
+    definition: "The College Football Data play value, equivalent to expected points added, from its own model."
+    source: "College Football Data glossary"
+  - code: simple_rating_system
+    notation: "SRS"
+    scheme: ratings
+    definition: "A team rating that combines scoring margin and strength of schedule; the expected margin against an average team."
+    source: "College Football Data glossary"
+  - code: sp_plus
+    notation: "SP+"
+    scheme: ratings
+    definition: "A tempo- and opponent-adjusted measure of college football efficiency. The letters are never expanded."
+    source: "Bill Connelly, ESPN SP+ explainer (bcsfootball.org, 2026-10-23)"
+  - code: elo
+    notation: "Elo"
+    scheme: ratings
+    definition: "A method for calculating the relative skill levels of players or teams; named after Arpad Elo, not an acronym."
+    source: "Wikipedia, \"Elo rating system\""
+  - code: expected_points_added
+    notation: "EPA"
+    scheme: ratings
+    definition: "The change in expected points a play produces."
+    source: "nflverse play-by-play dictionary"
+  - code: approximate_value
+    notation: "AV"
+    scheme: ratings
+    definition: "A single number that approximates a player's season value."
+    source: "nflverse draft-pick dictionary"
+  - code: weighted_approximate_value
+    notation: "w_av"
+    scheme: ratings
+    definition: "The career approximate value with the best seasons weighted most."
+    source: "nflverse draft-pick dictionary"
+  - code: draft_approximate_value
+    notation: "dr_av"
+    scheme: ratings
+    definition: "The approximate value a player produced for the team that drafted him."
+    source: "nflverse draft-pick dictionary"
+  - code: football_bowl_subdivision
+    notation: "FBS"
+    scheme: classifications
+    definition: "The top division of NCAA Division I football."
+    source: "Wikipedia; College Football Data DivisionClassification"
+  - code: football_championship_subdivision
+    notation: "FCS"
+    scheme: classifications
+    definition: "The second division of NCAA Division I football."
+    source: "Wikipedia"
+  - code: division_ii
+    notation: "II"
+    scheme: classifications
+    definition: "NCAA Division II."
+    source: "Wikipedia, \"NCAA Division II\""
+  - code: division_iii
+    notation: "III"
+    scheme: classifications
+    definition: "NCAA Division III."
+    source: "Wikipedia, \"NCAA Division III\""
+  - code: power_conference
+    notation: "tier 3"
+    scheme: classifications
+    definition: "A conference of the highest tier (tier 3, \"Power\")."
+    source: "Wikipedia, \"Power conferences\""
+  - code: non_power_football_bowl_subdivision_conference
+    notation: "tier 2"
+    scheme: classifications
+    definition: "An FBS conference not counted among the power conferences (tier 2, \"Group of 5\"); named without the count, which changes over time."
+    source: "Wikipedia, \"Group of Six conferences\""
+  - code: football_championship_subdivision_and_below
+    notation: "tier 1"
+    scheme: classifications
+    definition: "A conference at FCS level or lower (tier 1)."
+    source: "derived from the two rows above"
+  - code: forty_yard_dash
+    notation: "forty"
+    scheme: combine_measures
+    definition: "The time to run 40 yards."
+    source: "nflverse combine dictionary"
+  - code: bench_repetitions
+    notation: "bench"
+    scheme: combine_measures
+    definition: "The repetitions of a bench press at the combine."
+    source: "nflverse combine dictionary"
+  - code: vertical_jump
+    notation: "vertical"
+    scheme: combine_measures
+    definition: "The height of a standing vertical jump."
+    source: "nflverse combine dictionary"
+  - code: broad_jump
+    notation: "broad_jump"
+    scheme: combine_measures
+    definition: "The distance of a standing broad jump."
+    source: "nflverse combine dictionary"
+  - code: three_cone_drill
+    notation: "cone"
+    scheme: combine_measures
+    definition: "The time of the three-cone drill."
+    source: "nflverse combine dictionary"
+  - code: shuttle_run
+    notation: "shuttle"
+    scheme: combine_measures
+    definition: "The time of the shuttle run."
+    source: "nflverse combine dictionary"
+  - code: touchdown
+    notation: "TD"
+    scheme: combine_measures
+    definition: "A scoring play that crosses the goal line."
+    source: "stat_taxonomy descriptions"
+  - code: active_roster
+    notation: "ACT"
+    scheme: national_football_league_roster_status
+    definition: "On the active roster."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: practice_squad
+    notation: "DEV"
+    scheme: national_football_league_roster_status
+    definition: "On the practice squad."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: inactive_under_contract
+    notation: "INA"
+    scheme: national_football_league_roster_status
+    definition: "Under contract but not on the active roster, inactive."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: reserve_list
+    notation: "RES"
+    scheme: national_football_league_roster_status
+    definition: "On the reserve list."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: physically_unable_to_perform_list
+    notation: "PUP"
+    scheme: national_football_league_roster_status
+    definition: "On the Physically Unable to Perform list."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: commissioners_exempt_list
+    notation: "EXE"
+    scheme: national_football_league_roster_status
+    definition: "On the commissioner's exempt list."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: exempt_international_player
+    notation: "E14"
+    scheme: national_football_league_roster_status
+    definition: "On the roster as an exempt international player."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: suspended
+    notation: "SUS"
+    scheme: national_football_league_roster_status
+    definition: "Suspended from the NFL."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: cut_from_roster
+    notation: "CUT"
+    scheme: national_football_league_roster_status
+    definition: "Cut from the team's roster."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: released_unrestricted_free_agent
+    notation: "UFA"
+    scheme: national_football_league_roster_status
+    definition: "Released and an unrestricted free agent."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: retired_from_football_list
+    notation: "RET"
+    scheme: national_football_league_roster_status
+    definition: "On the retired from football list."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: probably_waived
+    notation: "NWT"
+    scheme: national_football_league_roster_status
+    definition: "Rarely used; tends to indicate a waived player."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: probably_cut_restricted_free_agent
+    notation: "RFA"
+    scheme: national_football_league_roster_status
+    definition: "Rarely used; tends to indicate a cut player who is a restricted free agent."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: probably_non_football_injury_reserve_list
+    notation: "RSN"
+    scheme: national_football_league_roster_status
+    definition: "Rarely used; tends to indicate a player on the non-football injured reserve list."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: probably_released_from_injured_reserve
+    notation: "RSR"
+    scheme: national_football_league_roster_status
+    definition: "Rarely used; tends to indicate a player released from the injured reserve list."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: released_from_practice_squad
+    notation: ["TRC", "TRD", "TRT"]
+    scheme: national_football_league_roster_status
+    definition: "Released from the practice squad. TRD is not \"traded\"; codes with one sourced definition share one concept."
+    source: "nflverse dictionary_roster_status.csv"
+  - code: status_not_in_nflverse_dictionary
+    notation: "E01"
+    scheme: national_football_league_roster_status
+    definition: "In neither the nflverse dictionary nor its issue #232; named for what is known, not for what it might mean."
+    source: "nflverse dictionary_roster_status.csv"

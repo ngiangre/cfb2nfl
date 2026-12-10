@@ -120,20 +120,24 @@ test_that("build_semantic_graph renders declared foreign keys as edges", {
   expect_equal(fk$to, "dimension_person.person_key")
 })
 
-test_that("the shipped model declares the slice tables", {
+test_that("the shipped model maps every published table and column", {
   model <- read_semantic_model()
-  expect_setequal(
-    model$tables$name,
-    c(
-      "dimension_identifier",
-      "dimension_person",
-      "fact_draft_selection",
-      "person_season",
-      "player_season_changes",
-      "outcomes",
-      "coaches"
-    )
+  files <- list.files(
+    system.file("dict", package = "cfb2nfl"),
+    pattern = "[.]yml$",
+    full.names = TRUE
   )
+  skip_if(length(files) == 0L, "no dictionaries")
+  dicts <- lapply(files, yaml::read_yaml)
+  names(dicts) <- vapply(dicts, \(x) x$dataset, character(1))
+  expect_setequal(model$tables$name, names(dicts))
+  for (table in names(dicts)) {
+    expected <- vapply(dicts[[table]]$columns, \(x) x$name, character(1))
+    mapped <- model$columns$name[model$columns$table == table]
+    expect_setequal(mapped, expected)
+  }
+  # Every mapped column points at a declared property.
+  expect_true(all(model$columns$property %in% model$properties$code))
 })
 
 test_that("contract_semantic_model passes the shipped model", {
@@ -159,4 +163,75 @@ test_that("contract_semantic_model catches a bad model", {
   bad_fk <- model
   bad_fk$foreign_keys$column[1] <- "no_such_column"
   expect_false(ok(bad_fk))
+})
+
+test_that("the shipped model carries the ontology alignment", {
+  model <- read_semantic_model()
+  expect_true(all(c("cfb", "obo", "cco", "skos") %in% names(model$prefixes)))
+  expect_gt(nrow(model$external_terms), 0L)
+  expect_gt(nrow(model$concepts), 0L)
+  # Every cited external term is registered with its verified release.
+  cited <- c(
+    stats::na.omit(model$classes$iri),
+    model$class_alignments$term,
+    stats::na.omit(model$properties$sub_property_of)
+  )
+  expect_true(all(cited %in% model$external_terms$curie))
+  # Every object property names an RO, BFO or IAO property.
+  objects <- model$properties[model$properties$kind == "object", ]
+  expect_true(nrow(objects) > 0L)
+  expect_true(all(grepl("^obo:", objects$sub_property_of)))
+  # Foreign-key properties are declared object properties.
+  fk_props <- stats::na.omit(model$foreign_keys$property)
+  expect_true(all(fk_props %in% objects$code))
+  # Each concept is sourced and has at least one notation.
+  expect_true(all(lengths(model$concepts$notation) >= 1L))
+  expect_false(anyDuplicated(model$concepts$code) > 0L)
+})
+
+test_that("contract_semantic_model catches a broken alignment", {
+  skip_if_not_installed("pointblank")
+  model <- read_semantic_model()
+  ok <- function(m) {
+    pointblank::all_passed(contract_semantic_model(m, stop_on_fail = FALSE))
+  }
+  # A term cited but never verified.
+  unverified <- model
+  unverified$class_alignments$term[1] <- "obo:BFO_9999999"
+  expect_false(ok(unverified))
+  # A prefix nobody declared.
+  no_prefix <- model
+  no_prefix$class_alignments$term[1] <- "zzz:Thing"
+  expect_false(ok(no_prefix))
+  # A class cut off from BFO.
+  orphan <- model
+  orphan$classes$parent[orphan$classes$code == "person"] <- NA_character_
+  expect_false(ok(orphan))
+  # An object property with no RO/BFO/IAO parent.
+  loose <- model
+  loose$properties$sub_property_of[loose$properties$code == "denotes"] <-
+    NA_character_
+  expect_false(ok(loose))
+})
+
+test_that("the overview keeps classes and tables and lifts foreign keys", {
+  model <- read_semantic_model()
+  overview <- semantic_map_overview(model)
+  expect_setequal(
+    overview$nodes$id[overview$nodes$type == "class"],
+    model$classes$code
+  )
+  # A table named after its class is that class's node.
+  expect_setequal(
+    c(overview$nodes$id[overview$nodes$type == "table"], "person_season"),
+    union(model$tables$name, "person_season")
+  )
+  expect_false(anyNA(overview$edges$to))
+  expect_true(all(
+    c(overview$edges$from, overview$edges$to) %in% overview$nodes$id
+  ))
+  fk <- overview$edges[overview$edges$kind == "foreign-key", ]
+  expect_true(
+    any(fk$from == "dimension_identifier" & fk$to == "dimension_person")
+  )
 })

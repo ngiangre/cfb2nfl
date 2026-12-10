@@ -11,11 +11,15 @@ read_semantic_model(path = ontology_file("model.yml"))
 by default.}
 }
 \value{
-A list: \code{classes} (\code{code}, \code{definition}, \code{source}, \code{parent}),
-\code{properties} (\code{code}, \code{domain}, \code{range}, \code{definition}), \code{tables}
-(\code{name}, \code{class}), \code{columns} (\code{table}, \code{name}, \code{property}) and
+A list: \code{classes} (\code{code}, \code{definition}, \code{source}, \code{parent},
+\code{iri}), \code{class_alignments} (\code{class}, \code{relation}, \code{term}), \code{properties}
+(\code{code}, \code{domain}, \code{range}, \code{definition}, \code{kind}, \code{sub_property_of}),
+\code{tables} (\code{name}, \code{class}, \code{source_named}), \code{columns} (\code{table}, \code{name}, \code{property}),
 \code{foreign_keys} (\code{table}, \code{column}, \code{references_table},
-\code{references_column}).
+\code{references_column}, \code{property}), \code{prefixes} (a named character vector),
+\code{external_terms} (\code{curie}, \code{label}, \code{kind}, \code{ontology}) and \code{concepts}
+(\code{code}, \code{notation}, \code{scheme}, \code{definition}, \code{source}). The last three are
+empty when the YAML declares none.
 }
 \description{
 Parses \code{inst/ontology/model.yml} — the hand-edited source of classes,
@@ -31,6 +35,7 @@ model$tables$name
 }
 \seealso{
 Other explorer assets:
+\code{\link[=alignment_checks]{alignment_checks()}},
 \code{\link[=build_explorer_careers]{build_explorer_careers()}},
 \code{\link[=build_explorer_combine]{build_explorer_combine()}},
 \code{\link[=build_explorer_draft]{build_explorer_draft()}},
@@ -71,11 +76,13 @@ Other explorer assets:
 \code{\link[=ontology_file]{ontology_file()}},
 \code{\link[=parse_query_joins]{parse_query_joins()}},
 \code{\link[=read_features]{read_features()}},
+\code{\link[=semantic_map_overview]{semantic_map_overview()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},
 \code{\link[=write_explorer_combine]{write_explorer_combine()}},
 \code{\link[=write_explorer_players]{write_explorer_players()}},
 \code{\link[=write_explorer_plays]{write_explorer_plays()}},
-\code{\link[=write_explorer_team_games]{write_explorer_team_games()}}
+\code{\link[=write_explorer_team_games]{write_explorer_team_games()}},
+\code{\link[=write_ontology_ttl]{write_ontology_ttl()}}
 }
 \concept{explorer assets}

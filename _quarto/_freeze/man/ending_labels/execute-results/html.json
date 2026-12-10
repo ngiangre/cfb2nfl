@@ -1,8 +1,8 @@
 {
-  "hash": "e9a629dd74e4563191e71c1833659a81",
+  "hash": "3ecdf27725c2a2b34c776ea745cc1db4",
   "result": {
     "engine": "knitr",
-    "markdown": "## Reader-facing labels for the career endings {.unnumbered}\n\n\n### Description\n\nReader-facing labels for the career endings\n\n\n\n### Usage\n\n<pre><code class='language-R'>ending_labels()\n</code></pre>\n\n\n### Value\n\nA named character vector: ending code to label, in plot order.\n\n\n\n### See Also\n\nOther outcomes stage:\n<code>build_outcomes()</code>,\n<code>career_end_status()</code>,\n<code>career_endings()</code>,\n<code>ending_hazards()</code>,\n<code>ending_incidence()</code>,\n<code>ending_multinom()</code>,\n<code>min_or_na()</code>,\n<code>never_eligible_entrants()</code>,\n<code>outcomes_backbone()</code>,\n<code>pre_enrollment_seasons()</code>,\n<code>with_person_id()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nending_labels()\n```\n:::\n\n",
+    "markdown": "## Reader-facing labels for the career endings {.unnumbered}\n\n\n### Description\n\nReader-facing labels for the career endings\n\n\n\n### Usage\n\n<pre><code class='language-R'>ending_labels()\n</code></pre>\n\n\n### Value\n\nA named character vector: ending code to label, in plot order.\n\n\n\n### See Also\n\nOther outcomes stage:\n<code>build_outcomes()</code>,\n<code>build_person_season()</code>,\n<code>career_end_status()</code>,\n<code>career_endings()</code>,\n<code>ending_hazards()</code>,\n<code>ending_incidence()</code>,\n<code>ending_multinom()</code>,\n<code>min_or_na()</code>,\n<code>never_eligible_entrants()</code>,\n<code>outcomes_backbone()</code>,\n<code>pre_enrollment_seasons()</code>,\n<code>with_person_id()</code>\n\n\n\n### Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nlibrary(\"cfb2nfl\")\n\nending_labels()\n```\n:::\n\n",
     "supporting": [],
     "filters": [
       "rmarkdown/pagebreak.lua"

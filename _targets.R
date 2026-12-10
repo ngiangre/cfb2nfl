@@ -1450,6 +1450,14 @@ list(
     format = "file"
   ),
   tar_target(
+    ontology_ttl,
+    {
+      write_ontology_ttl(read_semantic_model(), "inst/ontology/cfb.ttl")
+      "inst/ontology/cfb.ttl"
+    },
+    format = "file"
+  ),
+  tar_target(
     outcomes_file,
     parquet_asset(
       "data/outcomes.parquet",

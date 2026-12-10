@@ -1,5 +1,18 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Ontology (feature F26 slice 2, issue
+  [#191](https://github.com/ngiangre/cfb2nfl/issues/191)): `inst/ontology/cfb.ttl`
+  is generated from `inst/ontology/model.yml` by `write_ontology_ttl()` (target
+  `ontology_ttl`) and aligned to BFO 2020, RO, IAO, CCO, SKOS, OWL-Time and
+  PROV-O by IRI, with every external term and its verified release registered
+  in the model. Every published table and column is now mapped to a class or
+  property (`nfl_pbp` and `nfl_participation` as column groups), abbreviations
+  live on as sourced SKOS concept notations, and the new
+  `semantic_map_overview()` replaces the ERD widget on the Data page, which
+  links to `cfb.ttl`. A completeness test, a committed-Turtle diff test and a
+  ROBOT (ELK) reasoner test run in CI; the published data is unchanged. See
+  [decision 0063](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0063-generated-ontology-and-iri-alignment.md).
+
 - Spelled-out names and the person-season unit (feature F26 slice 9, issue
   #198): abbreviations are gone from the published schema — `outcome_*_d` is
   `outcome_*_next_draft`, `outcome_nfl_entry_*` is
