@@ -1,0 +1,65 @@
+dataset: dimension_organization
+source: "derived in-pipeline (build_dimension_organization from teams, conference_tiers and the NFL club crosswalk; no new parquet, plan f26-slice3)"
+grain: "one organization: a college program, a conference or an NFL club"
+key: "organization_key, unique"
+description: >
+  Every organization once, whatever its type (decision 0064: a conference is
+  an organization). Programs carry the teams display attributes; conferences
+  and clubs leave them null.
+columns:
+  - name: organization_key
+    type: string
+    description: "Stable key of an organization: college_program|<CFBD team id>, conference|<name> or national_football_league_club|<abbreviation>."
+    provenance: derived (build_dimension_organization)
+  - name: organization_type
+    type: string
+    description: "college_program, conference or national_football_league_club."
+    provenance: derived (build_dimension_organization)
+  - name: organization_name
+    type: string
+    description: "The organization's name as its source spells it."
+    provenance: derived (build_dimension_organization)
+  - name: mascot
+    type: string
+    description: "Team mascot."
+    provenance: derived (build_dimension_organization)
+  - name: abbreviation
+    type: string
+    description: "Short label (NA for many types)."
+    provenance: derived (build_dimension_organization)
+  - name: classification
+    type: string
+    description: "Division: fbs, fcs, ii, iii (filled from the nearest season when the team has no games; NA if never in games or when the games list none)."
+    provenance: derived (build_dimension_organization)
+  - name: college_football_data_team_identifier
+    type: string
+    description: "The CFBD team id of a college program; null for conferences and clubs."
+    provenance: derived (build_dimension_organization)
+  - name: primary_color
+    type: string
+    description: "The program's primary colour (display only, decision 0008)."
+    provenance: derived (build_dimension_organization)
+  - name: alternate_color
+    type: string
+    description: "Alternate team color (hex)."
+    provenance: derived (build_dimension_organization)
+  - name: logo_light
+    type: string
+    description: "Light-background logo URL; NA for a few small programs."
+    provenance: derived (build_dimension_organization)
+  - name: logo_dark
+    type: string
+    description: "Dark-background logo URL; NA when unavailable."
+    provenance: derived (build_dimension_organization)
+  - name: venue_place_key
+    type: string
+    description: "Key of the program's home stadium in the place dimension."
+    provenance: derived (build_dimension_organization)
+  - name: home_place_key
+    type: string
+    description: "Key of the town a program or club is based in, in the place dimension."
+    provenance: derived (build_dimension_organization)
+  - name: current_conference_organization_key
+    type: string
+    description: "Key of the conference organization a program belongs to now; null for conferences and clubs."
+    provenance: derived (build_dimension_organization)

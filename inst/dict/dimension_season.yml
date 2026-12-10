@@ -1,0 +1,29 @@
+dataset: dimension_season
+source: "derived in-pipeline (build_dimension_season from the published season-keyed tables, games and nfl_rosters_weekly; no new parquet, plan f26-slice3)"
+grain: "one league-season, or one week of it (week is null on the season row)"
+key: "(league, season, week), unique"
+description: >
+  The calendar every season-keyed table joins to. Week rows exist only where
+  a source has weeks (college games, NFL weekly rosters). The NFL flags use
+  the college calendar (decision 0064).
+columns:
+  - name: league
+    type: string
+    description: "The league a season belongs to: college or national_football_league."
+    provenance: derived (build_dimension_season)
+  - name: season
+    type: int32
+    description: "Season year."
+    provenance: derived (build_dimension_season)
+  - name: week
+    type: int32
+    description: "Week number (per seasonType)."
+    provenance: derived (build_dimension_season)
+  - name: is_current
+    type: logical
+    description: "True for the season under way on the build date (the college calendar turns over on August 1)."
+    provenance: derived (build_dimension_season)
+  - name: is_completed
+    type: logical
+    description: "True once the season is settled: the college season is complete from March 1 of the following year. The NFL season uses the same calendar, an approximation."
+    provenance: derived (build_dimension_season)
