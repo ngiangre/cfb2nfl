@@ -127,6 +127,12 @@ all of it. Years 2010–2026.
   (`R/semantic_map.R`; `contract_foreign_keys()` and the name-token test gate
   new tables). Join people through `dimension_identifier` on a source id;
   `person_key` values change when a new link merges two people.
+  `inst/ontology/cfb.ttl` is **generated** from `model.yml` by
+  `write_ontology_ttl()` (target `ontology_ttl`, decision 0063): never
+  hand-edit it. Every published table and column needs a `model.yml` entry
+  (completeness test), every external term an `external_terms:` entry, and a
+  `source_named: true` table keeps its source's names. `robot reason` runs in
+  CI (`ROBOT_JAR` or `~/bin/robot` locally).
 
 - **`data/` is gitignored — NO parquet is tracked in git.** Do **not** `git add`
   or commit `data/*.parquet` (a `git status` won't even show it). The **cleaned**
