@@ -35,11 +35,15 @@ ontology_file <- function(...) {
 #' @param path Path to the model YAML; the shipped `inst/ontology/model.yml`
 #'   by default.
 #'
-#' @return A list: `classes` (`code`, `definition`, `source`, `parent`),
-#'   `properties` (`code`, `domain`, `range`, `definition`), `tables`
-#'   (`name`, `class`), `columns` (`table`, `name`, `property`) and
+#' @return A list: `classes` (`code`, `definition`, `source`, `parent`,
+#'   `iri`), `class_alignments` (`class`, `relation`, `term`), `properties`
+#'   (`code`, `domain`, `range`, `definition`, `kind`, `sub_property_of`),
+#'   `tables` (`name`, `class`, `source_named`), `columns` (`table`, `name`, `property`),
 #'   `foreign_keys` (`table`, `column`, `references_table`,
-#'   `references_column`).
+#'   `references_column`, `property`), `prefixes` (a named character vector),
+#'   `external_terms` (`curie`, `label`, `kind`, `ontology`) and `concepts`
+#'   (`code`, `notation`, `scheme`, `definition`, `source`). The last three are
+#'   empty when the YAML declares none.
 #' @family explorer assets
 #' @export
 #' @examples
@@ -77,8 +81,30 @@ read_semantic_model <- function(path = ontology_file("model.yml")) {
       raw$classes,
       \(x) x$parent %||% NA_character_,
       character(1)
+    ),
+    iri = vapply(
+      raw$classes,
+      \(x) x$iri %||% NA_character_,
+      character(1)
     )
   )
+  aligned <- dplyr::bind_rows(lapply(raw$classes, function(x) {
+    if (!length(x$aligned_to)) {
+      return(NULL)
+    }
+    tibble::tibble(
+      class = x$code,
+      relation = vapply(x$aligned_to, \(a) a$relation, character(1)),
+      term = vapply(x$aligned_to, \(a) a$term, character(1))
+    )
+  }))
+  if (!nrow(aligned)) {
+    aligned <- tibble::tibble(
+      class = character(),
+      relation = character(),
+      term = character()
+    )
+  }
   properties <- tibble::tibble(
     code = vapply(raw$properties, \(x) x$code, character(1)),
     domain = vapply(
@@ -95,6 +121,16 @@ read_semantic_model <- function(path = ontology_file("model.yml")) {
       raw$properties,
       \(x) x$definition %||% "",
       character(1)
+    ),
+    kind = vapply(
+      raw$properties,
+      \(x) x$kind %||% "datatype",
+      character(1)
+    ),
+    sub_property_of = vapply(
+      raw$properties,
+      \(x) x$sub_property_of %||% NA_character_,
+      character(1)
     )
   )
   if (is.null(raw$tables) || !length(raw$tables)) {
@@ -106,23 +142,43 @@ read_semantic_model <- function(path = ontology_file("model.yml")) {
       raw$tables,
       \(x) x$class %||% NA_character_,
       character(1)
+    ),
+    source_named = vapply(
+      raw$tables,
+      \(x) isTRUE(x$source_named),
+      logical(1)
     )
   )
   columns <- dplyr::bind_rows(lapply(seq_along(raw$tables), function(i) {
     x <- raw$tables[[i]]
     cols <- x$columns
-    if (is.null(cols) || !length(cols)) {
+    grouped <- dplyr::bind_rows(lapply(x$column_groups, function(g) {
+      tibble::tibble(
+        table = x$name,
+        name = as.character(unlist(g$columns)),
+        property = g$property
+      )
+    }))
+    if ((is.null(cols) || !length(cols)) && !nrow(grouped)) {
       stop("table ", x$name, " declares no columns", call. = FALSE)
     }
-    tibble::tibble(
-      table = x$name,
-      name = vapply(cols, \(c) c$name, character(1)),
-      property = vapply(
-        cols,
-        \(c) c$property %||% NA_character_,
-        character(1)
-      )
+    named <- tibble::tibble(
+      table = character(),
+      name = character(),
+      property = character()
     )
+    if (length(cols)) {
+      named <- tibble::tibble(
+        table = x$name,
+        name = vapply(cols, \(c) c$name, character(1)),
+        property = vapply(
+          cols,
+          \(c) c$property %||% NA_character_,
+          character(1)
+        )
+      )
+    }
+    dplyr::bind_rows(named, grouped)
   }))
   fks <- raw$foreign_keys %||% list()
   if (length(fks)) {
@@ -142,7 +198,8 @@ read_semantic_model <- function(path = ontology_file("model.yml")) {
         table = k$table,
         column = k$column,
         references_table = k$references_table,
-        references_column = k$references_column
+        references_column = k$references_column,
+        property = k$property %||% NA_character_
       )
     }))
   } else {
@@ -150,15 +207,34 @@ read_semantic_model <- function(path = ontology_file("model.yml")) {
       table = character(),
       column = character(),
       references_table = character(),
-      references_column = character()
+      references_column = character(),
+      property = character()
     )
   }
+  prefixes <- unlist(raw$prefixes) %||% character()
+  external_terms <- tibble::tibble(
+    curie = vapply(raw$external_terms, \(x) x$curie, character(1)),
+    label = vapply(raw$external_terms, \(x) x$label, character(1)),
+    kind = vapply(raw$external_terms, \(x) x$kind, character(1)),
+    ontology = vapply(raw$external_terms, \(x) x$ontology, character(1))
+  )
+  concepts <- tibble::tibble(
+    code = vapply(raw$concepts, \(x) x$code, character(1)),
+    notation = lapply(raw$concepts, \(x) as.character(unlist(x$notation))),
+    scheme = vapply(raw$concepts, \(x) x$scheme, character(1)),
+    definition = vapply(raw$concepts, \(x) x$definition, character(1)),
+    source = vapply(raw$concepts, \(x) x$source, character(1))
+  )
   list(
     classes = classes,
+    class_alignments = aligned,
     properties = properties,
     tables = tables,
     columns = columns,
-    foreign_keys = foreign_keys
+    foreign_keys = foreign_keys,
+    prefixes = prefixes,
+    external_terms = external_terms,
+    concepts = concepts
   )
 }
 
@@ -296,6 +372,99 @@ build_semantic_graph <- function(model) {
   )
 }
 
+#' Summarise the semantic map for the Data page
+#'
+#' Reduces a model to the overview the Data page draws: a node per class and
+#' per published table (the 900-odd columns would bury it), `is-a` edges
+#' between classes, a `maps-to` edge from each table to its class, and each
+#' foreign key lifted to a `foreign-key` edge between tables. A table's
+#' tooltip lists its mapped columns, so column-level detail stays one hover
+#' away; the full column graph is still [build_semantic_graph()].
+#'
+#' @param model A model from [read_semantic_model()].
+#' @param max_columns Columns named in a table's tooltip before it truncates.
+#'
+#' @return A list: `nodes` (`id`, `type`, `label`, `title`) and `edges`
+#'   (`from`, `to`, `kind`, `title`).
+#' @family explorer assets
+#' @export
+#' @examples
+#' \dontrun{
+#' semantic_map_overview(read_semantic_model())$edges
+#' }
+semantic_map_overview <- function(model, max_columns = 12L) {
+  graph <- build_semantic_graph(model)
+  tooltip <- function(id, definition, extra = NULL) {
+    paste0(
+      "<b>",
+      id,
+      "</b><br>",
+      definition,
+      if (!is.null(extra)) paste0("<br><i>", extra, "</i>")
+    )
+  }
+  class_nodes <- graph$nodes[graph$nodes$type == "class", ]
+  by_table <- split(model$columns$name, model$columns$table)
+  table_nodes <- model$tables |>
+    dplyr::left_join(
+      dplyr::select(model$classes, class = "code", class_def = "definition"),
+      by = "class"
+    )
+  table_nodes <- dplyr::filter(table_nodes, !.data$name %in% class_nodes$id)
+  table_cols <- vapply(
+    table_nodes$name,
+    function(t) {
+      cols <- by_table[[t]]
+      shown <- utils::head(cols, max_columns)
+      paste0(
+        length(cols),
+        " columns: ",
+        paste(shown, collapse = ", "),
+        if (length(cols) > max_columns) ", ..."
+      )
+    },
+    character(1)
+  )
+  nodes <- dplyr::bind_rows(
+    tibble::tibble(
+      id = class_nodes$id,
+      type = "class",
+      label = class_nodes$label,
+      title = tooltip(class_nodes$id, class_nodes$definition)
+    ),
+    tibble::tibble(
+      id = table_nodes$name,
+      type = "table",
+      label = table_nodes$name,
+      title = tooltip(table_nodes$name, table_nodes$class_def, table_cols)
+    )
+  )
+  keep <- graph$edges$kind == "is-a" |
+    (graph$edges$kind == "maps-to" &
+      graph$edges$from %in% table_nodes$name &
+      graph$edges$to %in% class_nodes$id)
+  edges <- graph$edges[keep, ] |>
+    dplyr::transmute(
+      .data$from,
+      .data$to,
+      .data$kind,
+      title = .data$definition
+    )
+  fks <- model$foreign_keys |>
+    dplyr::filter(
+      .data$table %in% nodes$id,
+      .data$references_table %in% nodes$id
+    ) |>
+    dplyr::distinct(.data$table, .data$references_table, .keep_all = TRUE) |>
+    dplyr::transmute(
+      from = .data$table,
+      to = .data$references_table,
+      kind = "foreign-key",
+      title = paste0("Joins ", .data$column, " to ", .data$references_column)
+    )
+  list(nodes = nodes, edges = dplyr::bind_rows(edges, fks))
+}
+
 #' Contract for the semantic model
 #'
 #' Validates a model from [read_semantic_model()]: the three slice-1 tables
@@ -357,7 +526,8 @@ contract_semantic_model <- function(model, stop_on_fail = TRUE) {
     table_checks,
     class_checks,
     property_checks,
-    fk_checks
+    fk_checks,
+    alignment_checks(model)
   )
 
   agent <- pointblank::create_agent(checked, label = "semantic_model") |>
@@ -365,6 +535,75 @@ contract_semantic_model <- function(model, stop_on_fail = TRUE) {
     pointblank::col_vals_equal("ok", TRUE) |>
     pointblank::interrogate()
   enforce_contract(agent, "semantic_model", stop_on_fail)
+}
+
+#' Check the model's ontology alignment
+#'
+#' Slice 2's alignment checks: every CURIE the model cites uses a declared
+#' prefix and is a verified external term, every class chains through
+#' `parent` to a BFO class, every object property is a sub-property of an
+#' external one, and every concept is sourced. Models that declare no
+#' prefixes (toy models) are not checked.
+#'
+#' @param model A model from [read_semantic_model()].
+#'
+#' @return A tibble with one row per check: `check` and `ok`.
+#' @family explorer assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' alignment_checks(read_semantic_model())
+#' }
+alignment_checks <- function(model) {
+  empty <- tibble::tibble(check = character(), ok = logical())
+  if (!length(model$prefixes)) {
+    return(empty)
+  }
+  registered <- model$external_terms$curie
+  cited <- c(
+    stats::na.omit(model$classes$iri),
+    model$class_alignments$term,
+    stats::na.omit(model$properties$sub_property_of)
+  )
+  prefix_ok <- sub(":.*$", "", cited) %in% names(model$prefixes)
+  anchored <- function(code) {
+    seen <- character()
+    while (!is.na(code) && !code %in% seen) {
+      row <- model$classes[model$classes$code == code, ]
+      if (!nrow(row)) {
+        return(FALSE)
+      }
+      if (!is.na(row$iri) && grepl("^obo:BFO_", row$iri)) {
+        return(TRUE)
+      }
+      seen <- c(seen, code)
+      code <- row$parent
+    }
+    FALSE
+  }
+  objects <- model$properties[model$properties$kind == "object", ]
+  dplyr::bind_rows(
+    tibble::tibble(
+      check = paste("prefix_declared:", cited),
+      ok = prefix_ok
+    ),
+    tibble::tibble(
+      check = paste("external_term_verified:", cited),
+      ok = cited %in% registered
+    ),
+    tibble::tibble(
+      check = paste("class_chains_to_bfo:", model$classes$code),
+      ok = vapply(model$classes$code, anchored, logical(1))
+    ),
+    tibble::tibble(
+      check = paste("object_property_aligned:", objects$code),
+      ok = !is.na(objects$sub_property_of)
+    ),
+    tibble::tibble(
+      check = paste("concept_sourced:", model$concepts$code),
+      ok = nzchar(model$concepts$definition) & nzchar(model$concepts$source)
+    )
+  )
 }
 
 # One rule per declared foreign key: no orphan rows. One scan rule per
@@ -655,4 +894,299 @@ read_features <- function() {
     )
   }
   list(features = to_tibble(raw$features), labels = to_tibble(raw$labels))
+}
+
+#' Write the semantic model as OWL Turtle
+#'
+#' Generates `cfb.ttl` from a model from [read_semantic_model()] (decision
+#' 0060, D5: nobody hand-edits Turtle). External terms are referenced by IRI,
+#' not imported: each cited class or property is declared locally, and each
+#' local class carries an `rdfs:subClassOf` to its BFO parent plus a
+#' `skos:exactMatch` or `skos:closeMatch` to the external term it aligns to.
+#' Tables and columns are individuals tied to their class or property;
+#' concepts are SKOS concepts with their notation, definition and source
+#' (`dcterms:source` carries the source as text). Output order follows the
+#' model, so the same model always writes the same file.
+#'
+#' @param model A model from [read_semantic_model()].
+#' @param path File to write; `NULL` returns the lines without writing.
+#'
+#' @return The lines of Turtle, invisibly when `path` is given, else visibly.
+#' @family explorer assets
+#' @export
+#' @examples
+#' \dontrun{
+#' write_ontology_ttl(read_semantic_model(), tempfile(fileext = ".ttl"))
+#' }
+write_ontology_ttl <- function(model, path = NULL) {
+  base <- unname(model$prefixes["cfb"])
+  q <- function(x) {
+    x <- gsub("\\", "\\\\", x, fixed = TRUE)
+    x <- gsub("\"", "\\\"", x, fixed = TRUE)
+    x <- gsub("\n", "\\n", x, fixed = TRUE)
+    paste0("\"", x, "\"")
+  }
+  label <- function(x) gsub("_", " ", x)
+  cls_iri <- stats::setNames(
+    ifelse(
+      is.na(model$classes$iri),
+      paste0("cfb:", model$classes$code),
+      model$classes$iri
+    ),
+    model$classes$code
+  )
+  prop_iri <- stats::setNames(
+    paste0("cfb:", model$properties$code),
+    model$properties$code
+  )
+  xsd <- c(
+    string = "xsd:string",
+    integer = "xsd:integer",
+    boolean = "xsd:boolean",
+    double = "xsd:double",
+    numeric = "xsd:double"
+  )
+  # SKOS match links relate classes here, so they are annotations (no punning)
+  annotation_kinds <- c("skos:exactMatch", "skos:closeMatch")
+
+  block <- function(subject, type, ...) {
+    parts <- c(...)
+    parts <- parts[!is.na(parts) & nzchar(parts)]
+    paste0(
+      subject,
+      "\n    a ",
+      type,
+      " ;\n    ",
+      paste(parts, collapse = " ;\n    "),
+      " .\n"
+    )
+  }
+
+  header <- c(
+    paste0("@prefix ", names(model$prefixes), ": <", model$prefixes, "> ."),
+    paste0("@prefix : <", base, "> ."),
+    "",
+    paste0("<", sub("#$", "", base), "> a owl:Ontology ;"),
+    paste0("    rdfs:label ", q("cfb2nfl ontology"), " ;"),
+    paste0(
+      "    skos:definition ",
+      q(
+        "The classes, properties, tables and sourced vocabulary of the cfb2nfl data model, generated from inst/ontology/model.yml."
+      ),
+      " ."
+    ),
+    ""
+  )
+
+  ext <- model$external_terms
+  ext_decl <- vapply(
+    seq_len(nrow(ext)),
+    function(i) {
+      kind <- ext$kind[i]
+      if (ext$curie[i] %in% annotation_kinds) {
+        kind <- "annotation_property"
+      }
+      type <- switch(
+        kind,
+        class = "owl:Class",
+        object_property = "owl:ObjectProperty",
+        datatype_property = "owl:DatatypeProperty",
+        annotation_property = "owl:AnnotationProperty"
+      )
+      block(
+        ext$curie[i],
+        type,
+        paste0("rdfs:label ", q(ext$label[i])),
+        paste0(
+          "rdfs:comment ",
+          q(paste("Referenced, not imported:", ext$ontology[i]))
+        )
+      )
+    },
+    character(1)
+  )
+
+  local_classes <- model$classes
+  class_decl <- vapply(
+    seq_len(nrow(local_classes)),
+    function(i) {
+      code <- local_classes$code[i]
+      parent <- local_classes$parent[i]
+      al <- model$class_alignments[model$class_alignments$class == code, ]
+      sub <- al$term[al$relation == "subclass_of"]
+      if (!is.na(parent)) {
+        sub <- c(cls_iri[[parent]], sub)
+      }
+      matches <- vapply(
+        seq_len(nrow(al)),
+        function(j) {
+          switch(
+            al$relation[j],
+            exact_match = paste0("skos:exactMatch ", al$term[j]),
+            close_match = paste0("skos:closeMatch ", al$term[j]),
+            NA_character_
+          )
+        },
+        character(1)
+      )
+      block(
+        cls_iri[[code]],
+        "owl:Class",
+        paste0("rdfs:label ", q(label(code))),
+        paste0("skos:definition ", q(local_classes$definition[i])),
+        paste0("dcterms:source ", q(local_classes$source[i])),
+        if (length(sub)) {
+          paste0("rdfs:subClassOf ", paste(unique(sub), collapse = ", "))
+        },
+        if (any(!is.na(matches))) {
+          paste(matches[!is.na(matches)], collapse = " ;\n    ")
+        }
+      )
+    },
+    character(1)
+  )
+
+  props <- model$properties
+  prop_decl <- vapply(
+    seq_len(nrow(props)),
+    function(i) {
+      p <- props[i, ]
+      is_obj <- p$kind == "object"
+      range <- if (is.na(p$range)) {
+        NA_character_
+      } else if (is_obj) {
+        cls_iri[[p$range]]
+      } else {
+        xsd[[p$range]]
+      }
+      block(
+        prop_iri[[p$code]],
+        if (is_obj) "owl:ObjectProperty" else "owl:DatatypeProperty",
+        paste0("rdfs:label ", q(label(p$code))),
+        paste0("skos:definition ", q(p$definition)),
+        if (!is.na(p$domain)) paste0("rdfs:domain ", cls_iri[[p$domain]]),
+        if (!is.na(range)) paste0("rdfs:range ", range),
+        if (!is.na(p$sub_property_of)) {
+          paste0("rdfs:subPropertyOf ", p$sub_property_of)
+        }
+      )
+    },
+    character(1)
+  )
+
+  table_class <- c(
+    block(
+      ":Table",
+      "owl:Class",
+      paste0("rdfs:label ", q("published table")),
+      "rdfs:subClassOf obo:IAO_0000030"
+    ),
+    block(
+      ":Column",
+      "owl:Class",
+      paste0("rdfs:label ", q("published column")),
+      "rdfs:subClassOf obo:IAO_0000030"
+    ),
+    block(
+      ":describes",
+      "owl:AnnotationProperty",
+      paste0("rdfs:label ", q("describes class"))
+    ),
+    block(
+      ":represents",
+      "owl:AnnotationProperty",
+      paste0("rdfs:label ", q("represents property"))
+    ),
+    block(
+      ":referencesColumn",
+      "owl:AnnotationProperty",
+      paste0("rdfs:label ", q("references column"))
+    )
+  )
+  fk <- model$foreign_keys
+  table_decl <- vapply(
+    seq_len(nrow(model$tables)),
+    function(i) {
+      tb <- model$tables$name[i]
+      block(
+        paste0(":table_", tb),
+        "owl:NamedIndividual, :Table",
+        paste0("rdfs:label ", q(tb)),
+        paste0(":describes ", cls_iri[[model$tables$class[i]]])
+      )
+    },
+    character(1)
+  )
+  col_decl <- vapply(
+    seq_len(nrow(model$columns)),
+    function(i) {
+      cl <- model$columns[i, ]
+      k <- fk[fk$table == cl$table & fk$column == cl$name, ]
+      block(
+        paste0(":column_", cl$table, "_", cl$name),
+        "owl:NamedIndividual, :Column",
+        paste0("rdfs:label ", q(paste0(cl$table, ".", cl$name))),
+        paste0("obo:BFO_0000050 :table_", cl$table),
+        if (!is.na(cl$property)) {
+          paste0(":represents ", prop_iri[[cl$property]])
+        },
+        if (nrow(k)) {
+          paste0(
+            ":referencesColumn :column_",
+            k$references_table[1],
+            "_",
+            k$references_column[1]
+          )
+        }
+      )
+    },
+    character(1)
+  )
+
+  schemes <- unique(model$concepts$scheme)
+  scheme_decl <- vapply(
+    schemes,
+    \(s) {
+      block(
+        paste0(":scheme_", s),
+        "owl:NamedIndividual, skos:ConceptScheme",
+        paste0("rdfs:label ", q(label(s)))
+      )
+    },
+    character(1)
+  )
+  concept_decl <- vapply(
+    seq_len(nrow(model$concepts)),
+    function(i) {
+      cn <- model$concepts[i, ]
+      block(
+        paste0(":concept_", cn$code),
+        "owl:NamedIndividual, skos:Concept",
+        paste0("skos:prefLabel ", q(label(cn$code))),
+        paste0("skos:notation ", paste(q(cn$notation[[1]]), collapse = ", ")),
+        paste0("skos:definition ", q(cn$definition)),
+        paste0("dcterms:source ", q(cn$source)),
+        paste0("skos:inScheme :scheme_", cn$scheme)
+      )
+    },
+    character(1)
+  )
+
+  out <- c(
+    header,
+    unname(ext_decl),
+    unname(class_decl),
+    unname(prop_decl),
+    table_class,
+    unname(table_decl),
+    unname(col_decl),
+    unname(scheme_decl),
+    unname(concept_decl)
+  )
+  lines <- unlist(strsplit(paste(out, collapse = "\n"), "\n", fixed = TRUE))
+  if (is.null(path)) {
+    return(lines)
+  }
+  writeLines(lines, path)
+  invisible(lines)
 }

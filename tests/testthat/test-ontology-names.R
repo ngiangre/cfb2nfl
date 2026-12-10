@@ -3,16 +3,22 @@
 
 test_that("every model name splits into listed words", {
   model <- read_semantic_model()
+  # A source-named table keeps its source's own table and column names
+  # (CFBD, nflverse); its properties are still spelled out and checked.
+  ours <- model$tables$name[!model$tables$source_named]
   names <- c(
     model$classes$code,
     model$properties$code,
-    model$tables$name,
-    model$columns$name
+    ours,
+    model$columns$name[model$columns$table %in% ours]
   )
   tokens <- unique(unlist(strsplit(names, "_")))
   words <- readLines(system.file("ontology", "words.txt", package = "cfb2nfl"))
-  missing <- setdiff(tokens, words)
+  # A sourced concept's notation is a sourced word ("nfl" for the league).
+  notations <- tolower(unlist(model$concepts$notation))
+  missing <- setdiff(tokens, c(words, notations))
   expect_length(missing, 0L)
+  expect_true("nfl" %in% notations)
   # The vocabulary itself is clean: every listed word is lowercase a-z.
   expect_true(all(grepl("^[a-z0-9]+$", words)))
 })

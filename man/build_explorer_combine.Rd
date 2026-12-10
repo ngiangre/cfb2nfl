@@ -50,6 +50,7 @@ cmb[c("name", "pos", "forty", "outcome", "outcome_label")]
 }
 \seealso{
 Other explorer assets:
+\code{\link[=alignment_checks]{alignment_checks()}},
 \code{\link[=build_explorer_careers]{build_explorer_careers()}},
 \code{\link[=build_explorer_draft]{build_explorer_draft()}},
 \code{\link[=build_explorer_meta]{build_explorer_meta()}},
@@ -90,11 +91,13 @@ Other explorer assets:
 \code{\link[=parse_query_joins]{parse_query_joins()}},
 \code{\link[=read_features]{read_features()}},
 \code{\link[=read_semantic_model]{read_semantic_model()}},
+\code{\link[=semantic_map_overview]{semantic_map_overview()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},
 \code{\link[=write_explorer_combine]{write_explorer_combine()}},
 \code{\link[=write_explorer_players]{write_explorer_players()}},
 \code{\link[=write_explorer_plays]{write_explorer_plays()}},
-\code{\link[=write_explorer_team_games]{write_explorer_team_games()}}
+\code{\link[=write_explorer_team_games]{write_explorer_team_games()}},
+\code{\link[=write_ontology_ttl]{write_ontology_ttl()}}
 }
 \concept{explorer assets}
