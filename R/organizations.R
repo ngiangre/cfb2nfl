@@ -389,7 +389,7 @@ split_school_names <- function(x) {
 #' @return A tibble: `organization_key`, `organization_type`
 #'   (`college_program`, `conference`, `national_football_league_club`),
 #'   `organization_name`, `mascot`, `abbreviation`, `classification`,
-#'   `college_football_data_team_identifier`, `primary_color`,
+#'   `college_football_data_team_number`, `primary_color`,
 #'   `alternate_color`, `logo_light`, `logo_dark`, `venue_place_key`,
 #'   `home_place_key`, `current_conference_organization_key`.
 #' @family link
@@ -440,7 +440,7 @@ build_dimension_organization <- function(
     mascot = teams$mascot,
     abbreviation = teams$abbreviation,
     classification = teams$classification,
-    college_football_data_team_identifier = as.character(teams$team_id),
+    college_football_data_team_number = as.character(teams$team_id),
     primary_color = teams$color,
     alternate_color = teams$alt_color,
     logo_light = teams$logo_light,
@@ -499,7 +499,7 @@ organization_columns <- c(
   "mascot",
   "abbreviation",
   "classification",
-  "college_football_data_team_identifier",
+  "college_football_data_team_number",
   "primary_color",
   "alternate_color",
   "logo_light",

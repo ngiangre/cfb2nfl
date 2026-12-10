@@ -31,7 +31,7 @@ columns:
     type: string
     description: "Division: fbs, fcs, ii, iii (filled from the nearest season when the team has no games; NA if never in games or when the games list none)."
     provenance: derived (build_dimension_organization)
-  - name: college_football_data_team_identifier
+  - name: college_football_data_team_number
     type: string
     description: "The CFBD team id of a college program; null for conferences and clubs."
     provenance: derived (build_dimension_organization)

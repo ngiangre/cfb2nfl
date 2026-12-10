@@ -188,7 +188,7 @@ test_that("every teams row is one college program organization", {
   expect_setequal(programs$organization_name, e$teams$team)
   expect_equal(anyDuplicated(org$organization_key), 0L)
   expect_setequal(
-    programs$college_football_data_team_identifier,
+    programs$college_football_data_team_number,
     as.character(e$teams$team_id)
   )
 })

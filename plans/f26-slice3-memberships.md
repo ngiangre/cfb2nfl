@@ -224,7 +224,7 @@ decision 0056 table and the AGENTS.md layer list in Task 10).
   count reported by the contract; NFL clubs resolve from `nfl_team`,
   `team` and `draft_club` abbreviations; a relocation is one key.
 - [ ] Columns: `organization_key`, `organization_type`, `organization_name`,
-  `mascot`, `abbreviation`, `classification`, `college_football_data_team_identifier`,
+  `mascot`, `abbreviation`, `classification`, `college_football_data_team_number`,
   `primary_color`, `alternate_color`, `logo_light`, `logo_dark`
   (display-only, decision 0008), `venue_place_key`, `home_place_key`,
   `current_conference_organization_key`.

@@ -2581,9 +2581,9 @@ cfb:organization_name
     skos:definition "The organization's name as its source spells it." ;
     rdfs:range xsd:string .
 
-cfb:college_football_data_team_identifier
+cfb:college_football_data_team_number
     a owl:DatatypeProperty ;
-    rdfs:label "college football data team identifier" ;
+    rdfs:label "college football data team number" ;
     skos:definition "The CFBD team id of a college program; null for conferences and clubs." ;
     rdfs:range xsd:integer .
 
@@ -8453,11 +8453,11 @@ cfb:has_conference_organization
     obo:BFO_0000050 :table_dimension_organization ;
     :represents cfb:classification .
 
-:column_dimension_organization_college_football_data_team_identifier
+:column_dimension_organization_college_football_data_team_number
     a owl:NamedIndividual, :Column ;
-    rdfs:label "dimension_organization.college_football_data_team_identifier" ;
+    rdfs:label "dimension_organization.college_football_data_team_number" ;
     obo:BFO_0000050 :table_dimension_organization ;
-    :represents cfb:college_football_data_team_identifier .
+    :represents cfb:college_football_data_team_number .
 
 :column_dimension_organization_primary_color
     a owl:NamedIndividual, :Column ;

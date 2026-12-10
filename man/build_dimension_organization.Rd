@@ -24,7 +24,7 @@ build_dimension_organization(
 A tibble: \code{organization_key}, \code{organization_type}
 (\code{college_program}, \code{conference}, \code{national_football_league_club}),
 \code{organization_name}, \code{mascot}, \code{abbreviation}, \code{classification},
-\code{college_football_data_team_identifier}, \code{primary_color},
+\code{college_football_data_team_number}, \code{primary_color},
 \code{alternate_color}, \code{logo_light}, \code{logo_dark}, \code{venue_place_key},
 \code{home_place_key}, \code{current_conference_organization_key}.
 }
