@@ -695,3 +695,164 @@ build_dimension_season <- function(
     ) |>
     dplyr::arrange(.data$league != "college", .data$season, .data$week)
 }
+
+#' Build the organization-membership fact
+#'
+#' One row per `(organization_key, season)`: the conference organization a
+#' college program belonged to that season, with that conference-season's
+#' `tier` and a spelled-out `tier_label`. It replaces the copied conference
+#' columns and the `conference_tiers` lookup as the place a program's
+#' conference lives.
+#'
+#' Evidence is `player_stats` (team, conference, season) and `coaches`
+#' (school, conference, season). **`player_stats` wins a disagreement**, because
+#' `conference_tiers` is derived from it, so tiers stay what they are today;
+#' `coaches` fills program-seasons with no stat line. Each row records
+#' `conference_source` and `source_disagreement` (both sources resolved and
+#' named different conferences). A school or conference that does not resolve
+#' through [organization_key_for()] gets no row and is returned in
+#' `attr(, "unresolved")` (`source`, `name`, `season`, `type`), never dropped
+#' silently. Only seasons from the first `conference_tiers` season are kept
+#' (`coaches` reaches back to 1886, but no tier or stat line exists before
+#' 2010), so every row has a tier unless its conference-season is missing from
+#' `conference_tiers`, which keeps the row with a null tier.
+#'
+#' @param organization Output of [build_dimension_organization()].
+#' @param conference_tiers Cleaned `conference_tiers`.
+#' @param coaches Cleaned `coaches` (`school`, `conference`, `season`).
+#' @param player_stats Cleaned `player_stats` (`team`, `conference`,
+#'   `season`); only those columns are read.
+#'
+#' @return A tibble: `organization_key`, `season`,
+#'   `conference_organization_key`, `tier`, `tier_label`, `conference_source`,
+#'   `source_disagreement`, with the `unresolved` attribute.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' build_fact_organization_membership(
+#'   org,
+#'   e$conference_tiers,
+#'   e$coaches,
+#'   tibble::tibble(season = 2022L, team = "Oregon", conference = "Pac-12")
+#' )
+#' }
+build_fact_organization_membership <- function(
+  organization,
+  conference_tiers,
+  coaches,
+  player_stats
+) {
+  organization <- dplyr::collect(organization)
+  conference_tiers <- dplyr::collect(conference_tiers)
+  first_season <- min(conference_tiers$season)
+  evidence <- function(data, team, source) {
+    data <- dplyr::collect(data[c("season", team, "conference")])
+    names(data) <- c("season", "team_name", "conference_name")
+    data |>
+      dplyr::distinct() |>
+      dplyr::filter(!is.na(.data$season), .data$season >= first_season) |>
+      dplyr::mutate(
+        season = as.integer(.data$season),
+        source = source,
+        organization_key = organization_key_for(
+          .data$team_name,
+          organization,
+          "college_program"
+        ),
+        conference_organization_key = organization_key_for(
+          .data$conference_name,
+          organization,
+          "conference"
+        )
+      )
+  }
+  stats <- evidence(
+    dplyr::distinct(
+      dplyr::collect(dplyr::select(
+        player_stats,
+        "season",
+        "team",
+        "conference"
+      ))
+    ),
+    "team",
+    "player_stats"
+  )
+  coach <- evidence(coaches, "school", "coaches")
+  both <- dplyr::bind_rows(stats, coach)
+
+  unresolved <- dplyr::bind_rows(
+    both |>
+      dplyr::filter(is.na(.data$organization_key)) |>
+      dplyr::transmute(
+        source = .data$source,
+        name = .data$team_name,
+        season = .data$season,
+        type = "college_program"
+      ),
+    both |>
+      dplyr::filter(
+        !is.na(.data$organization_key),
+        is.na(.data$conference_organization_key)
+      ) |>
+      dplyr::transmute(
+        source = .data$source,
+        name = .data$conference_name,
+        season = .data$season,
+        type = "conference"
+      )
+  ) |>
+    dplyr::distinct()
+
+  usable <- both |>
+    dplyr::filter(
+      !is.na(.data$organization_key),
+      !is.na(.data$conference_organization_key)
+    ) |>
+    dplyr::arrange(.data$source != "player_stats", .data$conference_name)
+  disagree <- usable |>
+    dplyr::summarise(
+      source_disagreement = dplyr::n_distinct(
+        .data$conference_organization_key
+      ) >
+        1L &&
+        dplyr::n_distinct(.data$source) > 1L,
+      .by = c("organization_key", "season")
+    )
+  tier_levels <- conference_tier_levels()
+  tiers <- conference_tiers |>
+    dplyr::transmute(
+      season = as.integer(.data$season),
+      conference_name = .data$conference,
+      tier = as.integer(.data$tier)
+    ) |>
+    dplyr::distinct(.data$season, .data$conference_name, .keep_all = TRUE)
+
+  fact <- usable |>
+    dplyr::slice(1L, .by = c("organization_key", "season")) |>
+    dplyr::left_join(tiers, by = c("season", "conference_name")) |>
+    dplyr::left_join(disagree, by = c("organization_key", "season")) |>
+    dplyr::mutate(
+      tier_label = c(
+        "football_championship_subdivision_and_below",
+        "group_of_five",
+        "power"
+      )[match(.data$tier, unname(tier_levels))]
+    ) |>
+    dplyr::transmute(
+      organization_key = .data$organization_key,
+      season = .data$season,
+      conference_organization_key = .data$conference_organization_key,
+      tier = .data$tier,
+      tier_label = .data$tier_label,
+      conference_source = .data$source,
+      source_disagreement = .data$source_disagreement
+    ) |>
+    dplyr::arrange(.data$organization_key, .data$season)
+  attr(fact, "unresolved") <- unresolved
+  fact
+}

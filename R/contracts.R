@@ -5114,3 +5114,87 @@ contract_dimension_season <- function(
   attr(agent, "missing_seasons") <- gaps
   invisible(agent)
 }
+
+#' Contract for the organization-membership fact
+#'
+#' Validates [build_fact_organization_membership()] output: a unique
+#' `(organization_key, season)`, both keys resolving to `organization`, and
+#' every season from the earliest present through `last_season` having at
+#' least one row (the row-parity rule of the `conference_tiers` coverage
+#' contract). Disagreements, null tiers and unresolved names are reported by
+#' the table, not failed.
+#'
+#' @param membership Output of [build_fact_organization_membership()].
+#' @param organization Output of [build_dimension_organization()].
+#' @param last_season Last season that must be present (the last completed).
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#' @param first_season First season that must be present; defaults to the
+#'   earliest in `membership`. Pass the first `conference_tiers` season:
+#'   `coaches` reaches back to 1886, so earlier rows exist but carry a null
+#'   tier and are not required to be gap-free.
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' fact <- build_fact_organization_membership(
+#'   org,
+#'   e$conference_tiers,
+#'   e$coaches,
+#'   tibble::tibble(season = 2022L, team = "Oregon", conference = "Pac-12")
+#' )
+#' contract_fact_organization_membership(fact, org, 2025L)
+#' }
+contract_fact_organization_membership <- function(
+  membership,
+  organization,
+  last_season,
+  stop_on_fail = TRUE,
+  first_season = NULL
+) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the membership data contract."
+  )
+  membership <- dplyr::collect(membership)
+  organization <- dplyr::collect(organization)
+  expected <- seq(first_season %||% min(membership$season), last_season)
+  checked <- membership |>
+    dplyr::mutate(
+      membership_key = paste(.data$organization_key, .data$season),
+      program_resolves = .data$organization_key %in%
+        organization$organization_key,
+      conference_resolves = .data$conference_organization_key %in%
+        organization$organization_key,
+      season_covered = TRUE
+    )
+  missing <- setdiff(expected, membership$season)
+  if (length(missing)) {
+    checked <- dplyr::bind_rows(
+      checked,
+      tibble::tibble(
+        organization_key = NA_character_,
+        season = missing,
+        membership_key = paste("missing", missing),
+        program_resolves = TRUE,
+        conference_resolves = TRUE,
+        season_covered = FALSE
+      )
+    )
+  }
+  agent <- pointblank::create_agent(
+    checked,
+    label = "fact_organization_membership"
+  ) |>
+    pointblank::rows_distinct("membership_key") |>
+    pointblank::col_vals_equal("program_resolves", TRUE) |>
+    pointblank::col_vals_equal("conference_resolves", TRUE) |>
+    pointblank::col_vals_equal("season_covered", TRUE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "fact_organization_membership", stop_on_fail)
+}

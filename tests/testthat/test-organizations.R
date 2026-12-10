@@ -393,3 +393,166 @@ test_that("contract_dimension_season passes, then fails on a missing season", {
   dup <- rbind(out, out[1, ])
   expect_error(contract_dimension_season(dup), class = "rlang_error")
 })
+
+# --- fact_organization_membership ------------------------------------------
+
+stat_rows <- function(team, conference, season) {
+  tibble::tibble(
+    season = as.integer(season),
+    team = team,
+    conference = conference
+  )
+}
+
+membership_fixture <- function(player_stats, coaches = NULL, tiers = NULL) {
+  e <- example_membership_edge()
+  tiers <- tiers %||% e$conference_tiers
+  place <- build_dimension_place(e$teams, e$roster, e$picks)
+  organization <- build_dimension_organization(e$teams, tiers, place)
+  fact <- build_fact_organization_membership(
+    organization = organization,
+    conference_tiers = tiers,
+    coaches = coaches %||% e$coaches,
+    player_stats = player_stats
+  )
+  list(fact = fact, organization = organization)
+}
+
+test_that("membership has one row per program and season, with tier spelled out", {
+  stats <- dplyr::bind_rows(
+    stat_rows("Oregon", "Pac-12", 2022:2023),
+    stat_rows("Oregon", "Big Ten", 2024:2025)
+  )
+  out <- membership_fixture(stats)$fact
+  oregon <- out[out$organization_key == "college_program|2483", ]
+  expect_equal(oregon$season, 2022:2025)
+  expect_equal(
+    oregon$conference_organization_key,
+    c(rep("conference|Pac-12", 2), rep("conference|Big Ten", 2))
+  )
+  expect_equal(oregon$tier, c(3L, 3L, 3L, 3L))
+  expect_equal(oregon$tier_label[1], "power")
+  expect_false(anyDuplicated(out[c("organization_key", "season")]) > 0)
+  expect_true(all(
+    out$tier_label %in%
+      c(
+        "power",
+        "group_of_five",
+        "football_championship_subdivision_and_below"
+      )
+  ))
+})
+
+test_that("tiers equal conference_tiers for every program-season (Pac-12 collapse)", {
+  e <- example_membership_edge()
+  stats <- dplyr::bind_rows(
+    stat_rows("Oregon", "Pac-12", 2022:2025)
+  )
+  out <- membership_fixture(stats)$fact
+  expect_equal(out$tier, c(3L, 3L, 1L, 1L))
+  expect_equal(out$tier_label[3], "football_championship_subdivision_and_below")
+  joined <- merge(
+    transform(
+      out,
+      conference = sub("^conference\\|", "", conference_organization_key)
+    ),
+    e$conference_tiers,
+    by = c("season", "conference"),
+    suffixes = c("", ".source")
+  )
+  expect_equal(nrow(joined), nrow(out))
+  expect_equal(joined$tier, joined$tier.source)
+})
+
+test_that("player_stats wins a disagreement, and the row says so", {
+  stats <- stat_rows("Oregon", "Pac-12", 2022:2025)
+  # Coaches say Big Ten in 2024-2025, player_stats say Pac-12.
+  out <- membership_fixture(stats)$fact
+  late <- out[out$season >= 2024, ]
+  expect_equal(late$conference_organization_key, rep("conference|Pac-12", 2))
+  expect_true(all(late$conference_source == "player_stats"))
+  expect_true(all(late$source_disagreement))
+  expect_false(any(out$source_disagreement[out$season < 2024]))
+})
+
+test_that("coaches fill program-seasons with no stat line", {
+  stats <- stat_rows("Oregon", "Pac-12", 2022:2023)
+  out <- membership_fixture(stats)$fact
+  filled <- out[out$season >= 2024, ]
+  expect_equal(filled$conference_organization_key, rep("conference|Big Ten", 2))
+  expect_true(all(filled$conference_source == "coaches"))
+  expect_false(any(filled$source_disagreement))
+})
+
+test_that("a conference that left FBS keeps its earlier rows", {
+  e <- example_membership_edge()
+  tiers <- dplyr::bind_rows(
+    e$conference_tiers,
+    tibble::tibble(
+      season = 2012:2013,
+      conference = "Conference USA",
+      tier = c(2L, 1L),
+      tier_label = c("Group of 5", "FCS and below")
+    )
+  )
+  stats <- stat_rows("UTEP", "Conference USA", 2012:2013)
+  out <- membership_fixture(stats, tiers = tiers)$fact
+  utep <- out[out$organization_key == "college_program|2638", ]
+  expect_equal(utep$season, 2012:2013)
+  expect_equal(
+    utep$tier_label,
+    c("group_of_five", "football_championship_subdivision_and_below")
+  )
+})
+
+test_that("seasons before the first conference_tiers season are not kept", {
+  coaches <- example_membership_edge()$coaches
+  coaches$season[1] <- 1950L
+  out <- membership_fixture(
+    stat_rows("Oregon", "Pac-12", 2022:2025),
+    coaches = coaches
+  )$fact
+  expect_equal(min(out$season), 2022L)
+  expect_false(is.na(out$tier) |> any())
+})
+
+test_that("unresolved schools and conferences are reported, never silently dropped", {
+  stats <- dplyr::bind_rows(
+    stat_rows("Oregon", "Pac-12", 2022L),
+    stat_rows("Nowhere State", "Pac-12", 2022L),
+    stat_rows("Oregon", "Mystery League", 2023L)
+  )
+  out <- membership_fixture(stats)$fact
+  unresolved <- attr(out, "unresolved")
+  expect_s3_class(unresolved, "data.frame")
+  expect_true("Nowhere State" %in% unresolved$name)
+  expect_true("Mystery League" %in% unresolved$name)
+  expect_true(all(c("source", "name", "season") %in% names(unresolved)))
+  expect_false(any(grepl("Nowhere|Mystery", out$organization_key)))
+})
+
+test_that("contract_fact_organization_membership checks keys, links and tier coverage", {
+  stats <- stat_rows("Oregon", "Pac-12", 2022:2025)
+  fx <- membership_fixture(stats)
+  expect_no_error(contract_fact_organization_membership(
+    fx$fact,
+    fx$organization,
+    last_season = 2025L
+  ))
+  dup <- rbind(fx$fact, fx$fact[1, ])
+  expect_error(
+    contract_fact_organization_membership(dup, fx$organization, 2025L),
+    class = "rlang_error"
+  )
+  dangling <- fx$fact
+  dangling$conference_organization_key[1] <- "conference|Nope"
+  expect_error(
+    contract_fact_organization_membership(dangling, fx$organization, 2025L),
+    class = "rlang_error"
+  )
+  # Every season through the last completed one must be present.
+  expect_error(
+    contract_fact_organization_membership(fx$fact, fx$organization, 2026L),
+    class = "rlang_error"
+  )
+})

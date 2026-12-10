@@ -47,6 +47,7 @@ build_dimension_organization(e$teams, e$conference_tiers, place)
 Other link:
 \code{\link[=build_dimension_place]{build_dimension_place()}},
 \code{\link[=build_dimension_season]{build_dimension_season()}},
+\code{\link[=build_fact_organization_membership]{build_fact_organization_membership()}},
 \code{\link[=nfl_club_crosswalk]{nfl_club_crosswalk()}},
 \code{\link[=organization_coverage]{organization_coverage()}},
 \code{\link[=organization_key_for]{organization_key_for()}},
