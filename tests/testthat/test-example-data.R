@@ -153,3 +153,75 @@ test_that("the toy world holds the F26 slice 1 identity edge cases", {
     2L
   )
 })
+
+# F26 slice 3: the membership edge cases live beside the four-player world,
+# so no existing toy count moves.
+test_that("the membership edge world cleans through the real cleaners", {
+  edge <- example_membership_edge()
+  expect_named(
+    edge,
+    c(
+      "teams",
+      "roster",
+      "coaches",
+      "nfl_rosters",
+      "nfl_rosters_weekly",
+      "picks",
+      "combine",
+      "conference_tiers"
+    )
+  )
+  # Existing toy counts are untouched.
+  expect_equal(nrow(example_roster()), 20L)
+  expect_equal(nrow(example_teams()), 3L)
+
+  # Crosswalk: nflverse spellings reach a CFBD team through link_school_key().
+  teams <- edge$teams$team
+  expect_true("Texas-El Paso" %in% edge$combine$school)
+  expect_false("Texas-El Paso" %in% teams)
+  expect_true("UTEP" %in% teams)
+  expect_equal(
+    link_school_key("Texas-El Paso"),
+    link_school_key("UTEP")
+  )
+
+  # Relocation: one club under two abbreviations, season by season.
+  weekly <- edge$nfl_rosters_weekly
+  expect_setequal(weekly$team[weekly$season == 2019L], "OAK")
+  expect_setequal(weekly$team[weekly$season == 2020L], "LV")
+  expect_equal(unique(weekly$gsis_id), "00-0088001")
+
+  # NFL-side college strings: multi-school and a non-FBS school.
+  expect_true(any(grepl(";", edge$nfl_rosters$college)))
+  expect_true(any(!edge$nfl_rosters$college %in% teams))
+
+  # Hometowns: same city name in two states; one town with two coordinates.
+  towns <- unique(edge$roster[c("home_city", "home_state")])
+  expect_equal(sum(towns$home_city == "Springfield"), 2L)
+  expect_false("latitude" %in% names(edge$roster))
+  conflicts <- edge$picks |>
+    dplyr::filter(!is.na(hometownInfo_latitude)) |>
+    dplyr::summarise(
+      n = dplyr::n_distinct(hometownInfo_latitude),
+      .by = c(hometownInfo_city, hometownInfo_state)
+    )
+  expect_true(any(conflicts$n > 1L))
+  expect_true(any(is.na(edge$picks$hometownInfo_latitude)))
+
+  # Realignment: a program changes conference between seasons, in the
+  # coaches and in the tier lookup.
+  oregon <- edge$coaches[edge$coaches$school == "Oregon", ]
+  expect_equal(
+    oregon$conference[order(oregon$season)],
+    c("Pac-12", "Pac-12", "Big Ten", "Big Ten")
+  )
+  expect_true(all(c("Pac-12", "Big Ten") %in% edge$conference_tiers$conference))
+  expect_equal(
+    anyDuplicated(edge$conference_tiers[c("season", "conference")]),
+    0L
+  )
+
+  # Every place-bearing source keeps its published grain.
+  expect_equal(anyDuplicated(edge$roster[c("playerId", "season")]), 0L)
+  expect_equal(anyDuplicated(edge$teams$team), 0L)
+})

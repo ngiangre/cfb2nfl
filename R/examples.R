@@ -668,6 +668,173 @@ example_picks_edge_raw <- function() {
   )
 }
 
+# Edge cases for F26 slice 3 (organizations, places, memberships), cleaned by
+# the real cleaners. They sit beside the four-player world instead of inside
+# it, so no existing toy count moves. Cases: a school the nflverse spells
+# differently ("Texas-El Paso" / UTEP); a club that relocates (OAK in 2019, LV
+# in 2020, one gsis id); NFL-side college strings that are multi-school or
+# outside the FBS; hometowns with one city name in two states, with and
+# without coordinates, and one town with two coordinate pairs; and a program
+# that changes conference (Oregon, Pac-12 to Big Ten) in the coaches and the
+# tier lookup.
+#' @rdname example_roster_raw
+example_membership_edge <- function() {
+  teams <- clean_teams(tibble::tibble(
+    id = c(2483L, 2638L, 2390L),
+    school = c("Oregon", "UTEP", "Miami"),
+    mascot = c("Ducks", "Miners", "Hurricanes"),
+    abbreviation = c("ORE", "UTEP", "MIA"),
+    conference = c("Big Ten", "Conference USA", "ACC"),
+    classification = "fbs",
+    color = c("#154733", "#041e42", "#f47321"),
+    alternateColor = c("#fee123", "#ff8200", "#005030"),
+    logo_light = NA_character_,
+    logo_dark = NA_character_,
+    venue = c("Autzen Stadium", "Sun Bowl", "Hard Rock Stadium"),
+    city = c("Eugene", "El Paso", "Miami Gardens"),
+    state = c("OR", "TX", "FL"),
+    latitude = c(44.058, 31.775, 25.958),
+    longitude = c(-123.068, -106.508, -80.239)
+  ))
+  roster <- clean_roster(tibble::tibble(
+    id = c(701L, 702L, 703L),
+    firstName = c("Ty", "Sam", "Jo"),
+    lastName = c("Marsh", "Lowe", "Keane"),
+    team = c("Oregon", "UTEP", "Miami"),
+    position = c("QB", "OL", "DB"),
+    height = c(75L, 77L, 71L),
+    weight = c(210L, 305L, 190L),
+    jersey = c(7L, 66L, 21L),
+    class_year = 2L,
+    homeCity = c("Springfield", "Springfield", "Eugene"),
+    homeState = c("IL", "MO", "OR"),
+    season = 2025L
+  ))
+  coaches <- clean_coaches(tibble::tibble(
+    id = 11L,
+    firstName = "Dan",
+    lastName = "Lanning",
+    seasons_school = "Oregon",
+    seasons_conference = c("Pac-12", "Pac-12", "Big Ten", "Big Ten"),
+    seasons_year = 2022:2025,
+    seasons_games = 13L,
+    seasons_wins = c(10L, 12L, 13L, 11L),
+    seasons_losses = c(3L, 2L, 1L, 2L),
+    seasons_srs = NA_real_,
+    seasons_spOverall = NA_real_,
+    seasons_spOffense = NA_real_,
+    seasons_spDefense = NA_real_
+  ))
+  nfl_rosters <- clean_nfl_rosters(tibble::tibble(
+    season = 2026L,
+    team = c("LV", "LV", "LV"),
+    position = "WR",
+    full_name = c("Ray Kemp", "Lee Voss", "Al Brandt"),
+    gsis_id = c("00-0088001", "00-0088002", "00-0088003"),
+    status = "ACT",
+    years_exp = 5L,
+    height = 73,
+    weight = 200L,
+    college = c("Oregon; UTEP", "Prairie College", "Miami"),
+    jersey_number = c(11L, 12L, 13L),
+    rookie_year = 2021L
+  ))
+  nfl_rosters_weekly <- clean_nfl_rosters_weekly(tibble::tibble(
+    season = c(2019L, 2020L),
+    week = 1L,
+    team = c("OAK", "LV"),
+    gsis_id = "00-0088001",
+    pfr_id = "KempRa00",
+    full_name = "Ray Kemp",
+    position = "WR",
+    status = "ACT"
+  ))
+  picks <- clean_picks(tibble::tibble(
+    collegeAthleteId = c(701L, 702L, 703L),
+    collegeTeam = c("Oregon", "UTEP", "Miami"),
+    collegeConference = c("Big Ten", "Conference USA", "ACC"),
+    year = 2026L,
+    overall = c(30L, 31L, 32L),
+    round = 1L,
+    pick = c(30L, 31L, 32L),
+    name = c("Ty Marsh", "Sam Lowe", "Jo Keane"),
+    position = c("Quarterback", "Offensive Tackle", "Safety"),
+    height = c(75L, 77L, 71L),
+    weight = c(210L, 305L, 190L),
+    # Two Springfields (IL, MO); the IL town has two coordinate pairs
+    # across picks in other years' rows below; Eugene has none.
+    hometownInfo_city = c("Springfield", "Springfield", "Eugene"),
+    hometownInfo_state = c("IL", "MO", "OR"),
+    hometownInfo_country = "USA",
+    hometownInfo_latitude = c(39.80, 37.21, NA),
+    hometownInfo_longitude = c(-89.64, -93.29, NA)
+  ))
+  # The same Springfield, IL, again with a different coordinate pair.
+  picks <- dplyr::bind_rows(
+    picks,
+    clean_picks(tibble::tibble(
+      collegeAthleteId = 704L,
+      collegeTeam = "Oregon",
+      collegeConference = "Big Ten",
+      year = 2026L,
+      overall = 33L,
+      round = 1L,
+      pick = 33L,
+      name = "Cy Dunn",
+      position = "Running Back",
+      height = 70L,
+      weight = 200L,
+      hometownInfo_city = "Springfield",
+      hometownInfo_state = "IL",
+      hometownInfo_country = "USA",
+      hometownInfo_latitude = 39.95,
+      hometownInfo_longitude = -89.50
+    ))
+  )
+  combine <- clean_combine(tibble::tibble(
+    season = 2026L,
+    player_name = c("Sam Lowe", "Jo Keane"),
+    pos = c("OT", "S"),
+    school = c("Texas-El Paso", "Miami (FL)"),
+    ht = c("6-5", "5-11"),
+    wt = c(305, 190),
+    forty = c(5.1, 4.5),
+    bench = c(25L, 15L),
+    vertical = c(28, 38),
+    broad_jump = c(100, 125),
+    cone = NA_real_,
+    shuttle = NA_real_,
+    draft_year = 2026L,
+    draft_round = 1L,
+    draft_ovr = c(31L, 32L),
+    draft_team = c("Kansas City Chiefs", "Buffalo Bills"),
+    pfr_id = c("LoweSa00", "KeanJo00"),
+    cfb_id = c("sam-lowe-1", "jo-keane-1")
+  ))
+  conference_tiers <- tibble::tibble(
+    season = c(2022L, 2023L, 2024L, 2025L, 2022L, 2023L, 2024L, 2025L),
+    conference = rep(c("Pac-12", "Big Ten"), each = 4L),
+    tier = c(3L, 3L, 1L, 1L, 3L, 3L, 3L, 3L),
+    tier_label = c(
+      "Power",
+      "Power",
+      "FCS and below",
+      "FCS and below",
+      rep("Power", 4L)
+    )
+  )
+  list(
+    teams = teams,
+    roster = roster,
+    coaches = coaches,
+    nfl_rosters = nfl_rosters,
+    nfl_rosters_weekly = nfl_rosters_weekly,
+    picks = picks,
+    combine = combine,
+    conference_tiers = conference_tiers
+  )
+}
+
 #' @rdname example_roster_raw
 example_games_raw <- function() {
   tibble::tibble(

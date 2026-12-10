@@ -4918,3 +4918,53 @@ contract_timing <- function(
     pointblank::interrogate()
   enforce_contract(agent, "timing", stop_on_fail)
 }
+
+#' Contract for the place dimension
+#'
+#' Validates [build_dimension_place()] output: a unique non-null `place_key`,
+#' a known `place_type`, every `located_in_place_key` resolving to a row, and
+#' coordinates within range. Ambiguous places are reported by the table's
+#' `ambiguous_place` flag, not failed.
+#'
+#' @param place Output of [build_dimension_place()].
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' pointblank::all_passed(contract_dimension_place(place, stop_on_fail = FALSE))
+#' }
+contract_dimension_place <- function(place, stop_on_fail = TRUE) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the place data contract."
+  )
+  place <- dplyr::collect(place)
+  checked <- place |>
+    dplyr::mutate(
+      dangling_link = !is.na(.data$located_in_place_key) &
+        !.data$located_in_place_key %in% .data$place_key
+    )
+  agent <- pointblank::create_agent(checked, label = "dimension_place") |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      place_key,
+      place_type,
+      place_name,
+      ambiguous_place
+    )) |>
+    pointblank::rows_distinct("place_key") |>
+    pointblank::col_vals_in_set(
+      "place_type",
+      c("hometown", "city", "stadium")
+    ) |>
+    pointblank::col_vals_equal("dangling_link", FALSE) |>
+    pointblank::col_vals_between("latitude", -90, 90, na_pass = TRUE) |>
+    pointblank::col_vals_between("longitude", -180, 180, na_pass = TRUE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "dimension_place", stop_on_fail)
+}
