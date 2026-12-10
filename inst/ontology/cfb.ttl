@@ -458,6 +458,13 @@ cfb:conference_tier_assignment
     dcterms:source "hand-edited" ;
     rdfs:subClassOf obo:BFO_0000031 .
 
+cfb:organization_membership
+    a owl:Class ;
+    rdfs:label "organization membership" ;
+    skos:definition "One college program's membership in one conference organization for one season, with the tier that conference held." ;
+    dcterms:source "hand-edited" ;
+    rdfs:subClassOf obo:BFO_0000031 .
+
 cfb:roster_entry
     a owl:Class ;
     rdfs:label "roster entry" ;
@@ -2538,6 +2545,186 @@ cfb:longitude
     skos:definition "Home stadium longitude (decimal degrees, negative west)." ;
     rdfs:range xsd:double .
 
+cfb:league
+    a owl:DatatypeProperty ;
+    rdfs:label "league" ;
+    skos:definition "The league a season belongs to: college or national_football_league." ;
+    rdfs:range xsd:string .
+
+cfb:is_current
+    a owl:DatatypeProperty ;
+    rdfs:label "is current" ;
+    skos:definition "True for the season under way on the build date (the college calendar turns over on August 1)." ;
+    rdfs:range xsd:boolean .
+
+cfb:is_completed
+    a owl:DatatypeProperty ;
+    rdfs:label "is completed" ;
+    skos:definition "True once the season is settled: the college season is complete from March 1 of the following year. The NFL season uses the same calendar, an approximation." ;
+    rdfs:range xsd:boolean .
+
+cfb:organization_key
+    a owl:DatatypeProperty ;
+    rdfs:label "organization key" ;
+    skos:definition "Stable key of an organization: college_program|<CFBD team id>, conference|<name> or national_football_league_club|<abbreviation>." ;
+    rdfs:range xsd:string .
+
+cfb:organization_type
+    a owl:DatatypeProperty ;
+    rdfs:label "organization type" ;
+    skos:definition "college_program, conference or national_football_league_club." ;
+    rdfs:range xsd:string .
+
+cfb:organization_name
+    a owl:DatatypeProperty ;
+    rdfs:label "organization name" ;
+    skos:definition "The organization's name as its source spells it." ;
+    rdfs:range xsd:string .
+
+cfb:college_football_data_team_number
+    a owl:DatatypeProperty ;
+    rdfs:label "college football data team number" ;
+    skos:definition "The CFBD team id of a college program; null for conferences and clubs." ;
+    rdfs:range xsd:string .
+
+cfb:primary_color
+    a owl:DatatypeProperty ;
+    rdfs:label "primary color" ;
+    skos:definition "The program's primary colour (display only, decision 0008)." ;
+    rdfs:range xsd:string .
+
+cfb:venue_place_key
+    a owl:DatatypeProperty ;
+    rdfs:label "venue place key" ;
+    skos:definition "Key of the program's home stadium in the place dimension." ;
+    rdfs:range xsd:string .
+
+cfb:home_place_key
+    a owl:DatatypeProperty ;
+    rdfs:label "home place key" ;
+    skos:definition "Key of the town a program or club is based in, in the place dimension." ;
+    rdfs:range xsd:string .
+
+cfb:current_conference_organization_key
+    a owl:DatatypeProperty ;
+    rdfs:label "current conference organization key" ;
+    skos:definition "Key of the conference organization a program belongs to now; null for conferences and clubs." ;
+    rdfs:range xsd:string .
+
+cfb:place_key
+    a owl:DatatypeProperty ;
+    rdfs:label "place key" ;
+    skos:definition "Stable key of a place: the normalised place type, country, state, city and name." ;
+    rdfs:range xsd:string .
+
+cfb:place_type
+    a owl:DatatypeProperty ;
+    rdfs:label "place type" ;
+    skos:definition "hometown, city or stadium." ;
+    rdfs:range xsd:string .
+
+cfb:place_name
+    a owl:DatatypeProperty ;
+    rdfs:label "place name" ;
+    skos:definition "The place's name; for a hometown or city, the town's name." ;
+    rdfs:range xsd:string .
+
+cfb:country
+    a owl:DatatypeProperty ;
+    rdfs:label "country" ;
+    skos:definition "Country of the place, inferred as USA from a US state code; null otherwise." ;
+    rdfs:range xsd:string .
+
+cfb:county_fips
+    a owl:DatatypeProperty ;
+    rdfs:label "county fips" ;
+    skos:definition "Five-digit county FIPS code where known; null where no source gives one." ;
+    rdfs:range xsd:string .
+
+cfb:coordinate_source
+    a owl:DatatypeProperty ;
+    rdfs:label "coordinate source" ;
+    skos:definition "Which source supplied the latitude and longitude." ;
+    rdfs:range xsd:string .
+
+cfb:located_in_place_key
+    a owl:DatatypeProperty ;
+    rdfs:label "located in place key" ;
+    skos:definition "Key of the town that contains a stadium; null for towns." ;
+    rdfs:range xsd:string .
+
+cfb:ambiguous_place
+    a owl:DatatypeProperty ;
+    rdfs:label "ambiguous place" ;
+    skos:definition "True when a place's sources gave coordinates more than about 10 km apart; its coordinates are then null rather than averaged." ;
+    rdfs:range xsd:boolean .
+
+cfb:conference_organization_key
+    a owl:DatatypeProperty ;
+    rdfs:label "conference organization key" ;
+    skos:definition "Key of the conference organization a program belonged to in the season." ;
+    rdfs:range xsd:string .
+
+cfb:conference_source
+    a owl:DatatypeProperty ;
+    rdfs:label "conference source" ;
+    skos:definition "Which source named the conference: player_stats, or coaches where no stat line exists." ;
+    rdfs:range xsd:string .
+
+cfb:source_disagreement
+    a owl:DatatypeProperty ;
+    rdfs:label "source disagreement" ;
+    skos:definition "True when player_stats and coaches both named a conference for the program-season and the names differ; player_stats wins." ;
+    rdfs:range xsd:boolean .
+
+cfb:has_venue_place
+    a owl:ObjectProperty ;
+    rdfs:label "has venue place" ;
+    skos:definition "The home stadium of the program." ;
+    rdfs:domain cfb:organization ;
+    rdfs:range cfb:place ;
+    rdfs:subPropertyOf obo:RO_0001025 .
+
+cfb:has_home_place
+    a owl:ObjectProperty ;
+    rdfs:label "has home place" ;
+    skos:definition "The town the program or club is based in." ;
+    rdfs:domain cfb:organization ;
+    rdfs:range cfb:place ;
+    rdfs:subPropertyOf obo:RO_0001025 .
+
+cfb:has_current_conference
+    a owl:ObjectProperty ;
+    rdfs:label "has current conference" ;
+    skos:definition "The conference the program belongs to now." ;
+    rdfs:domain cfb:organization ;
+    rdfs:range cfb:organization ;
+    rdfs:subPropertyOf obo:RO_0002350 .
+
+cfb:is_located_in_place
+    a owl:ObjectProperty ;
+    rdfs:label "is located in place" ;
+    skos:definition "The town that contains the stadium." ;
+    rdfs:domain cfb:place ;
+    rdfs:range cfb:place ;
+    rdfs:subPropertyOf obo:RO_0001025 .
+
+cfb:is_about_organization
+    a owl:ObjectProperty ;
+    rdfs:label "is about organization" ;
+    skos:definition "The college program whose membership the row records." ;
+    rdfs:domain cfb:organization_membership ;
+    rdfs:range cfb:organization ;
+    rdfs:subPropertyOf obo:IAO_0000136 .
+
+cfb:has_conference_organization
+    a owl:ObjectProperty ;
+    rdfs:label "has conference organization" ;
+    skos:definition "The conference the program belonged to in the season." ;
+    rdfs:domain cfb:organization_membership ;
+    rdfs:range cfb:organization ;
+    rdfs:subPropertyOf obo:RO_0002350 .
+
 :Table
     a owl:Class ;
     rdfs:label "published table" ;
@@ -2729,6 +2916,26 @@ cfb:longitude
     a owl:NamedIndividual, :Table ;
     rdfs:label "teams" ;
     :describes cfb:organization .
+
+:table_dimension_season
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "dimension_season" ;
+    :describes cfb:season .
+
+:table_dimension_organization
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "dimension_organization" ;
+    :describes cfb:organization .
+
+:table_dimension_place
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "dimension_place" ;
+    :describes cfb:place .
+
+:table_fact_organization_membership
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "fact_organization_membership" ;
+    :describes cfb:organization_membership .
 
 :column_audit_log_step
     a owl:NamedIndividual, :Column ;
@@ -8179,6 +8386,240 @@ cfb:longitude
     rdfs:label "teams.longitude" ;
     obo:BFO_0000050 :table_teams ;
     :represents cfb:longitude .
+
+:column_dimension_season_league
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_season.league" ;
+    obo:BFO_0000050 :table_dimension_season ;
+    :represents cfb:league .
+
+:column_dimension_season_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_season.season" ;
+    obo:BFO_0000050 :table_dimension_season ;
+    :represents cfb:season .
+
+:column_dimension_season_week
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_season.week" ;
+    obo:BFO_0000050 :table_dimension_season ;
+    :represents cfb:week .
+
+:column_dimension_season_is_current
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_season.is_current" ;
+    obo:BFO_0000050 :table_dimension_season ;
+    :represents cfb:is_current .
+
+:column_dimension_season_is_completed
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_season.is_completed" ;
+    obo:BFO_0000050 :table_dimension_season ;
+    :represents cfb:is_completed .
+
+:column_dimension_organization_organization_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.organization_key" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:organization_key .
+
+:column_dimension_organization_organization_type
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.organization_type" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:organization_type .
+
+:column_dimension_organization_organization_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.organization_name" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:organization_name .
+
+:column_dimension_organization_mascot
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.mascot" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:mascot .
+
+:column_dimension_organization_abbreviation
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.abbreviation" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:abbreviation .
+
+:column_dimension_organization_classification
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.classification" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:classification .
+
+:column_dimension_organization_college_football_data_team_number
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.college_football_data_team_number" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:college_football_data_team_number .
+
+:column_dimension_organization_primary_color
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.primary_color" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:primary_color .
+
+:column_dimension_organization_alternate_color
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.alternate_color" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:alternate_color .
+
+:column_dimension_organization_logo_light
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.logo_light" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:logo_light .
+
+:column_dimension_organization_logo_dark
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.logo_dark" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:logo_dark .
+
+:column_dimension_organization_venue_place_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.venue_place_key" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:venue_place_key ;
+    :referencesColumn :column_dimension_place_place_key .
+
+:column_dimension_organization_home_place_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.home_place_key" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:home_place_key ;
+    :referencesColumn :column_dimension_place_place_key .
+
+:column_dimension_organization_current_conference_organization_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.current_conference_organization_key" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:current_conference_organization_key ;
+    :referencesColumn :column_dimension_organization_organization_key .
+
+:column_dimension_place_place_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_place.place_key" ;
+    obo:BFO_0000050 :table_dimension_place ;
+    :represents cfb:place_key .
+
+:column_dimension_place_place_type
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_place.place_type" ;
+    obo:BFO_0000050 :table_dimension_place ;
+    :represents cfb:place_type .
+
+:column_dimension_place_place_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_place.place_name" ;
+    obo:BFO_0000050 :table_dimension_place ;
+    :represents cfb:place_name .
+
+:column_dimension_place_city
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_place.city" ;
+    obo:BFO_0000050 :table_dimension_place ;
+    :represents cfb:city .
+
+:column_dimension_place_state
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_place.state" ;
+    obo:BFO_0000050 :table_dimension_place ;
+    :represents cfb:state .
+
+:column_dimension_place_country
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_place.country" ;
+    obo:BFO_0000050 :table_dimension_place ;
+    :represents cfb:country .
+
+:column_dimension_place_county_fips
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_place.county_fips" ;
+    obo:BFO_0000050 :table_dimension_place ;
+    :represents cfb:county_fips .
+
+:column_dimension_place_latitude
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_place.latitude" ;
+    obo:BFO_0000050 :table_dimension_place ;
+    :represents cfb:latitude .
+
+:column_dimension_place_longitude
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_place.longitude" ;
+    obo:BFO_0000050 :table_dimension_place ;
+    :represents cfb:longitude .
+
+:column_dimension_place_coordinate_source
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_place.coordinate_source" ;
+    obo:BFO_0000050 :table_dimension_place ;
+    :represents cfb:coordinate_source .
+
+:column_dimension_place_located_in_place_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_place.located_in_place_key" ;
+    obo:BFO_0000050 :table_dimension_place ;
+    :represents cfb:located_in_place_key ;
+    :referencesColumn :column_dimension_place_place_key .
+
+:column_dimension_place_ambiguous_place
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_place.ambiguous_place" ;
+    obo:BFO_0000050 :table_dimension_place ;
+    :represents cfb:ambiguous_place .
+
+:column_fact_organization_membership_organization_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_organization_membership.organization_key" ;
+    obo:BFO_0000050 :table_fact_organization_membership ;
+    :represents cfb:organization_key ;
+    :referencesColumn :column_dimension_organization_organization_key .
+
+:column_fact_organization_membership_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_organization_membership.season" ;
+    obo:BFO_0000050 :table_fact_organization_membership ;
+    :represents cfb:season .
+
+:column_fact_organization_membership_conference_organization_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_organization_membership.conference_organization_key" ;
+    obo:BFO_0000050 :table_fact_organization_membership ;
+    :represents cfb:conference_organization_key ;
+    :referencesColumn :column_dimension_organization_organization_key .
+
+:column_fact_organization_membership_tier
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_organization_membership.tier" ;
+    obo:BFO_0000050 :table_fact_organization_membership ;
+    :represents cfb:tier .
+
+:column_fact_organization_membership_tier_label
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_organization_membership.tier_label" ;
+    obo:BFO_0000050 :table_fact_organization_membership ;
+    :represents cfb:tier_label .
+
+:column_fact_organization_membership_conference_source
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_organization_membership.conference_source" ;
+    obo:BFO_0000050 :table_fact_organization_membership ;
+    :represents cfb:conference_source .
+
+:column_fact_organization_membership_source_disagreement
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_organization_membership.source_disagreement" ;
+    obo:BFO_0000050 :table_fact_organization_membership ;
+    :represents cfb:source_disagreement .
 
 :scheme_organizations_and_standards
     a owl:NamedIndividual, skos:ConceptScheme ;

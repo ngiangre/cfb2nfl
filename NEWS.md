@@ -1,5 +1,16 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Season, organization and place dimensions (feature F26 slice 3a, issue
+  [#192](https://github.com/ngiangre/cfb2nfl/issues/192)): four new
+  DuckDB-only tables, built in track mode with no CFBD calls and no change to
+  any existing table. `dimension_season` (league, season, week),
+  `dimension_organization` (college programs, NFL clubs and conferences; a
+  conference is an organization), `dimension_place` (each city, state,
+  country and venue once) and `fact_organization_membership` (a program's
+  conference and tier by season, 2010 on). Each has a contract gate, an audit
+  row, a dictionary and a `model.yml` mapping. See
+  [decision 0064](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0064-season-organization-and-place-dimensions.md).
+
 - Ontology (feature F26 slice 2, issue
   [#191](https://github.com/ngiangre/cfb2nfl/issues/191)): `inst/ontology/cfb.ttl`
   is generated from `inst/ontology/model.yml` by `write_ontology_ttl()` (target

@@ -4918,3 +4918,291 @@ contract_timing <- function(
     pointblank::interrogate()
   enforce_contract(agent, "timing", stop_on_fail)
 }
+
+#' Contract for the place dimension
+#'
+#' Validates [build_dimension_place()] output: a unique non-null `place_key`,
+#' a known `place_type`, every `located_in_place_key` resolving to a row, and
+#' coordinates within range. Ambiguous places are reported by the table's
+#' `ambiguous_place` flag, not failed.
+#'
+#' @param place Output of [build_dimension_place()].
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' pointblank::all_passed(contract_dimension_place(place, stop_on_fail = FALSE))
+#' }
+contract_dimension_place <- function(place, stop_on_fail = TRUE) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the place data contract."
+  )
+  place <- dplyr::collect(place)
+  checked <- place |>
+    dplyr::mutate(
+      dangling_link = !is.na(.data$located_in_place_key) &
+        !.data$located_in_place_key %in% .data$place_key
+    )
+  agent <- pointblank::create_agent(checked, label = "dimension_place") |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      place_key,
+      place_type,
+      place_name,
+      ambiguous_place
+    )) |>
+    pointblank::rows_distinct("place_key") |>
+    pointblank::col_vals_in_set(
+      "place_type",
+      c("hometown", "city", "stadium")
+    ) |>
+    pointblank::col_vals_equal("dangling_link", FALSE) |>
+    pointblank::col_vals_between("latitude", -90, 90, na_pass = TRUE) |>
+    pointblank::col_vals_between("longitude", -180, 180, na_pass = TRUE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "dimension_place", stop_on_fail)
+}
+
+#' Contract for the organization dimension
+#'
+#' Validates [build_dimension_organization()] output: a unique non-null
+#' `organization_key`, a known type and name, and every place and conference
+#' foreign key resolving. Unresolved source strings are counted by
+#' [organization_coverage()], not failed here.
+#'
+#' @param organization Output of [build_dimension_organization()].
+#' @param place Optional output of [build_dimension_place()]; when given,
+#'   `venue_place_key` and `home_place_key` must resolve in it.
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' pointblank::all_passed(
+#'   contract_dimension_organization(org, place, stop_on_fail = FALSE)
+#' )
+#' }
+contract_dimension_organization <- function(
+  organization,
+  place = NULL,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the organization data contract."
+  )
+  organization <- dplyr::collect(organization)
+  dangling <- \(key, pool) !is.na(key) & !key %in% pool
+  checked <- organization |>
+    dplyr::mutate(
+      dangling_conference = dangling(
+        .data$current_conference_organization_key,
+        .data$organization_key
+      ),
+      dangling_venue = if (is.null(place)) {
+        FALSE
+      } else {
+        dangling(.data$venue_place_key, place$place_key)
+      },
+      dangling_home = if (is.null(place)) {
+        FALSE
+      } else {
+        dangling(.data$home_place_key, place$place_key)
+      }
+    )
+  agent <- pointblank::create_agent(
+    checked,
+    label = "dimension_organization"
+  ) |>
+    pointblank::col_exists(organization_columns) |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      organization_key,
+      organization_type,
+      organization_name
+    )) |>
+    pointblank::rows_distinct("organization_key") |>
+    pointblank::col_vals_in_set(
+      "organization_type",
+      c("college_program", "conference", "national_football_league_club")
+    ) |>
+    pointblank::col_vals_equal("dangling_conference", FALSE) |>
+    pointblank::col_vals_equal("dangling_venue", FALSE) |>
+    pointblank::col_vals_equal("dangling_home", FALSE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "dimension_organization", stop_on_fail)
+}
+
+#' Contract for the season dimension
+#'
+#' Validates [build_dimension_season()] output: `(league, season, week)` is
+#' unique, the flags are non-null, and every season in `required` (a named
+#' list of seasons per league, e.g. those in the published season-keyed
+#' tables) has a season row.
+#'
+#' @param season Output of [build_dimension_season()].
+#' @param required Named list (`college`, `national_football_league`) of
+#'   seasons that must be present; `NULL` skips the coverage check.
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' season <- build_dimension_season(
+#'   2025:2026,
+#'   2026L,
+#'   example_games(),
+#'   example_nfl_rosters_weekly()
+#' )
+#' contract_dimension_season(season, required = list(college = 2025:2026))
+#' }
+contract_dimension_season <- function(
+  season,
+  required = NULL,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the season data contract."
+  )
+  season <- dplyr::collect(season)
+  have <- season[is.na(season$week), ]
+  missing_seasons <- function(league) {
+    setdiff(required[[league]], have$season[have$league == league])
+  }
+  checked <- season |>
+    dplyr::mutate(
+      season_key = paste(.data$league, .data$season, .data$week)
+    )
+  agent <- pointblank::create_agent(checked, label = "dimension_season") |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      league,
+      season,
+      is_current,
+      is_completed
+    )) |>
+    pointblank::col_vals_in_set(
+      "league",
+      c("college", "national_football_league")
+    ) |>
+    pointblank::rows_distinct("season_key") |>
+    pointblank::interrogate()
+  agent <- enforce_contract(agent, "dimension_season", stop_on_fail)
+  gaps <- unlist(lapply(names(required), function(league) {
+    s <- missing_seasons(league)
+    if (length(s)) paste(league, s)
+  }))
+  if (length(gaps) && stop_on_fail) {
+    cli::cli_abort(
+      "{.field dimension_season} is missing {length(gaps)} required season{?s}: {.val {gaps}}."
+    )
+  }
+  attr(agent, "missing_seasons") <- gaps
+  invisible(agent)
+}
+
+#' Contract for the organization-membership fact
+#'
+#' Validates [build_fact_organization_membership()] output: a unique
+#' `(organization_key, season)`, both keys resolving to `organization`, and
+#' every season from the earliest present through `last_season` having at
+#' least one row (the row-parity rule of the `conference_tiers` coverage
+#' contract). Disagreements, null tiers and unresolved names are reported by
+#' the table, not failed.
+#'
+#' @param membership Output of [build_fact_organization_membership()].
+#' @param organization Output of [build_dimension_organization()].
+#' @param last_season Last season that must be present (the last completed).
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#' @param first_season First season that must be present; defaults to the
+#'   earliest in `membership`. Pass the first `conference_tiers` season:
+#'   `coaches` reaches back to 1886, so earlier rows exist but carry a null
+#'   tier and are not required to be gap-free.
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' fact <- build_fact_organization_membership(
+#'   org,
+#'   e$conference_tiers,
+#'   e$coaches,
+#'   tibble::tibble(season = 2022L, team = "Oregon", conference = "Pac-12")
+#' )
+#' contract_fact_organization_membership(fact, org, 2025L)
+#' }
+contract_fact_organization_membership <- function(
+  membership,
+  organization,
+  last_season,
+  stop_on_fail = TRUE,
+  first_season = NULL
+) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the membership data contract."
+  )
+  unresolved <- attr(membership, "unresolved")
+  unresolved_schools <- if (is.null(unresolved)) {
+    0L
+  } else {
+    sum(unresolved$type == "college_program")
+  }
+  membership <- dplyr::collect(membership)
+  organization <- dplyr::collect(organization)
+  expected <- seq(first_season %||% min(membership$season), last_season)
+  checked <- membership |>
+    dplyr::mutate(
+      membership_key = paste(.data$organization_key, .data$season),
+      program_resolves = .data$organization_key %in%
+        organization$organization_key,
+      conference_resolves = .data$conference_organization_key %in%
+        organization$organization_key,
+      season_covered = TRUE
+    )
+  missing <- setdiff(expected, membership$season)
+  if (length(missing)) {
+    checked <- dplyr::bind_rows(
+      checked,
+      tibble::tibble(
+        organization_key = NA_character_,
+        season = missing,
+        membership_key = paste("missing", missing),
+        program_resolves = TRUE,
+        conference_resolves = TRUE,
+        season_covered = FALSE
+      )
+    )
+  }
+  checked$no_unresolved_school <- unresolved_schools == 0L
+  agent <- pointblank::create_agent(
+    checked,
+    label = "fact_organization_membership"
+  ) |>
+    pointblank::col_vals_equal("no_unresolved_school", TRUE) |>
+    pointblank::rows_distinct("membership_key") |>
+    pointblank::col_vals_equal("program_resolves", TRUE) |>
+    pointblank::col_vals_equal("conference_resolves", TRUE) |>
+    pointblank::col_vals_equal("season_covered", TRUE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "fact_organization_membership", stop_on_fail)
+}

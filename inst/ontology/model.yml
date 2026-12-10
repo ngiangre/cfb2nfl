@@ -216,6 +216,10 @@ classes:
     definition: "The tier a conference holds in one season (3 Power, 2 Group of Five, 1 below)."
     source: hand-edited
     parent: generically_dependent_continuant
+  - code: organization_membership
+    definition: "One college program's membership in one conference organization for one season, with the tier that conference held."
+    source: hand-edited
+    parent: generically_dependent_continuant
   - code: roster_entry
     definition: "One player's place on one team's roster for one season or week."
     source: hand-edited
@@ -1622,6 +1626,131 @@ properties:
     kind: datatype
     range: double
     definition: "Home stadium longitude (decimal degrees, negative west)."
+
+  - code: league
+    kind: datatype
+    range: string
+    definition: "The league a season belongs to: college or national_football_league."
+  - code: is_current
+    kind: datatype
+    range: boolean
+    definition: "True for the season under way on the build date (the college calendar turns over on August 1)."
+  - code: is_completed
+    kind: datatype
+    range: boolean
+    definition: "True once the season is settled: the college season is complete from March 1 of the following year. The NFL season uses the same calendar, an approximation."
+  - code: organization_key
+    kind: datatype
+    range: string
+    definition: "Stable key of an organization: college_program|<CFBD team id>, conference|<name> or national_football_league_club|<abbreviation>."
+  - code: organization_type
+    kind: datatype
+    range: string
+    definition: "college_program, conference or national_football_league_club."
+  - code: organization_name
+    kind: datatype
+    range: string
+    definition: "The organization's name as its source spells it."
+  - code: college_football_data_team_number
+    kind: datatype
+    range: string
+    definition: "The CFBD team id of a college program; null for conferences and clubs."
+  - code: primary_color
+    kind: datatype
+    range: string
+    definition: "The program's primary colour (display only, decision 0008)."
+  - code: venue_place_key
+    kind: datatype
+    range: string
+    definition: "Key of the program's home stadium in the place dimension."
+  - code: home_place_key
+    kind: datatype
+    range: string
+    definition: "Key of the town a program or club is based in, in the place dimension."
+  - code: current_conference_organization_key
+    kind: datatype
+    range: string
+    definition: "Key of the conference organization a program belongs to now; null for conferences and clubs."
+  - code: place_key
+    kind: datatype
+    range: string
+    definition: "Stable key of a place: the normalised place type, country, state, city and name."
+  - code: place_type
+    kind: datatype
+    range: string
+    definition: "hometown, city or stadium."
+  - code: place_name
+    kind: datatype
+    range: string
+    definition: "The place's name; for a hometown or city, the town's name."
+  - code: country
+    kind: datatype
+    range: string
+    definition: "Country of the place, inferred as USA from a US state code; null otherwise."
+  - code: county_fips
+    kind: datatype
+    range: string
+    definition: "Five-digit county FIPS code where known; null where no source gives one."
+  - code: coordinate_source
+    kind: datatype
+    range: string
+    definition: "Which source supplied the latitude and longitude."
+  - code: located_in_place_key
+    kind: datatype
+    range: string
+    definition: "Key of the town that contains a stadium; null for towns."
+  - code: ambiguous_place
+    kind: datatype
+    range: boolean
+    definition: "True when a place's sources gave coordinates more than about 10 km apart; its coordinates are then null rather than averaged."
+  - code: conference_organization_key
+    kind: datatype
+    range: string
+    definition: "Key of the conference organization a program belonged to in the season."
+  - code: conference_source
+    kind: datatype
+    range: string
+    definition: "Which source named the conference: player_stats, or coaches where no stat line exists."
+  - code: source_disagreement
+    kind: datatype
+    range: boolean
+    definition: "True when player_stats and coaches both named a conference for the program-season and the names differ; player_stats wins."
+  - code: has_venue_place
+    domain: organization
+    range: place
+    kind: object
+    sub_property_of: "obo:RO_0001025"
+    definition: "The home stadium of the program."
+  - code: has_home_place
+    domain: organization
+    range: place
+    kind: object
+    sub_property_of: "obo:RO_0001025"
+    definition: "The town the program or club is based in."
+  - code: has_current_conference
+    domain: organization
+    range: organization
+    kind: object
+    sub_property_of: "obo:RO_0002350"
+    definition: "The conference the program belongs to now."
+  - code: is_located_in_place
+    domain: place
+    range: place
+    kind: object
+    sub_property_of: "obo:RO_0001025"
+    definition: "The town that contains the stadium."
+  - code: is_about_organization
+    domain: organization_membership
+    range: organization
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The college program whose membership the row records."
+  - code: has_conference_organization
+    domain: organization_membership
+    range: organization
+    kind: object
+    sub_property_of: "obo:RO_0002350"
+    definition: "The conference the program belonged to in the season."
 
 # `source_named: true` marks a table whose own and column names are the source's
 # (CFBD, nflverse); its properties are still spelled out. `column_groups` maps many
@@ -3179,6 +3308,94 @@ tables:
         property: latitude
       - name: longitude
         property: longitude
+  - name: dimension_season
+    class: season
+    columns:
+      - name: league
+        property: league
+      - name: season
+        property: season
+      - name: week
+        property: week
+      - name: is_current
+        property: is_current
+      - name: is_completed
+        property: is_completed
+  - name: dimension_organization
+    class: organization
+    columns:
+      - name: organization_key
+        property: organization_key
+      - name: organization_type
+        property: organization_type
+      - name: organization_name
+        property: organization_name
+      - name: mascot
+        property: mascot
+      - name: abbreviation
+        property: abbreviation
+      - name: classification
+        property: classification
+      - name: college_football_data_team_number
+        property: college_football_data_team_number
+      - name: primary_color
+        property: primary_color
+      - name: alternate_color
+        property: alternate_color
+      - name: logo_light
+        property: logo_light
+      - name: logo_dark
+        property: logo_dark
+      - name: venue_place_key
+        property: venue_place_key
+      - name: home_place_key
+        property: home_place_key
+      - name: current_conference_organization_key
+        property: current_conference_organization_key
+  - name: dimension_place
+    class: place
+    columns:
+      - name: place_key
+        property: place_key
+      - name: place_type
+        property: place_type
+      - name: place_name
+        property: place_name
+      - name: city
+        property: city
+      - name: state
+        property: state
+      - name: country
+        property: country
+      - name: county_fips
+        property: county_fips
+      - name: latitude
+        property: latitude
+      - name: longitude
+        property: longitude
+      - name: coordinate_source
+        property: coordinate_source
+      - name: located_in_place_key
+        property: located_in_place_key
+      - name: ambiguous_place
+        property: ambiguous_place
+  - name: fact_organization_membership
+    class: organization_membership
+    columns:
+      - name: organization_key
+        property: organization_key
+      - name: season
+        property: season
+      - name: conference_organization_key
+        property: conference_organization_key
+      - name: tier
+        property: tier
+      - name: tier_label
+        property: tier_label
+      - name: conference_source
+        property: conference_source
+      - name: source_disagreement
+        property: source_disagreement
 
 foreign_keys:
   - table: dimension_identifier
@@ -3221,6 +3438,37 @@ foreign_keys:
     property: is_about_previous_head_coach
     references_table: coaches
     references_column: coach_id
+
+  - table: dimension_organization
+    column: venue_place_key
+    property: has_venue_place
+    references_table: dimension_place
+    references_column: place_key
+  - table: dimension_organization
+    column: home_place_key
+    property: has_home_place
+    references_table: dimension_place
+    references_column: place_key
+  - table: dimension_organization
+    column: current_conference_organization_key
+    property: has_current_conference
+    references_table: dimension_organization
+    references_column: organization_key
+  - table: dimension_place
+    column: located_in_place_key
+    property: is_located_in_place
+    references_table: dimension_place
+    references_column: place_key
+  - table: fact_organization_membership
+    column: organization_key
+    property: is_about_organization
+    references_table: dimension_organization
+    references_column: organization_key
+  - table: fact_organization_membership
+    column: conference_organization_key
+    property: has_conference_organization
+    references_table: dimension_organization
+    references_column: organization_key
 
 # Sourced vocabulary moved from the #162 brainstorm comment (2026-12-03). Each
 # abbreviation survives only as the concept's `notation`. Positions, play types,

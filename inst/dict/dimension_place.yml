@@ -1,0 +1,57 @@
+dataset: dimension_place
+source: "derived in-pipeline (build_dimension_place from teams, roster, picks and NFL club towns; no new parquet, plan f26-slice3)"
+grain: "one place: a hometown, a town or a stadium"
+key: "place_key, unique; the normalised (type, country, state, city, name)"
+description: >
+  Every place once. A stadium links to its town through located_in_place_key.
+  Coordinates are an attribute; where sources disagree by more than about 10
+  km the place is flagged ambiguous and the coordinates are null.
+columns:
+  - name: place_key
+    type: string
+    description: "Stable key of a place: the normalised place type, country, state, city and name."
+    provenance: derived (build_dimension_place)
+  - name: place_type
+    type: string
+    description: "hometown, city or stadium."
+    provenance: derived (build_dimension_place)
+  - name: place_name
+    type: string
+    description: "The place's name; for a hometown or city, the town's name."
+    provenance: derived (build_dimension_place)
+  - name: city
+    type: string
+    description: "Home stadium city."
+    provenance: derived (build_dimension_place)
+  - name: state
+    type: string
+    description: "Home stadium state (two-letter code)."
+    provenance: derived (build_dimension_place)
+  - name: country
+    type: string
+    description: "Country of the place, inferred as USA from a US state code; null otherwise."
+    provenance: derived (build_dimension_place)
+  - name: county_fips
+    type: string
+    description: "Five-digit county FIPS code where known; null where no source gives one."
+    provenance: derived (build_dimension_place)
+  - name: latitude
+    type: double
+    description: "Home stadium latitude (decimal degrees); places the program on a map. Present for every FBS program."
+    provenance: derived (build_dimension_place)
+  - name: longitude
+    type: double
+    description: "Home stadium longitude (decimal degrees, negative west)."
+    provenance: derived (build_dimension_place)
+  - name: coordinate_source
+    type: string
+    description: "Which source supplied the latitude and longitude."
+    provenance: derived (build_dimension_place)
+  - name: located_in_place_key
+    type: string
+    description: "Key of the town that contains a stadium; null for towns."
+    provenance: derived (build_dimension_place)
+  - name: ambiguous_place
+    type: logical
+    description: "True when a place's sources gave coordinates more than about 10 km apart; its coordinates are then null rather than averaged."
+    provenance: derived (build_dimension_place)

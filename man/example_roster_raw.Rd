@@ -9,6 +9,7 @@
 \alias{example_recruiting_raw}
 \alias{example_picks_raw}
 \alias{example_picks_edge_raw}
+\alias{example_membership_edge}
 \alias{example_games_raw}
 \alias{example_nfl_draft_picks_raw}
 \alias{example_nfl_draft_picks_edge_raw}
@@ -32,6 +33,8 @@ example_recruiting_raw()
 example_picks_raw()
 
 example_picks_edge_raw()
+
+example_membership_edge()
 
 example_games_raw()
 

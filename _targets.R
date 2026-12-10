@@ -875,6 +875,49 @@ list(
     )
   ),
   tar_target(
+    ok_dimension_place,
+    pointblank::all_passed(
+      contract_dimension_place(dimension_place, stop_on_fail = FALSE)
+    )
+  ),
+  tar_target(
+    ok_dimension_organization,
+    pointblank::all_passed(
+      contract_dimension_organization(
+        dimension_organization,
+        dimension_place,
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
+    ok_dimension_season,
+    pointblank::all_passed(
+      contract_dimension_season(
+        dimension_season,
+        required = list(
+          college = membership_seasons,
+          national_football_league = min(nfl_season_values):max(
+            nfl_season_values
+          )
+        ),
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
+    ok_fact_organization_membership,
+    pointblank::all_passed(
+      contract_fact_organization_membership(
+        fact_organization_membership,
+        dimension_organization,
+        last_season = last_complete_cfb_season(),
+        first_season = min(tiers$season),
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
     ok_semantic_model,
     pointblank::all_passed(
       contract_semantic_model(read_semantic_model(), stop_on_fail = FALSE)
@@ -967,6 +1010,10 @@ list(
       dimension_identifier = ok_dimension_identifier,
       dimension_person = ok_dimension_person,
       fact_draft_selection = ok_fact_draft_selection,
+      dimension_place = ok_dimension_place,
+      dimension_organization = ok_dimension_organization,
+      dimension_season = ok_dimension_season,
+      fact_organization_membership = ok_fact_organization_membership,
       semantic_model = ok_semantic_model,
       foreign_keys = ok_foreign_keys,
       team_season = ok_team_season,
@@ -1430,6 +1477,68 @@ list(
     fact_draft_selection,
     build_fact_draft_selection(picks, nfl_draft_picks, dimension_identifier)
   ),
+  # ---- season, organization and place dimensions (F26 slice 3a) -------------
+  tar_target(membership_seasons, min(tiers$season):current_season()),
+  tar_target(
+    dimension_place,
+    build_dimension_place(teams, roster, picks, nfl_club_crosswalk())
+  ),
+  tar_target(
+    dimension_organization,
+    build_dimension_organization(teams, tiers, dimension_place)
+  ),
+  tar_target(
+    nfl_season_values,
+    sort(unique(c(
+      collect_cols(nfl_rosters_weekly, "season")$season,
+      collect_cols(nfl_rosters, "season")$season,
+      collect_cols(nfl_player_stats, "season")$season,
+      nfl_draft_picks$season
+    )))
+  ),
+  tar_target(
+    organization_coverage_report,
+    organization_coverage(
+      dimension_organization,
+      list(
+        roster_team = list(strings = roster$team, type = "college_program"),
+        coaches_school = list(
+          strings = coaches$school,
+          type = "college_program"
+        ),
+        picks_college = list(
+          strings = picks$collegeTeam,
+          type = "college_program"
+        ),
+        nfl_rosters_college = list(
+          strings = collect_cols(nfl_rosters, "college")$college,
+          type = "college_program",
+          split = TRUE
+        )
+      )
+    )
+  ),
+  tar_target(
+    dimension_season,
+    build_dimension_season(
+      college_seasons = membership_seasons,
+      national_football_league_seasons = nfl_season_values,
+      games = games,
+      nfl_rosters_weekly = collect_cols(
+        nfl_rosters_weekly,
+        c("season", "week")
+      )
+    )
+  ),
+  tar_target(
+    fact_organization_membership,
+    build_fact_organization_membership(
+      dimension_organization,
+      tiers,
+      coaches,
+      dplyr::distinct(player_stats, season, team, conference)
+    )
+  ),
   tar_target(
     semantic_map_file,
     {
@@ -1531,6 +1640,10 @@ list(
         dimension_identifier = dimension_identifier,
         dimension_person = dimension_person,
         fact_draft_selection = fact_draft_selection,
+        dimension_place = dimension_place,
+        dimension_organization = dimension_organization,
+        dimension_season = dimension_season,
+        fact_organization_membership = fact_organization_membership,
         audit_log = db_audit_log
       ),
       "data/cfb2nfl.duckdb",
@@ -1869,6 +1982,37 @@ list(
         picks,
         keys = c("draft_year", "round", "pick_in_round"),
         contract_passed = ok_fact_draft_selection
+      ),
+      audit_step(
+        dimension_place,
+        "build_dimension_place",
+        "link",
+        teams,
+        keys = "place_key",
+        contract_passed = ok_dimension_place
+      ),
+      audit_step(
+        dimension_organization,
+        "build_dimension_organization",
+        "link",
+        teams,
+        keys = "organization_key",
+        contract_passed = ok_dimension_organization
+      ),
+      audit_step(
+        dimension_season,
+        "build_dimension_season",
+        "link",
+        keys = c("league", "season", "week"),
+        contract_passed = ok_dimension_season
+      ),
+      audit_step(
+        fact_organization_membership,
+        "build_fact_organization_membership",
+        "link",
+        dimension_organization,
+        keys = c("organization_key", "season"),
+        contract_passed = ok_fact_organization_membership
       ),
       audit_step(
         team_season,

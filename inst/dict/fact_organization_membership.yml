@@ -1,0 +1,38 @@
+dataset: fact_organization_membership
+source: "derived in-pipeline (build_fact_organization_membership from conference_tiers, coaches and player_stats; no new parquet, plan f26-slice3)"
+grain: "one college program for one season (2010 onward)"
+key: "(organization_key, season), unique"
+description: >
+  The conference organization each program belonged to each season, with the
+  tier that conference held. player_stats names the conference; coaches fills
+  program-seasons with no stat line. Replaces the copied conference columns
+  once the conference_tiers lookup retires.
+columns:
+  - name: organization_key
+    type: string
+    description: "Stable key of an organization: college_program|<CFBD team id>, conference|<name> or national_football_league_club|<abbreviation>."
+    provenance: derived (build_fact_organization_membership)
+  - name: season
+    type: int32
+    description: "Season year."
+    provenance: derived (build_fact_organization_membership)
+  - name: conference_organization_key
+    type: string
+    description: "Key of the conference organization a program belonged to in the season."
+    provenance: derived (build_fact_organization_membership)
+  - name: tier
+    type: int32
+    description: "Ordinal tier (1 FCS-and-below, 2 Group of 5, 3 Power)."
+    provenance: derived (build_fact_organization_membership)
+  - name: tier_label
+    type: string
+    description: "Human-readable tier (\"Power\" / \"Group of 5\" / \"FCS and below\")."
+    provenance: derived (build_fact_organization_membership)
+  - name: conference_source
+    type: string
+    description: "Which source named the conference: player_stats, or coaches where no stat line exists."
+    provenance: derived (build_fact_organization_membership)
+  - name: source_disagreement
+    type: logical
+    description: "True when player_stats and coaches both named a conference for the program-season and the names differ; player_stats wins."
+    provenance: derived (build_fact_organization_membership)
