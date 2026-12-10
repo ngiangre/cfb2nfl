@@ -127,6 +127,10 @@ all of it. Years 2010–2026.
   (`R/semantic_map.R`; `contract_foreign_keys()` and the name-token test gate
   new tables). Join people through `dimension_identifier` on a source id;
   `person_key` values change when a new link merges two people.
+  Slice 3a (decision 0064) adds four more DuckDB-only tables from
+  `R/organizations.R`: `dimension_season`, `dimension_organization` (a
+  conference is an organization), `dimension_place` and
+  `fact_organization_membership` (conference and tier by season, 2010 on).
   `inst/ontology/cfb.ttl` is **generated** from `model.yml` by
   `write_ontology_ttl()` (target `ontology_ttl`, decision 0063): never
   hand-edit it. Every published table and column needs a `model.yml` entry
@@ -324,7 +328,7 @@ all of it. Years 2010–2026.
   which is also its roxygen `@family` (the Reference page groups by it):
   refresh mode (`refresh.R`), ingest stage (`ingest.R`), clean stage
   (`clean.R`, `conference_tiers.R`, `stat_taxonomy.R`), link stage
-  (`link.R`, `combine.R`, `identity.R`), features stage (`features.R`, `teams.R`,
+  (`link.R`, `combine.R`, `identity.R`, `organizations.R`), features stage (`features.R`, `teams.R`,
   `position_path.R`, `usage.R`, `player_game.R`, `play_involvement.R`,
   `absence.R`, `season_arc.R`, `game_production.R`, `combine_funnel.R`),
   outcomes stage (`outcomes.R`, `career_end.R`, `competing_outcomes.R`),
