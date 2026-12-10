@@ -43,6 +43,7 @@ Other contracts:
 \code{\link[=contract_dimension_organization]{contract_dimension_organization()}},
 \code{\link[=contract_dimension_person]{contract_dimension_person()}},
 \code{\link[=contract_dimension_place]{contract_dimension_place()}},
+\code{\link[=contract_dimension_season]{contract_dimension_season()}},
 \code{\link[=contract_explorer_careers]{contract_explorer_careers()}},
 \code{\link[=contract_explorer_combine]{contract_explorer_combine()}},
 \code{\link[=contract_explorer_players]{contract_explorer_players()}},

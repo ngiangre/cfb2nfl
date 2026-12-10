@@ -38,6 +38,7 @@ organization_coverage(
 Other link:
 \code{\link[=build_dimension_organization]{build_dimension_organization()}},
 \code{\link[=build_dimension_place]{build_dimension_place()}},
+\code{\link[=build_dimension_season]{build_dimension_season()}},
 \code{\link[=nfl_club_crosswalk]{nfl_club_crosswalk()}},
 \code{\link[=organization_key_for]{organization_key_for()}},
 \code{\link[=split_school_names]{split_school_names()}}

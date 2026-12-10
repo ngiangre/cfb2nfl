@@ -42,6 +42,7 @@ build_dimension_place(e$teams, e$roster, e$picks)
 \seealso{
 Other link:
 \code{\link[=build_dimension_organization]{build_dimension_organization()}},
+\code{\link[=build_dimension_season]{build_dimension_season()}},
 \code{\link[=nfl_club_crosswalk]{nfl_club_crosswalk()}},
 \code{\link[=organization_coverage]{organization_coverage()}},
 \code{\link[=organization_key_for]{organization_key_for()}},

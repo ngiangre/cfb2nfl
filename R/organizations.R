@@ -618,3 +618,80 @@ organization_coverage <- function(organization, sources) {
   })
   dplyr::bind_rows(rows)
 }
+
+#' Build the season dimension
+#'
+#' One row per `(league, season, week)`, with `week` null on the season row
+#' (plan decision D11). Leagues are `college` and `national_football_league`.
+#' A season row exists for every season passed in or seen in a source with
+#' weeks; week rows exist only where a source has them (college `games`, NFL
+#' `nfl_rosters_weekly`). `is_current` and `is_completed` come from the
+#' existing calendar helpers ([current_season()],
+#' [last_complete_cfb_season()]); no new rule is added, so the NFL season
+#' uses the college calendar (an approximation, since its playoffs end in
+#' February). Week rows inherit their season's flags.
+#'
+#' @param college_seasons,national_football_league_seasons Integer vectors of
+#'   seasons present in any published season-keyed table of that league.
+#' @param games Cleaned `games` (`season`, `week`).
+#' @param nfl_rosters_weekly Cleaned `nfl_rosters_weekly` (`season`, `week`).
+#' @param as_of Reference date for the flags.
+#'
+#' @return A tibble: `league`, `season`, `week`, `is_current`,
+#'   `is_completed`.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' build_dimension_season(
+#'   college_seasons = 2025:2026,
+#'   national_football_league_seasons = 2026L,
+#'   games = example_games(),
+#'   nfl_rosters_weekly = example_nfl_rosters_weekly()
+#' )
+#' }
+build_dimension_season <- function(
+  college_seasons,
+  national_football_league_seasons,
+  games,
+  nfl_rosters_weekly,
+  as_of = Sys.Date()
+) {
+  games <- dplyr::collect(games)
+  nfl_rosters_weekly <- dplyr::collect(nfl_rosters_weekly)
+  pairs <- function(league, data) {
+    tibble::tibble(
+      league = league,
+      season = as.integer(data$season),
+      week = as.integer(data$week)
+    ) |>
+      dplyr::filter(!is.na(.data$season), !is.na(.data$week)) |>
+      dplyr::distinct()
+  }
+  weeks <- dplyr::bind_rows(
+    pairs("college", games),
+    pairs("national_football_league", nfl_rosters_weekly)
+  )
+  seasons <- dplyr::bind_rows(
+    tibble::tibble(
+      league = "college",
+      season = as.integer(college_seasons)
+    ),
+    tibble::tibble(
+      league = "national_football_league",
+      season = as.integer(national_football_league_seasons)
+    ),
+    dplyr::distinct(weeks, .data$league, .data$season)
+  ) |>
+    dplyr::distinct() |>
+    dplyr::mutate(week = NA_integer_)
+
+  current <- current_season(as_of)
+  complete <- last_complete_cfb_season(as_of)
+  dplyr::bind_rows(seasons, weeks) |>
+    dplyr::mutate(
+      is_current = .data$season == current,
+      is_completed = .data$season <= complete
+    ) |>
+    dplyr::arrange(.data$league != "college", .data$season, .data$week)
+}

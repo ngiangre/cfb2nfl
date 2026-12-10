@@ -5043,3 +5043,74 @@ contract_dimension_organization <- function(
     pointblank::interrogate()
   enforce_contract(agent, "dimension_organization", stop_on_fail)
 }
+
+#' Contract for the season dimension
+#'
+#' Validates [build_dimension_season()] output: `(league, season, week)` is
+#' unique, the flags are non-null, and every season in `required` (a named
+#' list of seasons per league, e.g. those in the published season-keyed
+#' tables) has a season row.
+#'
+#' @param season Output of [build_dimension_season()].
+#' @param required Named list (`college`, `national_football_league`) of
+#'   seasons that must be present; `NULL` skips the coverage check.
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#'
+#' @return The interrogated pointblank agent (invisible).
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' season <- build_dimension_season(
+#'   2025:2026,
+#'   2026L,
+#'   example_games(),
+#'   example_nfl_rosters_weekly()
+#' )
+#' contract_dimension_season(season, required = list(college = 2025:2026))
+#' }
+contract_dimension_season <- function(
+  season,
+  required = NULL,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the season data contract."
+  )
+  season <- dplyr::collect(season)
+  have <- season[is.na(season$week), ]
+  missing_seasons <- function(league) {
+    setdiff(required[[league]], have$season[have$league == league])
+  }
+  checked <- season |>
+    dplyr::mutate(
+      season_key = paste(.data$league, .data$season, .data$week)
+    )
+  agent <- pointblank::create_agent(checked, label = "dimension_season") |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      league,
+      season,
+      is_current,
+      is_completed
+    )) |>
+    pointblank::col_vals_in_set(
+      "league",
+      c("college", "national_football_league")
+    ) |>
+    pointblank::rows_distinct("season_key") |>
+    pointblank::interrogate()
+  agent <- enforce_contract(agent, "dimension_season", stop_on_fail)
+  gaps <- unlist(lapply(names(required), function(league) {
+    s <- missing_seasons(league)
+    if (length(s)) paste(league, s)
+  }))
+  if (length(gaps) && stop_on_fail) {
+    cli::cli_abort(
+      "{.field dimension_season} is missing {length(gaps)} required season{?s}: {.val {gaps}}."
+    )
+  }
+  attr(agent, "missing_seasons") <- gaps
+  invisible(agent)
+}

@@ -295,3 +295,101 @@ test_that("contract_dimension_organization passes, reports, and catches faults",
   ] <- "no-such-org"
   expect_false(passes(bad))
 })
+
+# --- dimension_season ------------------------------------------------------
+
+season_fixture <- function(as_of = as.Date("2026-12-09")) {
+  build_dimension_season(
+    college_seasons = 2024:2026,
+    national_football_league_seasons = 2025:2026,
+    games = example_games(),
+    nfl_rosters_weekly = example_nfl_rosters_weekly(),
+    as_of = as_of
+  )
+}
+
+test_that("dimension_season has one season row per league and season", {
+  out <- season_fixture()
+  seasons <- out[is.na(out$week), ]
+  expect_equal(
+    paste(seasons$league, seasons$season),
+    c(
+      paste("college", 2024:2026),
+      paste("national_football_league", 2025:2026)
+    )
+  )
+  expect_false(anyDuplicated(out[c("league", "season", "week")]) > 0)
+})
+
+test_that("week rows exist only where a source has weeks", {
+  out <- season_fixture()
+  weeks <- out[!is.na(out$week), ]
+  # Toy games: college 2025 weeks 10-11 and 2026 week 1; NFL 2026 weeks 1-2.
+  expect_equal(
+    paste(weeks$league, weeks$season, weeks$week),
+    c(
+      "college 2025 10",
+      "college 2025 11",
+      "college 2026 1",
+      "national_football_league 2026 1",
+      "national_football_league 2026 2"
+    )
+  )
+  expect_false(any(weeks$league == "college" & weeks$season == 2024))
+})
+
+test_that("is_current and is_completed agree with R/seasons.R", {
+  out <- season_fixture()
+  college <- out[out$league == "college" & is.na(out$week), ]
+  as_of <- as.Date("2026-12-09")
+  expect_equal(
+    college$is_current,
+    college$season == current_season(as_of)
+  )
+  expect_equal(
+    college$is_completed,
+    college$season <= last_complete_cfb_season(as_of)
+  )
+  # Before March 1 the prior season is still settling.
+  early <- season_fixture(as.Date("2026-02-15"))
+  early <- early[early$league == "college" & is.na(early$week), ]
+  expect_equal(early$is_completed, early$season <= 2024L)
+})
+
+test_that("week rows inherit their season's flags", {
+  out <- season_fixture()
+  weeks <- out[!is.na(out$week), ]
+  seasons <- out[is.na(out$week), ]
+  m <- merge(weeks, seasons, by = c("league", "season"), suffixes = c("", ".s"))
+  expect_equal(m$is_current, m$is_current.s)
+  expect_equal(m$is_completed, m$is_completed.s)
+})
+
+test_that("seasons seen only in games or weekly rosters are still added", {
+  out <- build_dimension_season(
+    college_seasons = 2026L,
+    national_football_league_seasons = integer(),
+    games = example_games(),
+    nfl_rosters_weekly = example_nfl_rosters_weekly(),
+    as_of = as.Date("2026-12-09")
+  )
+  expect_true(all(c(2025L, 2026L) %in% out$season[out$league == "college"]))
+  expect_true(2026L %in% out$season[out$league == "national_football_league"])
+})
+
+test_that("contract_dimension_season passes, then fails on a missing season", {
+  out <- season_fixture()
+  expect_no_error(contract_dimension_season(
+    out,
+    required = list(
+      college = 2024:2026,
+      national_football_league = 2025:2026
+    )
+  ))
+  expect_error(
+    contract_dimension_season(out, required = list(college = 2023:2026)),
+    class = "rlang_error"
+  )
+  dup <- rbind(out, out[1, ])
+  expect_error(contract_dimension_season(dup), class = "rlang_error")
+})
