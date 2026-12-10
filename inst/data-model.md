@@ -129,6 +129,9 @@ Join people through `dimension_identifier` on a source id; do not store
 semantic model behind these tables is `inst/ontology/model.yml`, rendered on
 the Data page; `contract_foreign_keys()` holds its declared foreign keys in
 the bundle.
+Slice 2 maps every table below to a class and every column to a property,
+and generates the OWL ontology `ontology/cfb.ttl` from the same file
+(decision 0063); do not edit the Turtle by hand.
 
 ## Entity-relationship diagram
 
