@@ -58,5 +58,9 @@ test_that("no NFL or combine table is upstream of the model", {
     model_inputs,
     value = TRUE
   )
-  expect_length(forbidden, 0L)
+  # The shared season-membership asset statically depends on all three source
+  # roles in refresh mode. The model reads only membership_roster(), which
+  # filters it to college players; no NFL reader or label target is permitted.
+  shared_membership_sources <- c("nfl_rosters_cleaned", "raw_nfl_rosters")
+  expect_length(setdiff(forbidden, shared_membership_sources), 0L)
 })

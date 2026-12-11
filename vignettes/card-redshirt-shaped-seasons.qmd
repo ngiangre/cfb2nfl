@@ -37,6 +37,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 
 # Key on athlete id, never name (recruiting ids collide, decision 0013). The
 # ids are the shared CFBD athlete namespace.
@@ -61,7 +62,7 @@ ids <- subjects$cfb_athlete_id
 ids_sql <- paste(sprintf("'%s'", ids), collapse = ",")
 roster_rows <- dbGetQuery(
   con,
-  sprintf("SELECT * FROM roster WHERE playerId IN (%s)", ids_sql)
+  sprintf("SELECT * FROM membership_roster WHERE playerId IN (%s)", ids_sql)
 )
 stat_seasons <- dbGetQuery(
   con,

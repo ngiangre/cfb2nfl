@@ -12,8 +12,9 @@
 #
 # `--roster` first re-pulls the whole `/roster` window (one CFBD call per
 # season, about 17), for a roster schema change that a season-scoped splice
-# refuses; then `roster.parquet` is published with `outcomes`. It stops if
-# more calls than seasons were made or any parquet besides those two changed.
+# refuses; then `fact_membership_season.parquet` and `outcomes.parquet` are
+# published. It stops if more calls than seasons were
+# made or any other parquet changed.
 #
 # How it stays off CFBD: `tar_make(names = outcomes_file, shortcut = TRUE)`
 # builds only `outcomes_file` from the stored upstream values, so no `raw_*`
@@ -36,8 +37,14 @@ pull_roster <- with_roster && !"--no-pull" %in% args
 pkgload::load_all(quiet = TRUE)
 
 path <- "data/outcomes.parquet"
-rebuilt <- c(path, if (with_roster) "data/roster.parquet")
-# The full roster window: no season selector, so roster_file writes it whole.
+membership_path <- "data/fact_membership_season.parquet"
+rebuilt <- c(
+  path,
+  if (with_roster) {
+    membership_path
+  }
+)
+# The full roster window: no season selector, so roster_cleaned covers it whole.
 Sys.unsetenv("CFB2NFL_REFRESH_SEASONS")
 expected_calls <- if (pull_roster) {
   length(refresh_seasons(source = "roster"))
@@ -61,15 +68,46 @@ before <- if (file.exists(path)) arrow::read_parquet(path) else NULL
 
 call_log <- tempfile("cfbd-calls-", fileext = ".tsv")
 Sys.setenv(CFB2NFL_CALL_LOG = call_log)
-if (pull_roster) {
-  roster_targets <- c("raw_roster", "roster_file", "roster")
-  Sys.setenv(CFB2NFL_REFRESH = "true")
-  targets::tar_invalidate(tidyselect::any_of(roster_targets))
-  rlang::inject(targets::tar_make(
-    names = tidyselect::any_of(!!roster_targets),
-    shortcut = TRUE
-  ))
-  # Everything built from the roster, in track mode, before outcomes reads it.
+if (with_roster) {
+  if (pull_roster) {
+    roster_targets <- c("raw_roster", "roster_cleaned")
+    Sys.setenv(CFB2NFL_REFRESH = "true")
+    targets::tar_invalidate(tidyselect::any_of(roster_targets))
+    rlang::inject(targets::tar_make(
+      names = tidyselect::any_of(!!roster_targets),
+      shortcut = TRUE
+    ))
+  }
+  # Only the base place and organization dimensions precede the fact. Do not
+  # run the full track build here: it deliberately nulls refresh-only sources.
+  Sys.setenv(CFB2NFL_REFRESH = "false")
+  targets::tar_make(
+    names = tidyselect::any_of(c(
+      "dimension_place_base",
+      "dimension_organization"
+    ))
+  )
+  built <- targets::tar_meta(fields = "name")$name
+  roster_available <- "roster_cleaned" %in%
+    built &&
+    !is.null(targets::tar_read_raw("roster_cleaned"))
+  if (pull_roster && !roster_available) {
+    stop("The roster pull did not produce a cleaned roster; not rebuilding.")
+  }
+  if (pull_roster) {
+    Sys.setenv(CFB2NFL_REFRESH = "true")
+    roster_input <- targets::tar_read_raw("roster_cleaned")
+    organization <- targets::tar_read("dimension_organization")
+    targets::tar_invalidate(tidyselect::any_of("fact_membership_season_file"))
+    # Only the roster was pulled. Splice that role over the published fact;
+    # running the full-fact target here would erase the null coach/NFL inputs.
+    parquet_asset("data/fact_membership_season.parquet", function() {
+      build_college_player_membership(roster_input, organization) |>
+        splice_fact_membership_roster(membership_path)
+    })
+  }
+  # --no-pull always reuses the published fact from the earlier roster pull.
+  # A stored cleaned roster can be stale or season-scoped, so never splice it.
   Sys.setenv(CFB2NFL_REFRESH = "false")
   targets::tar_make()
 }
@@ -118,15 +156,47 @@ if (publish) {
   # release, or the upload would replace newer published tables with a stale
   # local copy. GitHub reports sizes, not checksums: compare those.
   release <- piggyback::pb_list(repo = "ngiangre/cfb2nfl", tag = "data-latest")
-  local <- file.size(others)
+  local <- stats::setNames(file.size(others), others)
   published <- release$size[match(basename(others), release$file_name)]
-  stale <- basename(others)[is.na(published) | published != local]
+  stale <- basename(others)[
+    is.na(local) | is.na(published) | published != local
+  ]
   if (length(stale) > 0L) {
     stop(
       "Local data/ differs from data-latest (",
       paste(stale, collapse = ", "),
       "); run data-raw/pull-data.R, then this script again."
     )
+  }
+  if (with_roster) {
+    # The roster splice must retain the release's coach/NFL roles, including
+    # when --no-pull publishes a fact spliced by an earlier invocation.
+    release_dir <- tempfile("membership-release-")
+    dir.create(release_dir)
+    piggyback::pb_download(
+      file = basename(membership_path),
+      repo = "ngiangre/cfb2nfl",
+      tag = "data-latest",
+      dest = release_dir,
+      overwrite = TRUE
+    )
+    release_roles <- arrow::read_parquet(file.path(
+      release_dir,
+      basename(membership_path)
+    )) |>
+      dplyr::filter(.data$role != "college_player")
+    local_roles <- arrow::read_parquet(membership_path) |>
+      dplyr::filter(.data$role != "college_player") |>
+      dplyr::select(tidyselect::all_of(names(release_roles)))
+    roles_match <- identical(
+      dplyr::arrange(local_roles, dplyr::across(dplyr::everything())),
+      dplyr::arrange(release_roles, dplyr::across(dplyr::everything()))
+    )
+    if (!roles_match) {
+      stop(
+        "Local coach/NFL membership roles differ from data-latest; not publishing."
+      )
+    }
   }
   # A cached pb_list() made pb_upload() silently upload nothing (2026-11-22):
   # clear it and confirm each asset through the GitHub API.

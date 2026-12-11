@@ -74,9 +74,10 @@ jobs:
       - name: Record NFL rows per season before the refresh
         run: Rscript -e 'pkgload::load_all(quiet = TRUE); write.csv(nfl_play_row_counts(), "nfl-rows-before.csv", row.names = FALSE)'
 
-      # One pass: ingest the selected seasons -> splice -> process -> write
-      # every parquet and the DuckDB bundle (decisions 0017, 0034). Contracts
-      # (incl. season coverage) abort before anything is published.
+      # One pass: ingest the selected seasons -> splice, including per-role
+      # season memberships and NFL weekly memberships -> process -> write every
+      # parquet and the DuckDB bundle (decisions 0017, 0034). Contracts (incl.
+      # season coverage) abort before anything is published.
       - name: Ingest current season, process, and bundle
         run: Rscript -e 'targets::tar_make()'
 
@@ -93,7 +94,7 @@ jobs:
             pkgload::load_all(quiet = TRUE)
             before <- if (file.exists("nfl-rows-before.csv")) read.csv("nfl-rows-before.csv") else nfl_play_row_counts()[0, ]
             rows <- dplyr::full_join(before, nfl_play_row_counts(), by = c("table", "season"), suffix = c("_before", "_after"))
-            out <- c("### NFL play-level rows per season (feature F23)", "", "| table | season | before | after |", "|---|---|---|---|",
+            out <- c("### NFL source and membership rows per season (feature F23)", "", "| table | season | before | after |", "|---|---|---|---|",
               sprintf("| %s | %s | %s | %s |", rows$table, rows$season, rows$rows_before, rows$rows_after))
             cat(out, sep = "\n", file = Sys.getenv("GITHUB_STEP_SUMMARY"), append = TRUE)
             cat(out, sep = "\n")

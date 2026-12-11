@@ -1,0 +1,139 @@
+dataset: fact_membership_season
+source: "derived in-pipeline (build_fact_membership_season from roster, coaches and nfl_rosters; F26 slice 3b, plans/f26-slice3-memberships.md)"
+grain: "one person in one organization in one role for one season"
+key: "(identifier_namespace, identifier_value, organization_key, season, role), unique"
+description: >
+  The three person-season source tables stacked on one grain, each row under
+  its source's own identifier (no person_key: identity links can change
+  without changing what a source recorded; resolve people through
+  dimension_identifier). role names the source: college_player (roster),
+  college_head_coach (coaches) or national_football_league_player
+  (nfl_rosters). Columns that do not apply to a row's role are null. The
+  recorded source strings are kept so membership_roster(),
+  membership_coaches() and membership_nfl_roster() rebuild the legacy tables
+  losslessly.
+columns:
+  - name: identifier_namespace
+    type: string
+    description: "The source namespace of identifier_value: college_football_data_athlete, college_football_data_coach or national_football_league_game_stats_and_info_service."
+    provenance: derived (build_fact_membership_season)
+  - name: identifier_value
+    type: string
+    description: "The person's identifier as text, exactly as the source records it (roster playerId, coaches coach_id or nflverse gsis_id)."
+    provenance: derived (build_fact_membership_season)
+  - name: organization_key
+    type: string
+    description: "Key of the college program or NFL club in dimension_organization; null where the recorded team string does not resolve."
+    provenance: derived (build_fact_membership_season)
+  - name: season
+    type: int32
+    description: "Season year."
+    provenance: derived (build_fact_membership_season)
+  - name: role
+    type: string
+    description: "The role the person held, spelled out: college_player, college_head_coach or national_football_league_player."
+    provenance: derived (build_fact_membership_season)
+  - name: team_name
+    type: string
+    description: "College team name exactly as the roster records it; retained when organization_key is unresolved (college_player rows only)."
+    provenance: raw (roster team)
+  - name: first_name
+    type: string
+    description: "First name as CFBD lists it (college_player rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: last_name
+    type: string
+    description: "Last name as CFBD lists it (college_player rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: home_city
+    type: string
+    description: "Hometown city as recorded (college_player rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: home_state
+    type: string
+    description: "Hometown state as recorded (college_player rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: position
+    type: string
+    description: "Roster position (college_player and national_football_league_player rows)."
+    provenance: derived (build_fact_membership_season)
+  - name: height
+    type: double
+    description: "Height in inches (college_player and national_football_league_player rows)."
+    provenance: derived (build_fact_membership_season)
+  - name: weight
+    type: int32
+    description: "Weight in pounds (college_player and national_football_league_player rows)."
+    provenance: derived (build_fact_membership_season)
+  - name: jersey_number
+    type: int32
+    description: "Jersey number for the season (college_player and national_football_league_player rows)."
+    provenance: derived (build_fact_membership_season)
+  - name: class_year
+    type: int32
+    description: "Player eligibility class (1-5), not the season (college_player rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: school_name
+    type: string
+    description: "School name exactly as the coaches endpoint records it; retained when organization_key is unresolved (college_head_coach rows only)."
+    provenance: raw (coaches school)
+  - name: coach_name
+    type: string
+    description: "Coach first name + last name (college_head_coach rows only; coaches have no dimension_person row)."
+    provenance: derived (build_fact_membership_season)
+  - name: coach_conference
+    type: string
+    description: "Program's conference as the coaches endpoint reports it, kept for seasons before 2010 (college_head_coach rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: head_coach_games
+    type: int32
+    description: "Games coached that season (college_head_coach rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: head_coach_wins
+    type: int32
+    description: "Regular-season wins (college_head_coach rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: head_coach_losses
+    type: int32
+    description: "Regular-season losses (college_head_coach rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: simple_rating_system
+    type: double
+    description: "Simple Rating System (points above/below average, 0 is average; college_head_coach rows only, until slice 5)."
+    provenance: derived (build_fact_membership_season)
+  - name: sp_plus_overall
+    type: double
+    description: "Team-season SP+ overall rating (college_head_coach rows only, until slice 5)."
+    provenance: derived (build_fact_membership_season)
+  - name: sp_plus_offense
+    type: double
+    description: "Team-season SP+ offense rating (college_head_coach rows only, until slice 5)."
+    provenance: derived (build_fact_membership_season)
+  - name: sp_plus_defense
+    type: double
+    description: "Team-season SP+ defense rating (college_head_coach rows only, until slice 5)."
+    provenance: derived (build_fact_membership_season)
+  - name: player_name
+    type: string
+    description: "Player full name as nflverse lists it (national_football_league_player rows only). Display/QA only, never a join key."
+    provenance: derived (build_fact_membership_season)
+  - name: team_code
+    type: string
+    description: "NFL team abbreviation as nflverse records it (national_football_league_player rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: status_code
+    type: string
+    description: "Roster status code as recorded, e.g. ACT, RES, CUT (national_football_league_player rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: years_experience
+    type: int32
+    description: "Years of NFL experience entering the season (national_football_league_player rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: college_text
+    type: string
+    description: "College attended as nflverse records it, ;-joined strings kept (national_football_league_player rows only)."
+    provenance: derived (build_fact_membership_season)
+  - name: rookie_year
+    type: int32
+    description: "The player's rookie NFL season; NA where unknown (national_football_league_player rows only)."
+    provenance: derived (build_fact_membership_season)

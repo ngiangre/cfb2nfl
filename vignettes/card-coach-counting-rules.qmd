@@ -35,9 +35,10 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 picks <- DBI::dbReadTable(con, "picks")
-roster <- DBI::dbReadTable(con, "roster")
-coaches <- DBI::dbReadTable(con, "coaches")
+roster <- DBI::dbReadTable(con, "membership_roster")
+coaches <- DBI::dbReadTable(con, "membership_coaches")
 # Both rules name the same coaches only when the sets match exactly. Classes
 # before the window are kept, in grey, to show they agree by construction.
 first_class <- 2011L

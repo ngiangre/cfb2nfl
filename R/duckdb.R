@@ -28,12 +28,16 @@
 #'   (e.g. `conference_tiers = tiers`).
 #' @param db_path Output DuckDB file path.
 #' @param max_bytes Largest allowed file size; the default is GitHub's 2 GiB
-#'   release-asset limit.
+#'   release-asset limit, so an oversized bundle fails the build instead of the
+#'   upload.
 #' @param views Named list from [compatibility_views()]: each element carries
 #'   `table` (the new table) and `renames` (old column name = new column
-#'   name). The view selects the renamed columns under their old names.
-#'   release-asset limit, so an oversized bundle fails the build instead of
-#'   the upload.
+#'   name). Optional `filter` restricts rows; optional `query` supplies the
+#'   full SELECT for a view that joins dimensions, and `requires` lists its
+#'   input tables.
+#' @param allow_missing_view_inputs Whether to skip views whose required inputs
+#'   are absent. Toy bundles use `TRUE`; the published bundle sets `FALSE` so a
+#'   renamed or omitted input cannot silently remove a compatibility view.
 #'
 #' @return `db_path`, invisibly (so the target can track it with
 #'   `format = "file"`). The file holds one table per element of `tables`
@@ -68,7 +72,8 @@ build_duckdb <- function(
   tables,
   db_path = "data/cfb2nfl.duckdb",
   max_bytes = 2 * 1024^3,
-  views = list()
+  views = list(),
+  allow_missing_view_inputs = TRUE
 ) {
   rlang::check_installed(
     c("DBI", "duckdb", "yaml"),
@@ -94,7 +99,27 @@ build_duckdb <- function(
   }
   # Compatibility views over renamed tables (decision 0062): one release.
   for (name in names(views)) {
-    target <- views[[name]]$table
+    view <- views[[name]]
+    if (is.null(view$requires)) {
+      view$requires <- view$table
+    }
+    if (!all(view$requires %in% names(tables))) {
+      if (!allow_missing_view_inputs) {
+        cli::cli_abort(c(
+          "Compatibility view {.val {name}} is missing required input tables.",
+          "x" = "Absent: {.val {setdiff(view$requires, names(tables))}}."
+        ))
+      }
+      next
+    }
+    if (!is.null(view$query)) {
+      DBI::dbExecute(
+        con,
+        sprintf("CREATE VIEW %s AS %s", name, view$query)
+      )
+      next
+    }
+    target <- view$table
     cols <- names(DBI::dbGetQuery(
       con,
       sprintf("SELECT * FROM %s LIMIT 0", target)
@@ -103,7 +128,7 @@ build_duckdb <- function(
       vapply(
         cols,
         function(col) {
-          old <- names(views[[name]]$renames)[views[[name]]$renames == col]
+          old <- names(view$renames)[view$renames == col]
           if (length(old)) {
             sprintf('\"%s\" AS \"%s\"', col, old[1])
           } else {
@@ -114,13 +139,19 @@ build_duckdb <- function(
       ),
       collapse = ", "
     )
+    filter <- if (is.null(view$filter) || !nzchar(view$filter)) {
+      ""
+    } else {
+      sprintf(" WHERE %s", view$filter)
+    }
     DBI::dbExecute(
       con,
       sprintf(
-        "CREATE VIEW %s AS SELECT %s FROM %s",
+        "CREATE VIEW %s AS SELECT %s FROM %s%s",
         name,
         select_list,
-        target
+        target,
+        filter
       )
     )
   }
@@ -303,9 +334,9 @@ build_meta <- function(as_of = Sys.Date()) {
 #'
 #' @param path The rename ledger (`inst/ontology/renames.csv`).
 #' @return A named list, one element per renamed table: `table` (the new table
-#'   the old name resolves to) and `renames` (a named character vector,
-#'   old column name = new column name). An empty list when the ledger has no
-#'   table renames.
+#'   the old name resolves to), `renames` (a named character vector, old column
+#'   name = new column name), optional `filter` and `query`, and the tables the
+#'   view `requires`. An empty list when the ledger has no table renames.
 #' @family data assets
 #' @keywords internal
 #' @examples
@@ -314,6 +345,9 @@ build_meta <- function(as_of = Sys.Date()) {
 #' }
 compatibility_views <- function(path = ontology_file("renames.csv")) {
   ledger <- utils::read.csv(path, colClasses = "character")
+  if (!"filter" %in% names(ledger)) {
+    ledger$filter <- ""
+  }
   ledger <- ledger[ledger$old_table != ledger$new_table, , drop = FALSE]
   # The marker row (empty old_column) says which new table the old name
   # resolves to; rows aimed at another table (a moved column) are
@@ -322,18 +356,40 @@ compatibility_views <- function(path = ontology_file("renames.csv")) {
   if (!nrow(markers)) {
     return(list())
   }
+  queries <- list(
+    roster = "SELECT f.identifier_value AS \"playerId\", CAST(f.season AS INTEGER) AS season, f.first_name, f.last_name, COALESCE(f.team_name, o.organization_name) AS team, f.position, CAST(f.height AS INTEGER) AS height, CAST(f.weight AS INTEGER) AS weight, CAST(f.jersey_number AS INTEGER) AS jersey, CAST(f.class_year AS INTEGER) AS class_year, f.home_state, f.home_city FROM fact_membership_season f LEFT JOIN dimension_organization o USING (organization_key) WHERE f.role = 'college_player'",
+    coaches = "SELECT CAST(f.identifier_value AS INTEGER) AS coach_id, f.coach_name, COALESCE(f.school_name, o.organization_name) AS school, f.coach_conference AS conference, CAST(f.season AS INTEGER) AS season, CAST(f.head_coach_games AS INTEGER) AS games, CAST(f.head_coach_wins AS INTEGER) AS wins, CAST(f.head_coach_losses AS INTEGER) AS losses, f.simple_rating_system AS srs, f.sp_plus_overall AS sp_overall, f.sp_plus_offense AS sp_offense, f.sp_plus_defense AS sp_defense FROM fact_membership_season f LEFT JOIN dimension_organization o USING (organization_key) WHERE f.role = 'college_head_coach'",
+    nfl_rosters = "SELECT identifier_value AS gsis_id, CAST(season AS INTEGER) AS season, player_name, team_code AS nfl_team, position, status_code AS status, CAST(years_experience AS INTEGER) AS years_exp, CAST(height AS DOUBLE) AS height, CAST(weight AS INTEGER) AS weight, college_text AS college, CAST(jersey_number AS INTEGER) AS jersey_number, CAST(rookie_year AS INTEGER) AS rookie_year FROM fact_membership_season WHERE role = 'national_football_league_player'",
+    nfl_rosters_weekly = "SELECT CAST(season AS INTEGER) AS season, CAST(week AS INTEGER) AS week, game_type, team_code AS team, identifier_value AS gsis_id, pro_football_reference_identifier AS pfr_id, full_name, position, depth_chart_position, CAST(jersey_number AS INTEGER) AS jersey_number, status_code AS status, status_description AS status_description_abbr, CAST(years_experience AS INTEGER) AS years_exp, CAST(entry_year AS INTEGER) AS entry_year, CAST(rookie_year AS INTEGER) AS rookie_year, draft_club, CAST(draft_number AS INTEGER) AS draft_number FROM fact_membership_week",
+    teams = "SELECT o.organization_name AS team, CAST(o.college_football_data_team_number AS INTEGER) AS team_id, o.mascot, o.abbreviation, c.organization_name AS conference, o.classification, o.primary_color AS color, o.alternate_color AS alt_color, o.logo_light, o.logo_dark, p.place_name AS venue, p.city, p.state, p.latitude, p.longitude FROM dimension_organization o LEFT JOIN dimension_organization c ON o.current_conference_organization_key = c.organization_key LEFT JOIN dimension_place p ON o.venue_place_key = p.place_key WHERE o.organization_type = 'college_program'",
+    conference_tiers = "SELECT DISTINCT CAST(f.season AS INTEGER) AS season, o.organization_name AS conference, CAST(f.tier AS INTEGER) AS tier, CASE f.tier WHEN 1 THEN 'FCS and below' WHEN 2 THEN 'Group of 5' WHEN 3 THEN 'Power' END AS tier_label FROM fact_organization_membership f JOIN dimension_organization o ON f.conference_organization_key = o.organization_key WHERE f.tier IS NOT NULL ORDER BY season, tier DESC, conference"
+  )
+  requires <- list(
+    roster = c("fact_membership_season", "dimension_organization"),
+    coaches = c("fact_membership_season", "dimension_organization"),
+    nfl_rosters = "fact_membership_season",
+    nfl_rosters_weekly = "fact_membership_week",
+    teams = c("dimension_organization", "dimension_place"),
+    conference_tiers = c(
+      "fact_organization_membership",
+      "dimension_organization"
+    )
+  )
   lapply(stats::setNames(nm = markers$old_table), function(old_table) {
-    new_table <- markers$new_table[markers$old_table == old_table]
+    marker <- markers[markers$old_table == old_table, , drop = FALSE][1, ]
     rows <- ledger[
       nzchar(ledger$old_column) &
         ledger$old_table == old_table &
-        ledger$new_table == new_table,
+        ledger$new_table == marker$new_table,
       ,
       drop = FALSE
     ]
     list(
-      table = new_table,
-      renames = stats::setNames(rows$new_column, rows$old_column)
+      table = marker$new_table,
+      renames = stats::setNames(rows$new_column, rows$old_column),
+      filter = marker$filter,
+      query = queries[[old_table]],
+      requires = requires[[old_table]]
     )
   })
 }

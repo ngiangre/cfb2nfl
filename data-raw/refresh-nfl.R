@@ -1,7 +1,7 @@
 # Pull the play-level NFL tables (feature F23: nfl_pbp, nfl_participation,
-# nfl_snap_counts, nfl_rosters_weekly) from nflverse and rebuild everything
-# downstream, without touching any CFBD source. nflverse needs no API key and
-# costs no CFBD calls.
+# nfl_snap_counts, nfl_rosters_weekly) from nflverse, derive the weekly
+# membership fact, and rebuild everything downstream without touching any CFBD
+# source. nflverse needs no API key and costs no CFBD calls.
 #
 #   Rscript data-raw/refresh-nfl.R --yes             # full NFL window, 2022 on
 #   Rscript data-raw/refresh-nfl.R 2024 --yes        # re-pull one season
@@ -11,11 +11,12 @@
 # table to splice into. The selector is CFB2NFL_REFRESH_SEASONS syntax,
 # applied inside the NFL window (nfl_refresh_seasons()).
 #
-# How it stays off CFBD: only the NFL ingest and asset targets are built in
-# refresh mode; everything downstream (contracts, the DuckDB, the explorer)
-# is then built in track mode, which reads the published parquet and calls no
-# API. It stops before publishing if the CFBD call log is not empty or any
-# non-NFL parquet changed, or if local data/ no longer matches data-latest.
+# How it stays off CFBD: only the NFL ingest/assets and their derived weekly
+# fact are built in refresh mode; everything downstream (contracts, the DuckDB,
+# the explorer) is then built in track mode, which reads the published parquet
+# and calls no API. It stops before publishing if the CFBD call log is not
+# empty or any non-NFL parquet changed, or if local data/ no longer matches
+# data-latest.
 # Pull the current release first (data-raw/pull-data.R) so the DuckDB is
 # built from current tables.
 
@@ -31,6 +32,7 @@ pkgload::load_all(quiet = TRUE)
 
 nfl_paths <- file.path("data", paste0(nfl_play_sources, ".parquet"))
 names(nfl_paths) <- nfl_play_sources
+nfl_assets <- c(nfl_paths, "data/fact_membership_week.parquet")
 seasons <- lapply(
   stats::setNames(nm = nfl_play_sources),
   \(s) nfl_refresh_seasons(spec, s)
@@ -61,7 +63,7 @@ if (!yes) {
 
 others <- setdiff(
   list.files("data", "\\.parquet$", full.names = TRUE),
-  nfl_paths
+  nfl_assets
 )
 before_md5 <- tools::md5sum(others)
 before_rows <- nfl_play_row_counts()
@@ -74,12 +76,32 @@ Sys.setenv(
 )
 nfl_targets <- c(
   paste0("raw_", nfl_play_sources),
-  paste0(nfl_play_sources, "_file")
+  paste0(setdiff(nfl_play_sources, "nfl_rosters_weekly"), "_file"),
+  "nfl_rosters_weekly_cleaned"
 )
 # Targets does not see env vars, so force the selected pull.
 targets::tar_invalidate(tidyselect::any_of(nfl_targets))
 # tar_make() evaluates `names` in its own process: inline the vector.
 rlang::inject(targets::tar_make(names = tidyselect::any_of(!!nfl_targets)))
+
+# Populate only the dimensions upstream of the fact. A full track pass here
+# would deliberately null the refresh-only weekly roster before the fact reads it.
+Sys.setenv(CFB2NFL_REFRESH = "false")
+targets::tar_make(
+  names = tidyselect::any_of(c(
+    "dimension_place_base",
+    "dimension_organization"
+  ))
+)
+
+# Only the derived fact writes in this pass; shortcut keeps every upstream
+# ingest target out of the build, including the CFBD sources of the dimensions.
+Sys.setenv(CFB2NFL_REFRESH = "true")
+targets::tar_invalidate(tidyselect::any_of("fact_membership_week_file"))
+targets::tar_make(
+  names = tidyselect::any_of("fact_membership_week_file"),
+  shortcut = TRUE
+)
 
 # Everything downstream in track mode: published parquet only, no API.
 Sys.setenv(CFB2NFL_REFRESH = "false")
@@ -127,7 +149,10 @@ if (publish) {
   # silently uploaded nothing (2026-11-22), so clear it and confirm each
   # asset through the GitHub API.
   piggyback::.pb_cache_clear()
-  upload <- unname(c(nfl_paths[file.exists(nfl_paths)], "data/cfb2nfl.duckdb"))
+  upload <- unname(c(
+    nfl_assets[file.exists(nfl_assets)],
+    "data/cfb2nfl.duckdb"
+  ))
   for (f in upload) {
     piggyback::pb_upload(
       f,

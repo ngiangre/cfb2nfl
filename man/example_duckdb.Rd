@@ -11,10 +11,10 @@ The path to the DuckDB file.
 }
 \description{
 \code{\link[=build_duckdb]{build_duckdb()}} on the toy tables (the wide \code{player_season_stats} the
-app opens first, the long stats, roster, picks, games, plays, play stats,
-outcomes, tiers and the stat taxonomy), written once
-per session to a temporary file. The app and Data-page examples read it in
-place of the published \code{data/cfb2nfl.duckdb}.
+app opens first, the long stats, membership facts, picks, games, plays, play
+stats, outcomes and the stat taxonomy), written once per session to a
+temporary file. Legacy table names are compatibility views. The app and
+Data-page examples read it in place of the published \code{data/cfb2nfl.duckdb}.
 }
 \examples{
 \dontrun{

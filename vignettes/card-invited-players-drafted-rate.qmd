@@ -36,6 +36,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 pos_levels <- position_group_levels()
 # 2021 was cancelled, and its records are campus pro-day workouts (pro-day-year).
 pro_day_year <- 2021L
@@ -54,7 +55,7 @@ outcomes <- DBI::dbReadTable(con, "outcomes")
 roster_pos <- DBI::dbGetQuery(
   con,
   "SELECT playerId, season, any_value(position) AS position
-   FROM roster GROUP BY playerId, season"
+   FROM membership_roster GROUP BY playerId, season"
 )
 # Draft-eligible player-seasons, with whether the combine invited the player and
 # whether the draft that year selected him.

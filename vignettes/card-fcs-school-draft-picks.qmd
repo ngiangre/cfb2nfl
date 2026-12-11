@@ -32,6 +32,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 last_season <- 2025L # the 2026 season is still being played
 first_class <- 2014L
 tier_order <- c("Power", "Group of 5", "FCS and below")
@@ -40,7 +41,7 @@ team_season <- tbl(con, "team_season") |>
   collect() |>
   mutate(tier_label = factor(tier_label, levels = tier_order))
 teams <- tbl(con, "teams") |> collect()
-roster <- tbl(con, "roster") |> collect()
+roster <- tbl(con, "membership_roster") |> collect()
 picks <- tbl(con, "picks") |>
   filter(year >= first_class, year <= last_season + 1L) |>
   collect()

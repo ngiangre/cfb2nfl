@@ -8,7 +8,8 @@ build_duckdb(
   tables,
   db_path = "data/cfb2nfl.duckdb",
   max_bytes = 2 * 1024^3,
-  views = list()
+  views = list(),
+  allow_missing_view_inputs = TRUE
 )
 }
 \arguments{
@@ -18,13 +19,18 @@ build_duckdb(
 \item{db_path}{Output DuckDB file path.}
 
 \item{max_bytes}{Largest allowed file size; the default is GitHub's 2 GiB
-release-asset limit.}
+release-asset limit, so an oversized bundle fails the build instead of the
+upload.}
 
 \item{views}{Named list from \code{\link[=compatibility_views]{compatibility_views()}}: each element carries
 \code{table} (the new table) and \code{renames} (old column name = new column
-name). The view selects the renamed columns under their old names.
-release-asset limit, so an oversized bundle fails the build instead of
-the upload.}
+name). Optional \code{filter} restricts rows; optional \code{query} supplies the
+full SELECT for a view that joins dimensions, and \code{requires} lists its
+input tables.}
+
+\item{allow_missing_view_inputs}{Whether to skip views whose required inputs
+are absent. Toy bundles use \code{TRUE}; the published bundle sets \code{FALSE} so a
+renamed or omitted input cannot silently remove a compatibility view.}
 }
 \value{
 \code{db_path}, invisibly (so the target can track it with

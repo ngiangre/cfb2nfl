@@ -34,6 +34,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 first_record <- 2010L # records cover every FBS season from 2010
 first_season <- 2013L
 last_season <- 2025L # the 2026 season is still being played
@@ -52,7 +53,7 @@ credited <- tbl(con, "team_draft") |>
   ) |>
   collect()
 teams <- tbl(con, "teams") |> collect()
-roster <- tbl(con, "roster") |> collect()
+roster <- tbl(con, "membership_roster") |> collect()
 picks <- tbl(con, "picks") |> collect()
 # Athletes whose outcome is a signing as an undrafted free agent.
 udfa_ids <- tbl(con, "outcomes") |>

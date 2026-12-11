@@ -35,6 +35,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 ```
 
 ```{r}
@@ -52,7 +53,7 @@ ending_status <- career_end_status(
 # Careers with at least one season stat line: the ones a box-score ending can
 # be read for.
 stat_ids <- unique(outcomes$playerId[outcomes$has_stat_line])
-roster <- dbReadTable(con, "roster")
+roster <- dbReadTable(con, "membership_roster")
 pos_levels <- setdiff(
   harmonized_position_levels(),
   c("Athlete", "Position not recorded")

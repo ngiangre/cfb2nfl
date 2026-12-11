@@ -1,0 +1,87 @@
+dataset: fact_membership_week
+source: "derived in-pipeline (build_fact_membership_week from nfl_rosters_weekly; F26 slice 3b, plans/f26-slice3-memberships.md)"
+grain: "one NFL player on one club's roster for one week, 2022 on"
+key: "(identifier_namespace, identifier_value, organization_key, season, week)"
+description: >
+  Weekly NFL roster status, kept apart from fact_membership_season because
+  its grain and refresh cadence differ. Each row is under the nflverse gsis_id
+  (no person_key; resolve people through dimension_identifier). Recorded codes
+  and names are retained so membership_nfl_roster_weekly() rebuilds the
+  legacy nfl_rosters_weekly table losslessly.
+columns:
+  - name: identifier_namespace
+    type: string
+    description: "The source namespace of identifier_value: always national_football_league_game_stats_and_info_service."
+    provenance: derived (build_fact_membership_week)
+  - name: identifier_value
+    type: string
+    description: "The nflverse gsis_id, exactly as recorded."
+    provenance: derived (build_fact_membership_week)
+  - name: organization_key
+    type: string
+    description: "Key of the NFL club in dimension_organization; null where the recorded abbreviation does not resolve."
+    provenance: derived (build_fact_membership_week)
+  - name: season
+    type: int32
+    description: "NFL season."
+    provenance: derived (build_fact_membership_week)
+  - name: week
+    type: int32
+    description: "Week of the season this roster row describes."
+    provenance: derived (build_fact_membership_week)
+  - name: game_type
+    type: string
+    description: "Game type of that week: REG, WC, DIV, CON or SB."
+    provenance: derived (build_fact_membership_week)
+  - name: team_code
+    type: string
+    description: "NFL team abbreviation as nflverse records it."
+    provenance: derived (build_fact_membership_week)
+  - name: pro_football_reference_identifier
+    type: string
+    description: "Pro Football Reference player id as recorded; a source id in the pro_football_reference namespace of dimension_identifier, not a join key to people."
+    provenance: derived (build_fact_membership_week)
+  - name: full_name
+    type: string
+    description: "Full name as per NFL.com. Display/QA only, never a join key."
+    provenance: derived (build_fact_membership_week)
+  - name: position
+    type: string
+    description: "Primary position as reported by NFL.com."
+    provenance: derived (build_fact_membership_week)
+  - name: depth_chart_position
+    type: string
+    description: "Position assigned on depth chart. Not always accurate!"
+    provenance: derived (build_fact_membership_week)
+  - name: jersey_number
+    type: int32
+    description: "Jersey number that week."
+    provenance: derived (build_fact_membership_week)
+  - name: status_code
+    type: string
+    description: "Roster status code as recorded, e.g. ACT, DEV, INA, RES, CUT."
+    provenance: derived (build_fact_membership_week)
+  - name: status_description
+    type: string
+    description: "A code corresponding to a particular NFL status (source status_description_abbr)."
+    provenance: derived (build_fact_membership_week)
+  - name: years_experience
+    type: int32
+    description: "Years played in the league."
+    provenance: derived (build_fact_membership_week)
+  - name: entry_year
+    type: int32
+    description: "The year a player first became eligible to play in the NFL."
+    provenance: derived (build_fact_membership_week)
+  - name: rookie_year
+    type: int32
+    description: "The year a player lost their rookie eligibility."
+    provenance: derived (build_fact_membership_week)
+  - name: draft_club
+    type: string
+    description: "The team that originally drafted a player. NA if a player went undrafted in their draft-eligible year."
+    provenance: derived (build_fact_membership_week)
+  - name: draft_number
+    type: int32
+    description: "The number pick that was used to select a given player."
+    provenance: derived (build_fact_membership_week)

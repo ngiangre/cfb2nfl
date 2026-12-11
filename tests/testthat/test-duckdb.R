@@ -146,6 +146,80 @@ test_that("build_duckdb adds _schema_manifest and _meta, plus compatibility view
   expect_s3_class(meta$refreshed_at, "POSIXct")
 })
 
+test_that("published DuckDB builds reject missing view inputs", {
+  db <- withr::local_tempfile(fileext = ".duckdb")
+  views <- list(
+    roster = list(
+      table = "fact_membership_season",
+      requires = c("fact_membership_season", "dimension_organization"),
+      renames = character()
+    )
+  )
+  expect_error(
+    build_duckdb(
+      list(fact_membership_season = data.frame(x = 1L)),
+      db,
+      views = views,
+      allow_missing_view_inputs = FALSE
+    ),
+    "missing required input tables"
+  )
+})
+
+test_that("compatibility views apply a ledger row filter", {
+  ledger <- withr::local_tempfile(fileext = ".csv")
+  writeLines(
+    c(
+      "old_table,old_column,new_table,new_column,slice,filter",
+      "old,,new,,3b,\"value = 'keep'\""
+    ),
+    ledger
+  )
+  views <- compatibility_views(ledger)
+  expect_equal(views$old$filter, "value = 'keep'")
+  db <- withr::local_tempfile(fileext = ".duckdb")
+  build_duckdb(
+    list(new = data.frame(value = c("keep", "drop"))),
+    db,
+    views = views
+  )
+  con <- DBI::dbConnect(duckdb::duckdb(), db, read_only = TRUE)
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+  expect_equal(DBI::dbReadTable(con, "old")$value, "keep")
+})
+
+test_that("membership compatibility views restore every legacy table", {
+  skip_if_not_installed("DBI")
+  skip_if_not_installed("duckdb")
+  con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+
+  expected <- list(
+    roster = example_roster(),
+    coaches = example_coaches(),
+    nfl_rosters = example_nfl_rosters(),
+    nfl_rosters_weekly = example_nfl_rosters_weekly(),
+    teams = example_teams(),
+    conference_tiers = example_target("tiers")
+  )
+  for (name in names(expected)) {
+    actual <- tibble::as_tibble(DBI::dbReadTable(con, name))
+    wanted <- tibble::as_tibble(expected[[name]])
+    expect_named(actual, names(wanted), label = name)
+    # SQL row order is unspecified without ORDER BY; compare values by sorting.
+    expect_equal(
+      dplyr::arrange(actual, dplyr::across(dplyr::everything())),
+      dplyr::arrange(wanted, dplyr::across(dplyr::everything())),
+      label = name
+    )
+  }
+  base_tables <- DBI::dbGetQuery(
+    con,
+    "SELECT table_name FROM duckdb_tables() WHERE NOT internal"
+  )$table_name
+  expect_false(any(names(expected) %in% base_tables))
+})
+
 test_that("schema_manifest reads grain/key from the dictionaries", {
   skip_if_not_installed("yaml")
   dict_dir <- system.file("dict", package = "cfb2nfl")

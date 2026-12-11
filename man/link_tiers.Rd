@@ -9,7 +9,7 @@ link_tiers(player_season, tiers)
 \arguments{
 \item{player_season}{Player-season table with \code{season} and \code{conference}.}
 
-\item{tiers}{Conference-tier lookup (\code{data/conference_tiers.parquet}).}
+\item{tiers}{Conference-tier lookup (the \code{conference_tiers} view schema).}
 }
 \value{
 \code{player_season} with the same rows plus \code{tier} (integer, 3 Power /

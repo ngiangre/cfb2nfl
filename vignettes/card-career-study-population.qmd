@@ -37,13 +37,14 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 outcomes <- DBI::dbReadTable(con, "outcomes")
 # One position and team per player-season (a handful of ids repeat).
 roster_pos <- DBI::dbGetQuery(
   con,
   "SELECT playerId, season, any_value(position) AS position,
           any_value(team) AS team
-   FROM roster GROUP BY playerId, season"
+   FROM membership_roster GROUP BY playerId, season"
 )
 endings <- career_endings(outcomes, select(roster_pos, -team)) |>
   label_endings()

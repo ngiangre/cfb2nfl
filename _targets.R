@@ -235,11 +235,11 @@ list(
   ),
 
   # ---- clean -> published parquet assets (decision 0018) --------------------
-  # The published parquet ARE the cleaned tables, so parquet and the DuckDB
-  # bundle carry identical schemas. In refresh mode parquet_asset() cleans the
-  # freshly ingested raw and WRITES the parquet; in track mode it tracks the
-  # existing committed/downloaded file (no key, no re-clean). Each `<table>`
-  # target then reads the cleaned parquet, so it is the single source of truth.
+  # Published parquet and DuckDB base tables carry identical schemas. In
+  # refresh mode parquet_asset() cleans the freshly ingested raw and WRITES the
+  # parquet; in track mode it tracks the downloaded file (no key, no re-clean).
+  # The four `*_cleaned` membership sources are refresh-only intermediates;
+  # their legacy-shaped targets are reconstructed from the membership facts.
   # The largest tables (plays, play_stats, game_player_stats, nfl_pbp,
   # nfl_participation) are lazy Arrow datasets instead (format_arrow_lazy(),
   # decision 0053): a reference to the parquet, not a second copy in the
@@ -265,13 +265,13 @@ list(
   ),
   tar_target(player_stats, arrow::read_parquet(player_stats_file)),
   tar_target(
-    coaches_file,
-    parquet_asset("data/coaches.parquet", function() {
-      clean_coaches(raw_coaches)
-    }),
-    format = "file"
+    coaches_cleaned,
+    if (refresh_enabled()) clean_coaches(raw_coaches)
   ),
-  tar_target(coaches, arrow::read_parquet(coaches_file)),
+  tar_target(
+    coaches,
+    membership_coaches(fact_membership_season, dimension_organization)
+  ),
   tar_target(
     teams_file,
     parquet_asset("data/teams.parquet", function() clean_teams(raw_teams)),
@@ -279,19 +279,13 @@ list(
   ),
   tar_target(teams, arrow::read_parquet(teams_file)),
   tar_target(
-    roster_file,
-    parquet_asset("data/roster.parquet", function() {
-      splice_seasons(
-        clean_roster(raw_roster),
-        "data/roster.parquet",
-        "season",
-        refresh_seasons(source = "roster"),
-        full = refresh_is_full(source = "roster")
-      )
-    }),
-    format = "file"
+    roster_cleaned,
+    if (refresh_enabled()) clean_roster(raw_roster)
   ),
-  tar_target(roster, arrow::read_parquet(roster_file)),
+  tar_target(
+    roster,
+    membership_roster(fact_membership_season, dimension_organization)
+  ),
   tar_target(
     recruiting_file,
     parquet_asset("data/recruiting.parquet", function() {
@@ -414,14 +408,10 @@ list(
   ),
   tar_target(nfl_draft_picks, arrow::read_parquet(nfl_draft_picks_file)),
   tar_target(
-    nfl_rosters_file,
-    parquet_asset(
-      "data/nfl_rosters.parquet",
-      function() clean_nfl_rosters(raw_nfl_rosters)
-    ),
-    format = "file"
+    nfl_rosters_cleaned,
+    if (refresh_enabled()) clean_nfl_rosters(raw_nfl_rosters)
   ),
-  tar_target(nfl_rosters, arrow::read_parquet(nfl_rosters_file)),
+  tar_target(nfl_rosters, membership_nfl_roster(fact_membership_season)),
   tar_target(
     nfl_player_stats_file,
     parquet_asset(
@@ -480,20 +470,12 @@ list(
   ),
   tar_target(nfl_snap_counts, arrow::read_parquet(nfl_snap_counts_file)),
   tar_target(
-    nfl_rosters_weekly_file,
-    parquet_asset("data/nfl_rosters_weekly.parquet", function() {
-      splice_nfl_play(
-        raw_nfl_rosters_weekly,
-        clean_nfl_rosters_weekly,
-        "nfl_rosters_weekly",
-        "data/nfl_rosters_weekly.parquet"
-      )
-    }),
-    format = "file"
+    nfl_rosters_weekly_cleaned,
+    if (refresh_enabled()) clean_nfl_rosters_weekly(raw_nfl_rosters_weekly)
   ),
   tar_target(
     nfl_rosters_weekly,
-    arrow::read_parquet(nfl_rosters_weekly_file)
+    membership_nfl_roster_weekly(fact_membership_week)
   ),
   # Combine measurables linked to CFBD athlete ids (decision 0043). The link
   # runs inside the asset so the published parquet carries athlete_id and
@@ -517,17 +499,9 @@ list(
     format = "file"
   ),
   tar_target(combine, arrow::read_parquet(combine_file)),
-  # conference_tiers derived from the cleaned player_stats (decision 0017),
-  # published as its own cleaned parquet asset.
-  tar_target(
-    tiers_file,
-    parquet_asset(
-      "data/conference_tiers.parquet",
-      function() build_conference_tiers(player_stats)
-    ),
-    format = "file"
-  ),
-  tar_target(tiers, arrow::read_parquet(tiers_file)),
+  # conference_tiers is derived in either mode (decision 0017); its legacy
+  # parquet is retired in favour of fact_organization_membership.
+  tar_target(tiers, build_conference_tiers(player_stats)),
   # Stat-phase taxonomy: hand-authored package data (inst/extdata), read via
   # stat_taxonomy(); makes the long player_stats interpretable (phase + labels).
   # Target is suffixed _tbl to avoid colliding with the stat_taxonomy()
@@ -556,13 +530,19 @@ list(
   tar_target(
     ok_coaches,
     pointblank::all_passed(
-      contract_coaches(coaches, stop_on_fail = FALSE)
+      contract_coaches(
+        membership_coaches(fact_membership_season, dimension_organization),
+        stop_on_fail = FALSE
+      )
     )
   ),
   tar_target(
     ok_roster,
     pointblank::all_passed(
-      contract_roster(roster, stop_on_fail = FALSE)
+      contract_roster(
+        membership_roster(fact_membership_season, dimension_organization),
+        stop_on_fail = FALSE
+      )
     )
   ),
   tar_target(
@@ -579,7 +559,10 @@ list(
       contract_season_coverage(
         list(
           player_stats = player_stats$season,
-          roster = roster$season,
+          roster = membership_roster(
+            fact_membership_season,
+            dimension_organization
+          )$season,
           recruiting = recruiting$hs_class,
           games = games$season,
           game_team_stats = game_team_stats$season,
@@ -587,7 +570,9 @@ list(
           plays = distinct_values(plays, "season"),
           nfl_pbp = distinct_values(nfl_pbp, "season"),
           nfl_snap_counts = nfl_snap_counts$season,
-          nfl_rosters_weekly = nfl_rosters_weekly$season,
+          nfl_rosters_weekly = membership_nfl_roster_weekly(
+            fact_membership_week
+          )$season,
           nfl_participation = distinct_values(nfl_participation, "season")
         ),
         required = c(
@@ -672,7 +657,12 @@ list(
   tar_target(
     ok_play_stats,
     pointblank::all_passed(
-      contract_play_stats(play_stats, plays, roster, stop_on_fail = FALSE)
+      contract_play_stats(
+        play_stats,
+        plays,
+        membership_roster(fact_membership_season, dimension_organization),
+        stop_on_fail = FALSE
+      )
     )
   ),
   tar_target(
@@ -716,7 +706,10 @@ list(
   tar_target(
     ok_nfl_rosters,
     pointblank::all_passed(
-      contract_nfl_rosters(nfl_rosters, stop_on_fail = FALSE)
+      contract_nfl_rosters(
+        membership_nfl_roster(fact_membership_season),
+        stop_on_fail = FALSE
+      )
     )
   ),
   tar_target(
@@ -744,7 +737,10 @@ list(
   tar_target(
     ok_nfl_rosters_weekly,
     pointblank::all_passed(
-      contract_nfl_rosters_weekly(nfl_rosters_weekly, stop_on_fail = FALSE)
+      contract_nfl_rosters_weekly(
+        membership_nfl_roster_weekly(fact_membership_week),
+        stop_on_fail = FALSE
+      )
     )
   ),
   tar_target(
@@ -752,7 +748,7 @@ list(
     pointblank::all_passed(
       contract_nfl_bridge(
         outcomes,
-        nfl_rosters_weekly,
+        membership_nfl_roster_weekly(fact_membership_week),
         nfl_snap_counts,
         nfl_players,
         stop_on_fail = FALSE
@@ -799,10 +795,13 @@ list(
       contract_position_mapping(
         list(
           recruiting = recruiting$recruit_position,
-          roster = roster$position,
+          roster = membership_roster(
+            fact_membership_season,
+            dimension_organization
+          )$position,
           picks = picks$position,
           nfl_draft = nfl_draft_picks$position,
-          nfl_roster = nfl_rosters$position
+          nfl_roster = membership_nfl_roster(fact_membership_season)$position
         ),
         stop_on_fail = FALSE
       )
@@ -918,6 +917,26 @@ list(
     )
   ),
   tar_target(
+    ok_fact_membership_season,
+    pointblank::all_passed(
+      contract_fact_membership_season(
+        fact_membership_season,
+        dimension_organization,
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
+    ok_fact_membership_week,
+    pointblank::all_passed(
+      contract_fact_membership_week(
+        fact_membership_week,
+        dimension_organization,
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
     ok_semantic_model,
     pointblank::all_passed(
       contract_semantic_model(read_semantic_model(), stop_on_fail = FALSE)
@@ -1014,6 +1033,8 @@ list(
       dimension_organization = ok_dimension_organization,
       dimension_season = ok_dimension_season,
       fact_organization_membership = ok_fact_organization_membership,
+      fact_membership_season = ok_fact_membership_season,
+      fact_membership_week = ok_fact_membership_week,
       semantic_model = ok_semantic_model,
       foreign_keys = ok_foreign_keys,
       team_season = ok_team_season,
@@ -1035,7 +1056,7 @@ list(
       contract_coach_link(
         ps_coach,
         player_season,
-        coaches,
+        membership_coaches(fact_membership_season, dimension_organization),
         stop_on_fail = FALSE
       )
     )
@@ -1103,18 +1124,35 @@ list(
 
   # ---- link -----------------------------------------------------------------
   tar_target(player_season, build_player_season(player_stats)),
-  tar_target(ps_coach, link_coaches(player_season, coaches)),
+  tar_target(
+    ps_coach,
+    link_coaches(
+      player_season,
+      membership_coaches(fact_membership_season, dimension_organization)
+    )
+  ),
   tar_target(ps_tier, link_tiers(ps_coach, tiers)),
   # Exclude CFBD-reused athlete ids (one id spanning >7 roster seasons = multiple
   # real people, decision 0022) from the model population. The draft label is
   # NOT attached on this chain (F26 slice 9): labels live only in `outcomes`.
-  tar_target(reused, reused_ids(roster)),
+  tar_target(
+    reused,
+    reused_ids(membership_roster(
+      fact_membership_season,
+      dimension_organization
+    ))
+  ),
   tar_target(ps_pop, dplyr::filter(ps_tier, !.data$playerId %in% reused)),
   # Roster seasons before a name-matched recruiting class are CFBD copies of
   # a later record (issue #114); the career and outcome grain start after them.
   tar_target(
     roster_enrolled,
-    drop_pre_enrollment(roster, recruiting, ps_pop, reused)
+    drop_pre_enrollment(
+      membership_roster(fact_membership_season, dimension_organization),
+      recruiting,
+      ps_pop,
+      reused
+    )
   ),
   # HS recruiting ratings, name-guarded (decision 0013); kept off the model path.
   tar_target(ps_recruit, link_recruiting(player_season, recruiting)),
@@ -1128,7 +1166,7 @@ list(
   tar_target(
     position_path,
     build_position_path(
-      roster,
+      membership_roster(fact_membership_season, dimension_organization),
       recruiting,
       player_season,
       picks_nfl,
@@ -1138,7 +1176,12 @@ list(
   ),
   tar_target(
     position_counts,
-    build_position_universe_counts(roster, picks_nfl, reused, recruiting)
+    build_position_universe_counts(
+      membership_roster(fact_membership_season, dimension_organization),
+      picks_nfl,
+      reused,
+      recruiting
+    )
   ),
 
   # ---- features -------------------------------------------------------------
@@ -1166,13 +1209,26 @@ list(
   # Playing time (issue #50, decision 0038): games appeared out of team games
   # per player-season-team, from player_game. A pipeline step only, not in the
   # DuckDB (decision 0041): read it with tar_read(player_usage).
-  tar_target(player_usage, build_player_usage(player_game, roster, games)),
+  tar_target(
+    player_usage,
+    build_player_usage(
+      player_game,
+      membership_roster(fact_membership_season, dimension_organization),
+      games
+    )
+  ),
   # Team- and conference-grain derived tables (plans/conferences-teams.md,
   # decision 0033): credit each player's exit to their final pre-draft
   # roster team; derived like career, not published parquet.
   tar_target(
     team_season,
-    build_team_season(roster_enrolled, games, tiers, player_season, coaches)
+    build_team_season(
+      roster_enrolled,
+      games,
+      tiers,
+      player_season,
+      membership_coaches(fact_membership_season, dimension_organization)
+    )
   ),
   tar_target(
     exits,
@@ -1305,16 +1361,19 @@ list(
   # per position group.
   tar_target(
     explorer_player_outcomes,
-    build_explorer_player_outcomes(
-      career_end_status(career, outcomes, picks_nfl),
-      picks_nfl,
-      explorer_meta$default_season,
-      udfa_signings = explorer_udfa_signings(
-        outcomes,
-        nfl_rosters,
-        explorer_nfl_team_cities(picks_nfl, nfl_rosters)
+    {
+      explorer_nfl_rosters <- membership_nfl_roster(fact_membership_season)
+      build_explorer_player_outcomes(
+        career_end_status(career, outcomes, picks_nfl),
+        picks_nfl,
+        explorer_meta$default_season,
+        udfa_signings = explorer_udfa_signings(
+          outcomes,
+          explorer_nfl_rosters,
+          explorer_nfl_team_cities(picks_nfl, explorer_nfl_rosters)
+        )
       )
-    )
+    }
   ),
   tar_target(
     explorer_player_seasons,
@@ -1323,7 +1382,7 @@ list(
       tiers,
       explorer_teams,
       explorer_player_outcomes,
-      roster,
+      membership_roster(fact_membership_season, dimension_organization),
       explorer_meta$default_season
     )
   ),
@@ -1362,18 +1421,21 @@ list(
   # with its NFL roster seasons, and transfer arrivals by team and season.
   tar_target(
     explorer_careers,
-    build_explorer_careers(
-      build_explorer_draft(
-        picks_nfl,
-        nfl_rosters,
-        tiers,
-        explorer_teams,
-        explorer_player_seasons
-      ),
-      build_explorer_transfers(player_season_changes, explorer_teams),
-      transfer_rate(career),
-      nfl_rosters
-    )
+    {
+      explorer_nfl_rosters <- membership_nfl_roster(fact_membership_season)
+      build_explorer_careers(
+        build_explorer_draft(
+          picks_nfl,
+          explorer_nfl_rosters,
+          tiers,
+          explorer_teams,
+          explorer_player_seasons
+        ),
+        build_explorer_transfers(player_season_changes, explorer_teams),
+        transfer_rate(career),
+        explorer_nfl_rosters
+      )
+    }
   ),
   tar_target(
     explorer_careers_file,
@@ -1415,7 +1477,7 @@ list(
       career,
       recruiting,
       picks_nfl,
-      nfl_rosters,
+      membership_nfl_roster(fact_membership_season),
       nfl_player_stats,
       nfl_draft_picks,
       roster = roster_enrolled,
@@ -1433,7 +1495,10 @@ list(
     dimension_identifier,
     build_dimension_identifier(
       tables = list(
-        roster = roster,
+        roster = membership_roster(
+          fact_membership_season,
+          dimension_organization
+        ),
         player_stats = player_stats,
         game_player_stats = game_player_stats,
         play_stats = play_stats,
@@ -1441,9 +1506,12 @@ list(
         nfl_draft_picks = nfl_draft_picks,
         combine = combine,
         recruiting = recruiting,
-        coaches = coaches,
-        nfl_rosters = nfl_rosters,
-        nfl_rosters_weekly = nfl_rosters_weekly,
+        coaches = membership_coaches(
+          fact_membership_season,
+          dimension_organization
+        ),
+        nfl_rosters = membership_nfl_roster(fact_membership_season),
+        nfl_rosters_weekly = membership_nfl_roster_weekly(fact_membership_week),
         nfl_player_stats = nfl_player_stats,
         nfl_snap_counts = nfl_snap_counts,
         outcomes = outcomes
@@ -1456,7 +1524,10 @@ list(
     build_dimension_person(
       dimension_identifier,
       list(
-        roster = roster,
+        roster = membership_roster(
+          fact_membership_season,
+          dimension_organization
+        ),
         player_stats = player_stats,
         game_player_stats = game_player_stats,
         play_stats = play_stats,
@@ -1464,9 +1535,12 @@ list(
         nfl_draft_picks = nfl_draft_picks,
         combine = combine,
         recruiting = recruiting,
-        coaches = coaches,
-        nfl_rosters = nfl_rosters,
-        nfl_rosters_weekly = nfl_rosters_weekly,
+        coaches = membership_coaches(
+          fact_membership_season,
+          dimension_organization
+        ),
+        nfl_rosters = membership_nfl_roster(fact_membership_season),
+        nfl_rosters_weekly = membership_nfl_roster_weekly(fact_membership_week),
         nfl_player_stats = nfl_player_stats,
         nfl_snap_counts = nfl_snap_counts,
         outcomes = outcomes
@@ -1479,19 +1553,66 @@ list(
   ),
   # ---- season, organization and place dimensions (F26 slice 3a) -------------
   tar_target(membership_seasons, min(tiers$season):current_season()),
+  # Organization keys must precede the membership facts. Venue and home-place
+  # keys do not depend on roster hometowns, so this base place table breaks the
+  # otherwise circular fact -> roster -> place -> organization dependency.
+  tar_target(
+    dimension_place_base,
+    build_dimension_place(
+      teams,
+      tibble::tibble(home_city = character(), home_state = character()),
+      picks,
+      nfl_club_crosswalk()
+    )
+  ),
+  tar_target(
+    dimension_organization,
+    build_dimension_organization(teams, tiers, dimension_place_base)
+  ),
   tar_target(
     dimension_place,
     build_dimension_place(teams, roster, picks, nfl_club_crosswalk())
   ),
   tar_target(
-    dimension_organization,
-    build_dimension_organization(teams, tiers, dimension_place)
+    fact_membership_season_file,
+    parquet_asset("data/fact_membership_season.parquet", function() {
+      build_fact_membership_season(
+        roster_cleaned,
+        coaches_cleaned,
+        nfl_rosters_cleaned,
+        dimension_organization
+      ) |>
+        splice_fact_membership_season("data/fact_membership_season.parquet")
+    }),
+    format = "file"
+  ),
+  tar_target(
+    fact_membership_season,
+    arrow::read_parquet(fact_membership_season_file)
+  ),
+  tar_target(
+    fact_membership_week_file,
+    parquet_asset("data/fact_membership_week.parquet", function() {
+      if (is.null(nfl_rosters_weekly_cleaned)) {
+        return(NULL)
+      }
+      build_fact_membership_week(
+        nfl_rosters_weekly_cleaned,
+        dimension_organization
+      ) |>
+        splice_fact_membership_week("data/fact_membership_week.parquet")
+    }),
+    format = "file"
+  ),
+  tar_target(
+    fact_membership_week,
+    arrow::read_parquet(fact_membership_week_file)
   ),
   tar_target(
     nfl_season_values,
     sort(unique(c(
-      collect_cols(nfl_rosters_weekly, "season")$season,
-      collect_cols(nfl_rosters, "season")$season,
+      membership_nfl_roster_weekly(fact_membership_week)$season,
+      membership_nfl_roster(fact_membership_season)$season,
       collect_cols(nfl_player_stats, "season")$season,
       nfl_draft_picks$season
     )))
@@ -1501,9 +1622,18 @@ list(
     organization_coverage(
       dimension_organization,
       list(
-        roster_team = list(strings = roster$team, type = "college_program"),
+        roster_team = list(
+          strings = membership_roster(
+            fact_membership_season,
+            dimension_organization
+          )$team,
+          type = "college_program"
+        ),
         coaches_school = list(
-          strings = coaches$school,
+          strings = membership_coaches(
+            fact_membership_season,
+            dimension_organization
+          )$school,
           type = "college_program"
         ),
         picks_college = list(
@@ -1511,7 +1641,7 @@ list(
           type = "college_program"
         ),
         nfl_rosters_college = list(
-          strings = collect_cols(nfl_rosters, "college")$college,
+          strings = membership_nfl_roster(fact_membership_season)$college,
           type = "college_program",
           split = TRUE
         )
@@ -1524,10 +1654,8 @@ list(
       college_seasons = membership_seasons,
       national_football_league_seasons = nfl_season_values,
       games = games,
-      nfl_rosters_weekly = collect_cols(
-        nfl_rosters_weekly,
-        c("season", "week")
-      )
+      nfl_rosters_weekly = membership_nfl_roster_weekly(fact_membership_week) |>
+        dplyr::select("season", "week")
     )
   ),
   tar_target(
@@ -1535,7 +1663,7 @@ list(
     build_fact_organization_membership(
       dimension_organization,
       tiers,
-      coaches,
+      membership_coaches(fact_membership_season, dimension_organization),
       dplyr::distinct(player_stats, season, team, conference)
     )
   ),
@@ -1576,7 +1704,7 @@ list(
           career,
           recruiting,
           picks_nfl,
-          nfl_rosters,
+          membership_nfl_roster(fact_membership_season),
           nfl_player_stats,
           nfl_draft_picks,
           roster = roster_enrolled,
@@ -1609,10 +1737,6 @@ list(
       list(
         picks = picks,
         player_stats = player_stats,
-        coaches = coaches,
-        teams = teams,
-        conference_tiers = tiers,
-        roster = roster,
         recruiting = recruiting,
         games = games,
         game_team_stats = game_team_stats,
@@ -1622,12 +1746,10 @@ list(
         plays = plays,
         play_stats = play_stats,
         nfl_draft_picks = nfl_draft_picks,
-        nfl_rosters = nfl_rosters,
         nfl_player_stats = nfl_player_stats,
         nfl_pbp = nfl_pbp,
         nfl_participation = nfl_participation,
         nfl_snap_counts = nfl_snap_counts,
-        nfl_rosters_weekly = nfl_rosters_weekly,
         combine = combine,
         stat_taxonomy = stat_taxonomy_tbl,
         player_season_changes = player_season_changes,
@@ -1644,10 +1766,13 @@ list(
         dimension_organization = dimension_organization,
         dimension_season = dimension_season,
         fact_organization_membership = fact_organization_membership,
+        fact_membership_season = fact_membership_season,
+        fact_membership_week = fact_membership_week,
         audit_log = db_audit_log
       ),
       "data/cfb2nfl.duckdb",
-      views = compatibility_views()
+      views = compatibility_views(),
+      allow_missing_view_inputs = FALSE
     ),
     format = "file"
   ),
@@ -1812,7 +1937,7 @@ list(
         roster_enrolled,
         "drop_pre_enrollment",
         "link",
-        roster,
+        membership_roster(fact_membership_season, dimension_organization),
         keys = c("playerId", "season"),
         contract_passed = ok_outcomes
       ),
@@ -1828,7 +1953,7 @@ list(
         position_path,
         "position_path",
         "features",
-        roster,
+        membership_roster(fact_membership_season, dimension_organization),
         keys = "playerId",
         contract_passed = ok_position_path
       ),
@@ -2013,6 +2138,32 @@ list(
         dimension_organization,
         keys = c("organization_key", "season"),
         contract_passed = ok_fact_organization_membership
+      ),
+      audit_step(
+        fact_membership_season,
+        "build_fact_membership_season",
+        "link",
+        keys = c(
+          "identifier_namespace",
+          "identifier_value",
+          "organization_key",
+          "season",
+          "role"
+        ),
+        contract_passed = ok_fact_membership_season
+      ),
+      audit_step(
+        fact_membership_week,
+        "build_fact_membership_week",
+        "link",
+        keys = c(
+          "identifier_namespace",
+          "identifier_value",
+          "organization_key",
+          "season",
+          "week"
+        ),
+        contract_passed = ok_fact_membership_week
       ),
       audit_step(
         team_season,

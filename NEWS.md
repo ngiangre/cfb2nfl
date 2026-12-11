@@ -1,5 +1,7 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Person memberships (feature F26 slice 3b, issue [#249](https://github.com/ngiangre/cfb2nfl/issues/249)): `fact_membership_season.parquet` combines college players, college head coaches and NFL season-roster players at source-person, organization, season and role grain; `fact_membership_week.parquet` carries NFL weekly roster status. The facts keep source identifiers and recorded team/school strings, never unstable `person_key` values. `roster`, `coaches`, `nfl_rosters`, `nfl_rosters_weekly`, `teams` and `conference_tiers` remain available as one-release DuckDB compatibility views, with every old-to-new table and column listed on the Data page. The five legacy person/conference parquet files are retired (`teams.parquet` remains a dimension source). See [decision 0065](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0065-person-membership-facts.md).
+
 - Season, organization and place dimensions (feature F26 slice 3a, issue
   [#192](https://github.com/ngiangre/cfb2nfl/issues/192)): four new
   DuckDB-only tables, built in track mode with no CFBD calls and no change to

@@ -33,6 +33,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 # Complete seasons only, so the season being played does not change a shape.
 through <- last_complete_cfb_season()
 # Regular-season box-score lines; recorded zeros and the derived stats
@@ -53,7 +54,7 @@ game_values <- game_stat_values(box_lines, through)
 roster_pos <- DBI::dbGetQuery(
   con,
   "SELECT playerId, season, team, any_value(position) AS position
-   FROM roster GROUP BY ALL"
+   FROM membership_roster GROUP BY ALL"
 )
 tiers <- DBI::dbGetQuery(
   con,

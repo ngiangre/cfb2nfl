@@ -4631,7 +4631,7 @@ contract_position_path <- function(
 #' run in the pipeline and fail fast (decision 0003).
 #'
 #' @param tiers Lookup table with columns `season`, `conference`, `tier`,
-#'   `tier_label` (e.g. `data/conference_tiers.parquet`).
+#'   `tier_label` (the `conference_tiers` compatibility view).
 #' @param player_stats Player-season table with `season` and `conference`; the
 #'   coverage universe the lookup must fully cover.
 #' @param stop_on_fail If `TRUE` (default), raise an error when any check fails.
@@ -5026,7 +5026,7 @@ contract_dimension_organization <- function(
     checked,
     label = "dimension_organization"
   ) |>
-    pointblank::col_exists(organization_columns) |>
+    pointblank::col_exists(dplyr::all_of(organization_columns)) |>
     pointblank::col_vals_not_null(pointblank::vars(
       organization_key,
       organization_type,
@@ -5205,4 +5205,129 @@ contract_fact_organization_membership <- function(
     pointblank::col_vals_equal("season_covered", TRUE) |>
     pointblank::interrogate()
   enforce_contract(agent, "fact_organization_membership", stop_on_fail)
+}
+
+#' Validate the season membership fact
+#'
+#' @param membership Output of [build_fact_membership_season()].
+#' @param organization Output of [build_dimension_organization()].
+#' @param stop_on_fail Abort when a validation fails.
+#' @return An interrogated `pointblank` agent.
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' fact <- build_fact_membership_season(
+#'   e$roster, e$coaches, example_nfl_rosters(), org
+#' )
+#' contract_fact_membership_season(fact, org)
+#' }
+contract_fact_membership_season <- function(
+  membership,
+  organization,
+  stop_on_fail = TRUE
+) {
+  membership <- dplyr::collect(membership)
+  checked <- membership |>
+    dplyr::mutate(
+      organization_identity = dplyr::coalesce(
+        .data$organization_key,
+        .data$team_name,
+        .data$school_name,
+        .data$team_code
+      ),
+      membership_key = paste(
+        .data$identifier_namespace,
+        .data$identifier_value,
+        .data$organization_identity,
+        .data$season,
+        .data$role
+      ),
+      organization_resolves = is.na(.data$organization_key) |
+        .data$organization_key %in%
+          dplyr::collect(organization)$organization_key,
+      source_identifier_present = !is.na(.data$identifier_value),
+      namespace_matches = .data$identifier_namespace ==
+        dplyr::case_when(
+          .data$role == "college_player" ~ "college_football_data_athlete",
+          .data$role == "college_head_coach" ~ "college_football_data_coach",
+          .data$role == "national_football_league_player" ~
+            "national_football_league_game_stats_and_info_service",
+          .default = NA_character_
+        ),
+      roles_present = all(
+        c(
+          "college_player",
+          "college_head_coach",
+          "national_football_league_player"
+        ) %in%
+          .data$role
+      ),
+      no_person_key = !"person_key" %in% names(membership)
+    )
+  agent <- pointblank::create_agent(
+    checked,
+    label = "fact_membership_season"
+  ) |>
+    pointblank::rows_distinct("membership_key") |>
+    pointblank::col_vals_equal("organization_resolves", TRUE) |>
+    pointblank::col_vals_equal("source_identifier_present", TRUE) |>
+    pointblank::col_vals_equal("namespace_matches", TRUE) |>
+    pointblank::col_vals_equal("roles_present", TRUE) |>
+    pointblank::col_vals_equal("no_person_key", TRUE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "fact_membership_season", stop_on_fail)
+}
+
+#' Validate the weekly membership fact
+#'
+#' @param membership Output of [build_fact_membership_week()].
+#' @param organization Output of [build_dimension_organization()].
+#' @param stop_on_fail Abort when a validation fails.
+#' @return An interrogated `pointblank` agent.
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' fact <- build_fact_membership_week(example_nfl_rosters_weekly(), org)
+#' contract_fact_membership_week(fact, org)
+#' }
+contract_fact_membership_week <- function(
+  membership,
+  organization,
+  stop_on_fail = TRUE
+) {
+  membership <- dplyr::collect(membership)
+  checked <- membership |>
+    dplyr::mutate(
+      organization_identity = dplyr::coalesce(
+        .data$organization_key,
+        .data$team_code
+      ),
+      membership_key = paste(
+        .data$identifier_namespace,
+        .data$identifier_value,
+        .data$organization_identity,
+        .data$season,
+        .data$week
+      ),
+      organization_resolves = is.na(.data$organization_key) |
+        .data$organization_key %in%
+          dplyr::collect(organization)$organization_key,
+      source_identifier_present = !is.na(.data$identifier_value),
+      no_person_key = !"person_key" %in% names(membership)
+    )
+  agent <- pointblank::create_agent(checked, label = "fact_membership_week") |>
+    pointblank::rows_distinct("membership_key") |>
+    pointblank::col_vals_equal("organization_resolves", TRUE) |>
+    pointblank::col_vals_equal("source_identifier_present", TRUE) |>
+    pointblank::col_vals_equal("no_person_key", TRUE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "fact_membership_week", stop_on_fail)
 }

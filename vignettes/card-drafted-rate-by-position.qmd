@@ -33,8 +33,9 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 risk <- eligible_risk_set(collect(tbl(con, "outcomes"))) |>
-  add_position_group(collect(select(tbl(con, "roster"), playerId, season, position))) |>
+  add_position_group(collect(select(tbl(con, "membership_roster"), playerId, season, position))) |>
   filter(group != "Position not recorded")
 ```
 

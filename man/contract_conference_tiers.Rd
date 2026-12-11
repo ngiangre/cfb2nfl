@@ -8,7 +8,7 @@ contract_conference_tiers(tiers, player_stats, stop_on_fail = TRUE)
 }
 \arguments{
 \item{tiers}{Lookup table with columns \code{season}, \code{conference}, \code{tier},
-\code{tier_label} (e.g. \code{data/conference_tiers.parquet}).}
+\code{tier_label} (the \code{conference_tiers} compatibility view).}
 
 \item{player_stats}{Player-season table with \code{season} and \code{conference}; the
 coverage universe the lookup must fully cover.}
@@ -67,6 +67,8 @@ Other contracts:
 \code{\link[=contract_explorer_team_games]{contract_explorer_team_games()}},
 \code{\link[=contract_explorer_text_players]{contract_explorer_text_players()}},
 \code{\link[=contract_fact_draft_selection]{contract_fact_draft_selection()}},
+\code{\link[=contract_fact_membership_season]{contract_fact_membership_season()}},
+\code{\link[=contract_fact_membership_week]{contract_fact_membership_week()}},
 \code{\link[=contract_fact_organization_membership]{contract_fact_organization_membership()}},
 \code{\link[=contract_foreign_keys]{contract_foreign_keys()}},
 \code{\link[=contract_game_player_stats]{contract_game_player_stats()}},

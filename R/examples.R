@@ -1016,15 +1016,30 @@ example_cache <- new.env(parent = emptyenv())
 
 # Each toy target as a function of the others, wired as in _targets.R.
 example_target_defs <- list(
-  roster = function() example_roster(),
+  roster = function() {
+    membership_roster(
+      example_target("fact_membership_season"),
+      example_target("dimension_organization")
+    )
+  },
   player_stats = function() example_player_stats(),
-  coaches = function() example_coaches(),
+  coaches = function() {
+    membership_coaches(
+      example_target("fact_membership_season"),
+      example_target("dimension_organization")
+    )
+  },
   teams = function() example_teams(),
   recruiting = function() example_recruiting(),
   picks = function() example_picks(),
   games = function() example_games(),
   nfl_draft_picks = function() example_nfl_draft_picks(),
-  nfl_rosters = function() example_nfl_rosters(),
+  nfl_rosters = function() {
+    membership_nfl_roster(example_target("fact_membership_season"))
+  },
+  nfl_rosters_weekly = function() {
+    membership_nfl_roster_weekly(example_target("fact_membership_week"))
+  },
   nfl_player_stats = function() example_nfl_player_stats(),
   combine = function() example_combine(),
   game_player_stats = function() {
@@ -1052,12 +1067,23 @@ example_target_defs <- list(
     build_player_season(example_target("player_stats"))
   },
   ps_coach = function() {
-    link_coaches(example_target("player_season"), example_target("coaches"))
+    link_coaches(
+      example_target("player_season"),
+      membership_coaches(
+        example_target("fact_membership_season"),
+        example_target("dimension_organization")
+      )
+    )
   },
   ps_tier = function() {
     link_tiers(example_target("ps_coach"), example_target("tiers"))
   },
-  reused = function() reused_ids(example_target("roster")),
+  reused = function() {
+    reused_ids(membership_roster(
+      example_target("fact_membership_season"),
+      example_target("dimension_organization")
+    ))
+  },
   ps_pop = function() {
     dplyr::filter(
       example_target("ps_tier"),
@@ -1066,7 +1092,10 @@ example_target_defs <- list(
   },
   roster_enrolled = function() {
     drop_pre_enrollment(
-      example_target("roster"),
+      membership_roster(
+        example_target("fact_membership_season"),
+        example_target("dimension_organization")
+      ),
       example_target("recruiting"),
       example_target("ps_pop"),
       example_target("reused")
@@ -1091,7 +1120,10 @@ example_target_defs <- list(
       example_target("games"),
       example_target("tiers"),
       example_target("player_season"),
-      example_target("coaches")
+      membership_coaches(
+        example_target("fact_membership_season"),
+        example_target("dimension_organization")
+      )
     )
   },
   outcomes_unlinked = function() {
@@ -1100,7 +1132,7 @@ example_target_defs <- list(
       example_target("career"),
       example_target("recruiting"),
       example_target("picks_nfl"),
-      example_target("nfl_rosters"),
+      membership_nfl_roster(example_target("fact_membership_season")),
       example_target("nfl_player_stats"),
       example_target("nfl_draft_picks"),
       last_complete_draft = 2026L,
@@ -1121,7 +1153,7 @@ example_target_defs <- list(
       example_target("career"),
       example_target("recruiting"),
       example_target("picks_nfl"),
-      example_target("nfl_rosters"),
+      membership_nfl_roster(example_target("fact_membership_season")),
       example_target("nfl_player_stats"),
       example_target("nfl_draft_picks"),
       last_complete_draft = 2026L,
@@ -1130,16 +1162,62 @@ example_target_defs <- list(
       id_links = example_target("transfer_links")
     )
   },
+  dimension_place_base = function() {
+    build_dimension_place(
+      example_target("teams"),
+      tibble::tibble(home_city = character(), home_state = character()),
+      example_target("picks")
+    )
+  },
+  dimension_place = function() {
+    build_dimension_place(
+      example_target("teams"),
+      example_target("roster"),
+      example_target("picks")
+    )
+  },
+  dimension_organization = function() {
+    build_dimension_organization(
+      example_target("teams"),
+      example_target("tiers"),
+      example_target("dimension_place_base")
+    )
+  },
+  fact_membership_season = function() {
+    build_fact_membership_season(
+      example_roster(),
+      example_coaches(),
+      example_nfl_rosters(),
+      example_target("dimension_organization")
+    )
+  },
+  fact_membership_week = function() {
+    build_fact_membership_week(
+      example_nfl_rosters_weekly(),
+      example_target("dimension_organization")
+    )
+  },
   dimension_identifier = function() {
     build_dimension_identifier(
       tables = list(
-        roster = example_target("roster"),
+        roster = membership_roster(
+          example_target("fact_membership_season"),
+          example_target("dimension_organization")
+        ),
         player_stats = example_target("player_stats"),
         picks = example_target("picks"),
         nfl_draft_picks = example_target("nfl_draft_picks"),
         recruiting = example_target("recruiting"),
-        coaches = example_target("coaches"),
-        nfl_rosters = example_target("nfl_rosters"),
+        coaches = membership_coaches(
+          example_target("fact_membership_season"),
+          example_target("dimension_organization")
+        ),
+        nfl_rosters = membership_nfl_roster(
+          example_target("fact_membership_season")
+        ),
+        nfl_rosters_weekly = membership_nfl_roster_weekly(
+          example_target("fact_membership_week")
+        ),
         nfl_player_stats = example_target("nfl_player_stats"),
         outcomes = example_target("outcomes")
       ),
@@ -1184,7 +1262,10 @@ example_target_defs <- list(
   player_usage = function() {
     build_player_usage(
       example_target("player_game"),
-      example_target("roster"),
+      membership_roster(
+        example_target("fact_membership_season"),
+        example_target("dimension_organization")
+      ),
       example_target("games")
     )
   }
@@ -1238,10 +1319,10 @@ example_target_defs <- c(
         example_target("explorer_meta")$default_season,
         udfa_signings = explorer_udfa_signings(
           example_target("outcomes"),
-          example_nfl_rosters(),
+          membership_nfl_roster(example_target("fact_membership_season")),
           explorer_nfl_team_cities(
             example_target("picks_nfl"),
-            example_nfl_rosters()
+            membership_nfl_roster(example_target("fact_membership_season"))
           )
         )
       )
@@ -1252,7 +1333,10 @@ example_target_defs <- c(
         example_target("tiers"),
         example_target("explorer_teams"),
         example_target("explorer_player_outcomes"),
-        example_target("roster"),
+        membership_roster(
+          example_target("fact_membership_season"),
+          example_target("dimension_organization")
+        ),
         example_target("explorer_meta")$default_season
       )
     },
@@ -1279,7 +1363,10 @@ example_target_defs <- c(
         example_target("combine"),
         example_target("picks"),
         example_target("player_stats"),
-        example_target("roster"),
+        membership_roster(
+          example_target("fact_membership_season"),
+          example_target("dimension_organization")
+        ),
         example_target("nfl_draft_picks"),
         reused = "101"
       )
@@ -1287,7 +1374,7 @@ example_target_defs <- c(
     explorer_draft = function() {
       build_explorer_draft(
         example_target("picks_nfl"),
-        example_target("nfl_rosters"),
+        membership_nfl_roster(example_target("fact_membership_season")),
         example_target("tiers"),
         example_target("explorer_teams"),
         example_target("explorer_player_seasons")
@@ -1304,7 +1391,7 @@ example_target_defs <- c(
         example_target("explorer_draft"),
         example_target("explorer_transfers"),
         transfer_rate(example_target("career")),
-        example_target("nfl_rosters")
+        membership_nfl_roster(example_target("fact_membership_season"))
       )
     }
   )
@@ -1353,10 +1440,10 @@ example_target <- function(name) {
 #' A toy DuckDB bundle
 #'
 #' [build_duckdb()] on the toy tables (the wide `player_season_stats` the
-#' app opens first, the long stats, roster, picks, games, plays, play stats,
-#' outcomes, tiers and the stat taxonomy), written once
-#' per session to a temporary file. The app and Data-page examples read it in
-#' place of the published `data/cfb2nfl.duckdb`.
+#' app opens first, the long stats, membership facts, picks, games, plays, play
+#' stats, outcomes and the stat taxonomy), written once per session to a
+#' temporary file. Legacy table names are compatibility views. The app and
+#' Data-page examples read it in place of the published `data/cfb2nfl.duckdb`.
 #'
 #' @return The path to the DuckDB file.
 #' @family shared helpers
@@ -1374,21 +1461,36 @@ example_duckdb <- function() {
       list(
         player_season_stats = build_player_season_stats(example_player_stats()),
         player_stats = example_player_stats(),
-        roster = example_roster(),
         picks = example_picks(),
         games = example_games(),
         plays = example_target("plays"),
         play_stats = example_target("play_stats"),
         outcomes = example_target("outcomes"),
-        conference_tiers = example_target("tiers"),
         game_player_stats = example_target("game_player_stats"),
+        dimension_place = example_target("dimension_place"),
+        dimension_organization = example_target("dimension_organization"),
+        fact_organization_membership = build_fact_organization_membership(
+          example_target("dimension_organization"),
+          example_target("tiers"),
+          membership_coaches(
+            example_target("fact_membership_season"),
+            example_target("dimension_organization")
+          ),
+          dplyr::distinct(
+            example_target("player_stats"),
+            season,
+            team,
+            conference
+          )
+        ),
+        fact_membership_season = example_target("fact_membership_season"),
+        fact_membership_week = example_target("fact_membership_week"),
         combine = example_combine(),
-        nfl_rosters = example_nfl_rosters(),
-        nfl_rosters_weekly = example_nfl_rosters_weekly(),
         nfl_snap_counts = example_nfl_snap_counts(),
         stat_taxonomy = stat_taxonomy()
       ),
-      db_path = path
+      db_path = path,
+      views = compatibility_views()
     ))
     assign("duckdb", path, envir = example_cache)
   }

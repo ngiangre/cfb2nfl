@@ -68,7 +68,8 @@ alone with `Rscript data-raw/refresh-nfl.R [selector] --yes [--publish]`
 refuses to publish if any CFBD call was made or a non-NFL parquet changed). The derived `outcomes` table republishes the same way with
 `Rscript data-raw/refresh-outcomes.R --yes [--publish]` (0 CFBD calls;
 `--roster` first re-pulls the whole `/roster` window, 17 calls, and
-publishes it too; `--no-pull` publishes a roster already pulled). "Current" recruiting is the **enrolled** class: the
+publishes the rebuilt season membership fact too; `--no-pull` reuses a roster
+already pulled). "Current" recruiting is the **enrolled** class: the
 incoming class has no CFBD athlete ids until enrollment, so the cleaner drops
 all of it. Years 2010–2026.
 
@@ -76,18 +77,15 @@ all of it. Years 2010–2026.
 |------|-------|-------------|
 | `data/picks.parquet` | one NFL draft pick | key `(year, round, pick)`; `collegeAthleteId` (int) is **not** unique (id reuse, decision 0022) and is absent before ~2004; position, height, weight, pre-draft ranking, hometown |
 | `data/player_stats.parquet` | **long**: player-season-stat | `playerId` (string); pivot `category`/`statType`/`stat` |
-| `data/coaches.parquet` | one head-coach-season | head coaches only |
-| `data/roster.parquet` | one player-season on a roster | `id`→`playerId` (string) + `season`; physicals/position/hometown. Weight is **static** per player (decision 0009) |
-| `data/teams.parquet` | one team (program) | join by school **name** (`team`); logos/colors and home-stadium `latitude`/`longitude` (every FBS program; decision 0047), DISPLAY only (decision 0008). `conference` is the *current* one |
-| `data/conference_tiers.parquet` | season × conference | tier 3 Power / 2 G5 / 1 FCS-and-below (decision 0003) |
+| `data/fact_membership_season.parquet` | one source person-organization-season-role | college players, head coaches and NFL season-roster players; key `(identifier_namespace, identifier_value, organization_key, season, role)`. Source ids and recorded team/school strings, never `person_key`; physicals/position/hometown. Roster weight is **static** per player (decision 0009) |
+| `data/fact_membership_week.parquet` | one source person-organization-season-week | NFL weekly roster status, 2022 on; key `(identifier_namespace, identifier_value, organization_key, season, week)` |
+| `data/teams.parquet` | one team (program) | source for organization/place dimensions; join by school **name** (`team`); logos/colors and home-stadium `latitude`/`longitude` (every FBS program; decision 0047), DISPLAY only (decision 0008). `conference` is the *current* one |
 | `data/recruiting.parquet` | one HS recruit | CFBD `athleteId`; `stars`/`rating`/`ranking`. Id is an **untrusted** namespace — join only via the name guard (decision 0013) |
 | `data/nfl_draft_picks.parquet` | one NFL draft pick | nflverse; key `(season, round, pick)`. Bridge to `gsis_id`/`pfr_player_id` + PFR career summary (decision 0014) |
-| `data/nfl_rosters.parquet` | one player-season on an NFL roster | nflverse; key `(gsis_id, season)`. Longevity source: distinct roster seasons |
 | `data/nfl_player_stats.parquet` | one player-season (regular season) | nflverse; key `(gsis_id, season)`. Weekly stats aggregated to season totals |
 | `data/nfl_pbp.parquet` | one NFL play, 2022 on | nflverse; key `(game_id, play_id)`. Every nflverse column (EPA, WPA, success); each `*_player_id` is a `gsis_id` (feature F23) |
 | `data/nfl_participation.parquet` | one NFL play, 2022 on | nflverse; key `(nflverse_game_id, play_id)`. `offense_players`/`defense_players` are `;`-separated gsis ids, linemen included. A season arrives some time after it ends |
 | `data/nfl_snap_counts.parquet` | one NFL player-game, 2022 on | nflverse (PFR); key `(game_id, pfr_player_id)`. Join `nfl_rosters_weekly` on `pfr_id` + season + week |
-| `data/nfl_rosters_weekly.parquet` | one player-team-week, 2022 on | nflverse; key `(season, week, team, gsis_id)`. Weekly `status` (ACT, DEV practice squad, INA, RES reserve/IR, CUT, TRD...). Season-grain `nfl_rosters` stays the longevity source |
 | `data/plays.parquet` | one play | key `id` (string); `gameId` → `games.id`; `season`/`week`/`seasonType` stamped at ingest; down/distance/field position/score/clock (`clock_minutes`, `clock_seconds`), `playType` + `playTypeId`, `ppa`, `playText`. No athlete id. ~280 calls for every season (one per played week) |
 | `data/play_stats.parquet` | **long**: athlete-play-stat | key `(playId, athleteId, statTypeId)`; `athleteId` is the shared athlete namespace (no name guard); `playId` → `plays.id`. Pulled per game: the current season weekly (2026 on), past seasons only when backfilled (2025 and 2024 so far); the rest have no rows yet |
 | `data/play_types.parquet`, `data/play_stat_types.parquet` | one play / play-stat type | key `id`; display dimensions for `plays.playTypeId` / `play_stats.statTypeId`. CFBD's `Uncategorized`/`placeholder` types are kept |
@@ -131,6 +129,11 @@ all of it. Years 2010–2026.
   `R/organizations.R`: `dimension_season`, `dimension_organization` (a
   conference is an organization), `dimension_place` and
   `fact_organization_membership` (conference and tier by season, 2010 on).
+  Slice 3b (decision 0065) adds the two published membership facts from
+  `R/memberships.R`; `roster`, `coaches`, `nfl_rosters`,
+  `nfl_rosters_weekly`, `teams` and `conference_tiers` are one-release DuckDB
+  compatibility views, not duplicated base tables. Their old parquet files,
+  except `teams.parquet` (still a dimension source), are retired.
   `inst/ontology/cfb.ttl` is **generated** from `model.yml` by
   `write_ontology_ttl()` (target `ontology_ttl`, decision 0063): never
   hand-edit it. Every published table and column needs a `model.yml` entry
@@ -155,7 +158,8 @@ all of it. Years 2010–2026.
 - **Stats are long**, not wide — feature building requires pivoting.
 - **Watch for silent row loss on joins.** Validate row counts before/after.
 - **Coaches are head coaches only** (no coordinators/S&C). Coach *changes*
-  between seasons are v1 features derived from `coaches.parquet`.
+  between seasons are v1 features derived from the `college_head_coach` rows of
+  `fact_membership_season`.
 - **v1 change features** (decision 0003) — transfers + direction (via the
   season-aware tier lookup) and coaching changes — require linking a player's
   seasons chronologically by athlete id. **No between-season `weight_delta`:**
@@ -328,7 +332,7 @@ all of it. Years 2010–2026.
   which is also its roxygen `@family` (the Reference page groups by it):
   refresh mode (`refresh.R`), ingest stage (`ingest.R`), clean stage
   (`clean.R`, `conference_tiers.R`, `stat_taxonomy.R`), link stage
-  (`link.R`, `combine.R`, `identity.R`, `organizations.R`), features stage (`features.R`, `teams.R`,
+  (`link.R`, `combine.R`, `identity.R`, `organizations.R`, `memberships.R`), features stage (`features.R`, `teams.R`,
   `position_path.R`, `usage.R`, `player_game.R`, `play_involvement.R`,
   `absence.R`, `season_arc.R`, `game_production.R`, `combine_funnel.R`),
   outcomes stage (`outcomes.R`, `career_end.R`, `competing_outcomes.R`),
@@ -351,9 +355,13 @@ all of it. Years 2010–2026.
   Each `<table>_file` (`format="file"`, `cue="always"`) is the published
   **cleaned** parquet via `parquet_asset(path, \() clean_*(raw_*))` — refresh
   cleans+writes, track mode tracks the existing/downloaded file (no key, no
-  re-clean); `<table>` then reads that cleaned parquet. So **parquet == DuckDB ==
-  dict schema** (decision 0018). `conference_tiers` derives from the cleaned
-  `player_stats` via `build_conference_tiers()` (`R/conference_tiers.R`).
+  re-clean); `<table>` then reads that cleaned parquet. So **parquet == DuckDB
+  base table == dict schema** (decision 0018); compatibility views are the
+  legacy exception. `roster_cleaned`, `coaches_cleaned`, `nfl_rosters_cleaned`
+  and `nfl_rosters_weekly_cleaned` are refresh-only intermediates feeding the
+  membership facts, not release assets. `conference_tiers` derives in either
+  mode from `player_stats` via `build_conference_tiers()`
+  (`R/conference_tiers.R`).
 - **Lazy large tables** (decision 0053): `plays`, `play_stats`,
   `game_player_stats`, `nfl_pbp`, `nfl_participation` and `explorer_plays`
   use `format_arrow_lazy()` (`R/lazy.R`): the target is an
@@ -468,10 +476,10 @@ all of it. Years 2010–2026.
   `usage_decline()`, `build_combine_funnel()`,
   `stat_reporting_cells()`, `build_postseason_lines()`. Target-only:
   `picks_nfl`, `position_path`, `player_usage`, `transfer_links`.
-- **Roster is a first-class target** (`roster_file` → `raw_roster` → `roster`,
-  decision 0009): `data/roster.parquet` is ingested by `refresh.R`, published on
-  the `data-latest` release, and read like the other tables. `build_model_table()`
-  attaches the static `weight` (~81% coverage). No `weight_delta` (see above).
+- **Roster is a first-class target** (`raw_roster` → `roster_cleaned` in refresh
+  mode; `fact_membership_season` → `membership_roster()` → `roster` in track
+  mode, decisions 0009 and 0065). `build_model_table()` attaches the static
+  `weight` (~81% coverage). No `weight_delta` (see above).
 
 ## Conventions & stack
 

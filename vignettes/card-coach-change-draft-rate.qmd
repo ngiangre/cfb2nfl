@@ -36,9 +36,10 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 outcomes <- DBI::dbReadTable(con, "outcomes")
-coaches <- DBI::dbReadTable(con, "coaches")
-roster <- DBI::dbReadTable(con, "roster") |>
+coaches <- DBI::dbReadTable(con, "membership_coaches")
+roster <- DBI::dbReadTable(con, "membership_roster") |>
   select("playerId", "season", "team")
 team_season <- DBI::dbReadTable(con, "team_season") |>
   select("team", "season", "tier")

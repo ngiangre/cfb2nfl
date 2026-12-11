@@ -42,7 +42,8 @@ published <- c(
   "data/plays.parquet",
   "data/play_stats.parquet",
   "data/player_stats.parquet",
-  "data/roster.parquet",
+  "data/fact_membership_season.parquet",
+  "data/fact_membership_week.parquet",
   "data/recruiting.parquet"
 )
 if (!all(file.exists(published))) {
@@ -102,7 +103,10 @@ if (!yes) {
   }
 }
 
-call_log <- tempfile("cfbd-calls-", fileext = ".tsv")
+call_log <- Sys.getenv(
+  "CFB2NFL_CALL_LOG",
+  tempfile("cfbd-calls-", fileext = ".tsv")
+)
 Sys.setenv(
   CFB2NFL_REFRESH = "true",
   CFB2NFL_REFRESH_SEASONS = spec,
@@ -123,6 +127,7 @@ targets::tar_make()
 
 made <- if (file.exists(call_log)) length(readLines(call_log)) else 0L
 cat(sprintf("\nCFBD calls made: %d (estimated %d).\n", made, est[["total"]]))
+cat("CFBD call log:", call_log, "\n")
 
 if (publish) {
   source("data-raw/publish-data.R")

@@ -35,6 +35,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 pos_levels <- position_group_levels()
 claim_fill <- "#374151"
 context_fill <- "#9CA3AF"
@@ -56,7 +57,7 @@ outcomes <- DBI::dbReadTable(con, "outcomes")
 roster_pos <- DBI::dbGetQuery(
   con,
   "SELECT playerId, season, any_value(position) AS position
-   FROM roster GROUP BY playerId, season"
+   FROM membership_roster GROUP BY playerId, season"
 )
 # Draft-eligible player-seasons with the invitation flag, by draft year.
 funnel <- build_combine_funnel(combine, outcomes) |>

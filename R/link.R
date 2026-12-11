@@ -88,7 +88,7 @@ link_coaches <- function(player_season, coaches) {
 #' pipeline so unmapped conferences fail fast rather than silently `NA`.
 #'
 #' @param player_season Player-season table with `season` and `conference`.
-#' @param tiers Conference-tier lookup (`data/conference_tiers.parquet`).
+#' @param tiers Conference-tier lookup (the `conference_tiers` view schema).
 #'
 #' @return `player_season` with the same rows plus `tier` (integer, 3 Power /
 #'   2 Group of 5 / 1 FCS and below) and `tier_label`; `NA` for a
@@ -404,10 +404,10 @@ link_recruiting <- function(player_season, recruiting) {
 #'
 #' @param subjects A registry tibble with `who` (display name), `cfb_athlete_id`
 #'   (CFBD athlete id, string), and `gsis_id` (nflverse id, string).
-#' @param roster College roster source (cleaned `data/roster.parquet` schema:
+#' @param roster College roster source ([membership_roster()] schema:
 #'   `playerId`, `season`, `team`).
-#' @param nfl_rosters NFL roster source (cleaned `data/nfl_rosters.parquet`
-#'   schema: `gsis_id`, `season`, `nfl_team`).
+#' @param nfl_rosters NFL roster source ([membership_nfl_roster()] schema:
+#'   `gsis_id`, `season`, `nfl_team`).
 #' @param nfl_draft_picks NFL draft-pick source (cleaned
 #'   `data/nfl_draft_picks.parquet` schema: `gsis_id`, `season`, `round`,
 #'   `pick`). Lists drafted players only.

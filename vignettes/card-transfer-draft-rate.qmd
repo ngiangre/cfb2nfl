@@ -32,8 +32,9 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 outcomes <- collect(tbl(con, "outcomes"))
-roster <- collect(select(tbl(con, "roster"), playerId, season, team, position))
+roster <- collect(select(tbl(con, "membership_roster"), playerId, season, team, position))
 team_season <- collect(select(tbl(con, "team_season"), team, season, tier))
 stat_lines <- collect(select(tbl(con, "player_season_changes"), playerId, season, transferred))
 DBI::dbDisconnect(con, shutdown = TRUE)

@@ -11,7 +11,10 @@ splice_seasons(
   seasons,
   full = FALSE,
   dedupe = NULL,
-  min_ratio = 0.5
+  min_ratio = 0.5,
+  within = NULL,
+  required_groups = NULL,
+  allow_new_columns = FALSE
 )
 }
 \arguments{
@@ -29,6 +32,19 @@ splice_seasons(
 one-row-per-athlete key, see \code{\link[=clean_recruiting_duplicates]{clean_recruiting_duplicates()}}).}
 
 \item{min_ratio}{Smallest allowed fresh-to-published row ratio per season.}
+
+\item{within}{Optional column that further partitions each season's
+replacement (e.g. \code{"role"} on \code{fact_membership_season}). When given, a
+refresh replaces only the \verb{(season, within)} groups present in \code{fresh};
+the season's other groups are kept, and the shrink guard runs per group.}
+
+\item{required_groups}{Group strings from \code{groups()} that must be treated as
+refreshed even when absent from \code{fresh}, so an empty required pull fails
+the shrink guard instead of silently retaining published rows.}
+
+\item{allow_new_columns}{Whether fresh-only columns may be added to the
+published schema as typed missing values on its retained rows. Used by the
+full-roster refresh, whose source can gain a column without a full rebuild.}
 }
 \value{
 A tibble with the published columns: the published rows of every
@@ -85,6 +101,9 @@ Other refresh mode:
 \code{\link[=refresh_seasons]{refresh_seasons()}},
 \code{\link[=refresh_source_group]{refresh_source_group()}},
 \code{\link{refresh_source_groups}},
+\code{\link[=splice_fact_membership_roster]{splice_fact_membership_roster()}},
+\code{\link[=splice_fact_membership_season]{splice_fact_membership_season()}},
+\code{\link[=splice_fact_membership_week]{splice_fact_membership_week()}},
 \code{\link[=splice_nfl_play]{splice_nfl_play()}},
 \code{\link[=splice_play_stats]{splice_play_stats()}}
 }

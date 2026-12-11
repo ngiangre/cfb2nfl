@@ -612,6 +612,7 @@ game_drive_arrows <- function(drives, plays, home_team) {
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_involvement <- function(con, game_id, season, rated, teams) {
+  register_membership_readers(con)
   game_log <- DBI::dbGetQuery(
     con,
     paste0(
@@ -623,7 +624,7 @@ game_involvement <- function(con, game_id, season, rated, teams) {
   directory <- DBI::dbGetQuery(
     con,
     "SELECT r.playerId, r.team, r.jersey, r.position, s.player
-     FROM roster r
+     FROM membership_roster r
      JOIN (SELECT DISTINCT playerId, team, player FROM player_stats
            WHERE season = ?) s
        ON s.playerId = r.playerId AND s.team = r.team
@@ -742,6 +743,7 @@ game_players <- function(inv) {
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 season_involvement <- function(con, season) {
+  register_membership_readers(con)
   yr <- as.integer(season)
   rated <- DBI::dbGetQuery(
     con,
@@ -763,7 +765,7 @@ season_involvement <- function(con, season) {
   directory <- DBI::dbGetQuery(
     con,
     "SELECT g.gameId, r.playerId, r.team, r.jersey, r.position, s.player
-     FROM roster r
+     FROM membership_roster r
      JOIN (SELECT DISTINCT playerId, team, player FROM player_stats
            WHERE season = ?) s
        ON s.playerId = r.playerId AND s.team = r.team
