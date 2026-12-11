@@ -1,7 +1,7 @@
 {
   "id": "career-ending-chances-each-season",
   "release": "2026-12-07",
-  "code_hash": "c0cfb0a3921c26392c4da234062167ad",
+  "code_hash": "232fb2322e793a14379dc268d697e5a8",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "career_endings": "f3439ff25447dbd7f85631b93cacb891",
@@ -11,9 +11,14 @@
     "ending_palette": "85f0e7f0c9562b9bbc535350335a7253",
     "fmt": "d4c89f195c447af907ba425a860522de",
     "label_endings": "30dea7a6c6573b8e53b19db4d0e97ef5",
+    "membership_coaches": "024d8d72e6bfe6735f3f24ef8210b3fd",
+    "membership_nfl_roster": "35adedefd633cfe303548634c061f1ef",
+    "membership_roster": "ba5cef644e3088184b75b002cce653d8",
+    "membership_school": "9ad29e4a3e636b00917b840ad6f0b210",
     "pct": "3413c026fc8c907293b2fb1d96080440",
     "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
     "position_group_levels": "20e3516fb9bf8abbe12f3fd702d9d55f",
+    "register_membership_readers": "4ac837bd927c8462615eb406f20d8e84",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
     "thin_position_groups": "49424be45ace6683f03b3e3e7f4e7332",

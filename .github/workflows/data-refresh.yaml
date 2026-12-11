@@ -58,8 +58,9 @@ jobs:
             }
           '
 
-      # One pass: ingest (incl. conference_tiers) -> process -> write every raw
-      # parquet and the DuckDB bundle, all as targets (decision 0017).
+      # One pass: ingest (incl. conference_tiers) -> process -> write every
+      # parquet, including both membership facts, and the DuckDB bundle, all as
+      # targets (decision 0017). The full window needs no prior fact to splice.
       - name: Ingest, process, and bundle all data
         run: Rscript -e 'targets::tar_make()'
 

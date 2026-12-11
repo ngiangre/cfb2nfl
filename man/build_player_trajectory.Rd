@@ -10,11 +10,11 @@ build_player_trajectory(subjects, roster, nfl_rosters, nfl_draft_picks)
 \item{subjects}{A registry tibble with \code{who} (display name), \code{cfb_athlete_id}
 (CFBD athlete id, string), and \code{gsis_id} (nflverse id, string).}
 
-\item{roster}{College roster source (cleaned \code{data/roster.parquet} schema:
+\item{roster}{College roster source (\code{\link[=membership_roster]{membership_roster()}} schema:
 \code{playerId}, \code{season}, \code{team}).}
 
-\item{nfl_rosters}{NFL roster source (cleaned \code{data/nfl_rosters.parquet}
-schema: \code{gsis_id}, \code{season}, \code{nfl_team}).}
+\item{nfl_rosters}{NFL roster source (\code{\link[=membership_nfl_roster]{membership_nfl_roster()}} schema:
+\code{gsis_id}, \code{season}, \code{nfl_team}).}
 
 \item{nfl_draft_picks}{NFL draft-pick source (cleaned
 \code{data/nfl_draft_picks.parquet} schema: \code{gsis_id}, \code{season}, \code{round},

@@ -224,6 +224,10 @@ classes:
     definition: "One player's place on one team's roster for one season or week."
     source: hand-edited
     parent: generically_dependent_continuant
+  - code: person_membership
+    definition: "One person's membership in one organization (a college program or an NFL club) in one role for one season or one week, recorded under the source's own identifier rather than a person_key."
+    source: hand-edited
+    parent: generically_dependent_continuant
   - code: audit_record
     definition: "A record of one pipeline step: its row counts, key coverage and contract result."
     source: hand-edited
@@ -1751,6 +1755,29 @@ properties:
     kind: object
     sub_property_of: "obo:RO_0002350"
     definition: "The conference the program belonged to in the season."
+  - code: membership_role
+    domain: person_membership
+    kind: datatype
+    range: string
+    definition: "The role the person held in the organization, spelled out: college_player, college_head_coach or national_football_league_player (coded values move to dimension_concept in slice 7)."
+  - code: is_about_membership_identifier
+    domain: person_membership
+    range: identifier
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The source identifier of the person the membership row records; read with its namespace, and resolve people through dimension_identifier rather than a person_key on the fact."
+  - code: is_about_membership_organization
+    domain: person_membership
+    range: organization
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The college program or NFL club the membership row records the person in."
+  - code: is_about_pro_football_reference_identifier
+    domain: person_membership
+    range: pro_football_reference
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The Pro Football Reference identifier nflverse records for the person in that week; a source id resolved through dimension_identifier, not a join key to people."
 
 # `source_named: true` marks a table whose own and column names are the source's
 # (CFBD, nflverse); its properties are still spelled out. `column_groups` maps many
@@ -3396,6 +3423,114 @@ tables:
         property: conference_source
       - name: source_disagreement
         property: source_disagreement
+  - name: fact_membership_season
+    class: person_membership
+    source_named: false
+    columns:
+      - name: identifier_namespace
+        property: namespace
+      - name: identifier_value
+        property: identifier_value
+      - name: organization_key
+        property: organization_key
+      - name: season
+        property: season
+      - name: role
+        property: membership_role
+      - name: team_name
+        property: organization_name
+      - name: first_name
+        property: first_name
+      - name: last_name
+        property: last_name
+      - name: home_city
+        property: home_city
+      - name: home_state
+        property: home_state
+      - name: position
+        property: roster_entry_position
+      - name: height
+        property: roster_entry_height
+      - name: weight
+        property: weight
+      - name: jersey_number
+        property: jersey
+      - name: class_year
+        property: class_year
+      - name: school_name
+        property: organization_name
+      - name: coach_name
+        property: coach_name
+      - name: coach_conference
+        property: coach_conference
+      - name: head_coach_games
+        property: games
+      - name: head_coach_wins
+        property: wins
+      - name: head_coach_losses
+        property: losses
+      - name: simple_rating_system
+        property: simple_rating_system
+      - name: sp_plus_overall
+        property: sp_plus_overall
+      - name: sp_plus_offense
+        property: sp_plus_offense
+      - name: sp_plus_defense
+        property: sp_plus_defense
+      - name: player_name
+        property: player_name
+      - name: team_code
+        property: national_football_league_team
+      - name: status_code
+        property: status
+      - name: years_experience
+        property: years_experience
+      - name: college_text
+        property: college
+      - name: rookie_year
+        property: rookie_year
+  - name: fact_membership_week
+    class: person_membership
+    source_named: false
+    columns:
+      - name: identifier_namespace
+        property: namespace
+      - name: identifier_value
+        property: identifier_value
+      - name: organization_key
+        property: organization_key
+      - name: season
+        property: season
+      - name: week
+        property: week
+      - name: game_type
+        property: game_type
+      - name: team_code
+        property: national_football_league_team
+      - name: pro_football_reference_identifier
+        property: pro_football_reference_id
+      - name: full_name
+        property: roster_entry_full_name
+      - name: position
+        property: roster_entry_position
+      - name: depth_chart_position
+        property: depth_chart_position
+      - name: jersey_number
+        property: jersey
+      - name: status_code
+        property: status
+      - name: status_description
+        property: status_description_abbreviation
+      - name: years_experience
+        property: years_experience
+      - name: entry_year
+        property: entry_year
+      - name: rookie_year
+        property: rookie_year
+      - name: draft_club
+        property: draft_club
+      - name: draft_number
+        property: draft_number
 
 foreign_keys:
   - table: dimension_identifier
@@ -3469,6 +3604,21 @@ foreign_keys:
     property: has_conference_organization
     references_table: dimension_organization
     references_column: organization_key
+  - table: fact_membership_season
+    column: organization_key
+    property: is_about_membership_organization
+    references_table: dimension_organization
+    references_column: organization_key
+  - table: fact_membership_week
+    column: organization_key
+    property: is_about_membership_organization
+    references_table: dimension_organization
+    references_column: organization_key
+  - table: fact_membership_week
+    column: pro_football_reference_identifier
+    property: is_about_pro_football_reference_identifier
+    references_table: dimension_identifier
+    references_column: identifier_value
 
 # Sourced vocabulary moved from the #162 brainstorm comment (2026-12-03). Each
 # abbreviation survives only as the concept's `notation`. Positions, play types,

@@ -12,10 +12,10 @@ dictionaries next to this file, one YAML per table:
 |-------|-------|------------|
 | `picks` | one drafted player | [`dict/picks.yml`](dict/picks.yml) |
 | `player_stats` | **long**: player-season-category-statType-stat | [`dict/player_stats.yml`](dict/player_stats.yml) |
-| `roster` | one player-season on a team roster | [`dict/roster.yml`](dict/roster.yml) |
-| `coaches` | one head-coach-season | [`dict/coaches.yml`](dict/coaches.yml) |
-| `teams` | one team (program), with home-stadium lat/long — DISPLAY only | [`dict/teams.yml`](dict/teams.yml) |
-| `conference_tiers` | season × conference | [`dict/conference_tiers.yml`](dict/conference_tiers.yml) |
+| `roster` | compatibility view: one player-season on a team roster | [`dict/roster.yml`](dict/roster.yml) |
+| `coaches` | compatibility view: one head-coach-season | [`dict/coaches.yml`](dict/coaches.yml) |
+| `teams` | compatibility view: one team (program), with home-stadium lat/long — DISPLAY only | [`dict/teams.yml`](dict/teams.yml) |
+| `conference_tiers` | compatibility view: season × conference | [`dict/conference_tiers.yml`](dict/conference_tiers.yml) |
 | `recruiting` | one HS recruit | [`dict/recruiting.yml`](dict/recruiting.yml) |
 | `games` | one game (metadata + result) | [`dict/games.yml`](dict/games.yml) |
 | `game_team_stats` | **long**: team-game-category-stat | [`dict/game_team_stats.yml`](dict/game_team_stats.yml) |
@@ -25,12 +25,12 @@ dictionaries next to this file, one YAML per table:
 | `play_types` | one play type (display dimension) | [`dict/play_types.yml`](dict/play_types.yml) |
 | `play_stat_types` | one play-stat type (display dimension) | [`dict/play_stat_types.yml`](dict/play_stat_types.yml) |
 | `nfl_draft_picks` | one NFL draft pick | [`dict/nfl_draft_picks.yml`](dict/nfl_draft_picks.yml) |
-| `nfl_rosters` | one player-season on an NFL roster | [`dict/nfl_rosters.yml`](dict/nfl_rosters.yml) |
+| `nfl_rosters` | compatibility view: one player-season on an NFL roster | [`dict/nfl_rosters.yml`](dict/nfl_rosters.yml) |
 | `nfl_player_stats` | one NFL player-season (regular season) | [`dict/nfl_player_stats.yml`](dict/nfl_player_stats.yml) |
 | `nfl_pbp` | one NFL play, 2022 on (every nflverse column: EPA, WPA, credited players) | [`dict/nfl_pbp.yml`](dict/nfl_pbp.yml) |
 | `nfl_participation` | one NFL play, 2022 on: who was on the field (linemen included) | [`dict/nfl_participation.yml`](dict/nfl_participation.yml) |
 | `nfl_snap_counts` | one NFL player-game, 2022 on: offense / defense / special-teams snaps | [`dict/nfl_snap_counts.yml`](dict/nfl_snap_counts.yml) |
-| `nfl_rosters_weekly` | one player on one team's roster in one week, 2022 on: status | [`dict/nfl_rosters_weekly.yml`](dict/nfl_rosters_weekly.yml) |
+| `nfl_rosters_weekly` | compatibility view: one player on one team's roster in one week, 2022 on: status | [`dict/nfl_rosters_weekly.yml`](dict/nfl_rosters_weekly.yml) |
 | `combine` | one NFL Scouting Combine invitee (pre-draft measurables) | [`dict/combine.yml`](dict/combine.yml) |
 | `stat_taxonomy` | one (category, statType) pair | [`dict/stat_taxonomy.yml`](dict/stat_taxonomy.yml) |
 | `player_season_changes` | one player-season (stat-line grain) + change features (renamed from `ps_change`; no labels) | [`dict/player_season_changes.yml`](dict/player_season_changes.yml) |
@@ -92,9 +92,9 @@ be phase-ambiguous (`fumbles/FUM` is offense, `fumbles/REC` is defense).
 `player_stats`.
 
 The dictionaries document the **cleaned** schemas (e.g. `clean_picks` adds
-`playerId`/`drafted`). Both published assets carry exactly these cleaned tables:
-the `data/*.parquet` files and the DuckDB bundle share one identical schema per
-table.
+`playerId`/`drafted`). Published parquet and DuckDB base tables share one
+identical schema per table. DuckDB compatibility views retain the legacy table
+and column names for one release.
 
 ## The DuckDB asset
 
@@ -103,8 +103,8 @@ It is built by the **`duckdb_file`** target in `_targets.R` (`build_duckdb()`)
 from the cleaned, contract-checked tables, the same tables written to the
 `data/*.parquet` assets, so parquet and DuckDB carry one identical schema per
 table, matching the dictionaries above, and published alongside the parquet on
-the `data-latest` GitHub release. Table names match the rows above
-(`conference_tiers`, not `tiers`).
+the `data-latest` GitHub release. Base table names match the rows above;
+legacy names such as `conference_tiers` resolve to compatibility views.
 
 ```r
 library(DBI)
@@ -125,7 +125,8 @@ cleaned tables with no new parquet, and bundled alongside them:
 | `fact_draft_selection` | one draft slot | `selectee_person_key` resolved through the fallback chain, `sources_agree` the CFBD-vs-nflverse comparison; dict [`dict/fact_draft_selection.yml`](dict/fact_draft_selection.yml) |
 
 F26 slice 3a adds the season, organization and place dimensions, also derived
-in-pipeline (no new parquet; `teams` and `conference_tiers` are unchanged):
+in-pipeline with no new parquet. Slice 3b keeps `teams.parquet` as their source
+and exposes `conference_tiers` as a compatibility view:
 
 | Table | Grain | Notes |
 |---|---|---|
@@ -133,6 +134,18 @@ in-pipeline (no new parquet; `teams` and `conference_tiers` are unchanged):
 | `dimension_organization` | one organization | schools, conferences and NFL clubs; a conference is an organization; dict [`dict/dimension_organization.yml`](dict/dimension_organization.yml) |
 | `dimension_place` | one place | every city, state, country and venue once, linked by `located_in_place_key`; dict [`dict/dimension_place.yml`](dict/dimension_place.yml) |
 | `fact_organization_membership` | one organization-season (2010 on) | the school's conference and tier that season, `conference_source` and `source_disagreement`; dict [`dict/fact_organization_membership.yml`](dict/fact_organization_membership.yml) |
+
+F26 slice 3b publishes two membership facts as parquet on `data-latest`:
+
+| Table | Grain | Notes |
+|---|---|---|
+| `fact_membership_season` | one source person, organization, season and role | college players, college head coaches and NFL players; source identifiers and recorded strings, never `person_key`; dict [`dict/fact_membership_season.yml`](dict/fact_membership_season.yml) |
+| `fact_membership_week` | one source person, organization, season and week | NFL roster status, 2022 on; dict [`dict/fact_membership_week.yml`](dict/fact_membership_week.yml) |
+
+The retired `roster`, `coaches`, `nfl_rosters`, `nfl_rosters_weekly`, `teams`
+and `conference_tiers` base tables are compatibility views over these facts and
+dimensions for one release. Their old column names and display labels are
+restored; the Data page's rename ledger maps every old name to its replacement.
 
 Join people through `dimension_identifier` on a source id; do not store
 `person_key` values (they change when a new link merges two people). The

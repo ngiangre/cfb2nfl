@@ -472,6 +472,13 @@ cfb:roster_entry
     dcterms:source "hand-edited" ;
     rdfs:subClassOf obo:BFO_0000031 .
 
+cfb:person_membership
+    a owl:Class ;
+    rdfs:label "person membership" ;
+    skos:definition "One person's membership in one organization (a college program or an NFL club) in one role for one season or one week, recorded under the source's own identifier rather than a person_key." ;
+    dcterms:source "hand-edited" ;
+    rdfs:subClassOf obo:BFO_0000031 .
+
 cfb:audit_record
     a owl:Class ;
     rdfs:label "audit record" ;
@@ -2725,6 +2732,37 @@ cfb:has_conference_organization
     rdfs:range cfb:organization ;
     rdfs:subPropertyOf obo:RO_0002350 .
 
+cfb:membership_role
+    a owl:DatatypeProperty ;
+    rdfs:label "membership role" ;
+    skos:definition "The role the person held in the organization, spelled out: college_player, college_head_coach or national_football_league_player (coded values move to dimension_concept in slice 7)." ;
+    rdfs:domain cfb:person_membership ;
+    rdfs:range xsd:string .
+
+cfb:is_about_membership_identifier
+    a owl:ObjectProperty ;
+    rdfs:label "is about membership identifier" ;
+    skos:definition "The source identifier of the person the membership row records; read with its namespace, and resolve people through dimension_identifier rather than a person_key on the fact." ;
+    rdfs:domain cfb:person_membership ;
+    rdfs:range cfb:identifier ;
+    rdfs:subPropertyOf obo:IAO_0000136 .
+
+cfb:is_about_membership_organization
+    a owl:ObjectProperty ;
+    rdfs:label "is about membership organization" ;
+    skos:definition "The college program or NFL club the membership row records the person in." ;
+    rdfs:domain cfb:person_membership ;
+    rdfs:range cfb:organization ;
+    rdfs:subPropertyOf obo:IAO_0000136 .
+
+cfb:is_about_pro_football_reference_identifier
+    a owl:ObjectProperty ;
+    rdfs:label "is about pro football reference identifier" ;
+    skos:definition "The Pro Football Reference identifier nflverse records for the person in that week; a source id resolved through dimension_identifier, not a join key to people." ;
+    rdfs:domain cfb:person_membership ;
+    rdfs:range cfb:pro_football_reference ;
+    rdfs:subPropertyOf obo:IAO_0000136 .
+
 :Table
     a owl:Class ;
     rdfs:label "published table" ;
@@ -2936,6 +2974,16 @@ cfb:has_conference_organization
     a owl:NamedIndividual, :Table ;
     rdfs:label "fact_organization_membership" ;
     :describes cfb:organization_membership .
+
+:table_fact_membership_season
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "fact_membership_season" ;
+    :describes cfb:person_membership .
+
+:table_fact_membership_week
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "fact_membership_week" ;
+    :describes cfb:person_membership .
 
 :column_audit_log_step
     a owl:NamedIndividual, :Column ;
@@ -8620,6 +8668,309 @@ cfb:has_conference_organization
     rdfs:label "fact_organization_membership.source_disagreement" ;
     obo:BFO_0000050 :table_fact_organization_membership ;
     :represents cfb:source_disagreement .
+
+:column_fact_membership_season_identifier_namespace
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.identifier_namespace" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:namespace .
+
+:column_fact_membership_season_identifier_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.identifier_value" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:identifier_value .
+
+:column_fact_membership_season_organization_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.organization_key" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:organization_key ;
+    :referencesColumn :column_dimension_organization_organization_key .
+
+:column_fact_membership_season_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.season" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:season .
+
+:column_fact_membership_season_role
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.role" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:membership_role .
+
+:column_fact_membership_season_team_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.team_name" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:organization_name .
+
+:column_fact_membership_season_first_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.first_name" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:first_name .
+
+:column_fact_membership_season_last_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.last_name" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:last_name .
+
+:column_fact_membership_season_home_city
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.home_city" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:home_city .
+
+:column_fact_membership_season_home_state
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.home_state" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:home_state .
+
+:column_fact_membership_season_position
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.position" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:roster_entry_position .
+
+:column_fact_membership_season_height
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.height" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:roster_entry_height .
+
+:column_fact_membership_season_weight
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.weight" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:weight .
+
+:column_fact_membership_season_jersey_number
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.jersey_number" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:jersey .
+
+:column_fact_membership_season_class_year
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.class_year" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:class_year .
+
+:column_fact_membership_season_school_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.school_name" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:organization_name .
+
+:column_fact_membership_season_coach_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.coach_name" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:coach_name .
+
+:column_fact_membership_season_coach_conference
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.coach_conference" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:coach_conference .
+
+:column_fact_membership_season_head_coach_games
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.head_coach_games" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:games .
+
+:column_fact_membership_season_head_coach_wins
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.head_coach_wins" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:wins .
+
+:column_fact_membership_season_head_coach_losses
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.head_coach_losses" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:losses .
+
+:column_fact_membership_season_simple_rating_system
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.simple_rating_system" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:simple_rating_system .
+
+:column_fact_membership_season_sp_plus_overall
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.sp_plus_overall" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:sp_plus_overall .
+
+:column_fact_membership_season_sp_plus_offense
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.sp_plus_offense" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:sp_plus_offense .
+
+:column_fact_membership_season_sp_plus_defense
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.sp_plus_defense" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:sp_plus_defense .
+
+:column_fact_membership_season_player_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.player_name" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:player_name .
+
+:column_fact_membership_season_team_code
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.team_code" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:national_football_league_team .
+
+:column_fact_membership_season_status_code
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.status_code" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:status .
+
+:column_fact_membership_season_years_experience
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.years_experience" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:years_experience .
+
+:column_fact_membership_season_college_text
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.college_text" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:college .
+
+:column_fact_membership_season_rookie_year
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_season.rookie_year" ;
+    obo:BFO_0000050 :table_fact_membership_season ;
+    :represents cfb:rookie_year .
+
+:column_fact_membership_week_identifier_namespace
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.identifier_namespace" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:namespace .
+
+:column_fact_membership_week_identifier_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.identifier_value" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:identifier_value .
+
+:column_fact_membership_week_organization_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.organization_key" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:organization_key ;
+    :referencesColumn :column_dimension_organization_organization_key .
+
+:column_fact_membership_week_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.season" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:season .
+
+:column_fact_membership_week_week
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.week" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:week .
+
+:column_fact_membership_week_game_type
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.game_type" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:game_type .
+
+:column_fact_membership_week_team_code
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.team_code" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:national_football_league_team .
+
+:column_fact_membership_week_pro_football_reference_identifier
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.pro_football_reference_identifier" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:pro_football_reference_id ;
+    :referencesColumn :column_dimension_identifier_identifier_value .
+
+:column_fact_membership_week_full_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.full_name" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:roster_entry_full_name .
+
+:column_fact_membership_week_position
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.position" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:roster_entry_position .
+
+:column_fact_membership_week_depth_chart_position
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.depth_chart_position" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:depth_chart_position .
+
+:column_fact_membership_week_jersey_number
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.jersey_number" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:jersey .
+
+:column_fact_membership_week_status_code
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.status_code" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:status .
+
+:column_fact_membership_week_status_description
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.status_description" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:status_description_abbreviation .
+
+:column_fact_membership_week_years_experience
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.years_experience" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:years_experience .
+
+:column_fact_membership_week_entry_year
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.entry_year" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:entry_year .
+
+:column_fact_membership_week_rookie_year
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.rookie_year" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:rookie_year .
+
+:column_fact_membership_week_draft_club
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.draft_club" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:draft_club .
+
+:column_fact_membership_week_draft_number
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_membership_week.draft_number" ;
+    obo:BFO_0000050 :table_fact_membership_week ;
+    :represents cfb:draft_number .
 
 :scheme_organizations_and_standards
     a owl:NamedIndividual, skos:ConceptScheme ;

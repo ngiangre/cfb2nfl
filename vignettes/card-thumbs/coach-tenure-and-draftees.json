@@ -1,7 +1,7 @@
 {
   "id": "coach-tenure-and-draftees",
   "release": "2026-12-07",
-  "code_hash": "b5def7e3cfc876939cf46e9cd0023c32",
+  "code_hash": "cd3113d395da713d65413accba5203eb",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "coach_draftee_links": "91e35d1a1b5e00c154f0a8c96e6fb94b",
@@ -9,8 +9,13 @@
     "harmonize_position": "931d9b7daa25b80c9cd17abd32e7b3fd",
     "id_text": "49f88fb303f7c9b59c636232a2833423",
     "link_coaches_picks": "83be9584fc9412908dde09233fa198f7",
+    "membership_coaches": "024d8d72e6bfe6735f3f24ef8210b3fd",
+    "membership_nfl_roster": "35adedefd633cfe303548634c061f1ef",
+    "membership_roster": "ba5cef644e3088184b75b002cce653d8",
+    "membership_school": "9ad29e4a3e636b00917b840ad6f0b210",
     "position_code_map": "23e4bba7fd7da54066373fb8a9761c45",
     "position_sources": "9adac2d8c4dfebfd2fbb956dee1f3a42",
+    "register_membership_readers": "4ac837bd927c8462615eb406f20d8e84",
     "reused_ids": "9edb9f3fcd7af384ad1940946c44171b",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"

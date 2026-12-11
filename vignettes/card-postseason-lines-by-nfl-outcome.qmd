@@ -34,6 +34,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 through <- last_complete_cfb_season()
 player_games <- DBI::dbGetQuery(
   con,
@@ -56,7 +57,7 @@ outcomes <- DBI::dbGetQuery(
           outcome_drafted_next_draft, outcome_national_football_league_entry_next_draft
    FROM outcomes"
 )
-roster <- DBI::dbGetQuery(con, "SELECT playerId, season, position FROM roster")
+roster <- DBI::dbGetQuery(con, "SELECT playerId, season, position FROM membership_roster")
 tiers <- DBI::dbGetQuery(
   con,
   "SELECT season, conference, tier FROM conference_tiers"

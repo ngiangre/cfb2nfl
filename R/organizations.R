@@ -57,7 +57,12 @@ build_dimension_place <- function(
     )
   }
 
-  num <- \(x) suppressWarnings(as.numeric(place_text(x)))
+  num <- function(x) {
+    if (is.numeric(x)) {
+      return(as.numeric(x))
+    }
+    suppressWarnings(as.numeric(place_text(x)))
+  }
   candidate <- function(type, name, city, state, country, lat, lon, source) {
     n <- length(city)
     state <- place_text(state)
@@ -191,16 +196,16 @@ build_dimension_place <- function(
         round(.data$latitude[!is.na(.data$latitude)], 1),
         round(.data$longitude[!is.na(.data$latitude)], 1)
       ),
-      latitude = if (all(is.na(.data$latitude))) {
-        NA_real_
-      } else {
-        stats::median(.data$latitude, na.rm = TRUE)
-      },
-      longitude = if (all(is.na(.data$latitude))) {
-        NA_real_
-      } else {
-        stats::median(.data$longitude, na.rm = TRUE)
-      },
+      # Unambiguous places keep the source coordinate bit-for-bit; ambiguous
+      # ones are nulled below, so a median would only add floating-point error.
+      latitude = dplyr::first(
+        .data$latitude[!is.na(.data$latitude)],
+        default = NA_real_
+      ),
+      longitude = dplyr::first(
+        .data$longitude[!is.na(.data$latitude)],
+        default = NA_real_
+      ),
       .by = "place_key"
     ) |>
     dplyr::mutate(

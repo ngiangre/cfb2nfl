@@ -402,15 +402,16 @@ splice_nfl_play <- function(raw, clean, source, path) {
   )
 }
 
-#' Rows per season of the published play-level NFL tables
+#' Rows per season of the published play-level NFL tables and membership fact
 #'
 #' Evidence for the weekly refresh: compared before and after a run, only the
 #' refreshed seasons should move (`data-current.yaml`, `data-raw/refresh-nfl.R`).
+#' The weekly roster source is reported through its derived membership fact.
 #'
 #' @param data_dir Directory holding the published parquet.
-#' @return A tibble, one row per published play-level NFL table and season,
-#'   with `table`, `season` and `rows`; tables not yet published are absent
-#'   (zero rows when none is).
+#' @return A tibble, one row per published NFL table and season, with `table`,
+#'   `season` and `rows`; tables not yet published are absent (zero rows when
+#'   none is).
 #' @family refresh mode
 #' @keywords internal
 #' @examples
@@ -426,14 +427,16 @@ splice_nfl_play <- function(raw, clean, source, path) {
 #' nfl_play_row_counts(dir)
 #' }
 nfl_play_row_counts <- function(data_dir = "data") {
-  counts <- lapply(nfl_play_sources, function(s) {
-    path <- file.path(data_dir, paste0(s, ".parquet"))
+  sources <- stats::setNames(nfl_play_sources, nfl_play_sources)
+  sources[["nfl_rosters_weekly"]] <- "fact_membership_week"
+  counts <- lapply(names(sources), function(s) {
+    path <- file.path(data_dir, paste0(sources[[s]], ".parquet"))
     if (!file.exists(path)) {
       return(NULL)
     }
     arrow::read_parquet(path, col_select = "season") |>
       dplyr::count(.data$season, name = "rows") |>
-      dplyr::mutate(table = s, .before = 1)
+      dplyr::mutate(table = sources[[s]], .before = 1)
   })
   dplyr::bind_rows(
     tibble::tibble(table = character(), season = integer(), rows = integer()),
@@ -464,6 +467,16 @@ nfl_play_row_counts <- function(data_dir = "data") {
 #' @param dedupe Optional function applied after binding (e.g. to restore a
 #'   one-row-per-athlete key, see [clean_recruiting_duplicates()]).
 #' @param min_ratio Smallest allowed fresh-to-published row ratio per season.
+#' @param within Optional column that further partitions each season's
+#'   replacement (e.g. `"role"` on `fact_membership_season`). When given, a
+#'   refresh replaces only the `(season, within)` groups present in `fresh`;
+#'   the season's other groups are kept, and the shrink guard runs per group.
+#' @param required_groups Group strings from `groups()` that must be treated as
+#'   refreshed even when absent from `fresh`, so an empty required pull fails
+#'   the shrink guard instead of silently retaining published rows.
+#' @param allow_new_columns Whether fresh-only columns may be added to the
+#'   published schema as typed missing values on its retained rows. Used by the
+#'   full-roster refresh, whose source can gain a column without a full rebuild.
 #' @return A tibble with the published columns: the published rows of every
 #'   season not in `seasons`, then `fresh` (then `dedupe()` when given). With
 #'   `full = TRUE`, `fresh` unchanged. Errors, writing nothing, on a missing
@@ -491,7 +504,10 @@ splice_seasons <- function(
   seasons,
   full = FALSE,
   dedupe = NULL,
-  min_ratio = 0.5
+  min_ratio = 0.5,
+  within = NULL,
+  required_groups = NULL,
+  allow_new_columns = FALSE
 ) {
   if (isTRUE(full)) {
     return(fresh)
@@ -503,30 +519,229 @@ splice_seasons <- function(
     ))
   }
   old <- arrow::read_parquet(path)
-  if (!setequal(names(fresh), names(old))) {
+  added <- setdiff(names(fresh), names(old))
+  missing <- setdiff(names(old), names(fresh))
+  if (length(missing) || (length(added) && !allow_new_columns)) {
     cli::cli_abort(c(
       "Fresh rows for {.path {path}} do not match the published columns.",
-      "x" = "Added: {.val {setdiff(names(fresh), names(old))}}; missing: {.val {setdiff(names(old), names(fresh))}}.",
-      "i" = "A schema change needs a full refresh (unset {.envvar CFB2NFL_REFRESH_SEASONS})."
+      "x" = "Added: {.val {added}}; missing: {.val {missing}}.",
+      "i" = "A schema change needs a full refresh (unset {.envvar CFB2NFL_REFRESH_SEASONS}), or a full-roster refresh for new roster columns."
     ))
   }
-  old_n <- table(factor(old[[season_col]], levels = seasons))
-  new_n <- table(factor(fresh[[season_col]], levels = seasons))
-  shrunk <- seasons[old_n > 0 & new_n < min_ratio * old_n]
+  for (column in added) {
+    old[[column]] <- fresh[[column]][rep(NA_integer_, nrow(old))]
+  }
+  groups <- function(x) {
+    season <- as.character(x[[season_col]])
+    if (is.null(within)) {
+      season
+    } else {
+      paste(season, x[[within]], sep = "|")
+    }
+  }
+  refreshed <- if (is.null(within)) {
+    # Every refreshed season is replaced, even when `fresh` has no rows for it.
+    as.character(seasons)
+  } else {
+    fresh |>
+      dplyr::filter(.data[[season_col]] %in% seasons) |>
+      dplyr::distinct(.data[[season_col]], .data[[within]]) |>
+      dplyr::mutate(
+        group = paste(.data[[season_col]], .data[[within]], sep = "|")
+      ) |>
+      dplyr::pull("group")
+  }
+  refreshed <- union(refreshed, required_groups)
+  old_groups <- groups(old)
+  old_n <- tabulate(
+    match(old_groups[old[[season_col]] %in% seasons], refreshed),
+    length(refreshed)
+  )
+  new_n <- tabulate(match(groups(fresh), refreshed), length(refreshed))
+  shrunk <- refreshed[old_n > 0 & new_n < min_ratio * old_n]
   if (length(shrunk) > 0) {
+    idx <- match(shrunk, refreshed)
     cli::cli_abort(c(
       "Refreshed seasons shrank below {min_ratio * 100}% of their published rows in {.path {path}}: {shrunk}.",
-      "i" = "Published: {as.integer(old_n[as.character(shrunk)])}; fresh: {as.integer(new_n[as.character(shrunk)])}. The pull is likely truncated; nothing was written."
+      "i" = "Published: {old_n[idx]}; fresh: {new_n[idx]}. The pull is likely truncated; nothing was written."
     ))
   }
   out <- dplyr::bind_rows(
-    old[!old[[season_col]] %in% seasons, , drop = FALSE],
+    old[
+      !(old[[season_col]] %in% seasons & old_groups %in% refreshed),
+      ,
+      drop = FALSE
+    ],
     fresh[, names(old)]
   )
   if (!is.null(dedupe)) {
     out <- dedupe(out)
   }
   out
+}
+
+#' Splice the season membership fact
+#'
+#' College players follow the roster selector. Coaches and NFL season rosters
+#' are whole-table pulls, so every group present for those roles is refreshed;
+#' unselected college-player seasons stay as published.
+#'
+#' @param fresh Output of [build_fact_membership_season()].
+#' @param path The published membership parquet to splice into.
+#' @param seasons College roster seasons being refreshed.
+#' @param full Whether `fresh` covers the complete college roster window.
+#' @param allow_new_columns Whether to permit fresh-only columns, filling their
+#'   values on retained published rows with typed missing values.
+#' @return The spliced membership fact, or `fresh` on a full refresh.
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' fresh <- build_fact_membership_season(
+#'   e$roster, e$coaches, e$nfl_rosters, org
+#' )
+#' path <- tempfile(fileext = ".parquet")
+#' arrow::write_parquet(fresh, path)
+#' splice_fact_membership_season(fresh, path, seasons = 2025L)
+#' }
+splice_fact_membership_season <- function(
+  fresh,
+  path,
+  seasons = refresh_seasons(source = "roster"),
+  full = refresh_is_full(source = "roster"),
+  allow_new_columns = FALSE
+) {
+  other_role_seasons <- fresh$season[fresh$role != "college_player"]
+  fresh <- dplyr::filter(
+    fresh,
+    .data$role != "college_player" | .data$season %in% seasons
+  )
+  splice_seasons(
+    fresh,
+    path,
+    "season",
+    sort(unique(c(seasons, other_role_seasons))),
+    full = full,
+    within = "role",
+    required_groups = paste(seasons, "college_player", sep = "|"),
+    allow_new_columns = allow_new_columns
+  )
+}
+
+#' Splice only college players into the season membership fact
+#'
+#' Used by the full-roster outcomes refresh, which has no freshly pulled coach
+#' or NFL-season-roster input. Those roles come from the published fact, so a
+#' full roster window is still a role-scoped splice rather than a full-fact
+#' replacement.
+#'
+#' @param fresh Output of [build_college_player_membership()].
+#' @inheritParams splice_fact_membership_season
+#' @return The published fact with only its college-player seasons replaced.
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' path <- tempfile(fileext = ".parquet")
+#' fresh <- build_fact_membership_season(
+#'   e$roster, e$coaches, e$nfl_rosters, org
+#' )
+#' arrow::write_parquet(fresh, path)
+#' splice_fact_membership_roster(
+#'   build_college_player_membership(e$roster, org), path, seasons = 2025L
+#' )
+#' }
+splice_fact_membership_roster <- function(
+  fresh,
+  path,
+  seasons = refresh_seasons(source = "roster")
+) {
+  if (!file.exists(path)) {
+    cli::cli_abort(c(
+      "Roster refresh needs the published {.path {path}} to preserve coach and NFL roles.",
+      "i" = "Download the {.val data-latest} release first ({.file data-raw/pull-data.R})."
+    ))
+  }
+  if (any(fresh$role != "college_player")) {
+    cli::cli_abort("{.arg fresh} must contain only college-player rows.")
+  }
+  published <- arrow::read_parquet(path)
+  other_role_columns <- c(
+    "school_name",
+    "coach_name",
+    "coach_conference",
+    "head_coach_games",
+    "head_coach_wins",
+    "head_coach_losses",
+    "simple_rating_system",
+    "sp_plus_overall",
+    "sp_plus_offense",
+    "sp_plus_defense",
+    "player_name",
+    "team_code",
+    "status_code",
+    "years_experience",
+    "college_text",
+    "rookie_year"
+  )
+  dropped <- setdiff(
+    setdiff(names(published), names(fresh)),
+    other_role_columns
+  )
+  if (length(dropped)) {
+    cli::cli_abort(
+      "The roster pull dropped published college columns: {.val {dropped}}."
+    )
+  }
+  fresh <- dplyr::bind_rows(
+    dplyr::filter(published, .data$role != "college_player"),
+    fresh
+  )
+  splice_fact_membership_season(
+    fresh,
+    path,
+    seasons = seasons,
+    full = FALSE,
+    allow_new_columns = TRUE
+  )
+}
+
+#' Splice the weekly membership fact by NFL season
+#'
+#' @param fresh Output of [build_fact_membership_week()].
+#' @param path The published membership parquet to splice into.
+#' @param seasons NFL weekly-roster seasons being refreshed.
+#' @param full Whether `fresh` covers the complete play-level NFL window.
+#' @return The spliced membership fact, `fresh` on a full refresh, or `NULL`
+#'   when the selector names no NFL season.
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_membership_edge()
+#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' fresh <- build_fact_membership_week(e$nfl_rosters_weekly, org)
+#' path <- tempfile(fileext = ".parquet")
+#' arrow::write_parquet(fresh, path)
+#' splice_fact_membership_week(fresh, path, seasons = 2020L)
+#' }
+splice_fact_membership_week <- function(
+  fresh,
+  path,
+  seasons = nfl_refresh_seasons(source = "nfl_rosters_weekly"),
+  full = nfl_refresh_is_full(source = "nfl_rosters_weekly")
+) {
+  if (length(seasons) == 0L) {
+    return(NULL)
+  }
+  splice_seasons(fresh, path, "season", seasons, full = full)
 }
 
 #' Estimate the CFBD calls a refresh will make

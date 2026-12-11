@@ -34,10 +34,11 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 # The conditional risk set of decision 0058: eligible seasons not followed by
 # a pick, so players who stay in college are in it.
 undrafted <- eligible_risk_set(collect(tbl(con, "outcomes"))) |>
-  add_position_group(collect(select(tbl(con, "roster"), playerId, season, position))) |>
+  add_position_group(collect(select(tbl(con, "membership_roster"), playerId, season, position))) |>
   filter(group != "Position not recorded", !outcome_drafted_next_draft)
 end_levels <- c(
   signed_undrafted_free_agent = "Signed undrafted",

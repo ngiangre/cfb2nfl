@@ -32,6 +32,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 ```
 
 ```{r}
@@ -39,7 +40,7 @@ release <- data_release_date()
 # Game lines only from the complete seasons, so the season still being played
 # does not change the spread.
 complete_through <- last_complete_cfb_season()
-pos <- signature_positions(collect(tbl(con, "roster")))
+pos <- signature_positions(collect(tbl(con, "membership_roster")))
 pg <- collect(tbl(con, "player_game")) |>
   filter(season <= complete_through)
 game_values <- signature_game_values(build_game_production(pg), pos)

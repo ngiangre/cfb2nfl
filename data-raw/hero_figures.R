@@ -82,12 +82,18 @@ slots <- open_dataset("data/picks.parquet") |>
   arrange(draft_year, draft_pick)
 stopifnot(nrow(slots) == 10, !anyNA(slots$gsis_id))
 
+hero_con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  "data/cfb2nfl.duckdb",
+  read_only = TRUE
+)
 spine <- build_player_trajectory(
   slots |> select(who, cfb_athlete_id, gsis_id),
-  roster = open_dataset("data/roster.parquet"),
-  nfl_rosters = open_dataset("data/nfl_rosters.parquet"),
+  roster = tbl(hero_con, "roster"),
+  nfl_rosters = tbl(hero_con, "nfl_rosters"),
   nfl_draft_picks = open_dataset("data/nfl_draft_picks.parquet")
 )
+DBI::dbDisconnect(hero_con, shutdown = TRUE)
 
 meta <- spine |>
   left_join(team_lookup, by = "team") |>

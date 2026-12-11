@@ -34,6 +34,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 ```
 
 ```{r}
@@ -52,7 +53,7 @@ ending_status <- career_end_status(
   targets::tar_read(picks_nfl, store = store)
 )
 stat_ids <- unique(outcomes$playerId[outcomes$has_stat_line])
-roster <- dbReadTable(con, "roster")
+roster <- dbReadTable(con, "membership_roster")
 games <- dbReadTable(con, "games")
 pos_levels <- setdiff(
   harmonized_position_levels(),

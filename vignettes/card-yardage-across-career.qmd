@@ -33,6 +33,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 ```
 
 ```{r}
@@ -40,7 +41,7 @@ release <- data_release_date()
 # Only seasons the data has finished count, so the season still being played
 # does not pull a group's median down.
 complete_through <- last_complete_cfb_season()
-pos <- signature_positions(collect(tbl(con, "roster")))
+pos <- signature_positions(collect(tbl(con, "membership_roster")))
 sa <- collect(tbl(con, "player_stats")) |>
   build_season_arcs()
 values <- sa |>

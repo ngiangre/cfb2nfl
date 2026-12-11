@@ -37,6 +37,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 # Labels are the shared position-group names; the codes group the roster
 # positions (defensive ends and tackles form one defensive line).
 pos_label <- setNames(
@@ -56,7 +57,7 @@ gp_all <- tbl(con, "game_player_stats") |>
   filter(seasonType == "regular") |>
   select(playerId, season, team, gameId, category, statType, stat) |>
   collect()
-pos_of <- tbl(con, "roster") |>
+pos_of <- tbl(con, "membership_roster") |>
   select(playerId, season, team, position) |>
   distinct() |>
   collect() |>
@@ -210,7 +211,7 @@ ids <- subjects$cfb_athlete_id
 ids_sql <- paste(sprintf("'%s'", ids), collapse = ",")
 roster_rows <- dbGetQuery(
   con,
-  sprintf("SELECT * FROM roster WHERE playerId IN (%s)", ids_sql)
+  sprintf("SELECT * FROM membership_roster WHERE playerId IN (%s)", ids_sql)
 )
 stat_seasons <- dbGetQuery(
   con,

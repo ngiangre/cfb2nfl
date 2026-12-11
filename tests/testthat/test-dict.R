@@ -9,9 +9,9 @@
 dict_parquet <- c(
   picks = "picks.parquet",
   player_stats = "player_stats.parquet",
-  coaches = "coaches.parquet",
   teams = "teams.parquet",
-  roster = "roster.parquet",
+  fact_membership_season = "fact_membership_season.parquet",
+  fact_membership_week = "fact_membership_week.parquet",
   recruiting = "recruiting.parquet",
   games = "games.parquet",
   game_team_stats = "game_team_stats.parquet",
@@ -20,14 +20,11 @@ dict_parquet <- c(
   play_stat_types = "play_stat_types.parquet",
   plays = "plays.parquet",
   play_stats = "play_stats.parquet",
-  conference_tiers = "conference_tiers.parquet",
   nfl_draft_picks = "nfl_draft_picks.parquet",
-  nfl_rosters = "nfl_rosters.parquet",
   nfl_player_stats = "nfl_player_stats.parquet",
   nfl_pbp = "nfl_pbp.parquet",
   nfl_participation = "nfl_participation.parquet",
   nfl_snap_counts = "nfl_snap_counts.parquet",
-  nfl_rosters_weekly = "nfl_rosters_weekly.parquet",
   combine = "combine.parquet",
   outcomes = "outcomes.parquet"
 )
@@ -50,9 +47,13 @@ test_that("each inst/dict/*.yml documents exactly its cleaned target schema", {
   dict_dir <- system.file("dict", package = "cfb2nfl")
   skip_if(identical(dict_dir, ""), "installed dict/ not found")
 
+  checked <- 0L
   for (ds in names(dict_parquet)) {
     parquet <- file.path(data_dir, dict_parquet[[ds]])
-    skip_if_not(file.exists(parquet), paste0("missing ", dict_parquet[[ds]]))
+    if (!file.exists(parquet)) {
+      next
+    }
+    checked <- checked + 1L
 
     cleaned <- arrow::read_parquet(parquet)
     actual_type <- vapply(cleaned, typeof, character(1))
@@ -79,4 +80,5 @@ test_that("each inst/dict/*.yml documents exactly its cleaned target schema", {
       info = paste0(ds, ": ", paste(common, collapse = ", "))
     )
   }
+  skip_if(checked == 0L, "no published parquet is available")
 })

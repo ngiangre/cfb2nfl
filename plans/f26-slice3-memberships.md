@@ -351,24 +351,227 @@ Replaces `conference_tiers` and the copied conference columns.
   the abbreviation survives as `skos:notation` in `cfb.ttl`, slice 2's
   rule). Separate parquet; spliced by NFL season (`splice_nfl_play`-style).
 
+### Task 10 design (2026-12-10, user-confirmed scope)
+
+Ratified: D7, D9, D10, D11; coach `wins`/`losses`/SRS/SP+ stay out of the
+membership fact until slice 5 (the `coaches` view reads them from the
+legacy cleaned frame meanwhile); non-FBS colleges named by nflverse become
+organizations (type `college`, no CFBD team number) so `organization_key` is
+never null for a resolvable string; scope is the full 3b (consumers moved
+in this slice), legacy parquet removed after the merge, and `teams` plus
+`conference_tiers` folded into the dimensions. Split into 3b (college:
+roster, coaches, teams, tiers) and 3c (NFL rosters, weekly, splice change)
+only if the parity diff cannot stay clean.
+
+`fact_membership_season` (key `identifier_namespace, identifier_value,
+organization_key, season, role`):
+
+| role | namespace | source | attributes kept |
+|------|-----------|--------|-----------------|
+| `college_player` | `college_football_data_athlete` | `roster` | position, height, weight, jersey_number, class_year, hometown_place_key |
+| `college_head_coach` | `college_football_data_coach` | `coaches` | games (wins, losses, SRS, SP+ stay legacy until slice 5) |
+| `national_football_league_player` | `national_football_league_gsis` | `nfl_rosters` | position, status, years_experience, height, weight, jersey_number, rookie_season, college_organization_key |
+
+Columns not valid for a role are null. Names stay off the fact
+(`dimension_person`); the coach name, player first/last name and nflverse
+`player_name` are restored by the views from `dimension_person` or, where a
+source has no person row (coaches), a `coach_name` column on the fact.
+`coach_name` is a coach-only attribute on the fact (user-confirmed
+2026-12-10): coaches have no `dimension_person` row, and adding them is out
+of scope for 3b.
+
+`fact_membership_week` (key `identifier_namespace, identifier_value,
+organization_key, season, week`): `game_type`, `status` (spelled out),
+`status_description`, `depth_chart_position`, `position`, `jersey_number`,
+`years_experience`, `pfr_identifier` (a source id, not a join key to people).
+`entry_year`, `rookie_year`, `draft_club`, `draft_number` are draft
+facts: the view restores them through `fact_draft_selection`.
+
+Splice: `splice_seasons(..., within = "role")` replaces `(season, role)`
+rows; shrink guard per role; schema compared on the stacked frame. The
+weekly parquet splices by NFL season. No `person_key` column in either
+parquet (test). Both parquet carry only source identifiers.
+
+`teams` and `conference_tiers` need no new parquet: `dimension_organization`
+already holds mascot, colors, logos, venue and home place, and
+`fact_organization_membership` holds conference and tier by season; the
+views rebuild the old shape. The `teams` stadium coordinates come from
+`dimension_place` through `venue_place_key`.
+
+#### Task 10 design revision after task-reviewer (2026-12-10)
+
+The reviewer returned not-ready: with the six old parquet deleted, several
+columns had no published home, because the dimensions are DuckDB-only and
+built from the deleted files. User decision: **keep source columns on the
+fact** (do not publish the dimensions, do not amend D1).
+
+- `fact_membership_season` carries the recorded source strings it needs:
+  `first_name`, `last_name`, `home_city`, `home_state` (college player),
+  `coach_name`, `coach_conference` (coach, for seasons before 2010),
+  `player_name`, `team_code`, `college_text`, `status_code`, `entry_year`,
+  `rookie_year` (NFL player). The dimensions remain derived, built from the
+  fact instead of from the deleted legacy parquet.
+- Coach wins/losses/SRS/SP+ are carried on the fact as coach-only columns
+  for 3b, until slice 5 moves them to `statistic_team_season`; this keeps
+  3b lossless in track mode.
+- `coaches` covers 1886-2026: rows before 2010 have no `dimension_season`
+  key and keep their `conference` string on the fact; the view does not
+  depend on the season dimension for them.
+- Views are built by tested R builders (not `renames.csv`), returning the
+  exact old columns, values and row counts; the parity test compares values
+  against the baseline. `renames.csv` stays the old-to-new list for the Data
+  page.
+- `splice_seasons(within = "role")` is implemented and tested. Only
+  `college_player` follows the roster season selector; coaches and NFL
+  rosters are rewritten whole, and a role absent from a pull is carried over.
+- Corrected names: gsis namespace
+  `national_football_league_game_stats_and_info_service`; organization type
+  `college_program`; weekly source column `status_description_abbr`.
+- Issue #192 was closed by the 3a merge; slice 3b is tracked by **#249**
+  (opened 2026-12-10, `Feature: F26`).
+
+#### Per-column mapping (all 72 columns of the six legacy tables)
+
+Homes: `F` = `fact_membership_season`, `W` = `fact_membership_week`,
+`O` = `dimension_organization`, `P` = `dimension_place`,
+`M` = `fact_organization_membership`, `D` = `fact_draft_selection`.
+View expressions are illustrative; the builders are the spec, tested by an
+`EXCEPT ALL` value round-trip against the baseline parquet.
+
+`roster` (12 columns, role `college_player`, namespace `college_football_data_athlete`):
+
+| column | home | view expression |
+|--------|------|-----------------|
+| playerId | F `identifier_value` | cast to character |
+| season | F `season` | as-is |
+| first_name | F `first_name` | as-is |
+| last_name | F `last_name` | as-is |
+| team | F `organization_key` + O | `organization_name` |
+| position | F `position` | as-is |
+| height | F `height` | as-is |
+| weight | F `weight` | as-is |
+| jersey | F `jersey_number` | as-is |
+| class_year | F `class_year` | as-is |
+| home_state | F `home_state` (+ P) | recorded string, not derived |
+| home_city | F `home_city` (+ P) | recorded string, not derived |
+
+`coaches` (12 columns, role `college_head_coach`, namespace `college_football_data_coach`):
+
+| column | home | view expression |
+|--------|------|-----------------|
+| coach_id | F `identifier_value` | cast to integer |
+| coach_name | F `coach_name` | as-is |
+| school | F `organization_key` + O | `organization_name` |
+| conference | F `coach_conference` | as-is (pre-2010 rows too) |
+| season | F `season` | as-is |
+| games | F `head_coach_games` | as-is |
+| wins | F `head_coach_wins` | as-is until slice 5 |
+| losses | F `head_coach_losses` | as-is until slice 5 |
+| srs | F `simple_rating_system` | as-is until slice 5 |
+| sp_overall | F `sp_plus_overall` | as-is until slice 5 |
+| sp_offense | F `sp_plus_offense` | as-is until slice 5 |
+| sp_defense | F `sp_plus_defense` | as-is until slice 5 |
+
+`nfl_rosters` (13 columns, role `national_football_league_player`, namespace
+`national_football_league_game_stats_and_info_service`):
+
+| column | home | view expression |
+|--------|------|-----------------|
+| gsis_id | F `identifier_value` | as-is |
+| season | F `season` | as-is |
+| player_name | F `player_name` | as-is |
+| nfl_team | F `team_code` | as-is (crosswalk not reversible) |
+| position | F `position` | as-is |
+| status | F `status_code` | as-is (18 codes; spelled-out mapping in `model.yml`) |
+| years_exp | F `years_experience` | as-is |
+| height | F `height` | as-is |
+| weight | F `weight` | as-is |
+| college | F `college_text` | as-is (`;`-joined strings kept) |
+| jersey_number | F `jersey_number` | as-is |
+| rookie_year | F `rookie_year` | as-is (not a draft fact) |
+
+`nfl_rosters_weekly` (17 columns, W, same gsis namespace):
+
+| column | home | view expression |
+|--------|------|-----------------|
+| season | W `season` | as-is |
+| week | W `week` | as-is |
+| game_type | W `game_type` | as-is |
+| team | W `team_code` | as-is |
+| gsis_id | W `identifier_value` | as-is |
+| pfr_id | W `pro_football_reference_identifier` | as-is (FK to `dimension_identifier`) |
+| full_name | W `full_name` | as-is |
+| position | W `position` | as-is |
+| depth_chart_position | W `depth_chart_position` | as-is |
+| jersey_number | W `jersey_number` | as-is |
+| status | W `status_code` | as-is (incl. E01/E14/EXE/TRC/TRT) |
+| status_description_abbr | W `status_description` | as-is |
+| years_exp | W `years_experience` | as-is |
+| entry_year | W `entry_year` | as-is (present for undrafted players) |
+| rookie_year | W `rookie_year` | as-is |
+| draft_club | W `draft_club` | as-is (pre-2010 drafts have no nflverse row) |
+| draft_number | W `draft_number` | as-is |
+
+`teams` (15 columns, O/P/M; no new parquet):
+
+| column | home | view expression |
+|--------|------|-----------------|
+| team | O `organization_name` | as-is |
+| team_id | O `college_football_data_team_number` | cast to integer |
+| mascot | O `mascot` | as-is |
+| abbreviation | O `abbreviation` | as-is |
+| conference | O `current_conference_organization_key` + O | current conference name |
+| classification | O `classification` | as-is |
+| color | O `primary_color` | as-is |
+| alt_color | O `alternate_color` | as-is |
+| logo_light | O `logo_light` | as-is |
+| logo_dark | O `logo_dark` | as-is |
+| venue | P via O `venue_place_key` | `place_name` |
+| city | P `city` | as-is |
+| state | P `state` | as-is |
+| latitude | P `latitude` | as-is |
+| longitude | P `longitude` | as-is |
+
+The `teams` view filters `organization_type = 'college_program'` with a
+non-null team number, so added non-FBS colleges do not change its 1,868 rows.
+**Decided (2026-12-10):** `teams.parquet` stays published as the input to
+`dimension_organization` and `dimension_place`; only `roster`, `coaches`,
+`nfl_rosters`, `nfl_rosters_weekly` and `conference_tiers` are retired
+(five files). `teams.parquet` remains a published source table; the DuckDB
+`teams` name is a compatibility view over the organization and place dimensions.
+
+`conference_tiers` (4 columns, M; `tiers_file` recomputed from `player_stats`):
+
+| column | home | view expression |
+|--------|------|-----------------|
+| season | M `season` | as-is |
+| conference | M `conference_organization_key` + O | `organization_name` |
+| tier | M `tier` | as-is |
+| tier_label | M `tier_label` | map back to `Power` / `Group of 5` / `FCS and below` |
+
+Round-trip tests: for each of the six names, the view equals the baseline
+parquet by `EXCEPT ALL` in both directions on the real bundle.
+
 ### Task 11: Cleaners and raw targets
 
-- [ ] `clean_roster()`, `clean_coaches()`, `clean_nfl_rosters()` keep
+- [x] `clean_roster()`, `clean_coaches()`, `clean_nfl_rosters()` keep
   their current output (the contracts depend on it) and a new
   `build_fact_membership_season()` maps those three cleaned frames to the
   fact. **Do not change ingest**: the call count must not move.
-- [ ] Targets `fact_membership_season_file` and
+- [x] Targets `fact_membership_season_file` and
   `fact_membership_week_file` (`parquet_asset()`, `format = "file"`), with
   `raw_*` readers, following the pattern in `_targets.R`. In refresh mode
   they are built from the freshly cleaned frames and spliced; in track
   mode they read the published parquet (decision 0018: parquet == DuckDB ==
   dict).
-- [ ] **Publish order (AGENTS.md rule):** run the refresh and upload the new
+- [x] **Publish order (AGENTS.md rule):** run the refresh and upload the new
   parquet to `data-latest` **before** merging, else a fresh track-mode
   build cannot find the file. The old `roster`, `coaches`, `nfl_rosters`,
-  `nfl_rosters_weekly` and `teams` files stay on the tag until the merge
-  deploys, then are removed.
-- [ ] The cleaned legacy frames now become **in-pipeline intermediates**
+  `nfl_rosters_weekly` files stay on the tag until the merge deploys, then
+  are removed. `teams.parquet` stays as the organization/place source.
+  Published 2026-12-10; both facts and the rebuilt DuckDB match their local
+  SHA-256 checksums on the release.
+- [x] The cleaned legacy frames now become **in-pipeline intermediates**
   (derived in refresh mode from the cleaned source) rather than published
   parquet. Track mode must reconstruct them from the fact for consumers not
   yet moved; Task 12 removes the need.
@@ -379,24 +582,24 @@ The expensive step. Roster, coaches and teams are read by `outcomes`,
 `career`, `model_table`, `team_season`, the explorer, 35 vignettes and the
 contracts.
 
-- [ ] Add reader helpers in `R/` (`membership_roster()`, `membership_coaches()`,
+- [x] Add reader helpers in `R/` (`membership_roster()`, `membership_coaches()`,
   `membership_nfl_roster()`) that return the old column shape from the fact
   and the dimensions; move consumers to them **before** changing their
   logic, so each move is a pure refactor checked by the parity diff.
-- [ ] Order: contracts, then `outcomes`/`career`/`model_table`, then
+- [x] Order: contracts, then `outcomes`/`career`/`model_table`, then
   `teams.R`, then explorer, then cards (re-render each touched card;
   commit its thumbnail and sidecar, criterion 9).
-- [ ] `drop_pre_enrollment()` and `reused_ids()` read the roster; they keep
+- [x] `drop_pre_enrollment()` and `reused_ids()` read the roster; they keep
   working on the helper output, with their tests unchanged.
-- [ ] Update `data-raw/refresh*.R`, `data-current.yaml`,
+- [x] Update `data-raw/refresh*.R`, `data-current.yaml`,
   `data-refresh.yaml` and `refresh-outcomes.R --roster` to the new files.
-- [ ] Update `R/examples.R` (`example_roster_raw()` etc. stay as the raw
+- [x] Update `R/examples.R` (`example_roster_raw()` etc. stay as the raw
   inputs; add the fact to `example_target()` paths) and
   `example_duckdb()`.
 
 ### Task 13: Compatibility and counts
 
-- [ ] Extend `renames.csv` with a `filter` column and
+- [x] Extend `renames.csv` with a `filter` column and
   `compatibility_views()` to emit
   `CREATE VIEW roster AS SELECT ... FROM fact_membership_season WHERE role = 'college_player'`
   (joined to `dimension_organization`, `dimension_place` and
@@ -404,44 +607,53 @@ contracts.
   `playerId`). Same for `coaches`, `nfl_rosters`, `nfl_rosters_weekly`,
   `teams` and `conference_tiers`. Tests: the views return the old columns
   and row counts exactly.
-- [ ] The frozen 2026-12-03 `data-model.md` queries still run (Task 8 of
+- [x] The frozen 2026-12-03 `data-model.md` queries still run (Task 8 of
   slice 1's test).
-- [ ] Old-name to new-name table rows for every renamed table and column
+- [x] Old-name to new-name table rows for every renamed table and column
   appear on the Data page.
-- [ ] Record base-table and column counts before and after (criterion 6),
+- [x] Record base-table and column counts before and after (criterion 6),
   excluding `nfl_pbp` and `nfl_participation` and views, and the DuckDB
   size.
 
 ### Task 14: Refresh verification (criterion 10)
 
-- [ ] Dry runs with `CFB2NFL_CALL_LOG` set, each compared to the logged
+- [x] Dry runs with `CFB2NFL_CALL_LOG` set, each compared to the logged
   baseline for the same selector: `data-current.yaml` equivalent
   (`CFB2NFL_REFRESH_SEASONS=current`), `refresh-historical.R <one past
   season> --yes` (no `--publish`), `refresh-nfl.R` (must still refuse to
   publish if a non-NFL parquet changes; its check lists parquet by name, so
   update the list), `refresh-outcomes.R --roster --no-pull`.
-- [ ] A splice test with a pulled season: only that season's rows change,
+- [x] A splice test with a pulled season: only that season's rows change,
   per role; an aborted pull (schema change, shrink below 50% in one role)
   leaves the published file untouched.
-- [ ] Re-run the parity diff against the baseline: figure text, tables,
+- [x] Re-run the parity diff against the baseline: figure text, tables,
   `ok_*` results, audit rows (renamed steps listed separately), explorer
   hashes and the `outcomes` row count identical.
 
+Verification on 2026-12-10: the approved `current` and `2025` pulls logged the
+estimated 52 and 67 CFBD calls; the NFL-only and outcomes no-pull paths logged
+zero. All 39 card PNGs stayed byte-identical. Schemas and row counts stayed
+unchanged, pre-2025 team/model rows and all unrefreshed compatibility-view rows
+stayed exact, and only seven explorer files changed (the current play partition,
+five current position-player partitions and `careers.json`). The final
+track-mode build completed with zero CFBD calls and passed the contract and
+foreign-key gates.
+
 ### Task 15: Record and ship 3b
 
-- [ ] Decision `0065`: the fact schemas, why parquet carries source
+- [x] Decision `0065`: the fact schemas, why parquet carries source
   identifiers not `person_key`, the per-role splice rule, counts before and
   after, the removal of five published files.
-- [ ] NEWS entry (user-facing: new file names, the compatibility window,
+- [x] NEWS entry (user-facing: new file names, the compatibility window,
   old-to-new table); AGENTS.md Data table rows and the refresh paragraph;
   decision 0056 table for any new `R/` file; `inst/data-model.md`; dicts;
   `man/`.
-- [ ] `vignette-reviewer` on touched cards; `task-reviewer` on the diff;
+- [x] `vignette-reviewer` on touched cards; `task-reviewer` on the diff;
   `air format .`; `devtools::check()` clean.
 - [ ] Order: refresh and publish the new parquet, open the PR, CI green,
   squash-merge, confirm the site deploy, then remove the old files from the
   `data-latest` tag and tick #192 with `sync_feature_tasks()`.
-- [ ] The old tables' compatibility views stay for one release (D4);
+- [x] The old tables' compatibility views stay for one release (D4);
   removal is slice 10 (#199).
 
 ---

@@ -33,6 +33,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 # Keyed on the CFBD athlete id and the nflverse gsis id, never on name.
 subjects <- tibble::tribble(
   ~who             , ~cfb_athlete_id , ~gsis_id     ,
@@ -43,8 +44,8 @@ subjects <- tibble::tribble(
 # draft status checked against the draft records.
 spine <- build_player_trajectory(
   subjects,
-  roster = tbl(con, "roster"),
-  nfl_rosters = tbl(con, "nfl_rosters"),
+  roster = tbl(con, "membership_roster"),
+  nfl_rosters = tbl(con, "membership_nfl_roster"),
   nfl_draft_picks = tbl(con, "nfl_draft_picks")
 )
 contract_player_trajectory(spine)

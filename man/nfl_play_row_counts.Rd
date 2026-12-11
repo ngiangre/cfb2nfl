@@ -2,7 +2,7 @@
 % Please edit documentation in R/refresh.R
 \name{nfl_play_row_counts}
 \alias{nfl_play_row_counts}
-\title{Rows per season of the published play-level NFL tables}
+\title{Rows per season of the published play-level NFL tables and membership fact}
 \usage{
 nfl_play_row_counts(data_dir = "data")
 }
@@ -10,13 +10,14 @@ nfl_play_row_counts(data_dir = "data")
 \item{data_dir}{Directory holding the published parquet.}
 }
 \value{
-A tibble, one row per published play-level NFL table and season,
-with \code{table}, \code{season} and \code{rows}; tables not yet published are absent
-(zero rows when none is).
+A tibble, one row per published NFL table and season, with \code{table},
+\code{season} and \code{rows}; tables not yet published are absent (zero rows when
+none is).
 }
 \description{
 Evidence for the weekly refresh: compared before and after a run, only the
 refreshed seasons should move (\code{data-current.yaml}, \code{data-raw/refresh-nfl.R}).
+The weekly roster source is reported through its derived membership fact.
 }
 \examples{
 \dontrun{
@@ -47,6 +48,9 @@ Other refresh mode:
 \code{\link[=refresh_seasons]{refresh_seasons()}},
 \code{\link[=refresh_source_group]{refresh_source_group()}},
 \code{\link{refresh_source_groups}},
+\code{\link[=splice_fact_membership_roster]{splice_fact_membership_roster()}},
+\code{\link[=splice_fact_membership_season]{splice_fact_membership_season()}},
+\code{\link[=splice_fact_membership_week]{splice_fact_membership_week()}},
 \code{\link[=splice_nfl_play]{splice_nfl_play()}},
 \code{\link[=splice_play_stats]{splice_play_stats()}},
 \code{\link[=splice_seasons]{splice_seasons()}}

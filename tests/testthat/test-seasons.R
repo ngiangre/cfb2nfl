@@ -326,6 +326,136 @@ test_that("splice_seasons re-dedupes recruiting to one row per athlete", {
   expect_equal(out$rating[out$playerId == "b"], 0.81)
 })
 
+test_that("splice_seasons within = 'role' replaces only that role's seasons", {
+  dir <- withr::local_tempdir()
+  path <- file.path(dir, "fact.parquet")
+  arrow::write_parquet(
+    tibble::tibble(
+      season = rep(c(2024L, 2025L), each = 2L),
+      role = rep(c("college_player", "college_head_coach"), 2L),
+      value = c(1, 11, 2, 12)
+    ),
+    path
+  )
+  out <- splice_seasons(
+    tibble::tibble(
+      season = c(2025L, 2025L),
+      role = "college_player",
+      value = c(20, 21)
+    ),
+    path,
+    "season",
+    2025L,
+    within = "role"
+  )
+  expect_equal(nrow(out), 5L)
+  expect_equal(
+    out$value[out$season == 2025L & out$role == "college_player"],
+    c(20, 21)
+  )
+  expect_equal(
+    out$value[out$season == 2025L & out$role == "college_head_coach"],
+    12
+  )
+  expect_equal(out$value[out$season == 2024L], c(1, 11))
+})
+
+test_that("splice_seasons within = 'role' guards each role separately", {
+  dir <- withr::local_tempdir()
+  path <- file.path(dir, "fact.parquet")
+  arrow::write_parquet(
+    tibble::tibble(
+      season = 2025L,
+      role = c("college_player", "college_player", "college_head_coach"),
+      value = c(1, 2, 3)
+    ),
+    path
+  )
+  # college_head_coach is not in the fresh pull, so it is not a refreshed group:
+  # it is carried over, not treated as a shrunken season.
+  expect_no_error(
+    splice_seasons(
+      tibble::tibble(season = 2025L, role = "college_player", value = 9),
+      path,
+      "season",
+      2025L,
+      within = "role"
+    )
+  )
+  # A role that is refreshed and comes back truncated is refused.
+  expect_error(
+    splice_seasons(
+      tibble::tibble(season = 2025L, role = "college_player", value = 9),
+      path,
+      "season",
+      2025L,
+      within = "role",
+      min_ratio = 0.75
+    ),
+    "shrank"
+  )
+  # One row of two is exactly the floor for the refreshed role.
+  out <- splice_seasons(
+    tibble::tibble(season = 2025L, role = "college_player", value = 9),
+    path,
+    "season",
+    2025L,
+    within = "role"
+  )
+  expect_equal(nrow(out), 2L)
+  expect_equal(out$value[out$role == "college_head_coach"], 3)
+})
+
+test_that("splice_seasons within = 'role' refuses a schema change and keeps other seasons", {
+  dir <- withr::local_tempdir()
+  path <- file.path(dir, "fact.parquet")
+  arrow::write_parquet(
+    tibble::tibble(season = 2025L, role = "college_player", value = 1),
+    path
+  )
+  expect_error(
+    splice_seasons(
+      tibble::tibble(
+        season = 2025L,
+        role = "college_player",
+        value = 1,
+        extra = 2
+      ),
+      path,
+      "season",
+      2025L,
+      within = "role"
+    ),
+    "full refresh"
+  )
+})
+
+test_that("splice_seasons within = 'role' does not shrink an absent role", {
+  dir <- withr::local_tempdir()
+  path <- file.path(dir, "fact.parquet")
+  arrow::write_parquet(
+    tibble::tibble(
+      season = c(2024L, 2025L),
+      role = "national_football_league_player",
+      value = c(1, 2)
+    ),
+    path
+  )
+  # Refreshing 2024 for a role with no fresh rows must not delete it.
+  out <- splice_seasons(
+    tibble::tibble(
+      season = 2025L,
+      role = "national_football_league_player",
+      value = 20
+    ),
+    path,
+    "season",
+    2025L,
+    within = "role"
+  )
+  expect_equal(nrow(out), 2L)
+})
+
 test_that("refresh_is_full distinguishes the full window from a slice", {
   d <- as.Date("2026-11-05")
   expect_true(refresh_is_full("", "roster", date = d))
@@ -455,8 +585,15 @@ test_that("nfl_play_row_counts counts each published table's seasons", {
     data.frame(season = c(2025L, 2025L, 2026L)),
     file.path(dir, "nfl_pbp.parquet")
   )
+  arrow::write_parquet(
+    data.frame(season = c(2025L, 2026L, 2026L)),
+    file.path(dir, "fact_membership_week.parquet")
+  )
   out <- nfl_play_row_counts(dir)
-  expect_identical(out$table, c("nfl_pbp", "nfl_pbp"))
-  expect_identical(out$rows, c(2L, 1L))
+  expect_identical(
+    out$table,
+    c("nfl_pbp", "nfl_pbp", "fact_membership_week", "fact_membership_week")
+  )
+  expect_identical(out$rows, c(2L, 1L, 1L, 2L))
   expect_identical(nrow(nfl_play_row_counts(withr::local_tempdir())), 0L)
 })

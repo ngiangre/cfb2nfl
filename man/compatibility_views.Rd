@@ -11,9 +11,9 @@ compatibility_views(path = ontology_file("renames.csv"))
 }
 \value{
 A named list, one element per renamed table: \code{table} (the new table
-the old name resolves to) and \code{renames} (a named character vector,
-old column name = new column name). An empty list when the ledger has no
-table renames.
+the old name resolves to), \code{renames} (a named character vector, old column
+name = new column name), optional \code{filter} and \code{query}, and the tables the
+view \code{requires}. An empty list when the ledger has no table renames.
 }
 \description{
 F26 renames tables and columns (decision 0062). Inside the DuckDB asset, a

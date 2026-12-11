@@ -38,6 +38,18 @@ utils::globalVariables(c(
   "merged_reused_identifier",
   # contract_fact_draft_selection() (decision 0060)
   "pick_in_round",
+  # season, organization and place dimension contracts (decision 0064)
+  "organization_columns",
+  "organization_key",
+  "organization_type",
+  "organization_name",
+  "place_key",
+  "place_type",
+  "place_name",
+  "ambiguous_place",
+  "league",
+  "is_current",
+  "is_completed",
   # parity_snapshot()/parity_diff() (R/audit.R)
   "section",
   "section_a",

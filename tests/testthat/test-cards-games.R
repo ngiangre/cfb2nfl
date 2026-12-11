@@ -118,15 +118,39 @@ test_that("season involvement names log and text players across every game", {
       statType = c("Rush", "Rush", "Completion", "Reception")
     )
   )
+  roster <- data.frame(
+    playerId = c("10", "20", "30", "31"),
+    season = 2026L,
+    team = c("Alpha", "Beta", "Gamma", "Gamma"),
+    jersey = c(5L, 9L, 1L, 8L),
+    position = c("RB", "LB", "QB", "WR")
+  )
+  fact <- dplyr::bind_rows(
+    example_target("fact_membership_season")[0, ],
+    tibble::tibble(
+      identifier_namespace = "college_football_data_athlete",
+      identifier_value = roster$playerId,
+      organization_key = roster$team,
+      season = roster$season,
+      role = "college_player",
+      first_name = NA_character_,
+      last_name = NA_character_,
+      home_city = NA_character_,
+      home_state = NA_character_,
+      position = roster$position,
+      height = NA_real_,
+      weight = NA_integer_,
+      jersey_number = roster$jersey,
+      class_year = NA_integer_
+    )
+  )
+  DBI::dbWriteTable(con, "fact_membership_season", fact)
   DBI::dbWriteTable(
     con,
-    "roster",
-    data.frame(
-      playerId = c("10", "20", "30", "31"),
-      season = 2026L,
-      team = c("Alpha", "Beta", "Gamma", "Gamma"),
-      jersey = c(5L, 9L, 1L, 8L),
-      position = c("RB", "LB", "QB", "WR")
+    "dimension_organization",
+    tibble::tibble(
+      organization_key = unique(roster$team),
+      organization_name = unique(roster$team)
     )
   )
   DBI::dbWriteTable(

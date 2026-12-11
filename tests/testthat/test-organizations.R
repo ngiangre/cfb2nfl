@@ -61,6 +61,16 @@ test_that("conflicting coordinates flag ambiguous_place and are not averaged", {
   expect_equal(mo$coordinate_source, "picks")
 })
 
+test_that("an unambiguous stadium keeps exact source coordinates", {
+  e <- example_membership_edge()
+  e$teams$latitude[1] <- 36.937856999999994
+  e$teams$longitude[1] <- -80.014249922080182
+  d <- edge_place(e = e)
+  stadium <- d[d$place_type == "stadium" & d$place_name == e$teams$venue[1], ]
+  expect_identical(stadium$latitude, e$teams$latitude[1])
+  expect_identical(stadium$longitude, e$teams$longitude[1])
+})
+
 test_that("a hometown with no coordinates keeps NA, never a guess", {
   d <- edge_place()
   eu <- place_row(d, "hometown", "Eugene", "OR")
