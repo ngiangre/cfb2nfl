@@ -410,42 +410,42 @@ output and track-mode builds without legacy files.
 
 ### Task 1: Specify schemas and failing tests
 
-- [ ] Add dictionaries for the three facts; amend `dimension_season`,
+- [x] Add dictionaries for the three facts; amend `dimension_season`,
       `dimension_organization`, `games` and `plays` documentation.
-- [ ] Add the three target schemas and all edge cases to the toy world.
-- [ ] Write failing builder, contract, compatibility, lazy-input, splice and
+- [x] Add the three target schemas and all edge cases to the toy world.
+- [x] Write failing builder, contract, compatibility, lazy-input, splice and
       foreign-key tests before implementation.
 
 ### Task 2: Amend season and organization dimensions
 
-- [ ] Add season type to `dimension_season` for college and NFL rows, migrate
+- [x] Add season type to `dimension_season` for college and NFL rows, migrate
       consumers and enforce the new key.
-- [ ] Add flagged game-only organizations from the published, spliced
+- [x] Add flagged game-only organizations from the published, spliced
       `fact_team_game` while enriching known teams from `teams`; test no key
       collisions or dependency cycle.
-- [ ] Exclude game-only rows from name resolution and the `teams` view; test
+- [x] Exclude game-only rows from name resolution and the `teams` view; test
       exact legacy view row counts and unchanged resolution of every existing
       source string, especially Charlotte and Schreiner.
-- [ ] Regenerate semantic artifacts and run dimension/organization regression
+- [x] Regenerate semantic artifacts and run dimension/organization regression
       tests.
 
 ### Task 3: Build game facts
 
-- [ ] Implement tested builders in the appropriate link/features-stage file;
+- [x] Implement tested builders in the appropriate link/features-stage file;
       add `R/games.R` only if needed and register it in decision 0056 and
       AGENTS.md.
-- [ ] Build `fact_game` and `fact_team_game` with exact schemas and keys.
-- [ ] Add the combined `game_facts_file` two-path target, audits, dictionaries,
+- [x] Build `fact_game` and `fact_team_game` with exact schemas and keys.
+- [x] Add the combined `game_facts_file` two-path target, audits, dictionaries,
       contracts and readers; preserve all source rows and values.
-- [ ] Implement and test the 0-call legacy-to-fact converter, including exact
+- [x] Implement and test the 0-call legacy-to-fact converter, including exact
       round trips and source-order preservation.
 
 ### Task 4: Build lazy play fact
 
-- [ ] Resolve participant sides from game team evidence and build `fact_play`
+- [x] Resolve participant sides from game team evidence and build `fact_play`
       with only operational `season` duplicated.
-- [ ] Add `format_arrow_lazy()` asset/readers and tests using lazy inputs.
-- [ ] Verify deterministic ordering and no row loss against `clean_plays()`.
+- [x] Add `format_arrow_lazy()` asset/readers and tests using lazy inputs.
+- [x] Verify deterministic ordering and no row loss against `clean_plays()`.
 
 ### Task 5: Migrate pipeline consumers
 

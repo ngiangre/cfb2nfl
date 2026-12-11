@@ -555,6 +555,13 @@ test_that("the played-week coverage contract reads the game facts", {
     cover_weeks = TRUE,
     stop_on_fail = FALSE
   )))
+  expect_false(passes(contract_fact_play(
+    as_lazy(play),
+    fact_game,
+    team,
+    cover_weeks = TRUE,
+    stop_on_fail = FALSE
+  )))
 })
 
 test_that("estimate_refresh_calls counts the same weeks from fact_game", {

@@ -266,6 +266,18 @@ test_that("a full game refresh rebuilds both facts without published files", {
   expect_false(any(file.exists(paths)))
 })
 
+test_that("splice_fact_play reads the fresh plays lazily", {
+  e <- example_game_edge()
+  fg <- build_fact_game(e$games)
+  ft <- build_fact_team_game(e$games)
+  path <- withr::local_tempfile(fileext = ".parquet")
+  arrow::write_parquet(build_fact_play(e$plays, fg, ft), path)
+  expect_equal(
+    splice_fact_play(as_lazy(e$plays), fg, ft, path, seasons = 2025L),
+    splice_fact_play(e$plays, fg, ft, path, seasons = 2025L)
+  )
+})
+
 test_that("splice_fact_play replaces the selected seasons only", {
   e <- example_game_edge()
   fg <- build_fact_game(e$games)

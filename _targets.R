@@ -656,7 +656,12 @@ list(
   tar_target(
     ok_fact_game,
     pointblank::all_passed(
-      contract_fact_game(fact_game, fact_team_game, stop_on_fail = FALSE)
+      contract_fact_game(
+        fact_game,
+        fact_team_game,
+        dimension_season,
+        stop_on_fail = FALSE
+      )
     )
   ),
   tar_target(

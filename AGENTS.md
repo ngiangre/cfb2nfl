@@ -48,7 +48,12 @@ points: `data-current.yaml` (scheduled: Sundays Aug–Jan + after signing day,
 combine, draft; `current`), `data-raw/refresh-historical.R <selector> --yes
 [--publish]` (local, on demand, prints a call estimate and needs
 confirmation), `data-raw/refresh.R` / `data-refresh.yaml` (full rebuild, ~1,060
-calls, on demand only). **Play stats grow game by game** (decision 0045):
+calls, on demand only). **The play fact demands a resolvable offense**
+(decision 0066): `build_fact_play()` aborts the whole refresh when a play's
+offense matches neither or both of its game's recorded team names (or its
+game is missing from `fact_game`, or its season disagrees), so one odd play
+in an in-season pull fails the CI refresh until CFBD fixes the record.
+**Play stats grow game by game** (decision 0045):
 `/plays/stats` costs one call per game (~1,700 per season). Every refresh
 pulls the *current* season's games not yet published (~105-165 calls an
 in-season Sunday; a measured re-pull revised 0.1% of rows, so published
@@ -119,7 +124,10 @@ all of it. Years 2010–2026.
   The pipeline no longer reads `games.parquet`/`plays.parquet` (a fresh
   track-mode build works without them); `games_joined` rebuilds the wide
   game grain in-pipeline via `games_from_facts()`. One-time legacy conversion:
-  `Rscript data-raw/convert-slice4.R` (0 CFBD calls).
+  `Rscript data-raw/convert-slice4.R` (0 CFBD calls). For **one release** the
+  DuckDB keeps old-shaped `games`/`plays` compatibility views (slice 10,
+  issue #199, removes them); some cards still read those views and migrate
+  then.
 - **Labels live on `outcomes` only.** `link_drafted()` is deleted: no draft
   label rides the player-season chain (`model_table` is label-free). Every
   `model_table` column must be declared in `inst/ontology/features.yml`

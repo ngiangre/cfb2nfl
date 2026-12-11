@@ -35,17 +35,15 @@ pkgload::load_all(quiet = TRUE)
 sources <- c("games", "player_stats", "roster", "recruiting")
 seasons <- lapply(stats::setNames(nm = sources), \(s) refresh_seasons(spec, s))
 # The game, team-game and play facts are what a refresh splices into and what
-# the call estimate reads (decision 0066). The legacy games/plays files are
-# still spliced until they retire after deployment.
+# the call estimate reads (decision 0066); the legacy games/plays files retired
+# with them.
 games_path <- "data/fact_game.parquet"
 published <- c(
   games_path,
   "data/fact_team_game.parquet",
   "data/fact_play.parquet",
-  "data/games.parquet",
   "data/game_team_stats.parquet",
   "data/game_player_stats.parquet",
-  "data/plays.parquet",
   "data/play_stats.parquet",
   "data/player_stats.parquet",
   "data/fact_membership_season.parquet",

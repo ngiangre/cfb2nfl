@@ -962,7 +962,9 @@ game_facts_asset <- function(
     for (i in seq_along(facts)) {
       arrow::write_parquet(facts[[i]], staged[[i]])
     }
-    file.rename(staged, published)
+    if (!all(file.rename(staged, published))) {
+      cli::cli_abort("Renaming the staged game facts into place failed.")
+    }
   } else if (!all(file.exists(paths))) {
     cli::cli_abort(c(
       "Game fact asset(s) {.path {paths[!file.exists(paths)]}} not found and refresh is off.",
