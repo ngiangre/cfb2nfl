@@ -98,6 +98,7 @@ Other explorer assets:
 \code{\link[=ontology_file]{ontology_file()}},
 \code{\link[=parse_query_joins]{parse_query_joins()}},
 \code{\link[=read_features]{read_features()}},
+\code{\link[=read_foreign_key]{read_foreign_key()}},
 \code{\link[=read_semantic_model]{read_semantic_model()}},
 \code{\link[=semantic_map_overview]{semantic_map_overview()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},

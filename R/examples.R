@@ -301,6 +301,7 @@ example_nfl_rosters_weekly <- function() {
   clean_nfl_rosters_weekly(tibble::tibble(
     season = 2026L,
     week = c(1L, 2L, 1L, 2L),
+    game_type = "REG",
     team = c("KC", "KC", "NO", "NO"),
     gsis_id = c("00-0099101", "00-0099101", "00-0099201", "00-0099201"),
     pfr_id = c("BrooAv00", "BrooAv00", "DuprCo00", "DuprCo00"),
@@ -879,6 +880,184 @@ example_games_raw <- function() {
   )
 }
 
+#' Toy edge cases for the game, team-game and play facts
+#'
+#' F26 slice 4 edge cases (decision 0066), cleaned by the real cleaners and
+#' kept beside the four-player world so no existing toy count moves:
+#'
+#' * `teams`: three programs, Harbor State (7001), Lakeview (7003) and Pine
+#'   Ridge (7004). Lakeview is in the Mountain Coast now (fbs).
+#' * `games`: four games. 801 (2025 regular week 1) has a game-only
+#'   opponent, Prairie Tech (9901), absent from `teams`. 802 (2025 regular
+#'   week 2) is Lakeview, recorded in its old conference and as fcs, against
+#'   a *different* Harbor State (7002, game-only) that shares a name with
+#'   7001, the Charlotte/Schreiner pattern. 803 (2025 postseason week 1) is a
+#'   neutral-site bowl sharing season and week with 801, with null venue
+#'   fields. 804 (2026 regular week 1) is unplayed: null points, Elo,
+#'   attendance, excitement and venue.
+#' * `plays`: five plays, in a source order that is not play-number order,
+#'   with offenses on both sides, including the namesake Harbor State and
+#'   the away team at the neutral site.
+#' * `plays_unmatched_offense`: one play whose offense is neither team of
+#'   its game, which the play fact must refuse.
+#' * `nfl_rosters_weekly`: one player through the five NFL game types (REG,
+#'   WC, DIV, CON, SB).
+#'
+#' @return A named list of tibbles: `teams`, `games`, `plays`,
+#'   `plays_unmatched_offense`, `nfl_rosters_weekly`.
+#' @family shared helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' e <- example_game_edge()
+#' e$games[c("id", "season", "seasonType", "week", "homeTeam", "awayTeam")]
+#' }
+example_game_edge <- function() {
+  teams <- clean_teams(tibble::tibble(
+    id = c(7001L, 7003L, 7004L),
+    school = c("Harbor State", "Lakeview", "Pine Ridge"),
+    mascot = c("Gulls", "Herons", "Owls"),
+    abbreviation = c("HBST", "LKVW", "PINE"),
+    conference = c("Coastal", "Mountain Coast", "Coastal"),
+    classification = "fbs",
+    color = c("#00507a", "#2f6b3a", "#6b2f2f"),
+    alternateColor = "#ffffff",
+    logo_light = NA_character_,
+    logo_dark = NA_character_,
+    venue = c("Harbor Field", "Lakeview Bowl", "Ridge Stadium"),
+    city = c("Port Haven", "Lakeview", "Pine Ridge"),
+    state = c("ME", "MN", "CO"),
+    latitude = c(43.66, 45.10, 39.70),
+    longitude = c(-70.26, -93.50, -105.00)
+  ))
+  games <- clean_games(tibble::tibble(
+    id = c(801L, 802L, 803L, 804L),
+    season = c(2025L, 2025L, 2025L, 2026L),
+    week = c(1L, 2L, 1L, 1L),
+    seasonType = c("regular", "regular", "postseason", "regular"),
+    startDate = c(
+      "2025-08-30T17:00:00.000Z",
+      "2025-09-06T19:00:00.000Z",
+      "2025-12-20T20:00:00.000Z",
+      "2026-09-05T17:00:00.000Z"
+    ),
+    startTimeTBD = c(FALSE, FALSE, FALSE, TRUE),
+    completed = c(TRUE, TRUE, TRUE, FALSE),
+    neutralSite = c(FALSE, FALSE, TRUE, FALSE),
+    conferenceGame = c(FALSE, FALSE, FALSE, TRUE),
+    attendance = c(31002, 18044, 40211, NA),
+    venueId = c(5001L, 5003L, NA, NA),
+    venue_name = c("Harbor Field", "Lakeview Bowl", NA, NA),
+    homeId = c(7001L, 7003L, 7004L, 7001L),
+    homeTeam = c("Harbor State", "Lakeview", "Pine Ridge", "Harbor State"),
+    homeClassification = c("fbs", "fcs", "fbs", "fbs"),
+    homeConference = c("Coastal", "Old Valley", "Coastal", "Coastal"),
+    homePoints = c(41L, 21L, 24L, NA),
+    homePregameElo = c(1610, 1402, 1588, NA),
+    homePostgameElo = c(1622, 1396, 1575, NA),
+    homePostgameWinProbability = c(0.97, 0.45, 0.38, NA),
+    awayId = c(9901L, 7002L, 7001L, 7003L),
+    awayTeam = c("Prairie Tech", "Harbor State", "Harbor State", "Lakeview"),
+    awayClassification = c("ii", "fcs", "fbs", "fbs"),
+    awayConference = c(NA, "Old Valley", "Coastal", "Mountain Coast"),
+    awayPoints = c(3L, 24L, 27L, NA),
+    awayPregameElo = c(NA, 1380, 1622, NA),
+    awayPostgameElo = c(NA, 1386, 1635, NA),
+    awayPostgameWinProbability = c(0.03, 0.55, 0.62, NA),
+    excitementIndex = c(1.2, 5.5, 7.8, NA),
+    notes = c(NA, NA, "Toy Bowl", NA)
+  ))
+  # One row per play: id, game, drive, play number and offense; the rest of
+  # the situation is constant and each side's names and conferences come
+  # from the play's game, as CFBD records them.
+  play_rows <- function(spec) {
+    g <- games[match(spec$game, games$id), ]
+    home_offense <- spec$offense == g$homeTeam
+    tibble::tibble(
+      id = spec$id,
+      gameId = spec$game,
+      driveId = paste0(spec$game, spec$drive),
+      season = g$season,
+      week = g$week,
+      seasonType = g$seasonType,
+      driveNumber = spec$drive,
+      playNumber = spec$play,
+      offense = spec$offense,
+      offenseConference = ifelse(
+        home_offense,
+        g$homeConference,
+        g$awayConference
+      ),
+      offenseScore = 0L,
+      defense = ifelse(home_offense, g$awayTeam, g$homeTeam),
+      defenseConference = ifelse(
+        home_offense,
+        g$awayConference,
+        g$homeConference
+      ),
+      defenseScore = 0L,
+      home = g$homeTeam,
+      away = g$awayTeam,
+      period = 1L,
+      clock_minutes = 15L - spec$play,
+      clock_seconds = 0L,
+      offenseTimeouts = 3L,
+      defenseTimeouts = 3L,
+      yardline = 25L,
+      yardsToGoal = 75L,
+      down = 1L,
+      distance = 10L,
+      yardsGained = 4L,
+      scoring = FALSE,
+      playType = "Rush",
+      playText = paste(spec$offense, "run for 4 yds"),
+      ppa = 0.1,
+      wallclock = NA_character_
+    )
+  }
+  play_types <- clean_play_types(example_play_types_raw())
+  # Source order is kept, not play-number order: 8011 precedes 8010.
+  plays <- clean_plays(
+    play_rows(tibble::tribble(
+      ~id    , ~game , ~drive , ~play , ~offense       ,
+      "8031" , 803L  , 1L     , 1L    , "Harbor State" ,
+      "8032" , 803L  , 2L     , 1L    , "Pine Ridge"   ,
+      "8011" , 801L  , 1L     , 2L    , "Harbor State" ,
+      "8010" , 801L  , 1L     , 1L    , "Prairie Tech" ,
+      "8021" , 802L  , 1L     , 1L    , "Harbor State"
+    )),
+    play_types
+  )
+  plays_unmatched_offense <- clean_plays(
+    play_rows(tibble::tibble(
+      id = "8019",
+      game = 801L,
+      drive = 2L,
+      play = 1L,
+      offense = "Nowhere U"
+    )),
+    play_types
+  )
+  nfl_rosters_weekly <- clean_nfl_rosters_weekly(tibble::tibble(
+    season = 2025L,
+    week = c(1L, 19L, 20L, 21L, 22L),
+    game_type = c("REG", "WC", "DIV", "CON", "SB"),
+    team = "KC",
+    gsis_id = "00-0099101",
+    pfr_id = "BrooAv00",
+    full_name = "Avery Brooks",
+    position = "RB",
+    status = "ACT"
+  ))
+  list(
+    teams = teams,
+    games = games,
+    plays = plays,
+    plays_unmatched_offense = plays_unmatched_offense,
+    nfl_rosters_weekly = nfl_rosters_weekly
+  )
+}
+
 #' @rdname example_roster_raw
 example_nfl_draft_picks_raw <- function() {
   tibble::tibble(
@@ -1033,6 +1212,23 @@ example_target_defs <- list(
   recruiting = function() example_recruiting(),
   picks = function() example_picks(),
   games = function() example_games(),
+  fact_game = function() build_fact_game(example_target("games")),
+  fact_team_game = function() build_fact_team_game(example_target("games")),
+  dimension_season = function() {
+    build_dimension_season(
+      college_seasons = 2022:2026,
+      national_football_league_seasons = 2022:2026,
+      games = example_target("fact_game"),
+      nfl_rosters_weekly = example_nfl_rosters_weekly(),
+      as_of = as.Date("2026-12-11")
+    )
+  },
+  games_joined = function() {
+    games_from_facts(
+      example_target("fact_game"),
+      example_target("fact_team_game")
+    )
+  },
   nfl_draft_picks = function() example_nfl_draft_picks(),
   nfl_rosters = function() {
     membership_nfl_roster(example_target("fact_membership_season"))
@@ -1055,6 +1251,13 @@ example_target_defs <- list(
     example_plays_raw() |>
       ingest_flatten_plays(2025L, 10L, "regular") |>
       clean_plays(example_target("play_types"))
+  },
+  fact_play = function() {
+    build_fact_play(
+      example_target("plays"),
+      example_target("fact_game"),
+      example_target("fact_team_game")
+    )
   },
   play_stats = function() {
     clean_play_stats(
@@ -1117,7 +1320,7 @@ example_target_defs <- list(
   team_season = function() {
     build_team_season(
       example_target("roster_enrolled"),
-      example_target("games"),
+      example_target("games_joined"),
       example_target("tiers"),
       example_target("player_season"),
       membership_coaches(
@@ -1180,7 +1383,8 @@ example_target_defs <- list(
     build_dimension_organization(
       example_target("teams"),
       example_target("tiers"),
-      example_target("dimension_place_base")
+      example_target("dimension_place_base"),
+      fact_team_game = example_target("fact_team_game")
     )
   },
   fact_membership_season = function() {
@@ -1256,7 +1460,7 @@ example_target_defs <- list(
   player_game = function() {
     build_player_game(
       example_target("game_player_stats"),
-      example_target("games")
+      example_target("games_joined")
     )
   },
   player_usage = function() {
@@ -1266,7 +1470,7 @@ example_target_defs <- list(
         example_target("fact_membership_season"),
         example_target("dimension_organization")
       ),
-      example_target("games")
+      example_target("games_joined")
     )
   }
 )
@@ -1278,7 +1482,7 @@ example_target_defs <- c(
     nfl_players = function() example_nfl_players(),
     explorer_team_season = function() {
       build_explorer_team_season(
-        example_target("games"),
+        example_target("games_joined"),
         example_target("tiers")
       )
     },
@@ -1288,22 +1492,28 @@ example_target_defs <- c(
         example_target("explorer_team_season")
       )
     },
-    explorer_meta = function() build_explorer_meta(example_target("games")),
+    explorer_meta = function() {
+      build_explorer_meta(example_target("games_joined"))
+    },
     explorer_team_games = function() {
       build_explorer_team_games(
-        example_target("games"),
+        example_target("games_joined"),
         example_target("explorer_team_season"),
-        distinct_values(example_target("plays"), "gameId")
+        distinct_values(example_target("fact_play"), "game_identifier")
       )
     },
     explorer_text_players = function() {
-      games <- example_target("games")
+      games <- example_target("games_joined")
+      plays <- collect_play_cols(
+        example_target("fact_play"),
+        c("id", "gameId", "playText")
+      )
       build_play_text_players(
-        example_target("plays"),
+        plays,
         example_target("play_stats"),
         build_play_mention_directory(
           example_target("roster_enrolled"),
-          games[games$id %in% example_target("plays")$gameId, ]
+          games[games$id %in% plays$gameId, ]
         )
       )
     },
@@ -1342,8 +1552,8 @@ example_target_defs <- c(
     },
     explorer_plays = function() {
       build_explorer_plays(
-        example_target("plays"),
-        example_target("games"),
+        example_target("fact_play"),
+        example_target("games_joined"),
         example_target("teams"),
         example_target("play_stats"),
         example_target("explorer_player_seasons"),
@@ -1440,7 +1650,7 @@ example_target <- function(name) {
 #' A toy DuckDB bundle
 #'
 #' [build_duckdb()] on the toy tables (the wide `player_season_stats` the
-#' app opens first, the long stats, membership facts, picks, games, plays, play
+#' app opens first, the long stats, membership facts, picks, the game, team-game and play facts, play
 #' stats, outcomes and the stat taxonomy), written once per session to a
 #' temporary file. Legacy table names are compatibility views. The app and
 #' Data-page examples read it in place of the published `data/cfb2nfl.duckdb`.
@@ -1462,8 +1672,10 @@ example_duckdb <- function() {
         player_season_stats = build_player_season_stats(example_player_stats()),
         player_stats = example_player_stats(),
         picks = example_picks(),
-        games = example_games(),
-        plays = example_target("plays"),
+        fact_game = example_target("fact_game"),
+        fact_team_game = example_target("fact_team_game"),
+        fact_play = example_target("fact_play"),
+        dimension_season = example_target("dimension_season"),
         play_stats = example_target("play_stats"),
         outcomes = example_target("outcomes"),
         game_player_stats = example_target("game_player_stats"),

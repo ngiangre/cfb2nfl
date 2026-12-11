@@ -117,4 +117,26 @@ compatibility would add substantial storage and ordering risk.
 
 ## Outcome / what we learned
 
-_Filled in after implementation and release verification._
+Measured at Task 8 (local track-mode build, 0 CFBD calls):
+
+- Converter: 37,238 games, 74,476 team-game rows and 3,176,798 plays;
+  exact round trips to `games`/`plays` passed.
+- Files: `fact_game.parquet` 649,759 B, `fact_team_game.parquet` 1,027,411 B,
+  `fact_play.parquet` 139,893,117 B (together 141,570,287 B) against
+  `games.parquet` 1,426,129 B + `plays.parquet` 140,494,197 B (141,920,326 B).
+  DuckDB 597,438,464 B against 609,759,232 B at baseline (-2.0%), now 35
+  tables with `games`/`plays` as views over the facts.
+- A full track-mode build from a fresh store with `games.parquet`,
+  `plays.parquet` and the old DuckDB absent completes (1,100 targets) and the
+  compatibility views build from the facts alone. The legacy `games_file`,
+  `plays_file`, `games`, `plays`, `ok_games` and `ok_plays` targets were
+  retired to get there (a first absent-files run failed on `games_file`).
+- Parity (`parity/before-slice4.rds` vs `after-slice4.rds`, 1,826 facts):
+  11 differences, all declared: audit rows `clean_games`/`clean_plays`
+  removed; `build_fact_game`, `build_fact_team_game`, `build_fact_play`
+  audit rows and `ok_fact_*` contracts added; `build_dimension_season`
+  (398 to 422 rows, season type) and `build_dimension_organization`
+  (1,982 to 1,984, game-only organizations); and the semantic-map JSON hash
+  (new fact nodes). Every other audit, contract, outcomes and explorer
+  hash is identical.
+

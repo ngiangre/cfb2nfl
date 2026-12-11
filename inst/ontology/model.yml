@@ -141,6 +141,10 @@ classes:
     definition: "One snap-to-whistle action in a game, a part of a drive and so of the game."
     source: hand-edited
     parent: process
+  - code: team_in_game
+    definition: "The role a college program bears as the home or away team of one game (decision 0066)."
+    source: hand-edited
+    parent: role
   - code: assessment
     definition: "An evaluator rating or measuring a person: a recruiting rating, a combine measurement or a pre-draft grade."
     source: hand-edited
@@ -643,7 +647,7 @@ properties:
   - code: season_type
     kind: datatype
     range: string
-    definition: "regular or postseason."
+    definition: "regular or postseason; not_applicable on a season-level row of dimension_season."
   - code: team
     kind: datatype
     range: string
@@ -1778,6 +1782,99 @@ properties:
     kind: object
     sub_property_of: "obo:IAO_0000136"
     definition: "The Pro Football Reference identifier nflverse records for the person in that week; a source id resolved through dimension_identifier, not a join key to people."
+  - code: game_only
+    kind: datatype
+    range: boolean
+    definition: "The college program is known only from games, with no teams row (decision 0066)."
+  - code: game_identifier
+    kind: datatype
+    range: integer
+    definition: "The CFBD game id, the key of a game."
+  - code: venue_number
+    kind: datatype
+    range: integer
+    definition: "The CFBD venue id, a source literal rather than a place key."
+  - code: is_about_game
+    range: game
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The game a team-in-game or play row records; read with the row's other keys, not as a property of one class."
+  - code: is_about_team_organization
+    domain: team_in_game
+    range: organization
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The college program that bears the home or away role in the game, by organization key built from the source team id."
+  - code: is_about_play
+    domain: statistic
+    range: play
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The play a play-statistic row counts."
+  - code: game_side
+    kind: datatype
+    range: string
+    definition: "home or away, as the source records a team in a game, even at a neutral site."
+  - code: recorded_team_name
+    kind: datatype
+    range: string
+    definition: "A team's name as the game records it."
+  - code: recorded_conference
+    kind: datatype
+    range: string
+    definition: "A team's conference as the game records it."
+  - code: recorded_classification
+    kind: datatype
+    range: string
+    definition: "A team's division (fbs, fcs, ii, iii) as the game records it."
+  - code: pregame_elo
+    kind: datatype
+    range: double
+    definition: "CFBD pregame Elo of a team in a game."
+  - code: postgame_elo
+    kind: datatype
+    range: double
+    definition: "CFBD postgame Elo of a team in a game."
+  - code: postgame_win_probability
+    kind: datatype
+    range: double
+    definition: "CFBD postgame win probability of a team in a game."
+  - code: play_identifier
+    kind: datatype
+    range: string
+    definition: "The CFBD play id, the key of a play."
+  - code: drive_source_value
+    kind: datatype
+    range: string
+    definition: "The CFBD drive id as source evidence, not a key."
+  - code: offense_side
+    kind: datatype
+    range: string
+    definition: "home or away: the side of the game with the ball."
+  - code: defense_side
+    kind: datatype
+    range: string
+    definition: "home or away: the side of the game without the ball."
+  - code: recorded_offense_team_name
+    kind: datatype
+    range: string
+    definition: "The offense's name as the play records it."
+  - code: recorded_defense_team_name
+    kind: datatype
+    range: string
+    definition: "The defense's name as the play records it."
+  - code: play_type_text
+    kind: datatype
+    range: string
+    definition: "The play-type label as the source records it."
+  - code: play_type_number
+    kind: datatype
+    range: integer
+    definition: "The source play-type id, a literal until the concept dimension."
+  - code: wall_clock
+    kind: datatype
+    range: string
+    definition: "Real-world timestamp of the play (ISO string)."
 
 # `source_named: true` marks a table whose own and column names are the source's
 # (CFBD, nflverse); its properties are still spelled out. `column_groups` maps many
@@ -3342,6 +3439,8 @@ tables:
         property: league
       - name: season
         property: season
+      - name: season_type
+        property: season_type
       - name: week
         property: week
       - name: is_current
@@ -3379,6 +3478,8 @@ tables:
         property: home_place_key
       - name: current_conference_organization_key
         property: current_conference_organization_key
+      - name: game_only
+        property: game_only
   - name: dimension_place
     class: place
     columns:
@@ -3531,6 +3632,121 @@ tables:
         property: draft_club
       - name: draft_number
         property: draft_number
+  - name: fact_game
+    class: game
+    columns:
+      - name: game_identifier
+        property: game_identifier
+      - name: league
+        property: league
+      - name: season
+        property: season
+      - name: season_type
+        property: season_type
+      - name: week
+        property: week
+      - name: start_date
+        property: start_date
+      - name: start_time_to_be_determined
+        property: start_time_to_be_determined
+      - name: completed
+        property: completed
+      - name: neutral_site
+        property: neutral_site
+      - name: conference_game
+        property: conference_game
+      - name: attendance
+        property: attendance
+      - name: venue_number
+        property: venue_number
+      - name: venue_name
+        property: venue_name
+      - name: excitement_index
+        property: excitement_index
+      - name: notes
+        property: notes
+  - name: fact_team_game
+    class: team_in_game
+    columns:
+      - name: game_identifier
+        property: game_identifier
+      - name: side
+        property: game_side
+      - name: organization_key
+        property: organization_key
+      - name: recorded_team_name
+        property: recorded_team_name
+      - name: recorded_conference
+        property: recorded_conference
+      - name: recorded_classification
+        property: recorded_classification
+      - name: points
+        property: points
+      - name: pregame_elo
+        property: pregame_elo
+      - name: postgame_elo
+        property: postgame_elo
+      - name: postgame_win_probability
+        property: postgame_win_probability
+  - name: fact_play
+    class: play
+    columns:
+      - name: play_identifier
+        property: play_identifier
+      - name: game_identifier
+        property: game_identifier
+      - name: season
+        property: season
+      - name: drive_source_value
+        property: drive_source_value
+      - name: drive_number
+        property: drive_number
+      - name: play_number
+        property: play_number
+      - name: offense_side
+        property: offense_side
+      - name: defense_side
+        property: defense_side
+      - name: recorded_offense_team_name
+        property: recorded_offense_team_name
+      - name: recorded_defense_team_name
+        property: recorded_defense_team_name
+      - name: offense_score
+        property: offense_score
+      - name: defense_score
+        property: defense_score
+      - name: period
+        property: period
+      - name: clock_minutes
+        property: clock_minutes
+      - name: clock_seconds
+        property: clock_seconds
+      - name: offense_timeouts
+        property: offense_timeouts
+      - name: defense_timeouts
+        property: defense_timeouts
+      - name: yardline
+        property: yardline
+      - name: yards_to_goal
+        property: yards_to_goal
+      - name: down
+        property: down
+      - name: distance
+        property: distance
+      - name: yards_gained
+        property: yards_gained
+      - name: scoring
+        property: scoring
+      - name: play_type_text
+        property: play_type_text
+      - name: play_type_number
+        property: play_type_number
+      - name: play_text
+        property: play_text
+      - name: predicted_points_added
+        property: predicted_points_added
+      - name: wall_clock
+        property: wall_clock
 
 foreign_keys:
   - table: dimension_identifier
@@ -3619,6 +3835,44 @@ foreign_keys:
     property: is_about_pro_football_reference_identifier
     references_table: dimension_identifier
     references_column: identifier_value
+
+  # Game facts (decision 0066). Composite keys list `columns` and the
+  # referenced `columns` in the same order; they are paired by position.
+  - table: fact_game
+    columns: [league, season, season_type, week]
+    references:
+      table: dimension_season
+      columns: [league, season, season_type, week]
+  - table: fact_team_game
+    column: game_identifier
+    property: is_about_game
+    references_table: fact_game
+    references_column: game_identifier
+  - table: fact_team_game
+    column: organization_key
+    property: is_about_team_organization
+    references_table: dimension_organization
+    references_column: organization_key
+  - table: fact_play
+    column: game_identifier
+    property: is_about_game
+    references_table: fact_game
+    references_column: game_identifier
+  - table: fact_play
+    columns: [game_identifier, offense_side]
+    references:
+      table: fact_team_game
+      columns: [game_identifier, side]
+  - table: fact_play
+    columns: [game_identifier, defense_side]
+    references:
+      table: fact_team_game
+      columns: [game_identifier, side]
+  - table: play_stats
+    column: playId
+    property: is_about_play
+    references_table: fact_play
+    references_column: play_identifier
 
 # Sourced vocabulary moved from the #162 brainstorm comment (2026-12-03). Each
 # abbreviation survives only as the concept's `notation`. Positions, play types,

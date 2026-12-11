@@ -14,9 +14,10 @@ build_explorer_plays(
 )
 }
 \arguments{
-\item{plays}{Cleaned plays.}
+\item{plays}{Cleaned plays or \code{fact_play} (read by legacy column names,
+\code{\link[=collect_play_cols]{collect_play_cols()}}).}
 
-\item{games}{Cleaned games.}
+\item{games}{Cleaned games, or \code{\link[=games_from_facts]{games_from_facts()}} output (the home team).}
 
 \item{teams}{Cleaned teams.}
 
@@ -115,6 +116,7 @@ Other explorer assets:
 \code{\link[=ontology_file]{ontology_file()}},
 \code{\link[=parse_query_joins]{parse_query_joins()}},
 \code{\link[=read_features]{read_features()}},
+\code{\link[=read_foreign_key]{read_foreign_key()}},
 \code{\link[=read_semantic_model]{read_semantic_model()}},
 \code{\link[=semantic_map_overview]{semantic_map_overview()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},

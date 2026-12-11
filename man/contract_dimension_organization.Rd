@@ -24,8 +24,9 @@ The interrogated pointblank agent (invisible).
 }
 \description{
 Validates \code{\link[=build_dimension_organization]{build_dimension_organization()}} output: a unique non-null
-\code{organization_key}, a known type and name, and every place and conference
-foreign key resolving. Unresolved source strings are counted by
+\code{organization_key}, a known type and name, a non-null \code{game_only} flag set
+only on college programs, and every place and conference foreign key
+resolving. Unresolved source strings are counted by
 \code{\link[=organization_coverage]{organization_coverage()}}, not failed here.
 }
 \examples{
@@ -63,9 +64,12 @@ Other contracts:
 \code{\link[=contract_explorer_team_games]{contract_explorer_team_games()}},
 \code{\link[=contract_explorer_text_players]{contract_explorer_text_players()}},
 \code{\link[=contract_fact_draft_selection]{contract_fact_draft_selection()}},
+\code{\link[=contract_fact_game]{contract_fact_game()}},
 \code{\link[=contract_fact_membership_season]{contract_fact_membership_season()}},
 \code{\link[=contract_fact_membership_week]{contract_fact_membership_week()}},
 \code{\link[=contract_fact_organization_membership]{contract_fact_organization_membership()}},
+\code{\link[=contract_fact_play]{contract_fact_play()}},
+\code{\link[=contract_fact_team_game]{contract_fact_team_game()}},
 \code{\link[=contract_foreign_keys]{contract_foreign_keys()}},
 \code{\link[=contract_game_player_stats]{contract_game_player_stats()}},
 \code{\link[=contract_game_production]{contract_game_production()}},
@@ -111,6 +115,7 @@ Other contracts:
 \code{\link[=contract_timing]{contract_timing()}},
 \code{\link[=contract_transfer_links]{contract_transfer_links()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
+\code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
 \code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}

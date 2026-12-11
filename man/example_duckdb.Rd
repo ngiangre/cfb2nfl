@@ -11,7 +11,7 @@ The path to the DuckDB file.
 }
 \description{
 \code{\link[=build_duckdb]{build_duckdb()}} on the toy tables (the wide \code{player_season_stats} the
-app opens first, the long stats, membership facts, picks, games, plays, play
+app opens first, the long stats, membership facts, picks, the game, team-game and play facts, play
 stats, outcomes and the stat taxonomy), written once per session to a
 temporary file. Legacy table names are compatibility views. The app and
 Data-page examples read it in place of the published \code{data/cfb2nfl.duckdb}.
@@ -33,6 +33,7 @@ Other shared helpers:
 \code{\link[=data_release_date]{data_release_date()}},
 \code{\link[=draft_season]{draft_season()}},
 \code{\link[=example_card_project]{example_card_project()}},
+\code{\link[=example_game_edge]{example_game_edge()}},
 \code{\link[=example_game_players_raw]{example_game_players_raw()}},
 \code{\link[=example_game_teams_raw]{example_game_teams_raw()}},
 \code{\link[=example_plays_raw]{example_plays_raw()}},

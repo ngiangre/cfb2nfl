@@ -1,0 +1,126 @@
+dataset: fact_play
+source: "derived in-pipeline (build_fact_play from cleaned CFBD /plays and the game facts; F26 slice 4, decision 0066)"
+grain: "one play"
+key: "play_identifier, unique"
+description: >
+  Play-by-play without copied game context: week, season type, home/away
+  names and conferences come from fact_game and fact_team_game. The offense
+  and defense are the sides of the game ((game_identifier, offense_side) and
+  (game_identifier, defense_side) reference fact_team_game), with the recorded
+  names kept as source evidence. season stays only as the operational
+  splice and partition key and must equal the game's season. A lazy table
+  (decision 0053): read it through collect_cols(). No athlete id; player
+  attribution lives in play_stats (playId == play_identifier).
+columns:
+  - name: play_identifier
+    type: string
+    description: "CFBD play id (string; game id + sequence, past integer range); the primary key."
+    provenance: raw (plays.id)
+  - name: game_identifier
+    type: int32
+    description: "CFBD game id; foreign key to fact_game."
+    provenance: raw (plays.gameId)
+  - name: season
+    type: int32
+    description: "Season year, the splice and partition key only; equals the game's season."
+    provenance: derived (plays.season, stamped at ingest)
+  - name: drive_source_value
+    type: string
+    description: "CFBD drive id as source evidence, not a foreign key (no drive table)."
+    provenance: raw (plays.driveId)
+  - name: drive_number
+    type: int32
+    description: "Drive sequence number within the game."
+    provenance: raw (plays.driveNumber)
+  - name: play_number
+    type: int32
+    description: "Play sequence number within the drive (not unique within a game)."
+    provenance: raw (plays.playNumber)
+  - name: offense_side
+    type: string
+    description: "home or away: the side with the ball, resolved from the recorded offense name."
+    provenance: derived (build_fact_play)
+  - name: defense_side
+    type: string
+    description: "home or away: the other side of the game."
+    provenance: derived (build_fact_play)
+  - name: recorded_offense_team_name
+    type: string
+    description: "The offense's name as the play records it."
+    provenance: raw (plays.offense)
+  - name: recorded_defense_team_name
+    type: string
+    description: "The defense's name as the play records it."
+    provenance: raw (plays.defense)
+  - name: offense_score
+    type: int32
+    description: "Offense's score before the play, as the source defines it."
+    provenance: raw (plays.offenseScore)
+  - name: defense_score
+    type: int32
+    description: "Defense's score before the play, as the source defines it."
+    provenance: raw (plays.defenseScore)
+  - name: period
+    type: int32
+    description: "Quarter (5 and up are overtimes)."
+    provenance: raw (plays.period, cleaned)
+  - name: clock_minutes
+    type: int32
+    description: "Minutes left in the period."
+    provenance: derived (plays.clock_minutes)
+  - name: clock_seconds
+    type: int32
+    description: "Seconds past clock_minutes left in the period."
+    provenance: derived (plays.clock_seconds)
+  - name: offense_timeouts
+    type: int32
+    description: "Offense's timeouts remaining."
+    provenance: raw (plays.offenseTimeouts)
+  - name: defense_timeouts
+    type: int32
+    description: "Defense's timeouts remaining."
+    provenance: raw (plays.defenseTimeouts)
+  - name: yardline
+    type: int32
+    description: "Ball spot on CFBD's 0-100 home-relative yardline."
+    provenance: raw (plays.yardline)
+  - name: yards_to_goal
+    type: int32
+    description: "Yards from the ball to the offense's goal line (0-100)."
+    provenance: raw (plays.yardsToGoal, cleaned)
+  - name: down
+    type: int32
+    description: "Down (1-4; 0 on kickoffs and other non-scrimmage plays)."
+    provenance: raw (plays.down, cleaned)
+  - name: distance
+    type: int32
+    description: "Yards to go for a first down."
+    provenance: raw (plays.distance)
+  - name: yards_gained
+    type: int32
+    description: "Yards gained on the play."
+    provenance: raw (plays.yardsGained)
+  - name: scoring
+    type: logical
+    description: "Did the play score?"
+    provenance: raw (plays.scoring)
+  - name: play_type_text
+    type: string
+    description: "Play-type label (play_types.text)."
+    provenance: raw (plays.playType)
+  - name: play_type_number
+    type: int32
+    description: "Play-type id looked up from play_types; a literal until slice 7."
+    provenance: derived (plays.playTypeId)
+  - name: play_text
+    type: string
+    description: "Play-by-play description."
+    provenance: raw (plays.playText)
+  - name: predicted_points_added
+    type: double
+    description: "Predicted points added (NA on kicks, returns and non-plays)."
+    provenance: raw (plays.ppa)
+  - name: wall_clock
+    type: string
+    description: "Real-world timestamp of the play (ISO string; often NA in older seasons)."
+    provenance: raw (plays.wallclock)

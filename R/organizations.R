@@ -386,30 +386,49 @@ split_school_names <- function(x) {
 #' key. Programs carry their venue and home town as keys into `place`.
 #' Colors and logos are display-only (decision 0008).
 #'
+#' A CFBD team id that a game records but `teams` lacks becomes a minimal
+#' game-only program (decision 0066): key `college_program|<id>`, the id as
+#' its team number, its most often recorded name (ties alphabetical), and
+#' `game_only = TRUE`. Its key is built from the id, exactly as
+#' [build_fact_team_game()] builds it, so the dimension never has two keys for
+#' one id and the fact and dimension do not depend on each other. Pass the
+#' published, spliced `fact_team_game` so a narrow refresh selector cannot
+#' drop a historical game-only team. Game-only rows never resolve a name
+#' ([organization_key_for()]) and are not in the legacy `teams` view.
+#'
 #' @param teams Cleaned `teams`.
 #' @param conference_tiers Cleaned `conference_tiers` (`conference`).
 #' @param place Output of [build_dimension_place()].
 #' @param nfl_clubs A club crosswalk; defaults to [nfl_club_crosswalk()].
+#' @param fact_team_game Optional output of [build_fact_team_game()]
+#'   (`organization_key`, `recorded_team_name`); `NULL` adds no game-only
+#'   rows.
 #'
 #' @return A tibble: `organization_key`, `organization_type`
 #'   (`college_program`, `conference`, `national_football_league_club`),
 #'   `organization_name`, `mascot`, `abbreviation`, `classification`,
 #'   `college_football_data_team_number`, `primary_color`,
 #'   `alternate_color`, `logo_light`, `logo_dark`, `venue_place_key`,
-#'   `home_place_key`, `current_conference_organization_key`.
+#'   `home_place_key`, `current_conference_organization_key`, `game_only`.
 #' @family link
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' build_dimension_organization(e$teams, e$conference_tiers, place)
+#' e <- example_game_edge()
+#' place <- build_dimension_place(e$teams, example_roster(), example_picks())
+#' build_dimension_organization(
+#'   e$teams,
+#'   tibble::tibble(conference = "Coastal"),
+#'   place,
+#'   fact_team_game = build_fact_team_game(e$games)
+#' )
 #' }
 build_dimension_organization <- function(
   teams,
   conference_tiers,
   place,
-  nfl_clubs = nfl_club_crosswalk()
+  nfl_clubs = nfl_club_crosswalk(),
+  fact_team_game = NULL
 ) {
   teams <- dplyr::collect(teams)
   conference_tiers <- dplyr::collect(conference_tiers)
@@ -493,8 +512,64 @@ build_dimension_organization <- function(
       )
     )
 
-  dplyr::bind_rows(programs, conferences, clubs) |>
+  game_only <- game_only_programs(fact_team_game, programs$organization_key)
+
+  dplyr::bind_rows(programs, game_only, conferences, clubs) |>
+    dplyr::mutate(
+      game_only = .data$organization_key %in% game_only$organization_key
+    ) |>
     dplyr::select(dplyr::all_of(organization_columns))
+}
+
+#' Game-only college programs
+#'
+#' The minimal organization rows [build_dimension_organization()] adds for
+#' CFBD team ids that games record but `teams` lacks (decision 0066): the
+#' key as [build_fact_team_game()] built it, the id as the team number, and
+#' the most often recorded name (ties alphabetical).
+#'
+#' @param fact_team_game Output of [build_fact_team_game()], or `NULL`.
+#' @param known_keys Organization keys already in the dimension.
+#' @return A tibble of `organization_key`, `organization_type`,
+#'   `organization_name`, `college_football_data_team_number`; `NULL` when
+#'   `fact_team_game` is.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' team_game <- build_fact_team_game(example_game_edge()$games)
+#' game_only_programs(team_game, "college_program|7001")
+#' }
+game_only_programs <- function(fact_team_game, known_keys) {
+  if (is.null(fact_team_game)) {
+    return(NULL)
+  }
+  team <- collect_cols(
+    fact_team_game,
+    c("organization_key", "recorded_team_name")
+  )
+  team |>
+    dplyr::filter(
+      !is.na(.data$organization_key),
+      !.data$organization_key %in% known_keys
+    ) |>
+    dplyr::count(.data$organization_key, .data$recorded_team_name) |>
+    dplyr::arrange(
+      .data$organization_key,
+      dplyr::desc(.data$n),
+      .data$recorded_team_name
+    ) |>
+    dplyr::distinct(.data$organization_key, .keep_all = TRUE) |>
+    dplyr::transmute(
+      organization_key = .data$organization_key,
+      organization_type = "college_program",
+      organization_name = .data$recorded_team_name,
+      college_football_data_team_number = sub(
+        "^college_program\\|",
+        "",
+        .data$organization_key
+      )
+    )
 }
 
 organization_columns <- c(
@@ -511,7 +586,8 @@ organization_columns <- c(
   "logo_dark",
   "venue_place_key",
   "home_place_key",
-  "current_conference_organization_key"
+  "current_conference_organization_key",
+  "game_only"
 )
 
 #' Resolve source names to organization keys
@@ -520,7 +596,9 @@ organization_columns <- c(
 #' name, then by [link_school_key()] (so "Texas-El Paso" finds UTEP) when that
 #' is unambiguous; a conference by exact name; an NFL club by any abbreviation
 #' in [nfl_club_crosswalk()]. A missing, blank, `"NA"`, `;`-joined or
-#' unmatched name is `NA`, never a guess.
+#' unmatched name is `NA`, never a guess. Game-only programs (decision 0066)
+#' are never candidates, so a game-only namesake cannot make a name
+#' ambiguous.
 #'
 #' @param name Character vector of source names.
 #' @param organization Output of [build_dimension_organization()].
@@ -552,6 +630,9 @@ organization_key_for <- function(
   name[!is.na(name) & !nzchar(name)] <- NA
   org <- dplyr::collect(organization) |>
     dplyr::filter(.data$organization_type == type)
+  if ("game_only" %in% names(org)) {
+    org <- org[!org$game_only %in% TRUE, ]
+  }
 
   if (type == "national_football_league_club") {
     xw <- nfl_club_crosswalk()
@@ -626,23 +707,31 @@ organization_coverage <- function(organization, sources) {
 
 #' Build the season dimension
 #'
-#' One row per `(league, season, week)`, with `week` null on the season row
-#' (plan decision D11). Leagues are `college` and `national_football_league`.
-#' A season row exists for every season passed in or seen in a source with
-#' weeks; week rows exist only where a source has them (college `games`, NFL
-#' `nfl_rosters_weekly`). `is_current` and `is_completed` come from the
-#' existing calendar helpers ([current_season()],
-#' [last_complete_cfb_season()]); no new rule is added, so the NFL season
-#' uses the college calendar (an approximation, since its playoffs end in
-#' February). Week rows inherit their season's flags.
+#' One row per `(league, season, season_type, week)` (plan decision D11,
+#' amended by decision 0066). Leagues are `college` and
+#' `national_football_league`. A season row, with `week` null and
+#' `season_type` `not_applicable`, exists for every season passed in or seen
+#' in a source with weeks; week rows exist only where a source has them
+#' (college games, NFL `nfl_rosters_weekly`). College regular and postseason
+#' weeks share numbers, so a week row carries its season type: college weeks
+#' take the game's season type, and NFL weeks map `REG` to `regular` and `WC`,
+#' `DIV`, `CON` and `SB` to `postseason`. Any other season type or NFL game
+#' type stops the build rather than guessing. `is_current` and
+#' `is_completed` come from the existing calendar helpers
+#' ([current_season()], [last_complete_cfb_season()]); no new rule is added,
+#' so the NFL season uses the college calendar (an approximation, since its
+#' playoffs end in February). Week rows inherit their season's flags.
 #'
 #' @param college_seasons,national_football_league_seasons Integer vectors of
 #'   seasons present in any published season-keyed table of that league.
-#' @param games Cleaned `games` (`season`, `week`).
-#' @param nfl_rosters_weekly Cleaned `nfl_rosters_weekly` (`season`, `week`).
+#' @param games College games with `season`, `week` and a season type:
+#'   cleaned `games` (`seasonType`) or [build_fact_game()] output
+#'   (`season_type`).
+#' @param nfl_rosters_weekly Cleaned `nfl_rosters_weekly` (`season`, `week`,
+#'   `game_type`).
 #' @param as_of Reference date for the flags.
 #'
-#' @return A tibble: `league`, `season`, `week`, `is_current`,
+#' @return A tibble: `league`, `season`, `season_type`, `week`, `is_current`,
 #'   `is_completed`.
 #' @family link
 #' @keywords internal
@@ -664,19 +753,35 @@ build_dimension_season <- function(
 ) {
   games <- dplyr::collect(games)
   nfl_rosters_weekly <- dplyr::collect(nfl_rosters_weekly)
-  pairs <- function(league, data) {
+  college_type <- if ("season_type" %in% names(games)) {
+    games$season_type
+  } else {
+    games$seasonType
+  }
+  nfl_type <- nfl_season_type(
+    nfl_rosters_weekly$game_type %||% rep(NA, nrow(nfl_rosters_weekly))
+  )
+  pairs <- function(league, data, season_type) {
     tibble::tibble(
       league = league,
       season = as.integer(data$season),
+      season_type = as.character(season_type),
       week = as.integer(data$week)
     ) |>
       dplyr::filter(!is.na(.data$season), !is.na(.data$week)) |>
       dplyr::distinct()
   }
   weeks <- dplyr::bind_rows(
-    pairs("college", games),
-    pairs("national_football_league", nfl_rosters_weekly)
+    pairs("college", games, college_type %||% rep(NA, nrow(games))),
+    pairs("national_football_league", nfl_rosters_weekly, nfl_type)
   )
+  bad <- weeks[!weeks$season_type %in% c("regular", "postseason"), ]
+  if (nrow(bad)) {
+    cli::cli_abort(c(
+      "{nrow(bad)} week{?s} ha{?s/ve} no regular or postseason season type.",
+      "i" = "First: {.val {paste(bad$league, bad$season, bad$week)[1]}}."
+    ))
+  }
   seasons <- dplyr::bind_rows(
     tibble::tibble(
       league = "college",
@@ -689,7 +794,7 @@ build_dimension_season <- function(
     dplyr::distinct(weeks, .data$league, .data$season)
   ) |>
     dplyr::distinct() |>
-    dplyr::mutate(week = NA_integer_)
+    dplyr::mutate(season_type = "not_applicable", week = NA_integer_)
 
   current <- current_season(as_of)
   complete <- last_complete_cfb_season(as_of)
@@ -698,7 +803,41 @@ build_dimension_season <- function(
       is_current = .data$season == current,
       is_completed = .data$season <= complete
     ) |>
-    dplyr::arrange(.data$league != "college", .data$season, .data$week)
+    dplyr::arrange(
+      .data$league != "college",
+      .data$season,
+      match(.data$season_type, season_types),
+      .data$week
+    )
+}
+
+# The season-type vocabulary of dimension_season, in calendar order.
+season_types <- c("regular", "postseason", "not_applicable")
+
+#' NFL game types as season types
+#'
+#' Maps nflverse `game_type` to the season type of [build_dimension_season()]
+#' (decision 0066): `REG` is `regular`; `WC`, `DIV`, `CON` and `SB` are
+#' `postseason`. Anything else, including `NA`, is `NA`, which
+#' [build_dimension_season()] refuses rather than guessing.
+#'
+#' @param game_type Character vector of nflverse game types.
+#' @return A character vector of season types, `NA` where unmapped.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' nfl_season_type(c("REG", "WC", "SB", "PRE"))
+#' }
+nfl_season_type <- function(game_type) {
+  map <- c(
+    REG = "regular",
+    WC = "postseason",
+    DIV = "postseason",
+    CON = "postseason",
+    SB = "postseason"
+  )
+  unname(map[as.character(game_type)])
 }
 
 #' Build the organization-membership fact

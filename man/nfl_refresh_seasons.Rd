@@ -46,6 +46,8 @@ nfl_refresh_seasons("2015", "nfl_pbp", date = on)
 \seealso{
 Other refresh mode:
 \code{\link[=estimate_refresh_calls]{estimate_refresh_calls()}},
+\code{\link[=game_fact_path]{game_fact_path()}},
+\code{\link[=game_facts_asset]{game_facts_asset()}},
 \code{\link[=nfl_play_row_counts]{nfl_play_row_counts()}},
 \code{\link{nfl_play_sources}},
 \code{\link[=nfl_refresh_is_full]{nfl_refresh_is_full()}},
@@ -62,6 +64,8 @@ Other refresh mode:
 \code{\link[=splice_fact_membership_roster]{splice_fact_membership_roster()}},
 \code{\link[=splice_fact_membership_season]{splice_fact_membership_season()}},
 \code{\link[=splice_fact_membership_week]{splice_fact_membership_week()}},
+\code{\link[=splice_fact_play]{splice_fact_play()}},
+\code{\link[=splice_game_facts]{splice_game_facts()}},
 \code{\link[=splice_nfl_play]{splice_nfl_play()}},
 \code{\link[=splice_play_stats]{splice_play_stats()}},
 \code{\link[=splice_seasons]{splice_seasons()}}

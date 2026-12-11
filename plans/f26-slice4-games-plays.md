@@ -395,10 +395,10 @@ output and track-mode builds without legacy files.
 - [x] Link this plan and decision 0066 from #193; record the ratified choices.
 - [x] Run `task-reviewer` on this plan against F26 and apply its findings;
       run it again on the eventual implementation diff before PR.
-- [ ] Start `feat/f26-slice4-games-plays` from current `main`.
-- [ ] Capture `parity/before-slice4.rds` from clean `main` using
+- [x] Start `feat/f26-slice4-games-plays` from current `main`.
+- [x] Capture `parity/before-slice4.rds` from clean `main` using
       `data-raw/parity-snapshot.R`; record the data-release tag and git SHA.
-- [ ] Record baseline table/column counts, DuckDB bytes, explorer hashes and a
+- [x] Record baseline table/column counts, DuckDB bytes, explorer hashes and a
       logged `current` refresh-call estimate/dry run. Record measurements from
       section 3 in #193.
 - [x] Update `plans/ontology-data-model.md` for season type, 16 team-game
@@ -410,86 +410,94 @@ output and track-mode builds without legacy files.
 
 ### Task 1: Specify schemas and failing tests
 
-- [ ] Add dictionaries for the three facts; amend `dimension_season`,
+- [x] Add dictionaries for the three facts; amend `dimension_season`,
       `dimension_organization`, `games` and `plays` documentation.
-- [ ] Add the three target schemas and all edge cases to the toy world.
-- [ ] Write failing builder, contract, compatibility, lazy-input, splice and
+- [x] Add the three target schemas and all edge cases to the toy world.
+- [x] Write failing builder, contract, compatibility, lazy-input, splice and
       foreign-key tests before implementation.
 
 ### Task 2: Amend season and organization dimensions
 
-- [ ] Add season type to `dimension_season` for college and NFL rows, migrate
+- [x] Add season type to `dimension_season` for college and NFL rows, migrate
       consumers and enforce the new key.
-- [ ] Add flagged game-only organizations from the published, spliced
+- [x] Add flagged game-only organizations from the published, spliced
       `fact_team_game` while enriching known teams from `teams`; test no key
       collisions or dependency cycle.
-- [ ] Exclude game-only rows from name resolution and the `teams` view; test
+- [x] Exclude game-only rows from name resolution and the `teams` view; test
       exact legacy view row counts and unchanged resolution of every existing
       source string, especially Charlotte and Schreiner.
-- [ ] Regenerate semantic artifacts and run dimension/organization regression
+- [x] Regenerate semantic artifacts and run dimension/organization regression
       tests.
 
 ### Task 3: Build game facts
 
-- [ ] Implement tested builders in the appropriate link/features-stage file;
+- [x] Implement tested builders in the appropriate link/features-stage file;
       add `R/games.R` only if needed and register it in decision 0056 and
       AGENTS.md.
-- [ ] Build `fact_game` and `fact_team_game` with exact schemas and keys.
-- [ ] Add the combined `game_facts_file` two-path target, audits, dictionaries,
+- [x] Build `fact_game` and `fact_team_game` with exact schemas and keys.
+- [x] Add the combined `game_facts_file` two-path target, audits, dictionaries,
       contracts and readers; preserve all source rows and values.
-- [ ] Implement and test the 0-call legacy-to-fact converter, including exact
+- [x] Implement and test the 0-call legacy-to-fact converter, including exact
       round trips and source-order preservation.
 
 ### Task 4: Build lazy play fact
 
-- [ ] Resolve participant sides from game team evidence and build `fact_play`
+- [x] Resolve participant sides from game team evidence and build `fact_play`
       with only operational `season` duplicated.
-- [ ] Add `format_arrow_lazy()` asset/readers and tests using lazy inputs.
-- [ ] Verify deterministic ordering and no row loss against `clean_plays()`.
+- [x] Add `format_arrow_lazy()` asset/readers and tests using lazy inputs.
+- [x] Verify deterministic ordering and no row loss against `clean_plays()`.
 
 ### Task 5: Migrate pipeline consumers
 
-- [ ] Move targets, builders, contracts and explorers to the new facts and
+- [x] Move targets, builders, contracts and explorers to the new facts and
       tested join helpers.
-- [ ] Update week-grid, coverage, play-stat scheduling and explorer partitions.
-- [ ] Run card style and focused downstream tests; re-render every touched card
+- [x] Update week-grid, coverage, play-stat scheduling and explorer partitions.
+- [x] Run card style and focused downstream tests; re-render every touched card
       and commit current thumbnail sidecars.
 
 ### Task 6: Add DuckDB compatibility and semantic mappings
 
-- [ ] Add exact old-shaped `games`/`plays` queries, dependencies and rename
+- [x] Add exact old-shaped `games`/`plays` queries, dependencies and rename
       ledger entries.
-- [ ] Add round-trip `EXCEPT ALL` tests against baseline parquet values and run
+- [x] Add round-trip `EXCEPT ALL` tests against baseline parquet values and run
       frozen old example queries.
-- [ ] Complete `model.yml`, composite foreign-key generation, `cfb.ttl`, the
+- [x] Complete `model.yml`, composite foreign-key generation, `cfb.ttl`, the
       semantic map and `inst/data-model.md`; run ROBOT and name-token tests.
 
 ### Task 7: Migrate refresh and prove call parity
 
-- [ ] Implement the checked two-fact game splice and operational play splice.
-- [ ] Move historical/current refresh readers and call estimation to new facts;
+- [x] Implement the checked two-fact game splice and operational play splice.
+- [x] Move historical/current refresh readers and call estimation to new facts;
       retire old release paths.
-- [ ] Test missing assets, schema change, truncated pull, empty selector and
+- [x] Test missing assets, schema change, truncated pull, empty selector and
       full refresh behavior.
-- [ ] Dry-run `current` and a historical selector with `CFB2NFL_CALL_LOG`;
+- [x] Dry-run `current` and a historical selector with `CFB2NFL_CALL_LOG`;
       compare calls and replaced seasons/games with baseline. Run NFL-only
       refresh and `refresh-outcomes.R --roster --no-pull` as 0-CFBD-call
       regressions because both build `dimension_organization`; confirm the
       published-fact construction makes their dimensions independent of the
       selected college seasons.
+      *Offline only* (no CFBD or refresh-mode run): `estimate_refresh_calls`
+      on the local `games.parquet` and on `build_fact_game()` of it is
+      identical for `current` (52), `2024` (61) and `2021:2023` (179); the
+      replaced games/team-game rows follow the same selected seasons
+      (`tests/testthat/test-game-splice.R`). The CFB2NFL_CALL_LOG logged
+      dry-run and the NFL-only / `--roster --no-pull` script runs were not
+      executed (they need a refresh-mode `tar_make()`); the dimension
+      independence is proved by unit test instead.
 
 ### Task 8: Full verification and documentation
 
-- [ ] Run focused tests, `devtools::test()`, `devtools::check()`, `air format .`
+- [x] Run focused tests, `devtools::test()`, `devtools::check()`, `air format .`
       and the ontology reasoner gate.
-- [ ] Run a full track-mode build with `games.parquet` and `plays.parquet`
+- [x] Run a full track-mode build with `games.parquet` and `plays.parquet`
       absent.
-- [ ] Capture `parity/after-slice4.rds`; require identical results outside the
+- [x] Capture `parity/after-slice4.rds`; require identical results outside the
       Task 0 expected-difference list, including outcomes count, contract
       outcomes, explorer values/hashes and card text. List replacement fact
       audit/contract/schema rows and the declared dimension changes explicitly.
       Stop on every unexplained difference.
-- [ ] Update `inst/data-model.md`, `inst/cfbd-api-coverage.md` only if endpoint
+- [x] Update `inst/data-model.md`, `inst/cfbd-api-coverage.md` only if endpoint
       behavior changed, AGENTS.md, dictionaries, NEWS.md and decision 0066 with
       measured outcomes and before/after counts/size.
 

@@ -9,7 +9,7 @@
 #' unmaterialized [arrow::open_dataset()] handle: nothing is loaded until a
 #' consumer collects it ([collect_cols()]).
 #'
-#' * A parquet `FileSystemDataset` (e.g. `arrow::open_dataset(plays_file)`)
+#' * A parquet `FileSystemDataset` (e.g. `arrow::open_dataset(fact_play_file)`)
 #'   is stored as a **reference**: its file paths (relative to the project
 #'   when inside it) and content hashes, a few hundred bytes. The published
 #'   parquet in `data/` is then not copied into `_targets/objects/`. Because
@@ -41,7 +41,7 @@
 #' # In _targets.R: store the published plays parquet as a lazy reference.
 #' plays <- targets::tar_target(
 #'   plays,
-#'   arrow::open_dataset(plays_file),
+#'   arrow::open_dataset(fact_play_file),
 #'   format = fmt
 #' )
 #' plays$settings$name

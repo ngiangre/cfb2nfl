@@ -1,11 +1,14 @@
 dataset: dimension_season
-source: "derived in-pipeline (build_dimension_season from the published season-keyed tables, games and nfl_rosters_weekly; no new parquet, plan f26-slice3)"
-grain: "one league-season, or one week of it (week is null on the season row)"
-key: "(league, season, week), unique"
+source: "derived in-pipeline (build_dimension_season from the published season-keyed tables, games and nfl_rosters_weekly; no new parquet, plan f26-slice3, season type from decision 0066)"
+grain: "one league-season, or one week of one season type of it (week is null and season_type is not_applicable on the season row)"
+key: "(league, season, season_type, week), unique"
 description: >
   The calendar every season-keyed table joins to. Week rows exist only where
-  a source has weeks (college games, NFL weekly rosters). The NFL flags use
-  the college calendar (decision 0064).
+  a source has weeks (college games, NFL weekly rosters). College regular and
+  postseason weeks share numbers, so season_type is part of the key (decision
+  0066): college weeks take the game's seasonType, NFL weeks map REG to
+  regular and WC, DIV, CON and SB to postseason. The NFL flags use the college
+  calendar (decision 0064).
 columns:
   - name: league
     type: string
@@ -15,9 +18,13 @@ columns:
     type: int32
     description: "Season year."
     provenance: derived (build_dimension_season)
+  - name: season_type
+    type: string
+    description: "regular or postseason on a week row; not_applicable on the season row."
+    provenance: derived (build_dimension_season)
   - name: week
     type: int32
-    description: "Week number (per seasonType)."
+    description: "Week number within the season type; null on the season row."
     provenance: derived (build_dimension_season)
   - name: is_current
     type: logical

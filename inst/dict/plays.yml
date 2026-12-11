@@ -9,6 +9,8 @@ description: >
   (ppa), and the play-by-play text. Joins games by gameId == games.id and the
   play-type dimension by playTypeId. No athlete id: player attribution lives
   in play_stats (playId == id).
+  Being replaced by the lazy fact_play (F26 slice 4, decision 0066), after
+  which plays is a one-release DuckDB compatibility view.
 columns:
   - name: id
     type: string
