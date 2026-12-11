@@ -488,16 +488,16 @@ output and track-mode builds without legacy files.
 
 ### Task 8: Full verification and documentation
 
-- [ ] Run focused tests, `devtools::test()`, `devtools::check()`, `air format .`
+- [x] Run focused tests, `devtools::test()`, `devtools::check()`, `air format .`
       and the ontology reasoner gate.
-- [ ] Run a full track-mode build with `games.parquet` and `plays.parquet`
+- [x] Run a full track-mode build with `games.parquet` and `plays.parquet`
       absent.
-- [ ] Capture `parity/after-slice4.rds`; require identical results outside the
+- [x] Capture `parity/after-slice4.rds`; require identical results outside the
       Task 0 expected-difference list, including outcomes count, contract
       outcomes, explorer values/hashes and card text. List replacement fact
       audit/contract/schema rows and the declared dimension changes explicitly.
       Stop on every unexplained difference.
-- [ ] Update `inst/data-model.md`, `inst/cfbd-api-coverage.md` only if endpoint
+- [x] Update `inst/data-model.md`, `inst/cfbd-api-coverage.md` only if endpoint
       behavior changed, AGENTS.md, dictionaries, NEWS.md and decision 0066 with
       measured outcomes and before/after counts/size.
 

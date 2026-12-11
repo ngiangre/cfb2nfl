@@ -86,9 +86,12 @@ all of it. Years 2010–2026.
 | `data/nfl_pbp.parquet` | one NFL play, 2022 on | nflverse; key `(game_id, play_id)`. Every nflverse column (EPA, WPA, success); each `*_player_id` is a `gsis_id` (feature F23) |
 | `data/nfl_participation.parquet` | one NFL play, 2022 on | nflverse; key `(nflverse_game_id, play_id)`. `offense_players`/`defense_players` are `;`-separated gsis ids, linemen included. A season arrives some time after it ends |
 | `data/nfl_snap_counts.parquet` | one NFL player-game, 2022 on | nflverse (PFR); key `(game_id, pfr_player_id)`. Join `nfl_rosters_weekly` on `pfr_id` + season + week |
-| `data/plays.parquet` | one play | key `id` (string); `gameId` → `games.id`; `season`/`week`/`seasonType` stamped at ingest; down/distance/field position/score/clock (`clock_minutes`, `clock_seconds`), `playType` + `playTypeId`, `ppa`, `playText`. No athlete id. ~280 calls for every season (one per played week) |
-| `data/play_stats.parquet` | **long**: athlete-play-stat | key `(playId, athleteId, statTypeId)`; `athleteId` is the shared athlete namespace (no name guard); `playId` → `plays.id`. Pulled per game: the current season weekly (2026 on), past seasons only when backfilled (2025 and 2024 so far); the rest have no rows yet |
-| `data/play_types.parquet`, `data/play_stat_types.parquet` | one play / play-stat type | key `id`; display dimensions for `plays.playTypeId` / `play_stats.statTypeId`. CFBD's `Uncategorized`/`placeholder` types are kept |
+| `data/fact_game.parquet` | one college game | key `game_identifier` (CFBD game id); calendar slot `(league, season, season_type, week)` is a composite foreign key into `dimension_season`; game-level source attributes (decision 0066) |
+| `data/fact_team_game.parquet` | one team in one game (`home`/`away`, even at a neutral site) | key `(game_identifier, side)`; points, Elo, win probability and the game's recorded team name/conference/classification; `organization_key` joins `dimension_organization` (decision 0066) |
+| `data/fact_play.parquet` | one play (lazy table) | key `play_identifier` (string); `game_identifier` joins `fact_game`; `(game_identifier, offense_side)`/`(game_identifier, defense_side)` join `fact_team_game`; only the operational `season` is duplicated, no copied game context. `play_stats.playId` joins `play_identifier`. ~280 calls for every season (one per played week) |
+| `games`, `plays` (**DuckDB compatibility views only**) | old wide game / old play shape | rebuilt from the three facts for one release (slice 10 removes them); `data/games.parquet` and `data/plays.parquet` are retired as pipeline inputs, nothing reads them (decision 0066) |
+| `data/play_stats.parquet` | **long**: athlete-play-stat | key `(playId, athleteId, statTypeId)`; `athleteId` is the shared athlete namespace (no name guard); `playId` → `fact_play.play_identifier`. Pulled per game: the current season weekly (2026 on), past seasons only when backfilled (2025 and 2024 so far); the rest have no rows yet |
+| `data/play_types.parquet`, `data/play_stat_types.parquet` | one play / play-stat type | key `id`; display dimensions for `fact_play.playTypeId` / `play_stats.statTypeId`. CFBD's `Uncategorized`/`placeholder` types are kept |
 | `data/combine.parquet` | one NFL Scouting Combine invitee | nflverse; key `(season, player_name, school, pos)`. Measurables + draft slot, linked to the CFBD athlete id as `athlete_id` with `link_method` (`draft_slot`/`name_school`/`unmatched`; decision 0043). **Pre-draft** inputs: keep off the in-career model path |
 | `data/outcomes.parquet` | one roster or stat-line player-season (person-period) | **The modeling dependent variables** (decisions 0032, 0050): `person_id` (a split transfer's NFL id, decision 0057), `has_stat_line`, the row's `team` and season `tier`, `first_roster_season`; eligibility clock (`hs_grad_year`, `draft_eligible`, `eligible_season_index`), `outcome_*` labels (drafted, NFL entry, entry-year success), survival bookkeeping. Contract `contract_outcomes()` |
 
@@ -106,6 +109,17 @@ all of it. Years 2010–2026.
   compatibility view with the old names (`inst/ontology/renames.csv`
   drives it; slice 10, issue #199, removes it). Internal code reads
   `player_season_changes` directly — the view is for downstream readers only.
+- **Game facts (decision 0066, F26 slice 4):** `games`/`plays` became
+  `fact_game`, `fact_team_game` and `fact_play`. **`season_type` is part of the
+  calendar key** `(league, season, season_type, week)` (`dimension_season`
+  398 → 422 rows), so a college week never collides with a postseason week.
+  `dimension_organization` gains **game-only organizations** (+2, 1982 → 1984):
+  teams that appear only in a game, kept so no recorded name is dropped. The
+  facts keep CFBD's recorded name/conference strings beside the dimension keys.
+  The pipeline no longer reads `games.parquet`/`plays.parquet` (a fresh
+  track-mode build works without them); `games_joined` rebuilds the wide
+  game grain in-pipeline via `games_from_facts()`. One-time legacy conversion:
+  `Rscript data-raw/convert-slice4.R` (0 CFBD calls).
 - **Labels live on `outcomes` only.** `link_drafted()` is deleted: no draft
   label rides the player-season chain (`model_table` is label-free). Every
   `model_table` column must be declared in `inst/ontology/features.yml`

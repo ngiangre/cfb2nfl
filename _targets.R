@@ -293,20 +293,6 @@ list(
   ),
   tar_target(recruiting, arrow::read_parquet(recruiting_file)),
   tar_target(
-    games_file,
-    parquet_asset("data/games.parquet", function() {
-      splice_seasons(
-        clean_games(raw_games),
-        "data/games.parquet",
-        "season",
-        refresh_seasons(source = "games"),
-        full = refresh_is_full(source = "games")
-      )
-    }),
-    format = "file"
-  ),
-  tar_target(games, arrow::read_parquet(games_file)),
-  tar_target(
     game_team_stats_file,
     parquet_asset("data/game_team_stats.parquet", function() {
       splice_seasons(
@@ -354,28 +340,10 @@ list(
     format = "file"
   ),
   tar_target(play_stat_types, arrow::read_parquet(play_stat_types_file)),
-  tar_target(
-    plays_file,
-    parquet_asset("data/plays.parquet", function() {
-      splice_seasons(
-        clean_plays(raw_plays, play_types),
-        "data/plays.parquet",
-        "season",
-        refresh_seasons(source = "plays"),
-        full = refresh_is_full(source = "plays")
-      )
-    }),
-    format = "file"
-  ),
-  tar_target(
-    plays,
-    arrow::open_dataset(plays_file),
-    format = format_arrow_lazy()
-  ),
   # Game, team-game and play facts (F26 slice 4, decision 0066). One target
   # owns both game files so a refresh writes and publishes the pair together;
   # fact_play is lazy like plays (decision 0053). The old games/plays files
-  # stay for one release (plan f26-slice4, section 4).
+  # are no longer read; the DuckDB rebuilds them as compatibility views.
   tar_target(
     game_facts_file,
     game_facts_asset(
@@ -650,10 +618,6 @@ list(
     ))
   ),
   tar_target(
-    ok_games,
-    pointblank::all_passed(contract_games(games, stop_on_fail = FALSE))
-  ),
-  tar_target(
     ok_game_team_stats,
     pointblank::all_passed(
       contract_game_team_stats(game_team_stats, stop_on_fail = FALSE)
@@ -688,10 +652,6 @@ list(
         stop_on_fail = FALSE
       )
     )
-  ),
-  tar_target(
-    ok_plays,
-    pointblank::all_passed(contract_plays(plays, games, stop_on_fail = FALSE))
   ),
   tar_target(
     ok_fact_game,
@@ -1060,13 +1020,11 @@ list(
       recruiting = ok_recruiting,
       teams = ok_teams,
       season_coverage = ok_season_coverage,
-      games = ok_games,
       game_team_stats = ok_game_team_stats,
       game_player_stats = ok_game_player_stats,
       explorer_plays_files = ok_explorer_plays_files,
       play_types = ok_play_types,
       play_stat_types = ok_play_stat_types,
-      plays = ok_plays,
       fact_game = ok_fact_game,
       fact_team_game = ok_fact_team_game,
       fact_play = ok_fact_play,
@@ -1910,14 +1868,6 @@ list(
         contract_passed = ok_teams
       ),
       audit_step(
-        games,
-        "clean_games",
-        "clean",
-        raw_games,
-        keys = "id",
-        contract_passed = ok_games
-      ),
-      audit_step(
         game_team_stats,
         "clean_game_team_stats",
         "clean",
@@ -1948,14 +1898,6 @@ list(
         raw_play_stat_types,
         keys = "id",
         contract_passed = ok_play_stat_types
-      ),
-      audit_step(
-        plays,
-        "clean_plays",
-        "clean",
-        raw_plays,
-        keys = "id",
-        contract_passed = ok_plays
       ),
       audit_step(
         play_stats,
@@ -2215,7 +2157,7 @@ list(
         fact_game,
         "build_fact_game",
         "link",
-        games,
+        raw_games,
         keys = "game_identifier",
         contract_passed = ok_fact_game
       ),
@@ -2223,7 +2165,7 @@ list(
         fact_team_game,
         "build_fact_team_game",
         "link",
-        games,
+        raw_games,
         keys = c("game_identifier", "side"),
         contract_passed = ok_fact_team_game
       ),
@@ -2231,7 +2173,7 @@ list(
         fact_play,
         "build_fact_play",
         "link",
-        plays,
+        raw_plays,
         keys = "play_identifier",
         contract_passed = ok_fact_play
       ),
