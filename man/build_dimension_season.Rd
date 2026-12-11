@@ -16,26 +16,34 @@ build_dimension_season(
 \item{college_seasons, national_football_league_seasons}{Integer vectors of
 seasons present in any published season-keyed table of that league.}
 
-\item{games}{Cleaned \code{games} (\code{season}, \code{week}).}
+\item{games}{College games with \code{season}, \code{week} and a season type:
+cleaned \code{games} (\code{seasonType}) or \code{\link[=build_fact_game]{build_fact_game()}} output
+(\code{season_type}).}
 
-\item{nfl_rosters_weekly}{Cleaned \code{nfl_rosters_weekly} (\code{season}, \code{week}).}
+\item{nfl_rosters_weekly}{Cleaned \code{nfl_rosters_weekly} (\code{season}, \code{week},
+\code{game_type}).}
 
 \item{as_of}{Reference date for the flags.}
 }
 \value{
-A tibble: \code{league}, \code{season}, \code{week}, \code{is_current},
+A tibble: \code{league}, \code{season}, \code{season_type}, \code{week}, \code{is_current},
 \code{is_completed}.
 }
 \description{
-One row per \verb{(league, season, week)}, with \code{week} null on the season row
-(plan decision D11). Leagues are \code{college} and \code{national_football_league}.
-A season row exists for every season passed in or seen in a source with
-weeks; week rows exist only where a source has them (college \code{games}, NFL
-\code{nfl_rosters_weekly}). \code{is_current} and \code{is_completed} come from the
-existing calendar helpers (\code{\link[=current_season]{current_season()}},
-\code{\link[=last_complete_cfb_season]{last_complete_cfb_season()}}); no new rule is added, so the NFL season
-uses the college calendar (an approximation, since its playoffs end in
-February). Week rows inherit their season's flags.
+One row per \verb{(league, season, season_type, week)} (plan decision D11,
+amended by decision 0066). Leagues are \code{college} and
+\code{national_football_league}. A season row, with \code{week} null and
+\code{season_type} \code{not_applicable}, exists for every season passed in or seen
+in a source with weeks; week rows exist only where a source has them
+(college games, NFL \code{nfl_rosters_weekly}). College regular and postseason
+weeks share numbers, so a week row carries its season type: college weeks
+take the game's season type, and NFL weeks map \code{REG} to \code{regular} and \code{WC},
+\code{DIV}, \code{CON} and \code{SB} to \code{postseason}. Any other season type or NFL game
+type stops the build rather than guessing. \code{is_current} and
+\code{is_completed} come from the existing calendar helpers
+(\code{\link[=current_season]{current_season()}}, \code{\link[=last_complete_cfb_season]{last_complete_cfb_season()}}); no new rule is added,
+so the NFL season uses the college calendar (an approximation, since its
+playoffs end in February). Week rows inherit their season's flags.
 }
 \examples{
 \dontrun{
@@ -51,12 +59,19 @@ build_dimension_season(
 Other link:
 \code{\link[=build_dimension_organization]{build_dimension_organization()}},
 \code{\link[=build_dimension_place]{build_dimension_place()}},
+\code{\link[=build_fact_game]{build_fact_game()}},
 \code{\link[=build_fact_membership_season]{build_fact_membership_season()}},
 \code{\link[=build_fact_membership_week]{build_fact_membership_week()}},
 \code{\link[=build_fact_organization_membership]{build_fact_organization_membership()}},
+\code{\link[=build_fact_play]{build_fact_play()}},
+\code{\link[=build_fact_team_game]{build_fact_team_game()}},
+\code{\link[=college_program_key]{college_program_key()}},
+\code{\link[=game_only_programs]{game_only_programs()}},
+\code{\link[=games_from_facts]{games_from_facts()}},
 \code{\link[=membership_nfl_roster_weekly]{membership_nfl_roster_weekly()}},
 \code{\link[=membership_roster]{membership_roster()}},
 \code{\link[=nfl_club_crosswalk]{nfl_club_crosswalk()}},
+\code{\link[=nfl_season_type]{nfl_season_type()}},
 \code{\link[=organization_coverage]{organization_coverage()}},
 \code{\link[=organization_key_for]{organization_key_for()}},
 \code{\link[=register_membership_readers]{register_membership_readers()}},

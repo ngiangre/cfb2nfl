@@ -338,6 +338,13 @@ cfb:play
     dcterms:source "hand-edited" ;
     rdfs:subClassOf obo:BFO_0000015 .
 
+cfb:team_in_game
+    a owl:Class ;
+    rdfs:label "team in game" ;
+    skos:definition "The role a college program bears as the home or away team of one game (decision 0066)." ;
+    dcterms:source "hand-edited" ;
+    rdfs:subClassOf obo:BFO_0000023 .
+
 cfb:assessment
     a owl:Class ;
     rdfs:label "assessment" ;
@@ -1069,7 +1076,7 @@ cfb:week
 cfb:season_type
     a owl:DatatypeProperty ;
     rdfs:label "season type" ;
-    skos:definition "regular or postseason." ;
+    skos:definition "regular or postseason; not_applicable on a season-level row of dimension_season." ;
     rdfs:range xsd:string .
 
 cfb:team
@@ -2763,6 +2770,120 @@ cfb:is_about_pro_football_reference_identifier
     rdfs:range cfb:pro_football_reference ;
     rdfs:subPropertyOf obo:IAO_0000136 .
 
+cfb:game_only
+    a owl:DatatypeProperty ;
+    rdfs:label "game only" ;
+    skos:definition "The college program is known only from games, with no teams row (decision 0066)." ;
+    rdfs:range xsd:boolean .
+
+cfb:game_identifier
+    a owl:DatatypeProperty ;
+    rdfs:label "game identifier" ;
+    skos:definition "The CFBD game id, the key of a game." ;
+    rdfs:range xsd:integer .
+
+cfb:venue_number
+    a owl:DatatypeProperty ;
+    rdfs:label "venue number" ;
+    skos:definition "The CFBD venue id, a source literal rather than a place key." ;
+    rdfs:range xsd:integer .
+
+cfb:game_side
+    a owl:DatatypeProperty ;
+    rdfs:label "game side" ;
+    skos:definition "home or away, as the source records a team in a game, even at a neutral site." ;
+    rdfs:range xsd:string .
+
+cfb:recorded_team_name
+    a owl:DatatypeProperty ;
+    rdfs:label "recorded team name" ;
+    skos:definition "A team's name as the game records it." ;
+    rdfs:range xsd:string .
+
+cfb:recorded_conference
+    a owl:DatatypeProperty ;
+    rdfs:label "recorded conference" ;
+    skos:definition "A team's conference as the game records it." ;
+    rdfs:range xsd:string .
+
+cfb:recorded_classification
+    a owl:DatatypeProperty ;
+    rdfs:label "recorded classification" ;
+    skos:definition "A team's division (fbs, fcs, ii, iii) as the game records it." ;
+    rdfs:range xsd:string .
+
+cfb:pregame_elo
+    a owl:DatatypeProperty ;
+    rdfs:label "pregame elo" ;
+    skos:definition "CFBD pregame Elo of a team in a game." ;
+    rdfs:range xsd:double .
+
+cfb:postgame_elo
+    a owl:DatatypeProperty ;
+    rdfs:label "postgame elo" ;
+    skos:definition "CFBD postgame Elo of a team in a game." ;
+    rdfs:range xsd:double .
+
+cfb:postgame_win_probability
+    a owl:DatatypeProperty ;
+    rdfs:label "postgame win probability" ;
+    skos:definition "CFBD postgame win probability of a team in a game." ;
+    rdfs:range xsd:double .
+
+cfb:play_identifier
+    a owl:DatatypeProperty ;
+    rdfs:label "play identifier" ;
+    skos:definition "The CFBD play id, the key of a play." ;
+    rdfs:range xsd:string .
+
+cfb:drive_source_value
+    a owl:DatatypeProperty ;
+    rdfs:label "drive source value" ;
+    skos:definition "The CFBD drive id as source evidence, not a key." ;
+    rdfs:range xsd:string .
+
+cfb:offense_side
+    a owl:DatatypeProperty ;
+    rdfs:label "offense side" ;
+    skos:definition "home or away: the side of the game with the ball." ;
+    rdfs:range xsd:string .
+
+cfb:defense_side
+    a owl:DatatypeProperty ;
+    rdfs:label "defense side" ;
+    skos:definition "home or away: the side of the game without the ball." ;
+    rdfs:range xsd:string .
+
+cfb:recorded_offense_team_name
+    a owl:DatatypeProperty ;
+    rdfs:label "recorded offense team name" ;
+    skos:definition "The offense's name as the play records it." ;
+    rdfs:range xsd:string .
+
+cfb:recorded_defense_team_name
+    a owl:DatatypeProperty ;
+    rdfs:label "recorded defense team name" ;
+    skos:definition "The defense's name as the play records it." ;
+    rdfs:range xsd:string .
+
+cfb:play_type_text
+    a owl:DatatypeProperty ;
+    rdfs:label "play type text" ;
+    skos:definition "The play-type label as the source records it." ;
+    rdfs:range xsd:string .
+
+cfb:play_type_number
+    a owl:DatatypeProperty ;
+    rdfs:label "play type number" ;
+    skos:definition "The source play-type id, a literal until the concept dimension." ;
+    rdfs:range xsd:integer .
+
+cfb:wall_clock
+    a owl:DatatypeProperty ;
+    rdfs:label "wall clock" ;
+    skos:definition "Real-world timestamp of the play (ISO string)." ;
+    rdfs:range xsd:string .
+
 :Table
     a owl:Class ;
     rdfs:label "published table" ;
@@ -2984,6 +3105,21 @@ cfb:is_about_pro_football_reference_identifier
     a owl:NamedIndividual, :Table ;
     rdfs:label "fact_membership_week" ;
     :describes cfb:person_membership .
+
+:table_fact_game
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "fact_game" ;
+    :describes cfb:game .
+
+:table_fact_team_game
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "fact_team_game" ;
+    :describes cfb:team_in_game .
+
+:table_fact_play
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "fact_play" ;
+    :describes cfb:play .
 
 :column_audit_log_step
     a owl:NamedIndividual, :Column ;
@@ -8447,6 +8583,12 @@ cfb:is_about_pro_football_reference_identifier
     obo:BFO_0000050 :table_dimension_season ;
     :represents cfb:season .
 
+:column_dimension_season_season_type
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_season.season_type" ;
+    obo:BFO_0000050 :table_dimension_season ;
+    :represents cfb:season_type .
+
 :column_dimension_season_week
     a owl:NamedIndividual, :Column ;
     rdfs:label "dimension_season.week" ;
@@ -8551,6 +8693,12 @@ cfb:is_about_pro_football_reference_identifier
     obo:BFO_0000050 :table_dimension_organization ;
     :represents cfb:current_conference_organization_key ;
     :referencesColumn :column_dimension_organization_organization_key .
+
+:column_dimension_organization_game_only
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_organization.game_only" ;
+    obo:BFO_0000050 :table_dimension_organization ;
+    :represents cfb:game_only .
 
 :column_dimension_place_place_key
     a owl:NamedIndividual, :Column ;
@@ -8971,6 +9119,324 @@ cfb:is_about_pro_football_reference_identifier
     rdfs:label "fact_membership_week.draft_number" ;
     obo:BFO_0000050 :table_fact_membership_week ;
     :represents cfb:draft_number .
+
+:column_fact_game_game_identifier
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.game_identifier" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:game_identifier .
+
+:column_fact_game_league
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.league" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:league .
+
+:column_fact_game_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.season" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:season .
+
+:column_fact_game_season_type
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.season_type" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:season_type .
+
+:column_fact_game_week
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.week" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:week .
+
+:column_fact_game_start_date
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.start_date" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:start_date .
+
+:column_fact_game_start_time_to_be_determined
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.start_time_to_be_determined" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:start_time_to_be_determined .
+
+:column_fact_game_completed
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.completed" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:completed .
+
+:column_fact_game_neutral_site
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.neutral_site" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:neutral_site .
+
+:column_fact_game_conference_game
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.conference_game" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:conference_game .
+
+:column_fact_game_attendance
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.attendance" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:attendance .
+
+:column_fact_game_venue_number
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.venue_number" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:venue_number .
+
+:column_fact_game_venue_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.venue_name" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:venue_name .
+
+:column_fact_game_excitement_index
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.excitement_index" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:excitement_index .
+
+:column_fact_game_notes
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_game.notes" ;
+    obo:BFO_0000050 :table_fact_game ;
+    :represents cfb:notes .
+
+:column_fact_team_game_game_identifier
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_team_game.game_identifier" ;
+    obo:BFO_0000050 :table_fact_team_game ;
+    :represents cfb:game_identifier .
+
+:column_fact_team_game_side
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_team_game.side" ;
+    obo:BFO_0000050 :table_fact_team_game ;
+    :represents cfb:game_side .
+
+:column_fact_team_game_organization_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_team_game.organization_key" ;
+    obo:BFO_0000050 :table_fact_team_game ;
+    :represents cfb:organization_key .
+
+:column_fact_team_game_recorded_team_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_team_game.recorded_team_name" ;
+    obo:BFO_0000050 :table_fact_team_game ;
+    :represents cfb:recorded_team_name .
+
+:column_fact_team_game_recorded_conference
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_team_game.recorded_conference" ;
+    obo:BFO_0000050 :table_fact_team_game ;
+    :represents cfb:recorded_conference .
+
+:column_fact_team_game_recorded_classification
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_team_game.recorded_classification" ;
+    obo:BFO_0000050 :table_fact_team_game ;
+    :represents cfb:recorded_classification .
+
+:column_fact_team_game_points
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_team_game.points" ;
+    obo:BFO_0000050 :table_fact_team_game ;
+    :represents cfb:points .
+
+:column_fact_team_game_pregame_elo
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_team_game.pregame_elo" ;
+    obo:BFO_0000050 :table_fact_team_game ;
+    :represents cfb:pregame_elo .
+
+:column_fact_team_game_postgame_elo
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_team_game.postgame_elo" ;
+    obo:BFO_0000050 :table_fact_team_game ;
+    :represents cfb:postgame_elo .
+
+:column_fact_team_game_postgame_win_probability
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_team_game.postgame_win_probability" ;
+    obo:BFO_0000050 :table_fact_team_game ;
+    :represents cfb:postgame_win_probability .
+
+:column_fact_play_play_identifier
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.play_identifier" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:play_identifier .
+
+:column_fact_play_game_identifier
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.game_identifier" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:game_identifier .
+
+:column_fact_play_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.season" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:season .
+
+:column_fact_play_drive_source_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.drive_source_value" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:drive_source_value .
+
+:column_fact_play_drive_number
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.drive_number" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:drive_number .
+
+:column_fact_play_play_number
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.play_number" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:play_number .
+
+:column_fact_play_offense_side
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.offense_side" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:offense_side .
+
+:column_fact_play_defense_side
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.defense_side" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:defense_side .
+
+:column_fact_play_recorded_offense_team_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.recorded_offense_team_name" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:recorded_offense_team_name .
+
+:column_fact_play_recorded_defense_team_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.recorded_defense_team_name" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:recorded_defense_team_name .
+
+:column_fact_play_offense_score
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.offense_score" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:offense_score .
+
+:column_fact_play_defense_score
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.defense_score" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:defense_score .
+
+:column_fact_play_period
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.period" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:period .
+
+:column_fact_play_clock_minutes
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.clock_minutes" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:clock_minutes .
+
+:column_fact_play_clock_seconds
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.clock_seconds" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:clock_seconds .
+
+:column_fact_play_offense_timeouts
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.offense_timeouts" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:offense_timeouts .
+
+:column_fact_play_defense_timeouts
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.defense_timeouts" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:defense_timeouts .
+
+:column_fact_play_yardline
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.yardline" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:yardline .
+
+:column_fact_play_yards_to_goal
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.yards_to_goal" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:yards_to_goal .
+
+:column_fact_play_down
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.down" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:down .
+
+:column_fact_play_distance
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.distance" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:distance .
+
+:column_fact_play_yards_gained
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.yards_gained" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:yards_gained .
+
+:column_fact_play_scoring
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.scoring" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:scoring .
+
+:column_fact_play_play_type_text
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.play_type_text" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:play_type_text .
+
+:column_fact_play_play_type_number
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.play_type_number" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:play_type_number .
+
+:column_fact_play_play_text
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.play_text" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:play_text .
+
+:column_fact_play_predicted_points_added
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.predicted_points_added" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:predicted_points_added .
+
+:column_fact_play_wall_clock
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_play.wall_clock" ;
+    obo:BFO_0000050 :table_fact_play ;
+    :represents cfb:wall_clock .
 
 :scheme_organizations_and_standards
     a owl:NamedIndividual, skos:ConceptScheme ;

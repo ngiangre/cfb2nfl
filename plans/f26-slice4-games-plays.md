@@ -395,10 +395,10 @@ output and track-mode builds without legacy files.
 - [x] Link this plan and decision 0066 from #193; record the ratified choices.
 - [x] Run `task-reviewer` on this plan against F26 and apply its findings;
       run it again on the eventual implementation diff before PR.
-- [ ] Start `feat/f26-slice4-games-plays` from current `main`.
-- [ ] Capture `parity/before-slice4.rds` from clean `main` using
+- [x] Start `feat/f26-slice4-games-plays` from current `main`.
+- [x] Capture `parity/before-slice4.rds` from clean `main` using
       `data-raw/parity-snapshot.R`; record the data-release tag and git SHA.
-- [ ] Record baseline table/column counts, DuckDB bytes, explorer hashes and a
+- [x] Record baseline table/column counts, DuckDB bytes, explorer hashes and a
       logged `current` refresh-call estimate/dry run. Record measurements from
       section 3 in #193.
 - [x] Update `plans/ontology-data-model.md` for season type, 16 team-game

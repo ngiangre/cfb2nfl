@@ -8,7 +8,8 @@ build_dimension_organization(
   teams,
   conference_tiers,
   place,
-  nfl_clubs = nfl_club_crosswalk()
+  nfl_clubs = nfl_club_crosswalk(),
+  fact_team_game = NULL
 )
 }
 \arguments{
@@ -19,6 +20,10 @@ build_dimension_organization(
 \item{place}{Output of \code{\link[=build_dimension_place]{build_dimension_place()}}.}
 
 \item{nfl_clubs}{A club crosswalk; defaults to \code{\link[=nfl_club_crosswalk]{nfl_club_crosswalk()}}.}
+
+\item{fact_team_game}{Optional output of \code{\link[=build_fact_team_game]{build_fact_team_game()}}
+(\code{organization_key}, \code{recorded_team_name}); \code{NULL} adds no game-only
+rows.}
 }
 \value{
 A tibble: \code{organization_key}, \code{organization_type}
@@ -26,7 +31,7 @@ A tibble: \code{organization_key}, \code{organization_type}
 \code{organization_name}, \code{mascot}, \code{abbreviation}, \code{classification},
 \code{college_football_data_team_number}, \code{primary_color},
 \code{alternate_color}, \code{logo_light}, \code{logo_dark}, \code{venue_place_key},
-\code{home_place_key}, \code{current_conference_organization_key}.
+\code{home_place_key}, \code{current_conference_organization_key}, \code{game_only}.
 }
 \description{
 One row per college program (a \code{teams} row), per conference and per NFL
@@ -36,23 +41,46 @@ from \code{conference_tiers} and \code{teams}; an NFL club is one row per
 key. Programs carry their venue and home town as keys into \code{place}.
 Colors and logos are display-only (decision 0008).
 }
+\details{
+A CFBD team id that a game records but \code{teams} lacks becomes a minimal
+game-only program (decision 0066): key \verb{college_program|<id>}, the id as
+its team number, its most often recorded name (ties alphabetical), and
+\code{game_only = TRUE}. Its key is built from the id, exactly as
+\code{\link[=build_fact_team_game]{build_fact_team_game()}} builds it, so the dimension never has two keys for
+one id and the fact and dimension do not depend on each other. Pass the
+published, spliced \code{fact_team_game} so a narrow refresh selector cannot
+drop a historical game-only team. Game-only rows never resolve a name
+(\code{\link[=organization_key_for]{organization_key_for()}}) and are not in the legacy \code{teams} view.
+}
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-build_dimension_organization(e$teams, e$conference_tiers, place)
+e <- example_game_edge()
+place <- build_dimension_place(e$teams, example_roster(), example_picks())
+build_dimension_organization(
+  e$teams,
+  tibble::tibble(conference = "Coastal"),
+  place,
+  fact_team_game = build_fact_team_game(e$games)
+)
 }
 }
 \seealso{
 Other link:
 \code{\link[=build_dimension_place]{build_dimension_place()}},
 \code{\link[=build_dimension_season]{build_dimension_season()}},
+\code{\link[=build_fact_game]{build_fact_game()}},
 \code{\link[=build_fact_membership_season]{build_fact_membership_season()}},
 \code{\link[=build_fact_membership_week]{build_fact_membership_week()}},
 \code{\link[=build_fact_organization_membership]{build_fact_organization_membership()}},
+\code{\link[=build_fact_play]{build_fact_play()}},
+\code{\link[=build_fact_team_game]{build_fact_team_game()}},
+\code{\link[=college_program_key]{college_program_key()}},
+\code{\link[=game_only_programs]{game_only_programs()}},
+\code{\link[=games_from_facts]{games_from_facts()}},
 \code{\link[=membership_nfl_roster_weekly]{membership_nfl_roster_weekly()}},
 \code{\link[=membership_roster]{membership_roster()}},
 \code{\link[=nfl_club_crosswalk]{nfl_club_crosswalk()}},
+\code{\link[=nfl_season_type]{nfl_season_type()}},
 \code{\link[=organization_coverage]{organization_coverage()}},
 \code{\link[=organization_key_for]{organization_key_for()}},
 \code{\link[=register_membership_readers]{register_membership_readers()}},

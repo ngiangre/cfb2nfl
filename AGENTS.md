@@ -332,7 +332,8 @@ all of it. Years 2010–2026.
   which is also its roxygen `@family` (the Reference page groups by it):
   refresh mode (`refresh.R`), ingest stage (`ingest.R`), clean stage
   (`clean.R`, `conference_tiers.R`, `stat_taxonomy.R`), link stage
-  (`link.R`, `combine.R`, `identity.R`, `organizations.R`, `memberships.R`), features stage (`features.R`, `teams.R`,
+  (`link.R`, `combine.R`, `identity.R`, `organizations.R`, `memberships.R`,
+  `game_facts.R`), features stage (`features.R`, `teams.R`,
   `position_path.R`, `usage.R`, `player_game.R`, `play_involvement.R`,
   `absence.R`, `season_arc.R`, `game_production.R`, `combine_funnel.R`),
   outcomes stage (`outcomes.R`, `career_end.R`, `competing_outcomes.R`),

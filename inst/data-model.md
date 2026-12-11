@@ -130,7 +130,7 @@ and exposes `conference_tiers` as a compatibility view:
 
 | Table | Grain | Notes |
 |---|---|---|
-| `dimension_season` | one league-season-week | college and NFL calendars; `is_current`/`is_completed` flags (the NFL uses the college calendar, an approximation); dict [`dict/dimension_season.yml`](dict/dimension_season.yml) |
+| `dimension_season` | one league-season, or one week of one season type | key `(league, season, season_type, week)` (decision 0066): college and NFL calendars, regular and postseason weeks apart; `is_current`/`is_completed` flags (the NFL uses the college calendar, an approximation); dict [`dict/dimension_season.yml`](dict/dimension_season.yml) |
 | `dimension_organization` | one organization | schools, conferences and NFL clubs; a conference is an organization; dict [`dict/dimension_organization.yml`](dict/dimension_organization.yml) |
 | `dimension_place` | one place | every city, state, country and venue once, linked by `located_in_place_key`; dict [`dict/dimension_place.yml`](dict/dimension_place.yml) |
 | `fact_organization_membership` | one organization-season (2010 on) | the school's conference and tier that season, `conference_source` and `source_disagreement`; dict [`dict/fact_organization_membership.yml`](dict/fact_organization_membership.yml) |

@@ -1,0 +1,438 @@
+# Game, team-game and play facts (F26 slice 4, decision 0066). Built from the
+# cleaned CFBD games and plays; organization keys come straight from source
+# team ids, and a play's offense resolves to a side of its own game, never by
+# name lookup in a dimension.
+
+fact_game_columns <- c(
+  "game_identifier",
+  "league",
+  "season",
+  "season_type",
+  "week",
+  "start_date",
+  "start_time_to_be_determined",
+  "completed",
+  "neutral_site",
+  "conference_game",
+  "attendance",
+  "venue_number",
+  "venue_name",
+  "excitement_index",
+  "notes"
+)
+
+fact_team_game_columns <- c(
+  "game_identifier",
+  "side",
+  "organization_key",
+  "recorded_team_name",
+  "recorded_conference",
+  "recorded_classification",
+  "points",
+  "pregame_elo",
+  "postgame_elo",
+  "postgame_win_probability"
+)
+
+fact_play_columns <- c(
+  "play_identifier",
+  "game_identifier",
+  "season",
+  "drive_source_value",
+  "drive_number",
+  "play_number",
+  "offense_side",
+  "defense_side",
+  "recorded_offense_team_name",
+  "recorded_defense_team_name",
+  "offense_score",
+  "defense_score",
+  "period",
+  "clock_minutes",
+  "clock_seconds",
+  "offense_timeouts",
+  "defense_timeouts",
+  "yardline",
+  "yards_to_goal",
+  "down",
+  "distance",
+  "yards_gained",
+  "scoring",
+  "play_type_text",
+  "play_type_number",
+  "play_text",
+  "predicted_points_added",
+  "wall_clock"
+)
+
+#' A college program's organization key from its CFBD team id
+#'
+#' The `college_program|<id>` convention of [build_dimension_organization()],
+#' applied straight to a source id (decision 0066), so a game's team has a key
+#' whether or not `teams` lists it. A missing id stays `NA`, never
+#' `"college_program|NA"`.
+#'
+#' @param team_id CFBD team ids (integer or character).
+#' @return A character vector of organization keys, `NA` where `team_id` is.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' college_program_key(c(333L, NA))
+#' }
+college_program_key <- function(team_id) {
+  ifelse(
+    is.na(team_id),
+    NA_character_,
+    paste0("college_program|", team_id)
+  )
+}
+
+#' Build the game fact
+#'
+#' One row per CFBD game (decision 0066): the game id, its calendar slot
+#' `(league, season, season_type, week)` (a foreign key into
+#' `dimension_season`, `league` always `college`) and the game-level source
+#' attributes, renamed but otherwise unchanged. Team-side fields live in
+#' [build_fact_team_game()]. Rows keep the input's order.
+#'
+#' @param games Cleaned `games` ([clean_games()]); a data frame or lazy
+#'   Arrow table.
+#'
+#' @return A tibble with the columns of `inst/dict/fact_game.yml`, one row per
+#'   input row.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' build_fact_game(example_games())
+#' }
+build_fact_game <- function(games) {
+  games <- collect_cols(games)
+  tibble::tibble(
+    game_identifier = as.integer(games$id),
+    league = rep("college", nrow(games)),
+    season = as.integer(games$season),
+    season_type = as.character(games$seasonType),
+    week = as.integer(games$week),
+    start_date = as.character(games$startDate),
+    start_time_to_be_determined = as.logical(games$startTimeTBD),
+    completed = as.logical(games$completed),
+    neutral_site = as.logical(games$neutralSite),
+    conference_game = as.logical(games$conferenceGame),
+    attendance = as.double(games$attendance),
+    venue_number = as.integer(games$venueId),
+    venue_name = as.character(games$venue_name),
+    excitement_index = as.double(games$excitementIndex),
+    notes = as.character(games$notes)
+  )
+}
+
+#' Build the team-game fact
+#'
+#' Two rows per CFBD game, `home` then `away` (decision 0066), keyed by
+#' `(game_identifier, side)`. `side` is the source's home/away even at a
+#' neutral site. `organization_key` is `college_program|<homeId or awayId>`,
+#' built from the source id rather than a name, so a team missing from `teams`
+#' still gets a key (a game-only organization); a missing id stays `NA` for
+#' the contract to catch. The recorded name, conference and classification
+#' are the game's own evidence. Rows follow the games' order.
+#'
+#' @param games Cleaned `games` ([clean_games()]); a data frame or lazy
+#'   Arrow table.
+#'
+#' @return A tibble with the columns of `inst/dict/fact_team_game.yml`, two
+#'   rows per input row.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' build_fact_team_game(example_games())
+#' }
+build_fact_team_game <- function(games) {
+  games <- collect_cols(games)
+  side_rows <- function(side, prefix) {
+    col <- \(name) games[[paste0(prefix, name)]]
+    tibble::tibble(
+      game_identifier = as.integer(games$id),
+      side = rep(side, nrow(games)),
+      organization_key = college_program_key(as.integer(col("Id"))),
+      recorded_team_name = as.character(col("Team")),
+      recorded_conference = as.character(col("Conference")),
+      recorded_classification = as.character(col("Classification")),
+      points = as.integer(col("Points")),
+      pregame_elo = as.double(col("PregameElo")),
+      postgame_elo = as.double(col("PostgameElo")),
+      postgame_win_probability = as.double(col("PostgameWinProbability"))
+    )
+  }
+  both <- dplyr::bind_rows(side_rows("home", "home"), side_rows("away", "away"))
+  # Interleave: each game's home row, then its away row.
+  n <- nrow(games)
+  both[order(rep(seq_len(n), 2L), rep(1:2, each = n)), ]
+}
+
+#' Build the play fact
+#'
+#' One row per play, in the input's (source or splice) order, never sorted by
+#' play number, which is drive-local (decision 0066). Game context copied into
+#' the source (week, season type, home/away names, conferences) is dropped:
+#' it comes from [build_fact_game()] and [build_fact_team_game()]. `season`
+#' stays as the operational splice and partition key. The recorded offense
+#' name resolves to exactly one side of its game by exact match on the
+#' game's two recorded team names, and the defense takes the other side; both
+#' recorded names are kept.
+#'
+#' The build stops, rather than dropping or nulling, when a play's game is
+#' not in `fact_game`, its season differs from the game's, or its offense
+#' matches neither or both of the game's teams.
+#'
+#' @param plays Cleaned `plays` ([clean_plays()]); a data frame or lazy
+#'   Arrow table (read through [collect_cols()], so file order is kept).
+#' @param fact_game Output of [build_fact_game()].
+#' @param fact_team_game Output of [build_fact_team_game()].
+#'
+#' @return A tibble with the columns of `inst/dict/fact_play.yml`, one row
+#'   per input play.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' build_fact_play(
+#'   example_target("plays"),
+#'   example_target("fact_game"),
+#'   example_target("fact_team_game")
+#' )
+#' }
+build_fact_play <- function(plays, fact_game, fact_team_game) {
+  plays <- collect_cols(
+    plays,
+    c(
+      "id",
+      "gameId",
+      "season",
+      "driveId",
+      "driveNumber",
+      "playNumber",
+      "offense",
+      "defense",
+      "offenseScore",
+      "defenseScore",
+      "period",
+      "clock_minutes",
+      "clock_seconds",
+      "offenseTimeouts",
+      "defenseTimeouts",
+      "yardline",
+      "yardsToGoal",
+      "down",
+      "distance",
+      "yardsGained",
+      "scoring",
+      "playType",
+      "playTypeId",
+      "playText",
+      "ppa",
+      "wallclock"
+    )
+  )
+  fact_game <- collect_cols(fact_game, c("game_identifier", "season"))
+  team <- collect_cols(
+    fact_team_game,
+    c("game_identifier", "side", "recorded_team_name")
+  )
+  game_id <- as.integer(plays$gameId)
+  show <- \(x) utils::head(unique(x), 5L)
+
+  at_game <- match(game_id, fact_game$game_identifier)
+  orphan <- is.na(at_game)
+  if (any(orphan)) {
+    cli::cli_abort(c(
+      "{sum(orphan)} play{?s} name a game that is not in {.field fact_game}.",
+      "i" = "Game ids: {.val {show(game_id[orphan])}}."
+    ))
+  }
+  season <- as.integer(plays$season)
+  wrong_season <- is.na(season) | season != fact_game$season[at_game]
+  if (any(wrong_season)) {
+    cli::cli_abort(c(
+      "{sum(wrong_season)} play{?s} carry a season other than their game's.",
+      "i" = "Play ids: {.val {show(plays$id[wrong_season])}}."
+    ))
+  }
+
+  side_name <- function(side) {
+    rows <- team[team$side == side, ]
+    rows$recorded_team_name[match(game_id, rows$game_identifier)]
+  }
+  home_name <- side_name("home")
+  away_name <- side_name("away")
+  offense <- as.character(plays$offense)
+  is_home <- !is.na(offense) & !is.na(home_name) & offense == home_name
+  is_away <- !is.na(offense) & !is.na(away_name) & offense == away_name
+  ambiguous <- is_home & is_away
+  unmatched <- !is_home & !is_away
+  if (any(ambiguous | unmatched)) {
+    bad <- ambiguous | unmatched
+    cli::cli_abort(c(
+      "{sum(bad)} play{?s} have an offense that is not exactly one team of the game.",
+      "i" = "{sum(unmatched)} match neither team, {sum(ambiguous)} match both.",
+      "i" = "Play ids: {.val {show(plays$id[bad])}}; offenses: {.val {show(offense[bad])}}."
+    ))
+  }
+  offense_side <- ifelse(is_home, "home", "away")
+
+  tibble::tibble(
+    play_identifier = as.character(plays$id),
+    game_identifier = game_id,
+    season = season,
+    drive_source_value = as.character(plays$driveId),
+    drive_number = as.integer(plays$driveNumber),
+    play_number = as.integer(plays$playNumber),
+    offense_side = offense_side,
+    defense_side = ifelse(is_home, "away", "home"),
+    recorded_offense_team_name = offense,
+    recorded_defense_team_name = as.character(plays$defense),
+    offense_score = as.integer(plays$offenseScore),
+    defense_score = as.integer(plays$defenseScore),
+    period = as.integer(plays$period),
+    clock_minutes = as.integer(plays$clock_minutes),
+    clock_seconds = as.integer(plays$clock_seconds),
+    offense_timeouts = as.integer(plays$offenseTimeouts),
+    defense_timeouts = as.integer(plays$defenseTimeouts),
+    yardline = as.integer(plays$yardline),
+    yards_to_goal = as.integer(plays$yardsToGoal),
+    down = as.integer(plays$down),
+    distance = as.integer(plays$distance),
+    yards_gained = as.integer(plays$yardsGained),
+    scoring = as.logical(plays$scoring),
+    play_type_text = as.character(plays$playType),
+    play_type_number = as.integer(plays$playTypeId),
+    play_text = as.character(plays$playText),
+    predicted_points_added = as.double(plays$ppa),
+    wall_clock = as.character(plays$wallclock)
+  )
+}
+
+#' Rebuild the legacy games and plays tables from the game facts
+#'
+#' The inverse of [build_fact_game()], [build_fact_team_game()] and
+#' [build_fact_play()]: the old `games` (30 columns) and `plays` (32 columns)
+#' with their names, order and R types, rows in the facts' order. The
+#' one-time converter (`data-raw/convert-slice4.R`) uses them to prove the
+#' facts are lossless before it writes, and they are the R counterpart of the
+#' DuckDB compatibility views.
+#'
+#' * `games_from_facts()`: one row per game, home and away columns side by
+#'   side.
+#' * `plays_from_facts()`: one row per play, with week, season type, home and
+#'   away names and each side's recorded conference joined back from the
+#'   game facts.
+#'
+#' @param fact_game Output of [build_fact_game()].
+#' @param fact_team_game Output of [build_fact_team_game()].
+#' @param fact_play Output of [build_fact_play()]; a data frame or lazy Arrow
+#'   table.
+#'
+#' @return A tibble shaped like cleaned `games` ([clean_games()]) or cleaned
+#'   `plays` ([clean_plays()]).
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' games_from_facts(example_target("fact_game"), example_target("fact_team_game"))
+#' plays_from_facts(
+#'   example_target("fact_play"),
+#'   example_target("fact_game"),
+#'   example_target("fact_team_game")
+#' )
+#' }
+games_from_facts <- function(fact_game, fact_team_game) {
+  fact_game <- collect_cols(fact_game)
+  team <- collect_cols(fact_team_game)
+  side <- function(name) {
+    rows <- team[team$side == name, ]
+    rows[match(fact_game$game_identifier, rows$game_identifier), ]
+  }
+  home <- side("home")
+  away <- side("away")
+  team_id <- \(key) as.integer(sub("^college_program\\|", "", key))
+  tibble::tibble(
+    id = fact_game$game_identifier,
+    season = fact_game$season,
+    week = fact_game$week,
+    seasonType = fact_game$season_type,
+    startDate = fact_game$start_date,
+    startTimeTBD = fact_game$start_time_to_be_determined,
+    completed = fact_game$completed,
+    neutralSite = fact_game$neutral_site,
+    conferenceGame = fact_game$conference_game,
+    attendance = fact_game$attendance,
+    venueId = fact_game$venue_number,
+    venue_name = fact_game$venue_name,
+    homeId = team_id(home$organization_key),
+    homeTeam = home$recorded_team_name,
+    homeClassification = home$recorded_classification,
+    homeConference = home$recorded_conference,
+    homePoints = home$points,
+    homePregameElo = home$pregame_elo,
+    homePostgameElo = home$postgame_elo,
+    homePostgameWinProbability = home$postgame_win_probability,
+    awayId = team_id(away$organization_key),
+    awayTeam = away$recorded_team_name,
+    awayClassification = away$recorded_classification,
+    awayConference = away$recorded_conference,
+    awayPoints = away$points,
+    awayPregameElo = away$pregame_elo,
+    awayPostgameElo = away$postgame_elo,
+    awayPostgameWinProbability = away$postgame_win_probability,
+    excitementIndex = fact_game$excitement_index,
+    notes = fact_game$notes
+  )
+}
+
+#' @rdname games_from_facts
+plays_from_facts <- function(fact_play, fact_game, fact_team_game) {
+  play <- collect_cols(fact_play)
+  fact_game <- collect_cols(fact_game)
+  team <- collect_cols(fact_team_game)
+  game <- fact_game[match(play$game_identifier, fact_game$game_identifier), ]
+  side_value <- function(side, col) {
+    key <- paste(team$game_identifier, team$side)
+    team[[col]][match(paste(play$game_identifier, side), key)]
+  }
+  tibble::tibble(
+    id = play$play_identifier,
+    gameId = play$game_identifier,
+    driveId = play$drive_source_value,
+    season = play$season,
+    week = game$week,
+    seasonType = game$season_type,
+    driveNumber = play$drive_number,
+    playNumber = play$play_number,
+    offense = play$recorded_offense_team_name,
+    offenseConference = side_value(play$offense_side, "recorded_conference"),
+    offenseScore = play$offense_score,
+    defense = play$recorded_defense_team_name,
+    defenseConference = side_value(play$defense_side, "recorded_conference"),
+    defenseScore = play$defense_score,
+    home = side_value("home", "recorded_team_name"),
+    away = side_value("away", "recorded_team_name"),
+    period = play$period,
+    clock_minutes = play$clock_minutes,
+    clock_seconds = play$clock_seconds,
+    offenseTimeouts = play$offense_timeouts,
+    defenseTimeouts = play$defense_timeouts,
+    yardline = play$yardline,
+    yardsToGoal = play$yards_to_goal,
+    down = play$down,
+    distance = play$distance,
+    yardsGained = play$yards_gained,
+    scoring = play$scoring,
+    playTypeId = play$play_type_number,
+    playType = play$play_type_text,
+    playText = play$play_text,
+    ppa = play$predicted_points_added,
+    wallclock = play$wall_clock
+  )
+}

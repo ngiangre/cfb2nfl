@@ -1,11 +1,14 @@
 dataset: dimension_organization
-source: "derived in-pipeline (build_dimension_organization from teams, conference_tiers and the NFL club crosswalk; no new parquet, plan f26-slice3)"
+source: "derived in-pipeline (build_dimension_organization from teams, conference_tiers, the NFL club crosswalk and the published fact_team_game; no new parquet, plan f26-slice3, game-only rows from decision 0066)"
 grain: "one organization: a college program, a conference or an NFL club"
 key: "organization_key, unique"
 description: >
   Every organization once, whatever its type (decision 0064: a conference is
   an organization). Programs carry the teams display attributes; conferences
-  and clubs leave them null.
+  and clubs leave them null. A CFBD team id seen in games but absent from
+  teams is a minimal game-only program row (decision 0066): its recorded
+  name and team number, flagged game_only, and left out of name-based
+  resolution and the legacy teams view.
 columns:
   - name: organization_key
     type: string
@@ -62,4 +65,8 @@ columns:
   - name: current_conference_organization_key
     type: string
     description: "Key of the conference organization a program belongs to now; null for conferences and clubs."
+    provenance: derived (build_dimension_organization)
+  - name: game_only
+    type: logical
+    description: "TRUE for a college program known only from fact_team_game (no teams row); such rows never resolve a name and stay out of the teams view."
     provenance: derived (build_dimension_organization)

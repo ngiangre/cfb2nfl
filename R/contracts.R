@@ -2304,6 +2304,332 @@ plays_cover_played_weeks <- function(plays, games) {
     0L
 }
 
+#' Data contract for the game fact
+#'
+#' Validates [build_fact_game()] output (decision 0066): a unique non-null
+#' `game_identifier`, the full column set, `league` `college`, a `regular` or
+#' `postseason` season type, a week from 0 to 30, non-null flags, the
+#' 2010-2026 window and a non-negative attendance. With `dimension_season`,
+#' every `(league, season, season_type, week)` must be a row of it (the
+#' composite foreign key). With `fact_team_game`, every game has exactly two
+#' team-game rows and every team-game row a game.
+#'
+#' @param fact_game Output of [build_fact_game()].
+#' @param fact_team_game Optional output of [build_fact_team_game()].
+#' @param dimension_season Optional output of [build_dimension_season()].
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' games <- example_games()
+#' fact_game <- build_fact_game(games)
+#' pointblank::all_passed(contract_fact_game(
+#'   fact_game,
+#'   build_fact_team_game(games),
+#'   stop_on_fail = FALSE
+#' ))
+#' # A repeated game id breaks the key.
+#' pointblank::all_passed(contract_fact_game(
+#'   rbind(fact_game, fact_game[1, ]),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_fact_game <- function(
+  fact_game,
+  fact_team_game = NULL,
+  dimension_season = NULL,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  fact_game <- collect_cols(fact_game)
+  season_fk_ok <- function(x) {
+    if (is.null(dimension_season)) {
+      return(TRUE)
+    }
+    dim <- collect_cols(
+      dimension_season,
+      c("league", "season", "season_type", "week")
+    )
+    nrow(dplyr::anti_join(
+      dplyr::distinct(
+        x,
+        .data$league,
+        .data$season,
+        .data$season_type,
+        .data$week
+      ),
+      dim,
+      by = c("league", "season", "season_type", "week")
+    )) ==
+      0L
+  }
+  two_sides_ok <- function(x) {
+    if (is.null(fact_team_game)) {
+      return(TRUE)
+    }
+    ids <- collect_cols(fact_team_game, "game_identifier")$game_identifier
+    all(ids %in% x$game_identifier) &&
+      all(tabulate(match(ids, x$game_identifier), nbins = nrow(x)) == 2L)
+  }
+  agent <- pointblank::create_agent(fact_game, label = "fact_game") |>
+    pointblank::col_exists(dplyr::all_of(fact_game_columns)) |>
+    pointblank::col_vals_not_null(dplyr::all_of(c(
+      "game_identifier",
+      "league",
+      "season",
+      "season_type",
+      "week",
+      "start_time_to_be_determined",
+      "completed",
+      "neutral_site",
+      "conference_game"
+    ))) |>
+    pointblank::rows_distinct("game_identifier") |>
+    pointblank::col_vals_in_set("league", "college") |>
+    pointblank::col_vals_in_set("season_type", c("regular", "postseason")) |>
+    pointblank::col_vals_between("season", 2010L, 2026L) |>
+    pointblank::col_vals_between("week", 0L, 30L) |>
+    pointblank::col_vals_gte("attendance", 0, na_pass = TRUE) |>
+    pointblank::specially(
+      fn = season_fk_ok,
+      label = "(league, season, season_type, week) is in dimension_season"
+    ) |>
+    pointblank::specially(
+      fn = two_sides_ok,
+      label = "every game has exactly two fact_team_game rows"
+    ) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "fact_game", stop_on_fail)
+}
+
+#' Data contract for the team-game fact
+#'
+#' Validates [build_fact_team_game()] output (decision 0066): a unique
+#' `(game_identifier, side)`, `side` `home` or `away` with exactly one of each
+#' per game (so no many-to-many expansion), a non-null
+#' `college_program|<id>` organization key, non-negative points and a win
+#' probability from 0 to 1. With `fact_game`, every row's game exists; with
+#' `organization`, every organization key resolves.
+#'
+#' @param fact_team_game Output of [build_fact_team_game()].
+#' @param fact_game Optional output of [build_fact_game()].
+#' @param organization Optional output of [build_dimension_organization()].
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' games <- example_games()
+#' team_game <- build_fact_team_game(games)
+#' pointblank::all_passed(contract_fact_team_game(
+#'   team_game,
+#'   build_fact_game(games),
+#'   stop_on_fail = FALSE
+#' ))
+#' # Two home rows for one game break the one-home-one-away rule.
+#' twice <- team_game
+#' twice$side[2] <- "home"
+#' pointblank::all_passed(contract_fact_team_game(twice, stop_on_fail = FALSE))
+#' }
+contract_fact_team_game <- function(
+  fact_team_game,
+  fact_game = NULL,
+  organization = NULL,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  fact_team_game <- collect_cols(fact_team_game)
+  one_of_each <- function(x) {
+    sides <- split(x$side, x$game_identifier)
+    all(vapply(
+      sides,
+      \(s) length(s) == 2L && setequal(s, c("home", "away")),
+      logical(1)
+    ))
+  }
+  game_fk_ok <- function(x) {
+    is.null(fact_game) ||
+      all(
+        x$game_identifier %in%
+          collect_cols(fact_game, "game_identifier")$game_identifier
+      )
+  }
+  organization_fk_ok <- function(x) {
+    is.null(organization) ||
+      all(
+        x$organization_key %in%
+          collect_cols(organization, "organization_key")$organization_key
+      )
+  }
+  agent <- pointblank::create_agent(
+    fact_team_game,
+    label = "fact_team_game"
+  ) |>
+    pointblank::col_exists(dplyr::all_of(fact_team_game_columns)) |>
+    pointblank::col_vals_not_null(dplyr::all_of(c(
+      "game_identifier",
+      "side",
+      "organization_key"
+    ))) |>
+    pointblank::rows_distinct(dplyr::all_of(c("game_identifier", "side"))) |>
+    pointblank::col_vals_in_set("side", c("home", "away")) |>
+    pointblank::col_vals_regex(
+      "organization_key",
+      "^college_program\\|[0-9]+$"
+    ) |>
+    pointblank::col_vals_gte("points", 0L, na_pass = TRUE) |>
+    pointblank::col_vals_between(
+      "postgame_win_probability",
+      0,
+      1,
+      na_pass = TRUE
+    ) |>
+    pointblank::specially(
+      fn = one_of_each,
+      label = "exactly one home and one away row per game"
+    ) |>
+    pointblank::specially(
+      fn = game_fk_ok,
+      label = "every game_identifier is in fact_game"
+    ) |>
+    pointblank::specially(
+      fn = organization_fk_ok,
+      label = "every organization_key is in dimension_organization"
+    ) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "fact_team_game", stop_on_fail)
+}
+
+#' Data contract for the play fact
+#'
+#' Validates [build_fact_play()] output (decision 0066), reading a lazy table
+#' through [collect_cols()]: the full column set, a unique non-null
+#' `play_identifier`, every game in `fact_game` with the play's `season`
+#' equal to the game's, `offense_side` and `defense_side` opposite `home` and
+#' `away` sides whose `(game_identifier, side)` rows exist in
+#' `fact_team_game`, the recorded offense and defense names equal to those
+#' sides' recorded team names, and the situational ranges [clean_plays()]
+#' normalizes to: `down` 0 to 4, `yards_to_goal` 0 to 100, `period` 1 or
+#' more, `clock_minutes` 0 to 15 and `clock_seconds` 0 to 59.
+#'
+#' @param fact_play Output of [build_fact_play()]; a data frame or lazy Arrow
+#'   table.
+#' @param fact_game Output of [build_fact_game()].
+#' @param fact_team_game Output of [build_fact_team_game()].
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' play <- example_target("fact_play")
+#' fact_game <- example_target("fact_game")
+#' team_game <- example_target("fact_team_game")
+#' pointblank::all_passed(
+#'   contract_fact_play(play, fact_game, team_game, stop_on_fail = FALSE)
+#' )
+#' # A play whose offense and defense are the same side fails.
+#' play$defense_side <- play$offense_side
+#' pointblank::all_passed(
+#'   contract_fact_play(play, fact_game, team_game, stop_on_fail = FALSE)
+#' )
+#' }
+contract_fact_play <- function(
+  fact_play,
+  fact_game,
+  fact_team_game,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  present <- names(fact_play)
+  cols <- c(
+    "play_identifier",
+    "game_identifier",
+    "season",
+    "offense_side",
+    "defense_side",
+    "recorded_offense_team_name",
+    "recorded_defense_team_name",
+    "period",
+    "clock_minutes",
+    "clock_seconds",
+    "yards_to_goal",
+    "down"
+  )
+  play <- collect_cols(fact_play, cols)
+  game <- collect_cols(fact_game, c("game_identifier", "season"))
+  team <- collect_cols(
+    fact_team_game,
+    c("game_identifier", "side", "recorded_team_name")
+  )
+  team_key <- paste(team$game_identifier, team$side)
+  side_name <- function(x, side) {
+    team$recorded_team_name[match(paste(x$game_identifier, side), team_key)]
+  }
+  same <- \(a, b) !is.na(a) & !is.na(b) & a == b
+  agent <- pointblank::create_agent(play, label = "fact_play") |>
+    pointblank::col_exists(dplyr::all_of(cols)) |>
+    pointblank::specially(
+      fn = function(x) all(fact_play_columns %in% present),
+      label = "every fact_play column is present"
+    ) |>
+    pointblank::col_vals_not_null(dplyr::all_of(c(
+      "play_identifier",
+      "game_identifier",
+      "season",
+      "offense_side",
+      "defense_side"
+    ))) |>
+    pointblank::rows_distinct("play_identifier") |>
+    pointblank::col_vals_between("season", 2010L, 2026L) |>
+    pointblank::col_vals_in_set("offense_side", c("home", "away")) |>
+    pointblank::col_vals_in_set("defense_side", c("home", "away")) |>
+    pointblank::col_vals_between("down", 0L, 4L, na_pass = TRUE) |>
+    pointblank::col_vals_between("yards_to_goal", 0L, 100L, na_pass = TRUE) |>
+    pointblank::col_vals_gte("period", 1L, na_pass = TRUE) |>
+    pointblank::col_vals_between("clock_minutes", 0L, 15L, na_pass = TRUE) |>
+    pointblank::col_vals_between("clock_seconds", 0L, 59L, na_pass = TRUE) |>
+    pointblank::specially(
+      fn = function(x) !any(same(x$offense_side, x$defense_side)),
+      label = "offense and defense are opposite sides"
+    ) |>
+    pointblank::specially(
+      fn = function(x) all(x$game_identifier %in% game$game_identifier),
+      label = "every game_identifier is in fact_game"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        all(same(
+          x$season,
+          game$season[match(x$game_identifier, game$game_identifier)]
+        ))
+      },
+      label = "season equals the game's season"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        all(paste(x$game_identifier, x$offense_side) %in% team_key) &&
+          all(paste(x$game_identifier, x$defense_side) %in% team_key)
+      },
+      label = "(game_identifier, offense_side/defense_side) are in fact_team_game"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        all(same(x$recorded_offense_team_name, side_name(x, x$offense_side))) &&
+          all(same(
+            x$recorded_defense_team_name,
+            side_name(x, x$defense_side)
+          ))
+      },
+      label = "recorded offense and defense names are their sides' teams"
+    ) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "fact_play", stop_on_fail)
+}
+
 #' Data contract for play stats
 #'
 #' One row per athlete-play-stat, keyed by `(playId, athleteId, statTypeId)`
@@ -4972,8 +5298,9 @@ contract_dimension_place <- function(place, stop_on_fail = TRUE) {
 #' Contract for the organization dimension
 #'
 #' Validates [build_dimension_organization()] output: a unique non-null
-#' `organization_key`, a known type and name, and every place and conference
-#' foreign key resolving. Unresolved source strings are counted by
+#' `organization_key`, a known type and name, a non-null `game_only` flag set
+#' only on college programs, and every place and conference foreign key
+#' resolving. Unresolved source strings are counted by
 #' [organization_coverage()], not failed here.
 #'
 #' @param organization Output of [build_dimension_organization()].
@@ -5020,7 +5347,10 @@ contract_dimension_organization <- function(
         FALSE
       } else {
         dangling(.data$home_place_key, place$place_key)
-      }
+      },
+      game_only_not_program = .data$game_only %in%
+        TRUE &
+        .data$organization_type != "college_program"
     )
   agent <- pointblank::create_agent(
     checked,
@@ -5040,16 +5370,20 @@ contract_dimension_organization <- function(
     pointblank::col_vals_equal("dangling_conference", FALSE) |>
     pointblank::col_vals_equal("dangling_venue", FALSE) |>
     pointblank::col_vals_equal("dangling_home", FALSE) |>
+    pointblank::col_vals_not_null("game_only") |>
+    pointblank::col_vals_equal("game_only_not_program", FALSE) |>
     pointblank::interrogate()
   enforce_contract(agent, "dimension_organization", stop_on_fail)
 }
 
 #' Contract for the season dimension
 #'
-#' Validates [build_dimension_season()] output: `(league, season, week)` is
-#' unique, the flags are non-null, and every season in `required` (a named
-#' list of seasons per league, e.g. those in the published season-keyed
-#' tables) has a season row.
+#' Validates [build_dimension_season()] output: `(league, season,
+#' season_type, week)` is unique (decision 0066), `season_type` is
+#' `regular` or `postseason` on every week row and `not_applicable` on every
+#' season row (null `week`), the flags are non-null, and every season in
+#' `required` (a named list of seasons per league, e.g. those in the published
+#' season-keyed tables) has a season row.
 #'
 #' @param season Output of [build_dimension_season()].
 #' @param required Named list (`college`, `national_football_league`) of
@@ -5080,18 +5414,40 @@ contract_dimension_season <- function(
     reason = "to run the season data contract."
   )
   season <- dplyr::collect(season)
-  have <- season[is.na(season$week), ]
+  have <- season[
+    is.na(season$week) & season$season_type %in% "not_applicable",
+  ]
   missing_seasons <- function(league) {
     setdiff(required[[league]], have$season[have$league == league])
   }
   checked <- season |>
     dplyr::mutate(
-      season_key = paste(.data$league, .data$season, .data$week)
+      season_key = paste(
+        .data$league,
+        .data$season,
+        .data$season_type,
+        .data$week
+      ),
+      # A week row has a real season type; only the season row does not.
+      season_type_matches_week = dplyr::if_else(
+        is.na(.data$week),
+        .data$season_type %in% "not_applicable",
+        .data$season_type %in% c("regular", "postseason")
+      )
     )
   agent <- pointblank::create_agent(checked, label = "dimension_season") |>
+    pointblank::col_exists(c(
+      "league",
+      "season",
+      "season_type",
+      "week",
+      "is_current",
+      "is_completed"
+    )) |>
     pointblank::col_vals_not_null(pointblank::vars(
       league,
       season,
+      season_type,
       is_current,
       is_completed
     )) |>
@@ -5099,6 +5455,8 @@ contract_dimension_season <- function(
       "league",
       c("college", "national_football_league")
     ) |>
+    pointblank::col_vals_in_set("season_type", season_types) |>
+    pointblank::col_vals_equal("season_type_matches_week", TRUE) |>
     pointblank::rows_distinct("season_key") |>
     pointblank::interrogate()
   agent <- enforce_contract(agent, "dimension_season", stop_on_fail)

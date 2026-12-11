@@ -328,7 +328,10 @@ test_that("dimension_season has one season row per league and season", {
       paste("national_football_league", 2025:2026)
     )
   )
-  expect_false(anyDuplicated(out[c("league", "season", "week")]) > 0)
+  expect_false(
+    anyDuplicated(out[c("league", "season", "season_type", "week")]) > 0
+  )
+  expect_equal(unique(seasons$season_type), "not_applicable")
 })
 
 test_that("week rows exist only where a source has weeks", {
@@ -336,16 +339,80 @@ test_that("week rows exist only where a source has weeks", {
   weeks <- out[!is.na(out$week), ]
   # Toy games: college 2025 weeks 10-11 and 2026 week 1; NFL 2026 weeks 1-2.
   expect_equal(
-    paste(weeks$league, weeks$season, weeks$week),
+    paste(weeks$league, weeks$season, weeks$season_type, weeks$week),
     c(
-      "college 2025 10",
-      "college 2025 11",
-      "college 2026 1",
-      "national_football_league 2026 1",
-      "national_football_league 2026 2"
+      "college 2025 regular 10",
+      "college 2025 regular 11",
+      "college 2026 regular 1",
+      "national_football_league 2026 regular 1",
+      "national_football_league 2026 regular 2"
     )
   )
   expect_false(any(weeks$league == "college" & weeks$season == 2024))
+})
+
+test_that("regular and postseason weeks with one number are two rows", {
+  e <- example_game_edge()
+  out <- build_dimension_season(
+    college_seasons = 2025:2026,
+    national_football_league_seasons = 2025L,
+    games = e$games,
+    nfl_rosters_weekly = e$nfl_rosters_weekly,
+    as_of = as.Date("2026-12-09")
+  )
+  college_2025 <- out[out$league == "college" & out$season == 2025L, ]
+  expect_equal(
+    paste(college_2025$season_type, college_2025$week),
+    c("regular 1", "regular 2", "postseason 1", "not_applicable NA")
+  )
+  # fact_game (season_type) gives the same dimension as cleaned games.
+  expect_identical(
+    build_dimension_season(
+      2025:2026,
+      2025L,
+      build_fact_game(e$games),
+      e$nfl_rosters_weekly,
+      as_of = as.Date("2026-12-09")
+    ),
+    out
+  )
+})
+
+test_that("NFL game types map to regular and postseason, all five codes", {
+  e <- example_game_edge()
+  out <- build_dimension_season(
+    college_seasons = integer(),
+    national_football_league_seasons = 2025L,
+    games = e$games[0, ],
+    nfl_rosters_weekly = e$nfl_rosters_weekly,
+    as_of = as.Date("2026-12-09")
+  )
+  nfl <- out[out$league == "national_football_league" & !is.na(out$week), ]
+  expect_equal(nfl$week, c(1L, 19L, 20L, 21L, 22L))
+  expect_equal(
+    nfl$season_type,
+    c("regular", rep("postseason", 4))
+  )
+  expect_equal(
+    nfl_season_type(c("REG", "WC", "DIV", "CON", "SB", "PRE", NA)),
+    c("regular", rep("postseason", 4), NA, NA)
+  )
+})
+
+test_that("an unknown season or game type stops the build", {
+  e <- example_game_edge()
+  weekly <- e$nfl_rosters_weekly
+  weekly$game_type[1] <- "PRE"
+  expect_error(
+    build_dimension_season(2025L, 2025L, e$games, weekly),
+    "season type"
+  )
+  games <- e$games
+  games$seasonType[1] <- "spring_regular"
+  expect_error(
+    build_dimension_season(2025L, 2025L, games, e$nfl_rosters_weekly),
+    "season type"
+  )
 })
 
 test_that("is_current and is_completed agree with R/seasons.R", {
@@ -402,6 +469,163 @@ test_that("contract_dimension_season passes, then fails on a missing season", {
   )
   dup <- rbind(out, out[1, ])
   expect_error(contract_dimension_season(dup), class = "rlang_error")
+})
+
+test_that("contract_dimension_season enforces the season-type vocabulary", {
+  out <- season_fixture()
+  ok <- \(x) {
+    pointblank::all_passed(contract_dimension_season(x, stop_on_fail = FALSE))
+  }
+  bad <- out
+  bad$season_type[!is.na(bad$week)][1] <- "not_applicable"
+  expect_false(ok(bad))
+  bad <- out
+  bad$season_type[is.na(bad$week)][1] <- "regular"
+  expect_false(ok(bad))
+  bad <- out
+  bad$season_type[1] <- "spring"
+  expect_false(ok(bad))
+  # The same week in two season types is two keys, not a duplicate.
+  both <- rbind(
+    out,
+    transform(out[!is.na(out$week), ][1, ], season_type = "postseason")
+  )
+  expect_true(ok(both))
+})
+
+# --- game-only organizations (decision 0066) -------------------------------
+
+game_only_fixture <- function(e = example_game_edge()) {
+  place <- build_dimension_place(e$teams, example_roster(), example_picks())
+  list(
+    e = e,
+    place = place,
+    base = build_dimension_organization(
+      e$teams,
+      tibble::tibble(conference = character()),
+      place
+    ),
+    org = build_dimension_organization(
+      e$teams,
+      tibble::tibble(conference = character()),
+      place,
+      fact_team_game = build_fact_team_game(e$games)
+    )
+  )
+}
+
+test_that("a game-only CFBD team id becomes one flagged program row", {
+  fx <- game_only_fixture()
+  only <- fx$org[fx$org$game_only, ]
+  expect_setequal(
+    only$organization_key,
+    c("college_program|7002", "college_program|9901")
+  )
+  expect_true(all(only$organization_type == "college_program"))
+  expect_equal(
+    only$organization_name[only$organization_key == "college_program|9901"],
+    "Prairie Tech"
+  )
+  expect_equal(
+    only$college_football_data_team_number,
+    sub("college_program[|]", "", only$organization_key)
+  )
+  expect_false(any(fx$org$game_only[
+    !fx$org$organization_key %in% only$organization_key
+  ]))
+  expect_equal(anyDuplicated(fx$org$organization_key), 0L)
+})
+
+test_that("game-only rows leave every teams-based row unchanged", {
+  fx <- game_only_fixture()
+  kept <- fx$org[!fx$org$game_only, ]
+  expect_identical(kept, fx$base)
+  # A teams id seen in games is enriched, never given a second key.
+  expect_equal(sum(fx$org$organization_key == "college_program|7001"), 1L)
+})
+
+test_that("a game-only namesake never changes name resolution", {
+  fx <- game_only_fixture()
+  key <- \(x, org) organization_key_for(x, org, "college_program")
+  names <- c("Harbor State", "Lakeview", "Pine Ridge", "Prairie Tech")
+  expect_identical(key(names, fx$org), key(names, fx$base))
+  # Harbor State stays 7001, never the game-only 7002 or NA (ambiguous).
+  expect_equal(key("Harbor State", fx$org), "college_program|7001")
+  expect_true(is.na(key("Prairie Tech", fx$org)))
+})
+
+test_that("existing name resolution is unchanged on the membership edge world", {
+  e <- example_membership_edge()
+  place <- edge_place(e = e)
+  base <- build_dimension_organization(e$teams, e$conference_tiers, place)
+  # A game-only program named like a teams program (the Charlotte pattern).
+  team_game <- tibble::tibble(
+    game_identifier = 1L,
+    side = c("home", "away"),
+    organization_key = c("college_program|2638", "college_program|424242"),
+    recorded_team_name = c("UTEP", "UTEP")
+  )
+  org <- build_dimension_organization(
+    e$teams,
+    e$conference_tiers,
+    place,
+    fact_team_game = team_game
+  )
+  strings <- c(e$roster$team, "Texas-El Paso", "Miami (FL)", "Prairie College")
+  expect_identical(
+    organization_key_for(strings, org, "college_program"),
+    organization_key_for(strings, base, "college_program")
+  )
+  expect_equal(nrow(org), nrow(base) + 1L)
+})
+
+test_that("the most often recorded name names a game-only program", {
+  team_game <- tibble::tibble(
+    organization_key = "college_program|9901",
+    recorded_team_name = c("Prairie Tech", "Prairie Tech", "Prairie Inst")
+  )
+  e <- example_game_edge()
+  org <- build_dimension_organization(
+    e$teams,
+    tibble::tibble(conference = character()),
+    game_only_fixture(e)$place,
+    fact_team_game = as_lazy(team_game)
+  )
+  expect_equal(
+    org$organization_name[org$organization_key == "college_program|9901"],
+    "Prairie Tech"
+  )
+})
+
+test_that("the teams compatibility view leaves game-only rows out", {
+  fx <- game_only_fixture()
+  con <- DBI::dbConnect(duckdb::duckdb())
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
+  DBI::dbWriteTable(con, "dimension_organization", fx$org)
+  DBI::dbWriteTable(con, "dimension_place", fx$place)
+  view <- DBI::dbGetQuery(con, compatibility_views()$teams$query)
+  expect_equal(nrow(view), nrow(fx$e$teams))
+  expect_setequal(view$team_id, fx$e$teams$team_id)
+})
+
+test_that("contract_dimension_organization checks the game_only flag", {
+  fx <- game_only_fixture()
+  ok <- \(x) {
+    pointblank::all_passed(contract_dimension_organization(
+      x,
+      fx$place,
+      stop_on_fail = FALSE
+    ))
+  }
+  expect_true(ok(fx$org))
+  bad <- fx$org
+  bad$game_only[bad$organization_type == "national_football_league_club"][
+    1
+  ] <- TRUE
+  expect_false(ok(bad))
+  bad <- fx$org
+  bad$game_only[1] <- NA
+  expect_false(ok(bad))
 })
 
 # --- fact_organization_membership ------------------------------------------

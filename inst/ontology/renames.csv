@@ -87,7 +87,7 @@
 "nfl_rosters_weekly","rookie_year","fact_membership_week","rookie_year","3b",""
 "nfl_rosters_weekly","draft_club","fact_membership_week","draft_club","3b",""
 "nfl_rosters_weekly","draft_number","fact_membership_week","draft_number","3b",""
-"teams","","dimension_organization","","3b","organization_type = 'college_program'"
+"teams","","dimension_organization","","3b","organization_type = 'college_program' AND NOT game_only"
 "teams","team","dimension_organization","organization_name","3b",""
 "teams","team_id","dimension_organization","college_football_data_team_number","3b",""
 "teams","mascot","dimension_organization","mascot","3b",""

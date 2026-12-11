@@ -1,0 +1,72 @@
+dataset: fact_game
+source: "derived in-pipeline (build_fact_game from cleaned CFBD /games; F26 slice 4, decision 0066)"
+grain: "one college game"
+key: "game_identifier, unique"
+description: >
+  One row per CFBD game with its calendar slot and game-level source
+  attributes. The two teams, their points, Elo and win probability live on
+  fact_team_game (two rows per game, home and away even at a neutral site).
+  (league, season, season_type, week) is a foreign key into
+  dimension_season. The venue id and name are source literals, not a place
+  key (decision 0066).
+columns:
+  - name: game_identifier
+    type: int32
+    description: "CFBD game id (games.id); the primary key."
+    provenance: raw (games.id)
+  - name: league
+    type: string
+    description: "Always college; part of the dimension_season foreign key."
+    provenance: derived (build_fact_game)
+  - name: season
+    type: int32
+    description: "College season year."
+    provenance: raw (games.season)
+  - name: season_type
+    type: string
+    description: "regular or postseason, as CFBD records it (games.seasonType)."
+    provenance: raw (games.seasonType)
+  - name: week
+    type: int32
+    description: "Week number within the season type (postseason weeks renumber from 1)."
+    provenance: raw (games.week)
+  - name: start_date
+    type: string
+    description: "Kickoff timestamp (ISO string), unchanged from the source."
+    provenance: raw (games.startDate)
+  - name: start_time_to_be_determined
+    type: logical
+    description: "Kickoff time not yet announced."
+    provenance: raw (games.startTimeTBD)
+  - name: completed
+    type: logical
+    description: "Game finished (FALSE for scheduled future games); the refresh and coverage flag."
+    provenance: raw (games.completed)
+  - name: neutral_site
+    type: logical
+    description: "Neutral-site game? Does not change which team is home or away."
+    provenance: raw (games.neutralSite)
+  - name: conference_game
+    type: logical
+    description: "Conference game, as CFBD flags it."
+    provenance: raw (games.conferenceGame)
+  - name: attendance
+    type: double
+    description: "Announced attendance (NA when not reported)."
+    provenance: raw (games.attendance)
+  - name: venue_number
+    type: int32
+    description: "CFBD venue id, a source literal rather than a place key."
+    provenance: raw (games.venueId)
+  - name: venue_name
+    type: string
+    description: "Venue name as CFBD records it."
+    provenance: raw (games.venue_name)
+  - name: excitement_index
+    type: double
+    description: "CFBD excitement index (NA for many games)."
+    provenance: raw (games.excitementIndex)
+  - name: notes
+    type: string
+    description: "Free-text game notes (bowl names and the like); often empty."
+    provenance: raw (games.notes)

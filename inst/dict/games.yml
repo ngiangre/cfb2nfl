@@ -6,6 +6,8 @@ description: >
   Game metadata and final results: kickoff, venue, home/away points, Elo,
   postgame win probability. Carries the period dimension (season/week/
   seasonType) for the game_*_stats tables; join them by gameId == id.
+  Being replaced by fact_game and fact_team_game (F26 slice 4, decision
+  0066), after which games is a one-release DuckDB compatibility view.
 columns:
   - name: id
     type: int32

@@ -26,7 +26,9 @@ The crosswalk slices 4 and 5 reuse. A college program resolves by exact
 name, then by \code{\link[=link_school_key]{link_school_key()}} (so "Texas-El Paso" finds UTEP) when that
 is unambiguous; a conference by exact name; an NFL club by any abbreviation
 in \code{\link[=nfl_club_crosswalk]{nfl_club_crosswalk()}}. A missing, blank, \code{"NA"}, \verb{;}-joined or
-unmatched name is \code{NA}, never a guess.
+unmatched name is \code{NA}, never a guess. Game-only programs (decision 0066)
+are never candidates, so a game-only namesake cannot make a name
+ambiguous.
 }
 \examples{
 \dontrun{
@@ -41,12 +43,19 @@ Other link:
 \code{\link[=build_dimension_organization]{build_dimension_organization()}},
 \code{\link[=build_dimension_place]{build_dimension_place()}},
 \code{\link[=build_dimension_season]{build_dimension_season()}},
+\code{\link[=build_fact_game]{build_fact_game()}},
 \code{\link[=build_fact_membership_season]{build_fact_membership_season()}},
 \code{\link[=build_fact_membership_week]{build_fact_membership_week()}},
 \code{\link[=build_fact_organization_membership]{build_fact_organization_membership()}},
+\code{\link[=build_fact_play]{build_fact_play()}},
+\code{\link[=build_fact_team_game]{build_fact_team_game()}},
+\code{\link[=college_program_key]{college_program_key()}},
+\code{\link[=game_only_programs]{game_only_programs()}},
+\code{\link[=games_from_facts]{games_from_facts()}},
 \code{\link[=membership_nfl_roster_weekly]{membership_nfl_roster_weekly()}},
 \code{\link[=membership_roster]{membership_roster()}},
 \code{\link[=nfl_club_crosswalk]{nfl_club_crosswalk()}},
+\code{\link[=nfl_season_type]{nfl_season_type()}},
 \code{\link[=organization_coverage]{organization_coverage()}},
 \code{\link[=register_membership_readers]{register_membership_readers()}},
 \code{\link[=split_school_names]{split_school_names()}}

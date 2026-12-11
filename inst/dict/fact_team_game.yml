@@ -1,0 +1,53 @@
+dataset: fact_team_game
+source: "derived in-pipeline (build_fact_team_game from cleaned CFBD /games; F26 slice 4, decision 0066)"
+grain: "one team in one college game"
+key: "(game_identifier, side), unique"
+description: >
+  The two teams of every fact_game row, home and away (side keeps the source's
+  home/away even at a neutral site). organization_key is built directly from
+  the CFBD team id (college_program|<id>), never by name, so a team missing
+  from teams still has a key (a game-only organization). The recorded team
+  name, conference and classification are the game's source evidence and are
+  never overwritten by a dimension. Points, Elo and win probability are the
+  team's measures in this game.
+columns:
+  - name: game_identifier
+    type: int32
+    description: "CFBD game id; foreign key to fact_game."
+    provenance: raw (games.id)
+  - name: side
+    type: string
+    description: "home or away, as CFBD records it; part of the primary key."
+    provenance: derived (build_fact_team_game)
+  - name: organization_key
+    type: string
+    description: "college_program|<CFBD team id> from homeId or awayId; foreign key to dimension_organization."
+    provenance: derived (build_fact_team_game)
+  - name: recorded_team_name
+    type: string
+    description: "The team's name as this game records it (homeTeam or awayTeam)."
+    provenance: raw (games.homeTeam / games.awayTeam)
+  - name: recorded_conference
+    type: string
+    description: "The team's conference as this game records it."
+    provenance: raw (games.homeConference / games.awayConference)
+  - name: recorded_classification
+    type: string
+    description: "The team's division (fbs, fcs, ii, iii) as this game records it."
+    provenance: raw (games.homeClassification / games.awayClassification)
+  - name: points
+    type: int32
+    description: "Final points (NA before completion)."
+    provenance: raw (games.homePoints / games.awayPoints)
+  - name: pregame_elo
+    type: double
+    description: "CFBD pregame Elo."
+    provenance: raw (games.homePregameElo / games.awayPregameElo)
+  - name: postgame_elo
+    type: double
+    description: "CFBD postgame Elo."
+    provenance: raw (games.homePostgameElo / games.awayPostgameElo)
+  - name: postgame_win_probability
+    type: double
+    description: "CFBD postgame win probability."
+    provenance: raw (games.homePostgameWinProbability / games.awayPostgameWinProbability)

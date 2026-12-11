@@ -48,6 +48,7 @@ utils::globalVariables(c(
   "place_name",
   "ambiguous_place",
   "league",
+  "season_type",
   "is_current",
   "is_completed",
   # parity_snapshot()/parity_diff() (R/audit.R)

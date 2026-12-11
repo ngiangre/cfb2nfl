@@ -1,0 +1,430 @@
+# Game, team-game and play facts (F26 slice 4, decision 0066): builders,
+# contracts, lossless legacy round trips and lazy inputs, on the toy world
+# and its slice 4 edge cases (example_game_edge()).
+
+edge_facts <- function(e = example_game_edge()) {
+  fact_game <- build_fact_game(e$games)
+  fact_team_game <- build_fact_team_game(e$games)
+  list(
+    e = e,
+    fact_game = fact_game,
+    fact_team_game = fact_team_game,
+    fact_play = build_fact_play(e$plays, fact_game, fact_team_game)
+  )
+}
+
+edge_season <- function(e = example_game_edge()) {
+  build_dimension_season(
+    college_seasons = 2025:2026,
+    national_football_league_seasons = 2025L,
+    games = build_fact_game(e$games),
+    nfl_rosters_weekly = e$nfl_rosters_weekly,
+    as_of = as.Date("2026-12-09")
+  )
+}
+
+passes <- function(agent) pointblank::all_passed(agent)
+
+# ---- fact_game ---------------------------------------------------------------
+
+test_that("fact_game has one row per game, the dict's columns, in source order", {
+  e <- example_game_edge()
+  out <- build_fact_game(e$games)
+  expect_named(out, fact_game_columns)
+  expect_equal(out$game_identifier, e$games$id)
+  expect_equal(out$league, rep("college", 4))
+  expect_equal(out$season_type, e$games$seasonType)
+  expect_equal(out$venue_number, e$games$venueId)
+  expect_equal(out$excitement_index, e$games$excitementIndex)
+  expect_equal(out$start_time_to_be_determined, e$games$startTimeTBD)
+})
+
+test_that("neutral sites, null venues and an unplayed game survive as recorded", {
+  out <- build_fact_game(example_game_edge()$games)
+  bowl <- out[out$game_identifier == 803L, ]
+  expect_true(bowl$neutral_site)
+  expect_true(is.na(bowl$venue_number))
+  expect_true(is.na(bowl$venue_name))
+  expect_equal(bowl$notes, "Toy Bowl")
+  unplayed <- out[out$game_identifier == 804L, ]
+  expect_false(unplayed$completed)
+  expect_true(is.na(unplayed$attendance))
+  expect_true(is.na(unplayed$excitement_index))
+})
+
+# ---- fact_team_game ----------------------------------------------------------
+
+test_that("fact_team_game has a home and an away row per game, in game order", {
+  e <- example_game_edge()
+  out <- build_fact_team_game(e$games)
+  expect_named(out, fact_team_game_columns)
+  expect_equal(nrow(out), 2L * nrow(e$games))
+  expect_equal(out$game_identifier, rep(e$games$id, each = 2L))
+  expect_equal(out$side, rep(c("home", "away"), nrow(e$games)))
+  expect_equal(anyDuplicated(out[c("game_identifier", "side")]), 0L)
+})
+
+test_that("a neutral-site game keeps the source's home and away", {
+  out <- build_fact_team_game(example_game_edge()$games)
+  bowl <- out[out$game_identifier == 803L, ]
+  expect_equal(bowl$side, c("home", "away"))
+  expect_equal(bowl$recorded_team_name, c("Pine Ridge", "Harbor State"))
+})
+
+test_that("organization keys come from source ids, never from names", {
+  out <- build_fact_team_game(example_game_edge()$games)
+  harbor <- out[out$recorded_team_name == "Harbor State", ]
+  # Two programs share the name; each keeps its own id's key.
+  expect_setequal(
+    unique(harbor$organization_key),
+    c("college_program|7001", "college_program|7002")
+  )
+  expect_equal(
+    out$organization_key[out$recorded_team_name == "Prairie Tech"],
+    "college_program|9901"
+  )
+  expect_false(anyNA(out$organization_key))
+})
+
+test_that("recorded conference and classification are the game's, not today's", {
+  out <- build_fact_team_game(example_game_edge()$games)
+  lakeview <- out[out$game_identifier == 802L & out$side == "home", ]
+  expect_equal(lakeview$organization_key, "college_program|7003")
+  expect_equal(lakeview$recorded_conference, "Old Valley")
+  expect_equal(lakeview$recorded_classification, "fcs")
+})
+
+test_that("an unplayed game still has two rows with null measures", {
+  out <- build_fact_team_game(example_game_edge()$games)
+  unplayed <- out[out$game_identifier == 804L, ]
+  expect_equal(nrow(unplayed), 2L)
+  expect_true(all(is.na(unplayed$points)))
+  expect_true(all(is.na(unplayed$pregame_elo)))
+  expect_true(all(is.na(unplayed$postgame_win_probability)))
+})
+
+test_that("a missing team id is a null key, for the contract to catch", {
+  e <- example_game_edge()
+  e$games$awayId[1] <- NA_integer_
+  out <- build_fact_team_game(e$games)
+  expect_true(is.na(out$organization_key[2]))
+  expect_false(passes(contract_fact_team_game(out, stop_on_fail = FALSE)))
+})
+
+# ---- the game facts round-trip to the legacy games ---------------------------
+
+test_that("games_from_facts rebuilds the legacy games exactly", {
+  for (games in list(example_games(), example_game_edge()$games)) {
+    back <- games_from_facts(
+      build_fact_game(games),
+      build_fact_team_game(games)
+    )
+    expect_identical(back, tibble::as_tibble(games))
+  }
+})
+
+test_that("the game builders take lazy inputs", {
+  games <- example_game_edge()$games
+  expect_identical(build_fact_game(as_lazy(games)), build_fact_game(games))
+  expect_identical(
+    build_fact_team_game(as_lazy(games)),
+    build_fact_team_game(games)
+  )
+})
+
+# ---- contracts: games --------------------------------------------------------
+
+test_that("contract_fact_game passes the edge world, with its season FK", {
+  f <- edge_facts()
+  expect_true(passes(contract_fact_game(
+    f$fact_game,
+    f$fact_team_game,
+    edge_season(f$e),
+    stop_on_fail = FALSE
+  )))
+})
+
+test_that("contract_fact_game catches key, vocabulary, FK and side faults", {
+  f <- edge_facts()
+  dim <- edge_season(f$e)
+  ok <- \(g, tg = f$fact_team_game, d = dim) {
+    passes(contract_fact_game(g, tg, d, stop_on_fail = FALSE))
+  }
+  expect_false(ok(rbind(f$fact_game, f$fact_game[1, ])))
+  bad <- f$fact_game
+  bad$season_type[1] <- "spring"
+  expect_false(ok(bad))
+  # A regular week the season dimension does not have.
+  bad <- f$fact_game
+  bad$week[1] <- 9L
+  expect_false(ok(bad))
+  # The bowl's (postseason, week 1) slot is distinct from regular week 1.
+  expect_false(ok(f$fact_game, d = dim[dim$season_type != "postseason", ]))
+  # A game with one team-game row.
+  expect_false(ok(f$fact_game, tg = f$fact_team_game[-1, ]))
+  # A team-game row whose game is missing.
+  expect_false(ok(f$fact_game[-1, ]))
+  expect_error(
+    contract_fact_game(rbind(f$fact_game, f$fact_game[1, ])),
+    "data contract failed"
+  )
+})
+
+test_that("contract_fact_team_game passes and checks both foreign keys", {
+  f <- edge_facts()
+  place <- build_dimension_place(f$e$teams, example_roster(), example_picks())
+  org <- build_dimension_organization(
+    f$e$teams,
+    tibble::tibble(conference = character()),
+    place,
+    fact_team_game = f$fact_team_game
+  )
+  ok <- \(tg, g = f$fact_game, o = org) {
+    passes(contract_fact_team_game(tg, g, o, stop_on_fail = FALSE))
+  }
+  expect_true(ok(f$fact_team_game))
+  # Without the game-only rows the dimension cannot resolve every key.
+  without <- build_dimension_organization(
+    f$e$teams,
+    tibble::tibble(conference = character()),
+    place
+  )
+  expect_false(ok(f$fact_team_game, o = without))
+  bad <- f$fact_team_game
+  bad$side[2] <- "home"
+  expect_false(ok(bad))
+  bad <- f$fact_team_game
+  bad$side[2] <- "neutral"
+  expect_false(ok(bad))
+  expect_false(ok(f$fact_team_game, g = f$fact_game[-1, ]))
+  # A many-to-many expansion: a game's rows doubled.
+  expect_false(ok(rbind(f$fact_team_game, f$fact_team_game[1:2, ])))
+  bad <- f$fact_team_game
+  bad$postgame_win_probability[1] <- 1.5
+  expect_false(ok(bad))
+})
+
+# ---- fact_play ---------------------------------------------------------------
+
+test_that("fact_play has the dict's columns, one row per play, in source order", {
+  f <- edge_facts()
+  expect_named(f$fact_play, fact_play_columns)
+  expect_equal(f$fact_play$play_identifier, f$e$plays$id)
+  # Source order, not play-number order: 8011 (play 2) precedes 8010.
+  expect_equal(
+    f$fact_play$play_identifier,
+    c("8031", "8032", "8011", "8010", "8021")
+  )
+  expect_equal(f$fact_play$season, f$e$plays$season)
+  expect_equal(f$fact_play$drive_source_value, f$e$plays$driveId)
+  expect_equal(f$fact_play$play_type_number, f$e$plays$playTypeId)
+  expect_equal(f$fact_play$predicted_points_added, f$e$plays$ppa)
+  expect_false(any(
+    c("week", "seasonType", "home", "away", "offenseConference") %in%
+      names(f$fact_play)
+  ))
+})
+
+test_that("offense resolves to a side of its own game; defense is the other", {
+  f <- edge_facts()
+  side <- stats::setNames(f$fact_play$offense_side, f$fact_play$play_identifier)
+  expect_equal(
+    side[c("8031", "8032", "8011", "8010", "8021")],
+    c(
+      `8031` = "away", # Harbor State, away at the neutral-site bowl
+      `8032` = "home",
+      `8011` = "home",
+      `8010` = "away", # Prairie Tech, a game-only team
+      `8021` = "away" # the other Harbor State (7002)
+    )
+  )
+  expect_true(all(f$fact_play$offense_side != f$fact_play$defense_side))
+  expect_equal(f$fact_play$recorded_offense_team_name, f$e$plays$offense)
+  expect_equal(f$fact_play$recorded_defense_team_name, f$e$plays$defense)
+})
+
+test_that("an unmatched offense fails the build, never a silent null", {
+  e <- example_game_edge()
+  f <- edge_facts(e)
+  expect_error(
+    build_fact_play(e$plays_unmatched_offense, f$fact_game, f$fact_team_game),
+    "not exactly one team"
+  )
+})
+
+test_that("an ambiguous offense fails the build", {
+  e <- example_game_edge()
+  e$games$awayTeam[e$games$id == 801L] <- "Harbor State"
+  f <- edge_facts(list(games = e$games, plays = e$plays[0, ]))
+  plays <- e$plays[e$plays$id == "8011", ]
+  expect_error(
+    build_fact_play(plays, f$fact_game, f$fact_team_game),
+    "match both"
+  )
+})
+
+test_that("an orphan play or a mixed-season play fails the build", {
+  e <- example_game_edge()
+  f <- edge_facts(e)
+  orphan <- e$plays
+  orphan$gameId[1] <- 999L
+  expect_error(
+    build_fact_play(orphan, f$fact_game, f$fact_team_game),
+    "not in"
+  )
+  mixed <- e$plays
+  mixed$season[1] <- 2024L
+  expect_error(
+    build_fact_play(mixed, f$fact_game, f$fact_team_game),
+    "season other than"
+  )
+})
+
+test_that("fact_play from a lazy plays table equals the in-memory build", {
+  e <- example_game_edge()
+  f <- edge_facts(e)
+  lazy <- build_fact_play(
+    as_lazy(e$plays),
+    as_lazy(f$fact_game),
+    as_lazy(f$fact_team_game)
+  )
+  expect_identical(lazy, f$fact_play)
+})
+
+test_that("plays_from_facts rebuilds the legacy plays exactly, lazily too", {
+  f <- edge_facts()
+  back <- plays_from_facts(f$fact_play, f$fact_game, f$fact_team_game)
+  expect_identical(back, tibble::as_tibble(f$e$plays))
+  expect_identical(
+    plays_from_facts(as_lazy(f$fact_play), f$fact_game, f$fact_team_game),
+    back
+  )
+  # And on the toy world's one pulled week.
+  toy <- plays_from_facts(
+    example_target("fact_play"),
+    example_target("fact_game"),
+    example_target("fact_team_game")
+  )
+  expect_identical(toy, tibble::as_tibble(example_target("plays")))
+})
+
+# ---- contract: plays ---------------------------------------------------------
+
+test_that("contract_fact_play passes the edge world, lazily too", {
+  f <- edge_facts()
+  expect_true(passes(contract_fact_play(
+    f$fact_play,
+    f$fact_game,
+    f$fact_team_game,
+    stop_on_fail = FALSE
+  )))
+  expect_true(passes(contract_fact_play(
+    as_lazy(f$fact_play),
+    f$fact_game,
+    f$fact_team_game,
+    stop_on_fail = FALSE
+  )))
+  expect_true(passes(contract_fact_play(
+    example_target("fact_play"),
+    example_target("fact_game"),
+    example_target("fact_team_game"),
+    stop_on_fail = FALSE
+  )))
+})
+
+test_that("contract_fact_play catches key, FK, side, name and range faults", {
+  f <- edge_facts()
+  ok <- \(p, g = f$fact_game, tg = f$fact_team_game) {
+    passes(contract_fact_play(p, g, tg, stop_on_fail = FALSE))
+  }
+  expect_false(ok(rbind(f$fact_play, f$fact_play[1, ])))
+  bad <- f$fact_play
+  bad$defense_side <- bad$offense_side
+  expect_false(ok(bad))
+  bad <- f$fact_play
+  bad$game_identifier[1] <- 999L
+  expect_false(ok(bad))
+  bad <- f$fact_play
+  bad$season[1] <- 2024L
+  expect_false(ok(bad))
+  bad <- f$fact_play
+  bad$recorded_offense_team_name[1] <- "Pine Ridge"
+  expect_false(ok(bad))
+  bad <- f$fact_play
+  bad$offense_side[1] <- "home"
+  bad$defense_side[1] <- "away"
+  expect_false(ok(bad))
+  # A team-game row missing: the composite foreign key breaks.
+  expect_false(ok(f$fact_play, tg = f$fact_team_game[-1, ]))
+  bad <- f$fact_play
+  bad$down[1] <- 5L
+  expect_false(ok(bad))
+  bad <- f$fact_play
+  bad$clock_seconds[1] <- 60L
+  expect_false(ok(bad))
+  bad <- f$fact_play
+  bad$yards_to_goal[1] <- 101L
+  expect_false(ok(bad))
+  expect_false(ok(f$fact_play[setdiff(names(f$fact_play), "wall_clock")]))
+  expect_error(
+    contract_fact_play(bad, f$fact_game, f$fact_team_game),
+    "data contract failed"
+  )
+})
+
+# ---- dictionaries ------------------------------------------------------------
+
+test_that("the fact dictionaries document exactly the builders' schemas", {
+  skip_if_not_installed("yaml")
+  typeof_of <- c(
+    int32 = "integer",
+    string = "character",
+    double = "double",
+    logical = "logical"
+  )
+  f <- edge_facts()
+  for (table in c("fact_game", "fact_team_game", "fact_play")) {
+    dict <- yaml::read_yaml(app_sys("dict", paste0(table, ".yml")))
+    documented <- vapply(dict$columns, \(x) x$name, character(1))
+    types <- vapply(dict$columns, \(x) x$type, character(1))
+    expect_equal(documented, names(f[[table]]), info = table)
+    expect_equal(
+      unname(typeof_of[types]),
+      unname(vapply(f[[table]], typeof, character(1))),
+      info = table
+    )
+  }
+})
+
+# ---- the one-time converter --------------------------------------------------
+
+test_that("convert-slice4.R writes the three facts from legacy parquet", {
+  e <- example_game_edge()
+  dir <- withr::local_tempdir()
+  dir.create(file.path(dir, "data"))
+  arrow::write_parquet(e$games, file.path(dir, "data", "games.parquet"))
+  arrow::write_parquet(e$plays, file.path(dir, "data", "plays.parquet"))
+  script <- normalizePath(
+    file.path(pkgload::pkg_path(), "data-raw", "convert-slice4.R")
+  )
+  withr::with_dir(dir, {
+    expect_output(
+      sys.source(script, envir = new.env(parent = environment())),
+      "0 CFBD calls"
+    )
+  })
+  out <- \(x) arrow::read_parquet(file.path(dir, "data", paste0(x, ".parquet")))
+  f <- edge_facts(e)
+  expect_identical(tibble::as_tibble(out("fact_game")), f$fact_game)
+  expect_identical(tibble::as_tibble(out("fact_team_game")), f$fact_team_game)
+  expect_identical(tibble::as_tibble(out("fact_play")), f$fact_play)
+  # The legacy files are untouched.
+  expect_identical(
+    tibble::as_tibble(arrow::read_parquet(file.path(
+      dir,
+      "data",
+      "games.parquet"
+    ))),
+    tibble::as_tibble(e$games)
+  )
+})

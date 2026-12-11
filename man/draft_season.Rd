@@ -34,6 +34,7 @@ Other shared helpers:
 \code{\link[=data_release_date]{data_release_date()}},
 \code{\link[=example_card_project]{example_card_project()}},
 \code{\link[=example_duckdb]{example_duckdb()}},
+\code{\link[=example_game_edge]{example_game_edge()}},
 \code{\link[=example_game_players_raw]{example_game_players_raw()}},
 \code{\link[=example_game_teams_raw]{example_game_teams_raw()}},
 \code{\link[=example_plays_raw]{example_plays_raw()}},

@@ -1655,7 +1655,7 @@ list(
       national_football_league_seasons = nfl_season_values,
       games = games,
       nfl_rosters_weekly = membership_nfl_roster_weekly(fact_membership_week) |>
-        dplyr::select("season", "week")
+        dplyr::select("season", "week", "game_type")
     )
   ),
   tar_target(
