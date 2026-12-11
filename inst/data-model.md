@@ -17,10 +17,10 @@ dictionaries next to this file, one YAML per table:
 | `teams` | compatibility view: one team (program), with home-stadium lat/long — DISPLAY only | [`dict/teams.yml`](dict/teams.yml) |
 | `conference_tiers` | compatibility view: season × conference | [`dict/conference_tiers.yml`](dict/conference_tiers.yml) |
 | `recruiting` | one HS recruit | [`dict/recruiting.yml`](dict/recruiting.yml) |
-| `games` | one game (metadata + result) | [`dict/games.yml`](dict/games.yml) |
+| `games` | compatibility view: one game (metadata + result), over `fact_game` and `fact_team_game` | [`dict/games.yml`](dict/games.yml) |
 | `game_team_stats` | **long**: team-game-category-stat | [`dict/game_team_stats.yml`](dict/game_team_stats.yml) |
 | `game_player_stats` | **long**: player-game-category-statType-stat | [`dict/game_player_stats.yml`](dict/game_player_stats.yml) |
-| `plays` | one play (situation, outcome, PPA, play text) | [`dict/plays.yml`](dict/plays.yml) |
+| `plays` | compatibility view: one play (situation, outcome, PPA, play text), over `fact_play`, `fact_game` and `fact_team_game` | [`dict/plays.yml`](dict/plays.yml) |
 | `play_stats` | **long**: athlete-play-stat (who ran, caught, tackled, ...) | [`dict/play_stats.yml`](dict/play_stats.yml) |
 | `play_types` | one play type (display dimension) | [`dict/play_types.yml`](dict/play_types.yml) |
 | `play_stat_types` | one play-stat type (display dimension) | [`dict/play_stat_types.yml`](dict/play_stat_types.yml) |
@@ -141,10 +141,17 @@ F26 slice 3b publishes two membership facts as parquet on `data-latest`:
 |---|---|---|
 | `fact_membership_season` | one source person, organization, season and role | college players, college head coaches and NFL players; source identifiers and recorded strings, never `person_key`; dict [`dict/fact_membership_season.yml`](dict/fact_membership_season.yml) |
 | `fact_membership_week` | one source person, organization, season and week | NFL roster status, 2022 on; dict [`dict/fact_membership_week.yml`](dict/fact_membership_week.yml) |
+| `fact_game` | one college game | calendar slot and game-level source attributes; `(league, season, season_type, week)` is a composite foreign key into `dimension_season`; dict [`dict/fact_game.yml`](dict/fact_game.yml) |
+| `fact_team_game` | one team in one game (`home` or `away`, even at a neutral site) | points, Elo, win probability and the game's recorded name, conference and classification; `game_identifier` joins `fact_game`, `organization_key` joins `dimension_organization`; dict [`dict/fact_team_game.yml`](dict/fact_team_game.yml) |
+| `fact_play` | one play | no copied game context; `game_identifier` joins `fact_game`, and `(game_identifier, offense_side)` and `(game_identifier, defense_side)` each join `fact_team_game(game_identifier, side)`; `play_stats.playId` joins `play_identifier`; dict [`dict/fact_play.yml`](dict/fact_play.yml) |
 
-The retired `roster`, `coaches`, `nfl_rosters`, `nfl_rosters_weekly`, `teams`
-and `conference_tiers` base tables are compatibility views over these facts and
-dimensions for one release. Their old column names and display labels are
+The retired `roster`, `coaches`, `nfl_rosters`, `nfl_rosters_weekly`, `teams`,
+`conference_tiers`, `games` and `plays` base tables are compatibility views over these facts and
+dimensions for one release (decision 0066 for `games` and `plays`: the
+`games` view pivots the two `fact_team_game` rows back to home and away
+columns, and `plays` reads the week, season type, home, away and conference
+context from `fact_game` and `fact_team_game`; neither view promises a row
+order). Their old column names and display labels are
 restored; the Data page's rename ledger maps every old name to its replacement.
 
 Join people through `dimension_identifier` on a source id; do not store
@@ -283,6 +290,9 @@ a model input.
    player × game grain on the same keys: `(playerId, gameId)` is unique, its
    `gameId` joins `games.id`, and `team_games` is the team's games played in
    the season (the denominator for games appeared).
+   In the DuckDB `games` and `plays` are compatibility views over the game
+   facts (`fact_game.game_identifier` == `games.id`; `play_stats.playId`
+   joins `fact_play.play_identifier`).
    **Play-by-play** sits under the same game id: `plays.gameId` joins
    `games.id`, `play_stats.playId` joins `plays.id` (play and drive ids are
    strings), and both carry `season`/`week` (`plays` also `seasonType`).

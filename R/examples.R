@@ -1214,6 +1214,15 @@ example_target_defs <- list(
   games = function() example_games(),
   fact_game = function() build_fact_game(example_target("games")),
   fact_team_game = function() build_fact_team_game(example_target("games")),
+  dimension_season = function() {
+    build_dimension_season(
+      college_seasons = 2022:2026,
+      national_football_league_seasons = 2022:2026,
+      games = example_target("fact_game"),
+      nfl_rosters_weekly = example_nfl_rosters_weekly(),
+      as_of = as.Date("2026-12-11")
+    )
+  },
   games_joined = function() {
     games_from_facts(
       example_target("fact_game"),
@@ -1641,7 +1650,7 @@ example_target <- function(name) {
 #' A toy DuckDB bundle
 #'
 #' [build_duckdb()] on the toy tables (the wide `player_season_stats` the
-#' app opens first, the long stats, membership facts, picks, games, plays, play
+#' app opens first, the long stats, membership facts, picks, the game, team-game and play facts, play
 #' stats, outcomes and the stat taxonomy), written once per session to a
 #' temporary file. Legacy table names are compatibility views. The app and
 #' Data-page examples read it in place of the published `data/cfb2nfl.duckdb`.
@@ -1663,8 +1672,10 @@ example_duckdb <- function() {
         player_season_stats = build_player_season_stats(example_player_stats()),
         player_stats = example_player_stats(),
         picks = example_picks(),
-        games = example_games(),
-        plays = example_target("plays"),
+        fact_game = example_target("fact_game"),
+        fact_team_game = example_target("fact_team_game"),
+        fact_play = example_target("fact_play"),
+        dimension_season = example_target("dimension_season"),
         play_stats = example_target("play_stats"),
         outcomes = example_target("outcomes"),
         game_player_stats = example_target("game_player_stats"),

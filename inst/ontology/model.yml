@@ -1794,6 +1794,23 @@ properties:
     kind: datatype
     range: integer
     definition: "The CFBD venue id, a source literal rather than a place key."
+  - code: is_about_game
+    range: game
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The game a team-in-game or play row records; read with the row's other keys, not as a property of one class."
+  - code: is_about_team_organization
+    domain: team_in_game
+    range: organization
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The college program that bears the home or away role in the game, by organization key built from the source team id."
+  - code: is_about_play
+    domain: statistic
+    range: play
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The play a play-statistic row counts."
   - code: game_side
     kind: datatype
     range: string
@@ -3818,6 +3835,44 @@ foreign_keys:
     property: is_about_pro_football_reference_identifier
     references_table: dimension_identifier
     references_column: identifier_value
+
+  # Game facts (decision 0066). Composite keys list `columns` and the
+  # referenced `columns` in the same order; they are paired by position.
+  - table: fact_game
+    columns: [league, season, season_type, week]
+    references:
+      table: dimension_season
+      columns: [league, season, season_type, week]
+  - table: fact_team_game
+    column: game_identifier
+    property: is_about_game
+    references_table: fact_game
+    references_column: game_identifier
+  - table: fact_team_game
+    column: organization_key
+    property: is_about_team_organization
+    references_table: dimension_organization
+    references_column: organization_key
+  - table: fact_play
+    column: game_identifier
+    property: is_about_game
+    references_table: fact_game
+    references_column: game_identifier
+  - table: fact_play
+    columns: [game_identifier, offense_side]
+    references:
+      table: fact_team_game
+      columns: [game_identifier, side]
+  - table: fact_play
+    columns: [game_identifier, defense_side]
+    references:
+      table: fact_team_game
+      columns: [game_identifier, side]
+  - table: play_stats
+    column: playId
+    property: is_about_play
+    references_table: fact_play
+    references_column: play_identifier
 
 # Sourced vocabulary moved from the #162 brainstorm comment (2026-12-03). Each
 # abbreviation survives only as the concept's `notation`. Positions, play types,

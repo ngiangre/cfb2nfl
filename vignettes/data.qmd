@@ -172,7 +172,14 @@ if (nrow(renames) == 0) {
     "a compatibility view for one release."
   )
 } else {
-  reactable::reactable(renames)
+  # A split table (`games`, `plays`) lists each old column against the fact
+  # that now holds it; `filter` names the side or row a pivoted value comes from.
+  reactable::reactable(
+    renames,
+    searchable = TRUE,
+    filterable = TRUE,
+    defaultPageSize = 25
+  )
 }
 ```
 

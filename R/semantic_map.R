@@ -25,6 +25,75 @@ ontology_file <- function(...) {
   p
 }
 
+#' Read one declared foreign key
+#'
+#' A single-column key is `column` + `references_table` +
+#' `references_column`; a composite key is an ordered `columns:` list and
+#' `references: {table:, columns:}`, paired by position (decision 0066).
+#'
+#' @param k One element of the YAML `foreign_keys:` list.
+#' @return A tibble, one row per column pair: `table`, `column`,
+#'   `references_table`, `references_column`, `property`, `constraint` (the key
+#'   the pair belongs to) and `position` within it.
+#' @family explorer assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' read_foreign_key(list(
+#'   table = "fact_play",
+#'   columns = list("game_identifier", "offense_side"),
+#'   references = list(
+#'     table = "fact_team_game",
+#'     columns = list("game_identifier", "side")
+#'   )
+#' ))
+#' }
+read_foreign_key <- function(k) {
+  composite <- !is.null(k$columns) || !is.null(k$references)
+  if (composite) {
+    missing <- c(
+      "table"[is.null(k$table)],
+      "columns"[is.null(k$columns)],
+      "references$table"[is.null(k$references$table)],
+      "references$columns"[is.null(k$references$columns)]
+    )
+  } else {
+    needed <- c("table", "column", "references_table", "references_column")
+    missing <- needed[!needed %in% names(k)]
+  }
+  if (length(missing)) {
+    stop("foreign key lacks: ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  from <- as.character(unlist(if (composite) k$columns else k$column))
+  to <- as.character(unlist(
+    if (composite) k$references$columns else k$references_column
+  ))
+  if (length(from) != length(to)) {
+    stop(
+      "foreign key on ",
+      k$table,
+      " pairs ",
+      length(from),
+      " column(s) with ",
+      length(to),
+      call. = FALSE
+    )
+  }
+  tibble::tibble(
+    table = k$table,
+    column = from,
+    references_table = (if (composite) {
+      k$references$table
+    } else {
+      k$references_table
+    }),
+    references_column = to,
+    property = k$property %||% NA_character_,
+    constraint = paste0(k$table, "(", paste(from, collapse = ","), ")"),
+    position = seq_along(from)
+  )
+}
+
 #' Read the semantic model
 #'
 #' Parses `inst/ontology/model.yml` — the hand-edited source of classes,
@@ -39,8 +108,9 @@ ontology_file <- function(...) {
 #'   `iri`), `class_alignments` (`class`, `relation`, `term`), `properties`
 #'   (`code`, `domain`, `range`, `definition`, `kind`, `sub_property_of`),
 #'   `tables` (`name`, `class`, `source_named`), `columns` (`table`, `name`, `property`),
-#'   `foreign_keys` (`table`, `column`, `references_table`,
-#'   `references_column`, `property`), `prefixes` (a named character vector),
+#'   `foreign_keys` (one row per column pair: `table`, `column`,
+#'   `references_table`, `references_column`, `property`, `constraint`, the
+#'   key the pair belongs to, and `position` within it), `prefixes` (a named character vector),
 #'   `external_terms` (`curie`, `label`, `kind`, `ontology`) and `concepts`
 #'   (`code`, `notation`, `scheme`, `definition`, `source`). The last three are
 #'   empty when the YAML declares none.
@@ -181,35 +251,19 @@ read_semantic_model <- function(path = ontology_file("model.yml")) {
     dplyr::bind_rows(named, grouped)
   }))
   fks <- raw$foreign_keys %||% list()
+  empty_fk <- dplyr::tibble(
+    table = character(),
+    column = character(),
+    references_table = character(),
+    references_column = character(),
+    property = character(),
+    constraint = character(),
+    position = integer()
+  )
   if (length(fks)) {
-    foreign_keys <- dplyr::bind_rows(lapply(fks, function(k) {
-      missing <- c("table", "column", "references_table", "references_column")[
-        !c("table", "column", "references_table", "references_column") %in%
-          names(k)
-      ]
-      if (length(missing)) {
-        stop(
-          "foreign key lacks: ",
-          paste(missing, collapse = ", "),
-          call. = FALSE
-        )
-      }
-      tibble::tibble(
-        table = k$table,
-        column = k$column,
-        references_table = k$references_table,
-        references_column = k$references_column,
-        property = k$property %||% NA_character_
-      )
-    }))
+    foreign_keys <- dplyr::bind_rows(lapply(fks, read_foreign_key))
   } else {
-    foreign_keys <- dplyr::tibble(
-      table = character(),
-      column = character(),
-      references_table = character(),
-      references_column = character(),
-      property = character()
-    )
+    foreign_keys <- empty_fk
   }
   prefixes <- unlist(raw$prefixes) %||% character()
   external_terms <- tibble::tibble(
@@ -652,38 +706,55 @@ contract_foreign_keys <- function(
   con <- DBI::dbConnect(duckdb::duckdb(), duckdb, read_only = TRUE)
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
 
-  fk_rules <- model$foreign_keys |>
-    dplyr::transmute(
-      check = paste(
-        "foreign_key:",
-        paste(.data$table, .data$column, sep = "."),
-        "->",
-        paste(
-          .data$references_table,
-          .data$references_column,
-          sep = "."
+  # One rule per declared key; a composite key is one rule over its column
+  # pairs (matched together, skipped when any of its columns is NULL).
+  fk_rules <- dplyr::bind_rows(lapply(
+    split(
+      model$foreign_keys,
+      factor(
+        model$foreign_keys$constraint,
+        unique(model$foreign_keys$constraint)
+      )
+    ),
+    function(k) {
+      k <- k[order(k$position), ]
+      from <- paste(k$column, collapse = ", ")
+      to <- paste(k$references_column, collapse = ", ")
+      on <- paste(
+        sprintf("r.%s = t.%s", k$references_column, k$column),
+        collapse = " AND "
+      )
+      present <- paste(
+        sprintf("t.%s IS NOT NULL", k$column),
+        collapse = " AND "
+      )
+      orphans <- DBI::dbGetQuery(
+        con,
+        sprintf(
+          "SELECT COUNT(*) AS n FROM %s t WHERE %s AND NOT EXISTS
+          (SELECT 1 FROM %s r WHERE %s)",
+          k$table[1],
+          present,
+          k$references_table[1],
+          on
         )
-      ),
-      orphans = vapply(
-        dplyr::row_number(),
-        function(i) {
-          DBI::dbGetQuery(
-            con,
-            sprintf(
-              "SELECT COUNT(*) AS n FROM %s t WHERE t.%s IS NOT NULL AND NOT EXISTS
-              (SELECT 1 FROM %s r WHERE r.%s = t.%s)",
-              .data$table[i],
-              .data$column[i],
-              .data$references_table[i],
-              .data$references_column[i],
-              .data$column[i]
-            )
-          )$n
-        },
-        numeric(1)
-      ),
-      ok = .data$orphans == 0
-    )
+      )$n
+      tibble::tibble(
+        check = paste0(
+          "foreign_key: ",
+          k$table[1],
+          ".",
+          if (nrow(k) > 1L) paste0("(", from, ")") else from,
+          " -> ",
+          k$references_table[1],
+          ".",
+          if (nrow(k) > 1L) paste0("(", to, ")") else to
+        ),
+        orphans = orphans,
+        ok = orphans == 0
+      )
+    }
+  ))
 
   scan_rules <- purrr::map_dfr(DBI::dbListTables(con), function(tbl) {
     # Generated metadata tables carry no people keys; a flag column ending
@@ -1101,6 +1172,11 @@ write_ontology_ttl <- function(model, path = NULL) {
       ":referencesColumn",
       "owl:AnnotationProperty",
       paste0("rdfs:label ", q("references column"))
+    ),
+    block(
+      ":foreignKey",
+      "owl:AnnotationProperty",
+      paste0("rdfs:label ", q("foreign key"))
     )
   )
   fk <- model$foreign_keys
@@ -1122,6 +1198,15 @@ write_ontology_ttl <- function(model, path = NULL) {
     function(i) {
       cl <- model$columns[i, ]
       k <- fk[fk$table == cl$table & fk$column == cl$name, ]
+      k <- k[!duplicated(paste(k$references_table, k$references_column)), ]
+      multi <- fk$constraint[duplicated(fk$constraint)]
+      composite <- fk[
+        fk$constraint %in%
+          intersect(
+            multi,
+            fk$constraint[fk$table == cl$table & fk$column == cl$name]
+          ),
+      ]
       block(
         paste0(":column_", cl$table, "_", cl$name),
         "owl:NamedIndividual, :Column",
@@ -1132,10 +1217,41 @@ write_ontology_ttl <- function(model, path = NULL) {
         },
         if (nrow(k)) {
           paste0(
-            ":referencesColumn :column_",
-            k$references_table[1],
-            "_",
-            k$references_column[1]
+            ":referencesColumn ",
+            paste0(
+              ":column_",
+              k$references_table,
+              "_",
+              k$references_column,
+              collapse = ", "
+            )
+          )
+        },
+        if (nrow(composite)) {
+          keys <- unique(composite$constraint)
+          paste0(
+            ":foreignKey ",
+            paste(
+              q(vapply(
+                keys,
+                function(key) {
+                  p <- composite[composite$constraint == key, ]
+                  p <- p[order(p$position), ]
+                  paste0(
+                    p$table[1],
+                    "(",
+                    paste(p$column, collapse = ", "),
+                    ") -> ",
+                    p$references_table[1],
+                    "(",
+                    paste(p$references_column, collapse = ", "),
+                    ")"
+                  )
+                },
+                character(1)
+              )),
+              collapse = ", "
+            )
           )
         }
       )

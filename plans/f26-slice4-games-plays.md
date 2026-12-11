@@ -457,11 +457,11 @@ output and track-mode builds without legacy files.
 
 ### Task 6: Add DuckDB compatibility and semantic mappings
 
-- [ ] Add exact old-shaped `games`/`plays` queries, dependencies and rename
+- [x] Add exact old-shaped `games`/`plays` queries, dependencies and rename
       ledger entries.
-- [ ] Add round-trip `EXCEPT ALL` tests against baseline parquet values and run
+- [x] Add round-trip `EXCEPT ALL` tests against baseline parquet values and run
       frozen old example queries.
-- [ ] Complete `model.yml`, composite foreign-key generation, `cfb.ttl`, the
+- [x] Complete `model.yml`, composite foreign-key generation, `cfb.ttl`, the
       semantic map and `inst/data-model.md`; run ROBOT and name-token tests.
 
 ### Task 7: Migrate refresh and prove call parity

@@ -38,6 +38,22 @@ test_that("write_ontology_ttl is deterministic and declares the alignment", {
   expect_true(any(grepl("skos:notation \"NFL\"", lines, fixed = TRUE)))
 })
 
+test_that("composite keys reach the Turtle column by column, paired by position", {
+  lines <- write_ontology_ttl(read_semantic_model())
+  at <- grep(":column_fact_play_defense_side$", lines)
+  block <- lines[at:(at + 6L)]
+  expect_true(any(grepl(
+    ":referencesColumn :column_fact_team_game_side",
+    block,
+    fixed = TRUE
+  )))
+  expect_true(any(grepl(
+    "fact_play(game_identifier, defense_side) -> fact_team_game(game_identifier, side)",
+    block,
+    fixed = TRUE
+  )))
+})
+
 test_that("the reasoner finds no unsatisfiable class", {
   cmd <- robot_command()
   skip_if(
