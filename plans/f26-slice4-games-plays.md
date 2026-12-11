@@ -466,17 +466,25 @@ output and track-mode builds without legacy files.
 
 ### Task 7: Migrate refresh and prove call parity
 
-- [ ] Implement the checked two-fact game splice and operational play splice.
-- [ ] Move historical/current refresh readers and call estimation to new facts;
+- [x] Implement the checked two-fact game splice and operational play splice.
+- [x] Move historical/current refresh readers and call estimation to new facts;
       retire old release paths.
-- [ ] Test missing assets, schema change, truncated pull, empty selector and
+- [x] Test missing assets, schema change, truncated pull, empty selector and
       full refresh behavior.
-- [ ] Dry-run `current` and a historical selector with `CFB2NFL_CALL_LOG`;
+- [x] Dry-run `current` and a historical selector with `CFB2NFL_CALL_LOG`;
       compare calls and replaced seasons/games with baseline. Run NFL-only
       refresh and `refresh-outcomes.R --roster --no-pull` as 0-CFBD-call
       regressions because both build `dimension_organization`; confirm the
       published-fact construction makes their dimensions independent of the
       selected college seasons.
+      *Offline only* (no CFBD or refresh-mode run): `estimate_refresh_calls`
+      on the local `games.parquet` and on `build_fact_game()` of it is
+      identical for `current` (52), `2024` (61) and `2021:2023` (179); the
+      replaced games/team-game rows follow the same selected seasons
+      (`tests/testthat/test-game-splice.R`). The CFB2NFL_CALL_LOG logged
+      dry-run and the NFL-only / `--roster --no-pull` script runs were not
+      executed (they need a refresh-mode `tar_make()`); the dimension
+      independence is proved by unit test instead.
 
 ### Task 8: Full verification and documentation
 

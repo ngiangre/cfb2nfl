@@ -59,6 +59,8 @@ Other refresh mode:
 \code{\link{refresh_source_groups}},
 \code{\link[=splice_fact_membership_roster]{splice_fact_membership_roster()}},
 \code{\link[=splice_fact_membership_season]{splice_fact_membership_season()}},
+\code{\link[=splice_fact_play]{splice_fact_play()}},
+\code{\link[=splice_game_facts]{splice_game_facts()}},
 \code{\link[=splice_nfl_play]{splice_nfl_play()}},
 \code{\link[=splice_play_stats]{splice_play_stats()}},
 \code{\link[=splice_seasons]{splice_seasons()}}

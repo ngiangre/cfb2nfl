@@ -34,9 +34,15 @@ pkgload::load_all(quiet = TRUE)
 
 sources <- c("games", "player_stats", "roster", "recruiting")
 seasons <- lapply(stats::setNames(nm = sources), \(s) refresh_seasons(spec, s))
-games_path <- "data/games.parquet"
+# The game, team-game and play facts are what a refresh splices into and what
+# the call estimate reads (decision 0066). The legacy games/plays files are
+# still spliced until they retire after deployment.
+games_path <- "data/fact_game.parquet"
 published <- c(
   games_path,
+  "data/fact_team_game.parquet",
+  "data/fact_play.parquet",
+  "data/games.parquet",
   "data/game_team_stats.parquet",
   "data/game_player_stats.parquet",
   "data/plays.parquet",
@@ -55,11 +61,7 @@ if (!all(file.exists(published))) {
 }
 # Play stats: the current season's new games, plus every game of
 # a past season when CFB2NFL_PLAYS_STATS is on (decision 0045).
-plays_games <- arrow::read_parquet(
-  "data/plays.parquet",
-  col_select = c("season", "gameId")
-) |>
-  dplyr::distinct()
+plays_games <- play_games(arrow::open_dataset("data/fact_play.parquet"))
 published_ids <- arrow::read_parquet(
   "data/play_stats.parquet",
   col_select = "gameId"

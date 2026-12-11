@@ -896,14 +896,22 @@ parquet_asset <- function(path, build) {
 #' The pair counterpart of [parquet_asset()] (decision 0066): `fact_game` and
 #' `fact_team_game` describe the same games, so one target owns both files and
 #' a refresh invalidates and publishes them together. In **refresh mode** the
-#' facts are built from the cleaned `games` ([build_fact_game()],
-#' [build_fact_team_game()]) and both are staged before either replaces its
-#' published file, so a failed write cannot leave one fact new and the other
-#' stale. In **track mode** both files must already exist.
+#' freshly cleaned games become both facts ([build_fact_game()],
+#' [build_fact_team_game()]) and, unless the refresh is full, are spliced into
+#' the published pair by [splice_game_facts()]. Both results are validated
+#' and both writes are staged before either replaces its published file, so
+#' a failed check or write cannot leave one fact new and the other stale. In
+#' **track mode** both files must already exist.
 #'
 #' @param paths Named character vector of the two destination parquet paths
 #'   (`fact_game`, `fact_team_game`).
-#' @param games Cleaned games ([clean_games()]), read only in refresh mode.
+#' @param games Freshly cleaned games ([clean_games()]) for the refreshed
+#'   seasons, or a zero-argument function returning them (so track mode never
+#'   evaluates it). Read only in refresh mode.
+#' @param seasons The refreshed game seasons ([refresh_seasons()]); `NULL`
+#'   means the whole window.
+#' @param full Whether `games` covers the complete window, so nothing is
+#'   spliced. Defaults to `seasons` being `NULL`.
 #' @return `paths`, so a `format = "file"` target tracks both. Select one with
 #'   [game_fact_path()].
 #' @family refresh mode
@@ -920,20 +928,41 @@ parquet_asset <- function(path, build) {
 #' )
 #' arrow::read_parquet(paths[["fact_game"]])[1:3, 1:4]
 #' }
-game_facts_asset <- function(paths, games) {
+game_facts_asset <- function(
+  paths,
+  games,
+  seasons = NULL,
+  full = is.null(seasons)
+) {
   if (refresh_enabled()) {
     rlang::check_installed("arrow", reason = "to write the game facts.")
-    facts <- list(
-      fact_game = build_fact_game(games),
-      fact_team_game = build_fact_team_game(games)
+    names(paths) <- names(paths) %||% c("fact_game", "fact_team_game")
+    published <- paths[c("fact_game", "fact_team_game")]
+    if (!isTRUE(full) && !length(seasons)) {
+      # Nothing selected: the published pair stays as is.
+      if (!all(file.exists(published))) {
+        cli::cli_abort(c(
+          "The refresh selected no game seasons, and {.path {published[!file.exists(published)]}} {?is/are} not published yet.",
+          "i" = "Download the {.val data-latest} release, or pull the full window."
+        ))
+      }
+      return(paths)
+    }
+    fresh <- if (is.function(games)) games() else games
+    facts <- splice_game_facts(
+      build_fact_game(fresh),
+      build_fact_team_game(fresh),
+      published,
+      seasons = seasons,
+      full = full
     )
-    staged <- paste0(paths[names(facts)], ".tmp")
+    staged <- paste0(published, ".tmp")
     on.exit(unlink(staged[file.exists(staged)]), add = TRUE)
-    dir.create(dirname(paths[[1]]), showWarnings = FALSE, recursive = TRUE)
+    dir.create(dirname(published[[1]]), showWarnings = FALSE, recursive = TRUE)
     for (i in seq_along(facts)) {
       arrow::write_parquet(facts[[i]], staged[[i]])
     }
-    file.rename(staged, paths[names(facts)])
+    file.rename(staged, published)
   } else if (!all(file.exists(paths))) {
     cli::cli_abort(c(
       "Game fact asset(s) {.path {paths[!file.exists(paths)]}} not found and refresh is off.",
@@ -941,6 +970,186 @@ game_facts_asset <- function(paths, games) {
     ))
   }
   paths
+}
+
+#' Splice fresh games into the published game facts
+#'
+#' `fact_game` and `fact_team_game` are refreshed as a pair (decision 0066).
+#' The selected seasons' games come from the published `fact_game`; both
+#' facts drop the rows of those `game_identifier`s and take the fresh rows in
+#' their place, so `fact_team_game`, which has no season, is replaced entirely
+#' through its games. The game side reuses [splice_seasons()] (missing file,
+#' schema change and the per-season shrink guard). Before anything is
+#' returned the pair is checked: unique game keys, exactly one `home` and one
+#' `away` row per game, every team-game row naming a game and every game having
+#' its two rows. Nothing is written here, so a failure leaves both published
+#' files untouched; [game_facts_asset()] stages and renames the result.
+#'
+#' @param fresh_game Output of [build_fact_game()] for the refreshed games.
+#' @param fresh_team_game Output of [build_fact_team_game()] for the same games.
+#' @param paths Named character vector of the published `fact_game` and
+#'   `fact_team_game` parquet paths.
+#' @param seasons Selected game seasons.
+#' @param full Whether the fresh tables cover the complete window; then they
+#'   are returned unspliced (still checked).
+#' @param min_ratio A selected season shrinking below this share of its
+#'   published games aborts.
+#' @return A list with the spliced `fact_game` and `fact_team_game`, in that
+#'   order (the fresh pair on a full refresh).
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' games <- example_games()
+#' paths <- c(
+#'   fact_game = tempfile(fileext = ".parquet"),
+#'   fact_team_game = tempfile(fileext = ".parquet")
+#' )
+#' arrow::write_parquet(build_fact_game(games), paths[["fact_game"]])
+#' arrow::write_parquet(build_fact_team_game(games), paths[["fact_team_game"]])
+#' splice_game_facts(
+#'   build_fact_game(games),
+#'   build_fact_team_game(games),
+#'   paths,
+#'   seasons = 2025:2026
+#' )
+#' }
+splice_game_facts <- function(
+  fresh_game,
+  fresh_team_game,
+  paths,
+  seasons,
+  full = FALSE,
+  min_ratio = 0.5
+) {
+  check_pair <- function(game, team, what) {
+    ids <- game$game_identifier
+    sides <- split(team$side, team$game_identifier)
+    problems <- c(
+      if (anyNA(ids) || anyDuplicated(ids)) "a missing or repeated game key",
+      if (anyDuplicated(team[c("game_identifier", "side")])) {
+        "a repeated team-game key"
+      },
+      if (!setequal(ids, team$game_identifier)) {
+        "team-game rows and games name different games"
+      },
+      if (
+        !all(vapply(
+          sides,
+          \(s) length(s) == 2L && setequal(s, c("home", "away")),
+          logical(1)
+        ))
+      ) {
+        "a game without exactly one home and one away row"
+      }
+    )
+    if (length(problems)) {
+      cli::cli_abort(c(
+        "The {what} game facts are inconsistent: {problems}.",
+        "i" = "Neither published game fact was written."
+      ))
+    }
+  }
+  check_pair(fresh_game, fresh_team_game, "fresh")
+  if (isTRUE(full)) {
+    return(list(fact_game = fresh_game, fact_team_game = fresh_team_game))
+  }
+  team_path <- paths[["fact_team_game"]]
+  if (!file.exists(team_path)) {
+    cli::cli_abort(c(
+      "Season-scoped refresh needs the published {.path {team_path}} to splice into.",
+      "i" = "Download the {.val data-latest} release first ({.file data-raw/pull-data.R}), or run a full refresh."
+    ))
+  }
+  if (any(!fresh_game$season %in% seasons)) {
+    cli::cli_abort(
+      "Fresh games include seasons outside the selection ({.val {setdiff(unique(fresh_game$season), seasons)}}); nothing was written."
+    )
+  }
+  old_game <- if (file.exists(paths[["fact_game"]])) {
+    arrow::read_parquet(paths[["fact_game"]])
+  }
+  game <- splice_seasons(
+    fresh_game,
+    paths[["fact_game"]],
+    "season",
+    seasons,
+    min_ratio = min_ratio
+  )
+  old_team <- arrow::read_parquet(team_path)
+  added <- setdiff(names(fresh_team_game), names(old_team))
+  missing <- setdiff(names(old_team), names(fresh_team_game))
+  if (length(added) || length(missing)) {
+    cli::cli_abort(c(
+      "Fresh rows for {.path {team_path}} do not match the published columns.",
+      "x" = "Added: {.val {added}}; missing: {.val {missing}}.",
+      "i" = "A schema change needs a full refresh (unset {.envvar CFB2NFL_REFRESH_SEASONS})."
+    ))
+  }
+  replaced <- old_game$game_identifier[old_game$season %in% seasons]
+  team <- dplyr::bind_rows(
+    old_team[!old_team$game_identifier %in% replaced, , drop = FALSE],
+    fresh_team_game[, names(old_team)]
+  )
+  check_pair(game, team, "spliced")
+  list(fact_game = game, fact_team_game = team)
+}
+
+#' Splice freshly cleaned plays into the published play fact
+#'
+#' The play fact keeps its own `season`, so the selected seasons' fresh rows
+#' replace those seasons' published rows with [splice_seasons()] (missing
+#' file, schema change and the per-season shrink guard included). The fresh
+#' plays are built against the *current* game facts
+#' ([build_fact_play()] stops on a play whose game is missing).
+#'
+#' @param plays Freshly cleaned plays ([clean_plays()]) for the refreshed
+#'   seasons.
+#' @param fact_game,fact_team_game The game facts to resolve games against.
+#' @param path The published `fact_play` parquet.
+#' @param seasons Selected play seasons.
+#' @param full Whether `plays` covers the complete window.
+#' @return The spliced play fact, `NULL` when no season was selected (keep the
+#'   published file), or the fresh fact on a full refresh.
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' path <- tempfile(fileext = ".parquet")
+#' arrow::write_parquet(
+#'   build_fact_play(
+#'     example_target("plays"),
+#'     example_target("fact_game"),
+#'     example_target("fact_team_game")
+#'   ),
+#'   path
+#' )
+#' splice_fact_play(
+#'   example_target("plays"),
+#'   example_target("fact_game"),
+#'   example_target("fact_team_game"),
+#'   path,
+#'   seasons = 2025L
+#' )
+#' }
+splice_fact_play <- function(
+  plays,
+  fact_game,
+  fact_team_game,
+  path,
+  seasons,
+  full = FALSE
+) {
+  if (!isTRUE(full) && !length(seasons)) {
+    return(NULL)
+  }
+  splice_seasons(
+    build_fact_play(plays, fact_game, fact_team_game),
+    path,
+    "season",
+    seasons,
+    full = full
+  )
 }
 
 #' Pick one game fact file from the pair

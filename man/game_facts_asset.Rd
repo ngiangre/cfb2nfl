@@ -4,13 +4,21 @@
 \alias{game_facts_asset}
 \title{Materialize (in refresh mode) or track the two game facts together}
 \usage{
-game_facts_asset(paths, games)
+game_facts_asset(paths, games, seasons = NULL, full = is.null(seasons))
 }
 \arguments{
 \item{paths}{Named character vector of the two destination parquet paths
 (\code{fact_game}, \code{fact_team_game}).}
 
-\item{games}{Cleaned games (\code{\link[=clean_games]{clean_games()}}), read only in refresh mode.}
+\item{games}{Freshly cleaned games (\code{\link[=clean_games]{clean_games()}}) for the refreshed
+seasons, or a zero-argument function returning them (so track mode never
+evaluates it). Read only in refresh mode.}
+
+\item{seasons}{The refreshed game seasons (\code{\link[=refresh_seasons]{refresh_seasons()}}); \code{NULL}
+means the whole window.}
+
+\item{full}{Whether \code{games} covers the complete window, so nothing is
+spliced. Defaults to \code{seasons} being \code{NULL}.}
 }
 \value{
 \code{paths}, so a \code{format = "file"} target tracks both. Select one with
@@ -20,10 +28,12 @@ game_facts_asset(paths, games)
 The pair counterpart of \code{\link[=parquet_asset]{parquet_asset()}} (decision 0066): \code{fact_game} and
 \code{fact_team_game} describe the same games, so one target owns both files and
 a refresh invalidates and publishes them together. In \strong{refresh mode} the
-facts are built from the cleaned \code{games} (\code{\link[=build_fact_game]{build_fact_game()}},
-\code{\link[=build_fact_team_game]{build_fact_team_game()}}) and both are staged before either replaces its
-published file, so a failed write cannot leave one fact new and the other
-stale. In \strong{track mode} both files must already exist.
+freshly cleaned games become both facts (\code{\link[=build_fact_game]{build_fact_game()}},
+\code{\link[=build_fact_team_game]{build_fact_team_game()}}) and, unless the refresh is full, are spliced into
+the published pair by \code{\link[=splice_game_facts]{splice_game_facts()}}. Both results are validated
+and both writes are staged before either replaces its published file, so
+a failed check or write cannot leave one fact new and the other stale. In
+\strong{track mode} both files must already exist.
 }
 \examples{
 \dontrun{
@@ -59,6 +69,8 @@ Other refresh mode:
 \code{\link[=splice_fact_membership_roster]{splice_fact_membership_roster()}},
 \code{\link[=splice_fact_membership_season]{splice_fact_membership_season()}},
 \code{\link[=splice_fact_membership_week]{splice_fact_membership_week()}},
+\code{\link[=splice_fact_play]{splice_fact_play()}},
+\code{\link[=splice_game_facts]{splice_game_facts()}},
 \code{\link[=splice_nfl_play]{splice_nfl_play()}},
 \code{\link[=splice_play_stats]{splice_play_stats()}},
 \code{\link[=splice_seasons]{splice_seasons()}}

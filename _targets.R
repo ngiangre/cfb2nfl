@@ -383,7 +383,9 @@ list(
         fact_game = "data/fact_game.parquet",
         fact_team_game = "data/fact_team_game.parquet"
       ),
-      games
+      function() clean_games(raw_games),
+      seasons = refresh_seasons(source = "games"),
+      full = refresh_is_full(source = "games")
     ),
     format = "file"
   ),
@@ -398,7 +400,14 @@ list(
   tar_target(
     fact_play_file,
     parquet_asset("data/fact_play.parquet", function() {
-      build_fact_play(plays, fact_game, fact_team_game)
+      splice_fact_play(
+        clean_plays(raw_plays, play_types),
+        fact_game,
+        fact_team_game,
+        "data/fact_play.parquet",
+        refresh_seasons(source = "plays"),
+        full = refresh_is_full(source = "plays")
+      )
     }),
     format = "file"
   ),
