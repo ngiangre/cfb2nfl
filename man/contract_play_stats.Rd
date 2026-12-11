@@ -15,7 +15,7 @@ contract_play_stats(
 \arguments{
 \item{play_stats}{Cleaned play stats (\code{\link[=clean_play_stats]{clean_play_stats()}}).}
 
-\item{plays}{Cleaned plays (the play-id reference set).}
+\item{plays}{Cleaned plays or \code{fact_play} (the play-id reference set).}
 
 \item{roster}{Cleaned roster (the athlete-id reference set).}
 
@@ -130,6 +130,7 @@ Other contracts:
 \code{\link[=contract_timing]{contract_timing()}},
 \code{\link[=contract_transfer_links]{contract_transfer_links()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
+\code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
 \code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}

@@ -198,8 +198,9 @@ explorer_elapsed <- function(
 #' truncated or stale in about 4% of games), so the final score comes from
 #' [build_explorer_team_games()].
 #'
-#' @param plays Cleaned plays.
-#' @param games Cleaned games.
+#' @param plays Cleaned plays or `fact_play` (read by legacy column names,
+#'   [collect_play_cols()]).
+#' @param games Cleaned games, or [games_from_facts()] output (the home team).
 #' @param teams Cleaned teams.
 #' @param play_stats Cleaned play stats.
 #' @param player_groups Optional position-group codes per player-season
@@ -236,7 +237,7 @@ build_explorer_plays <- function(
   player_groups = NULL,
   text_players = NULL
 ) {
-  plays <- collect_cols(
+  plays <- collect_play_cols(
     plays,
     c(
       "id",

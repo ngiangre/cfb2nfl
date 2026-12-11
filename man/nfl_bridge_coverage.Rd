@@ -119,6 +119,7 @@ Other contracts:
 \code{\link[=contract_timing]{contract_timing()}},
 \code{\link[=contract_transfer_links]{contract_transfer_links()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
+\code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}},
 \code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }

@@ -4,7 +4,13 @@
 \alias{contract_fact_play}
 \title{Data contract for the play fact}
 \usage{
-contract_fact_play(fact_play, fact_game, fact_team_game, stop_on_fail = TRUE)
+contract_fact_play(
+  fact_play,
+  fact_game,
+  fact_team_game,
+  cover_weeks = FALSE,
+  stop_on_fail = TRUE
+)
 }
 \arguments{
 \item{fact_play}{Output of \code{\link[=build_fact_play]{build_fact_play()}}; a data frame or lazy Arrow
@@ -13,6 +19,9 @@ table.}
 \item{fact_game}{Output of \code{\link[=build_fact_game]{build_fact_game()}}.}
 
 \item{fact_team_game}{Output of \code{\link[=build_fact_team_game]{build_fact_team_game()}}.}
+
+\item{cover_weeks}{Also require plays for every completed FBS week of the
+plays' seasons? Off by default so a one-week toy or backfill passes.}
 
 \item{stop_on_fail}{Abort on failure (default \code{TRUE})?}
 }
@@ -28,7 +37,9 @@ equal to the game's, \code{offense_side} and \code{defense_side} opposite \code{
 \code{fact_team_game}, the recorded offense and defense names equal to those
 sides' recorded team names, and the situational ranges \code{\link[=clean_plays]{clean_plays()}}
 normalizes to: \code{down} 0 to 4, \code{yards_to_goal} 0 to 100, \code{period} 1 or
-more, \code{clock_minutes} 0 to 15 and \code{clock_seconds} 0 to 59.
+more, \code{clock_minutes} 0 to 15 and \code{clock_seconds} 0 to 59; every play type
+text has its number. With \code{cover_weeks}, every completed week with an FBS
+game also has plays (\code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}}).
 }
 \examples{
 \dontrun{
@@ -121,6 +132,7 @@ Other contracts:
 \code{\link[=contract_timing]{contract_timing()}},
 \code{\link[=contract_transfer_links]{contract_transfer_links()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
+\code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
 \code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}

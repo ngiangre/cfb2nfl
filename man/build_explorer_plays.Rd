@@ -14,9 +14,10 @@ build_explorer_plays(
 )
 }
 \arguments{
-\item{plays}{Cleaned plays.}
+\item{plays}{Cleaned plays or \code{fact_play} (read by legacy column names,
+\code{\link[=collect_play_cols]{collect_play_cols()}}).}
 
-\item{games}{Cleaned games.}
+\item{games}{Cleaned games, or \code{\link[=games_from_facts]{games_from_facts()}} output (the home team).}
 
 \item{teams}{Cleaned teams.}
 

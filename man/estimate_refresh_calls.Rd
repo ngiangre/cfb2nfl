@@ -15,8 +15,8 @@ estimate_refresh_calls(
 \item{seasons}{Named list of season vectors for \code{games}, \code{player_stats},
 \code{roster}, and \code{recruiting} (as from \code{\link[=refresh_seasons]{refresh_seasons()}}).}
 
-\item{games}{The published games table (\code{season}, \code{seasonType}, \code{week},
-\code{completed}), or \code{NULL}.}
+\item{games}{The published games: \code{fact_game} (\code{season}, \code{season_type},
+\code{week}, \code{completed}) or cleaned games (\code{seasonType}), or \code{NULL}.}
 
 \item{default_weeks}{Played weeks assumed for an unpublished season.}
 
@@ -62,6 +62,8 @@ estimate_refresh_calls(list(games = 2026L), games)["total"]
 }
 \seealso{
 Other refresh mode:
+\code{\link[=game_fact_path]{game_fact_path()}},
+\code{\link[=game_facts_asset]{game_facts_asset()}},
 \code{\link[=nfl_play_row_counts]{nfl_play_row_counts()}},
 \code{\link{nfl_play_sources}},
 \code{\link[=nfl_refresh_is_full]{nfl_refresh_is_full()}},

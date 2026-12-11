@@ -428,3 +428,208 @@ test_that("convert-slice4.R writes the three facts from legacy parquet", {
     tibble::as_tibble(e$games)
   )
 })
+
+# ---- pipeline consumers (slice 4, task 5) -------------------------------------
+
+test_that("game_week_slots reads either game shape, lazily too", {
+  e <- example_game_edge()
+  facts <- build_fact_game(e$games)
+  legacy <- game_week_slots(e$games)
+  expect_named(legacy, c("season", "seasonType", "week"))
+  expect_equal(game_week_slots(facts), legacy)
+  expect_equal(game_week_slots(as_lazy(facts)), legacy)
+  expect_equal(game_week_slots(as_lazy(e$games)), legacy)
+  # Regular and postseason weeks that share a number stay two slots.
+  expect_equal(nrow(legacy), nrow(unique(legacy)))
+  done <- game_week_slots(facts, completed_only = TRUE)
+  expect_equal(
+    nrow(done),
+    nrow(dplyr::distinct(
+      e$games[e$games$completed %in% TRUE, ],
+      season,
+      seasonType,
+      week
+    ))
+  )
+  expect_true(all(
+    game_week_slots(facts, seasons = 2025L)$season == 2025L
+  ))
+  expect_equal(nrow(game_week_slots(facts, seasons = 1999L)), 0L)
+})
+
+test_that("build_week_grid equals the old games filter", {
+  games <- example_games()
+  old <- games |>
+    dplyr::filter(season %in% 2025L, completed) |>
+    dplyr::distinct(season, seasonType, week) |>
+    dplyr::arrange(season, seasonType, week)
+  fact <- build_fact_game(games)
+  expect_equal(build_week_grid(fact, 2025L), old)
+  expect_equal(build_week_grid(as_lazy(fact), 2025L), old)
+})
+
+test_that("play_games and collect_play_cols read fact_play by legacy names", {
+  plays <- example_target("plays")
+  fact <- example_target("fact_play")
+  cols <- c("id", "gameId", "season", "offense", "ppa", "playText", "playType")
+  want <- dplyr::select(plays, dplyr::all_of(cols))
+  expect_equal(collect_play_cols(fact, cols), want)
+  expect_equal(collect_play_cols(as_lazy(fact), cols), want)
+  # A legacy table passes through; a game-context column is simply absent.
+  expect_equal(collect_play_cols(plays, cols), want)
+  expect_equal(collect_play_cols(as_lazy(plays), cols), want)
+  expect_false("week" %in% names(collect_play_cols(fact, c("id", "week"))))
+  expect_equal(play_column(fact, "id"), "play_identifier")
+  expect_equal(play_column(plays, "id"), "id")
+  expect_equal(play_column(as_lazy(fact), "gameId"), "game_identifier")
+  expect_equal(
+    play_games(as_lazy(fact)),
+    dplyr::distinct(dplyr::select(plays, season, gameId))
+  )
+  expect_equal(play_games(fact), play_games(as_lazy(fact)))
+})
+
+test_that("play consumers give the same answer on fact_play as on plays", {
+  plays <- example_target("plays")
+  fact <- example_target("fact_play")
+  args <- list(
+    example_target("games_joined"),
+    example_target("teams"),
+    example_target("play_stats"),
+    example_target("explorer_player_seasons"),
+    example_target("explorer_text_players")
+  )
+  from_plays <- do.call(build_explorer_plays, c(list(plays), args))
+  expect_equal(do.call(build_explorer_plays, c(list(fact), args)), from_plays)
+  expect_equal(
+    do.call(build_explorer_plays, c(list(as_lazy(fact)), args)),
+    from_plays
+  )
+  stats <- example_target("play_stats")
+  expect_true(passes(contract_play_stats(
+    stats,
+    as_lazy(fact),
+    example_roster(),
+    stop_on_fail = FALSE
+  )))
+  # A play id the fact lacks fails the reference-set check.
+  expect_false(passes(contract_play_stats(
+    stats,
+    fact[0, ],
+    example_roster(),
+    stop_on_fail = FALSE
+  )))
+  tp <- example_target("explorer_text_players")
+  expect_true(passes(contract_explorer_text_players(
+    tp,
+    as_lazy(fact),
+    stats,
+    stop_on_fail = FALSE
+  )))
+})
+
+test_that("the played-week coverage contract reads the game facts", {
+  fact_game <- example_target("fact_game")
+  team <- example_target("fact_team_game")
+  play <- example_target("fact_play")
+  # The toy plays are one pulled week; the schedule has an unpulled week 11.
+  expect_false(fact_play_cover_played_weeks(play, fact_game, team))
+  expect_false(fact_play_cover_played_weeks(as_lazy(play), fact_game, team))
+  pulled <- fact_game$week == 10L | fact_game$season != 2025L
+  week10 <- fact_game[pulled & fact_game$completed %in% TRUE, ]
+  expect_true(fact_play_cover_played_weeks(
+    play,
+    week10[week10$game_identifier %in% play$game_identifier, ],
+    team
+  ))
+  expect_true(passes(contract_fact_play(
+    play,
+    fact_game,
+    team,
+    stop_on_fail = FALSE
+  )))
+  expect_false(passes(contract_fact_play(
+    play,
+    fact_game,
+    team,
+    cover_weeks = TRUE,
+    stop_on_fail = FALSE
+  )))
+})
+
+test_that("estimate_refresh_calls counts the same weeks from fact_game", {
+  games <- example_games()
+  seasons <- list(
+    games = 2025L,
+    player_stats = 2025L,
+    roster = 2025L,
+    recruiting = 2025L
+  )
+  expect_equal(
+    estimate_refresh_calls(seasons, build_fact_game(games)),
+    estimate_refresh_calls(seasons, games)
+  )
+  expect_equal(
+    estimate_refresh_calls(seasons, as_lazy(build_fact_game(games))),
+    estimate_refresh_calls(seasons, games)
+  )
+})
+
+test_that("game_facts_asset writes both facts together and tracks them", {
+  games <- example_games()
+  dir <- withr::local_tempdir()
+  paths <- c(
+    fact_game = file.path(dir, "fact_game.parquet"),
+    fact_team_game = file.path(dir, "fact_team_game.parquet")
+  )
+  # Track mode needs both files.
+  withr::local_envvar(CFB2NFL_REFRESH = NA)
+  expect_error(game_facts_asset(paths, games), "not found")
+  withr::with_envvar(
+    c(CFB2NFL_REFRESH = "true"),
+    expect_equal(game_facts_asset(paths, games), paths)
+  )
+  expect_equal(
+    arrow::read_parquet(paths[["fact_game"]]),
+    build_fact_game(games)
+  )
+  expect_equal(
+    arrow::read_parquet(paths[["fact_team_game"]]),
+    build_fact_team_game(games)
+  )
+  expect_length(list.files(dir, pattern = "tmp$"), 0L)
+  expect_equal(game_facts_asset(paths, games), paths)
+  # One missing file is still an error.
+  unlink(paths[["fact_team_game"]])
+  expect_error(game_facts_asset(paths, games), "not found")
+  # The pair's names do not survive a file target: select by file name.
+  expect_equal(
+    game_fact_path(unname(rev(paths)), "fact_game"),
+    paths[["fact_game"]]
+  )
+  expect_error(game_fact_path(unname(paths), "fact_play"), "Expected one")
+})
+
+test_that("games_from_facts feeds the feature builders the old games", {
+  games <- example_games()
+  joined <- games_from_facts(
+    build_fact_game(games),
+    build_fact_team_game(games)
+  )
+  expect_identical(joined, games)
+  gps <- example_target("game_player_stats")
+  expect_equal(
+    build_player_game(gps, joined),
+    build_player_game(gps, games)
+  )
+  expect_equal(
+    build_explorer_meta(joined),
+    build_explorer_meta(games)
+  )
+})
+
+test_that("the toy organization dimension is built with the team-game fact", {
+  org <- example_target("dimension_organization")
+  team <- example_target("fact_team_game")
+  expect_true(all(team$organization_key %in% org$organization_key))
+})

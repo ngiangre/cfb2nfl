@@ -2513,12 +2513,16 @@ contract_fact_team_game <- function(
 #' `fact_team_game`, the recorded offense and defense names equal to those
 #' sides' recorded team names, and the situational ranges [clean_plays()]
 #' normalizes to: `down` 0 to 4, `yards_to_goal` 0 to 100, `period` 1 or
-#' more, `clock_minutes` 0 to 15 and `clock_seconds` 0 to 59.
+#' more, `clock_minutes` 0 to 15 and `clock_seconds` 0 to 59; every play type
+#' text has its number. With `cover_weeks`, every completed week with an FBS
+#' game also has plays ([fact_play_cover_played_weeks()]).
 #'
 #' @param fact_play Output of [build_fact_play()]; a data frame or lazy Arrow
 #'   table.
 #' @param fact_game Output of [build_fact_game()].
 #' @param fact_team_game Output of [build_fact_team_game()].
+#' @param cover_weeks Also require plays for every completed FBS week of the
+#'   plays' seasons? Off by default so a one-week toy or backfill passes.
 #' @param stop_on_fail Abort on failure (default `TRUE`)?
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
@@ -2541,6 +2545,7 @@ contract_fact_play <- function(
   fact_play,
   fact_game,
   fact_team_game,
+  cover_weeks = FALSE,
   stop_on_fail = TRUE
 ) {
   rlang::check_installed("pointblank")
@@ -2557,7 +2562,9 @@ contract_fact_play <- function(
     "clock_minutes",
     "clock_seconds",
     "yards_to_goal",
-    "down"
+    "down",
+    "play_type_text",
+    "play_type_number"
   )
   play <- collect_cols(fact_play, cols)
   game <- collect_cols(fact_game, c("game_identifier", "season"))
@@ -2626,8 +2633,73 @@ contract_fact_play <- function(
       },
       label = "recorded offense and defense names are their sides' teams"
     ) |>
+    pointblank::specially(
+      fn = function(x) {
+        !any(is.na(x$play_type_number) & !is.na(x$play_type_text))
+      },
+      label = "every play type is in play_types"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        !cover_weeks ||
+          fact_play_cover_played_weeks(x, fact_game, fact_team_game)
+      },
+      label = "every played week has plays"
+    ) |>
     pointblank::interrogate()
   enforce_contract(agent, "fact_play", stop_on_fail)
+}
+
+#' Do the plays cover every week with an FBS game?
+#'
+#' The `fact_play` counterpart of [plays_cover_played_weeks()]: a week CFBD
+#' played with an FBS team in it must have plays, judged on the seasons
+#' present in the plays. A play's week and season type come from its game in
+#' `fact_game`; classification comes from the game's two `fact_team_game`
+#' rows.
+#'
+#' @param fact_play Output of [build_fact_play()]; a data frame or lazy Arrow
+#'   table (only `game_identifier` and `season` are read).
+#' @param fact_game Output of [build_fact_game()].
+#' @param fact_team_game Output of [build_fact_team_game()].
+#' @return A single logical: `TRUE` when every completed FBS week of the
+#'   plays' seasons has at least one play.
+#' @family contracts
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' fact_play_cover_played_weeks(
+#'   example_target("fact_play"),
+#'   example_target("fact_game"),
+#'   example_target("fact_team_game")
+#' )
+#' }
+fact_play_cover_played_weeks <- function(
+  fact_play,
+  fact_game,
+  fact_team_game
+) {
+  play <- collect_cols(fact_play, c("game_identifier", "season"))
+  game <- collect_cols(
+    fact_game,
+    c("game_identifier", "season", "season_type", "week", "completed")
+  )
+  team <- collect_cols(
+    fact_team_game,
+    c("game_identifier", "recorded_classification")
+  )
+  fbs_games <- unique(team$game_identifier[
+    team$recorded_classification %in% "fbs"
+  ])
+  slot <- \(g) paste(g$season, g$season_type, g$week)
+  played <- game[
+    game$completed %in%
+      TRUE &
+      game$season %in% unique(play$season) &
+      game$game_identifier %in% fbs_games,
+  ]
+  have <- game[game$game_identifier %in% play$game_identifier, ]
+  all(slot(played) %in% slot(have))
 }
 
 #' Data contract for play stats
@@ -2641,7 +2713,7 @@ contract_fact_play <- function(
 #' yet) passes.
 #'
 #' @param play_stats Cleaned play stats ([clean_play_stats()]).
-#' @param plays Cleaned plays (the play-id reference set).
+#' @param plays Cleaned plays or `fact_play` (the play-id reference set).
 #' @param roster Cleaned roster (the athlete-id reference set).
 #' @param min_roster_share Smallest share of distinct `athleteId`s on a roster.
 #' @param stop_on_fail Abort on failure (default `TRUE`)?
@@ -2684,7 +2756,7 @@ contract_play_stats <- function(
     "stat"
   )
   play_stats <- collect_cols(play_stats, cols)
-  play_ids <- collect_cols(plays, "id")$id
+  play_ids <- collect_play_cols(plays, "id")$id
   agent <- pointblank::create_agent(play_stats, label = "play_stats") |>
     pointblank::col_exists(dplyr::all_of(cols)) |>
     pointblank::col_vals_not_null(
@@ -4383,7 +4455,7 @@ contract_explorer_text_players <- function(
   }
   play_stats <- collect_cols(play_stats, c("playId", "athleteId"))
   logged <- paste(play_stats$playId, play_stats$athleteId)
-  play_ids <- distinct_values(plays, "id")
+  play_ids <- distinct_values(plays, play_column(plays, "id"))
   agent <- pointblank::create_agent(
     text_players,
     label = "explorer_text_players"

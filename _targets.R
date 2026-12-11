@@ -83,20 +83,14 @@ list(
     raw_games,
     if (refresh_enabled()) dplyr::bind_rows(raw_games_chunk)
   ),
-  # The week grid comes from the cleaned games (fresh ingest in refresh mode,
-  # the published parquet in track mode), so the stats ingests never re-pull
+  # The week grid comes from fact_game (built from the fresh games in refresh
+  # mode, the published parquet in track mode), so the stats ingests never re-pull
   # /games to discover weeks and track mode never touches a NULL raw target.
   # Only the selected seasons' weeks with a completed game are pulled, so an
   # in-season run skips the scheduled-but-unplayed weeks.
   tar_target(
     week_grid,
-    games |>
-      dplyr::filter(
-        season %in% refresh_seasons(source = "games"),
-        completed
-      ) |>
-      dplyr::distinct(season, seasonType, week) |>
-      dplyr::arrange(season, seasonType, week)
+    build_week_grid(fact_game, refresh_seasons(source = "games"))
   ),
   tar_target(
     raw_game_team_stats_chunk,
@@ -151,13 +145,10 @@ list(
     if (refresh_enabled()) dplyr::bind_rows(raw_plays_chunk)
   ),
   tar_target(play_stats_grid, refresh_seasons(source = "play_stats")),
-  # The games to pull come from the plays, so only games CFBD has
+  # The games to pull come from fact_play, so only games CFBD has
   # play-by-play for are queried, minus those already published (read from
   # the downloaded play_stats.parquet, decision 0045).
-  tar_target(
-    plays_games,
-    dplyr::distinct(collect_cols(plays, c("season", "gameId")))
-  ),
+  tar_target(plays_games, play_games(fact_play)),
   tar_target(
     raw_play_stats_chunk,
     if (refresh_enabled()) {
@@ -381,6 +372,45 @@ list(
     arrow::open_dataset(plays_file),
     format = format_arrow_lazy()
   ),
+  # Game, team-game and play facts (F26 slice 4, decision 0066). One target
+  # owns both game files so a refresh writes and publishes the pair together;
+  # fact_play is lazy like plays (decision 0053). The old games/plays files
+  # stay for one release (plan f26-slice4, section 4).
+  tar_target(
+    game_facts_file,
+    game_facts_asset(
+      c(
+        fact_game = "data/fact_game.parquet",
+        fact_team_game = "data/fact_team_game.parquet"
+      ),
+      games
+    ),
+    format = "file"
+  ),
+  tar_target(
+    fact_game,
+    arrow::read_parquet(game_fact_path(game_facts_file, "fact_game"))
+  ),
+  tar_target(
+    fact_team_game,
+    arrow::read_parquet(game_fact_path(game_facts_file, "fact_team_game"))
+  ),
+  tar_target(
+    fact_play_file,
+    parquet_asset("data/fact_play.parquet", function() {
+      build_fact_play(plays, fact_game, fact_team_game)
+    }),
+    format = "file"
+  ),
+  tar_target(
+    fact_play,
+    arrow::open_dataset(fact_play_file),
+    format = format_arrow_lazy()
+  ),
+  # The wide game grain (home and away columns side by side) the feature and
+  # explorer builders were written against, joined back from the two game
+  # facts; a pipeline step only, not published.
+  tar_target(games_joined, games_from_facts(fact_game, fact_team_game)),
   # The pulled games replace their own rows; every other game is kept.
   tar_target(
     play_stats_file,
@@ -564,10 +594,10 @@ list(
             dimension_organization
           )$season,
           recruiting = recruiting$hs_class,
-          games = games$season,
+          games = fact_game$season,
           game_team_stats = game_team_stats$season,
           game_player_stats = distinct_values(game_player_stats, "season"),
-          plays = distinct_values(plays, "season"),
+          plays = distinct_values(fact_play, "season"),
           nfl_pbp = distinct_values(nfl_pbp, "season"),
           nfl_snap_counts = nfl_snap_counts$season,
           nfl_rosters_weekly = membership_nfl_roster_weekly(
@@ -655,11 +685,40 @@ list(
     pointblank::all_passed(contract_plays(plays, games, stop_on_fail = FALSE))
   ),
   tar_target(
+    ok_fact_game,
+    pointblank::all_passed(
+      contract_fact_game(fact_game, fact_team_game, stop_on_fail = FALSE)
+    )
+  ),
+  tar_target(
+    ok_fact_team_game,
+    pointblank::all_passed(
+      contract_fact_team_game(
+        fact_team_game,
+        fact_game,
+        dimension_organization,
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
+    ok_fact_play,
+    pointblank::all_passed(
+      contract_fact_play(
+        fact_play,
+        fact_game,
+        fact_team_game,
+        cover_weeks = TRUE,
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
     ok_play_stats,
     pointblank::all_passed(
       contract_play_stats(
         play_stats,
-        plays,
+        fact_play,
         membership_roster(fact_membership_season, dimension_organization),
         stop_on_fail = FALSE
       )
@@ -671,7 +730,7 @@ list(
       contract_player_game(
         player_game,
         game_player_stats,
-        games,
+        games_joined,
         stop_on_fail = FALSE
       )
     )
@@ -682,7 +741,7 @@ list(
       contract_player_usage(
         player_usage,
         player_game,
-        games,
+        games_joined,
         stop_on_fail = FALSE
       )
     )
@@ -999,6 +1058,9 @@ list(
       play_types = ok_play_types,
       play_stat_types = ok_play_stat_types,
       plays = ok_plays,
+      fact_game = ok_fact_game,
+      fact_team_game = ok_fact_team_game,
+      fact_play = ok_fact_play,
       play_stats = ok_play_stats,
       tiers = ok_tiers,
       coach_link = ok_coach_link,
@@ -1205,7 +1267,7 @@ list(
   # Player x game grain (decision 0035): one row per (playerId, gameId) with a
   # stat line; the shared base for per-game usage and opponent-adjusted
   # performance. Derived like career, not published parquet.
-  tar_target(player_game, build_player_game(game_player_stats, games)),
+  tar_target(player_game, build_player_game(game_player_stats, games_joined)),
   # Playing time (issue #50, decision 0038): games appeared out of team games
   # per player-season-team, from player_game. A pipeline step only, not in the
   # DuckDB (decision 0041): read it with tar_read(player_usage).
@@ -1214,7 +1276,7 @@ list(
     build_player_usage(
       player_game,
       membership_roster(fact_membership_season, dimension_organization),
-      games
+      games_joined
     )
   ),
   # Team- and conference-grain derived tables (plans/conferences-teams.md,
@@ -1224,7 +1286,7 @@ list(
     team_season,
     build_team_season(
       roster_enrolled,
-      games,
+      games_joined,
       tiers,
       player_season,
       membership_coaches(fact_membership_season, dimension_organization)
@@ -1245,16 +1307,19 @@ list(
   # Explorer assets (plans/explorer.md, decision 0046): slim JSON the OJS
   # page fetches at runtime, rebuilt on every tar_make() (including the
   # track-mode site build) so the page follows the weekly refresh.
-  tar_target(explorer_team_season, build_explorer_team_season(games, tiers)),
+  tar_target(
+    explorer_team_season,
+    build_explorer_team_season(games_joined, tiers)
+  ),
   tar_target(explorer_teams, build_explorer_teams(teams, explorer_team_season)),
-  tar_target(explorer_meta, build_explorer_meta(games)),
+  tar_target(explorer_meta, build_explorer_meta(games_joined)),
   tar_target(
     ok_explorer,
     pointblank::all_passed(contract_explorer_shell(
       explorer_teams,
       explorer_team_season,
       explorer_meta,
-      games,
+      games_joined,
       stop_on_fail = FALSE
     ))
   ),
@@ -1273,9 +1338,9 @@ list(
   tar_target(
     explorer_team_games,
     build_explorer_team_games(
-      games,
+      games_joined,
       explorer_team_season,
-      distinct_values(plays, "gameId")
+      distinct_values(fact_play, "game_identifier")
     )
   ),
   # Players the play text names that the play-stats log leaves out (mostly
@@ -1289,7 +1354,7 @@ list(
         c("gameId", "playId", "athleteId")
       )
       logged <- dplyr::filter(
-        collect_cols(plays, c("id", "gameId", "playText")),
+        collect_play_cols(fact_play, c("id", "gameId", "playText")),
         .data$gameId %in% logged_stats$gameId
       )
       build_play_text_players(
@@ -1297,7 +1362,7 @@ list(
         logged_stats,
         build_play_mention_directory(
           roster_enrolled,
-          dplyr::filter(games, .data$id %in% logged$gameId)
+          dplyr::filter(games_joined, .data$id %in% logged$gameId)
         )
       )
     }
@@ -1305,8 +1370,8 @@ list(
   tar_target(
     explorer_plays,
     build_explorer_plays(
-      plays,
-      games,
+      fact_play,
+      games_joined,
       teams,
       play_stats,
       explorer_player_seasons,
@@ -1326,7 +1391,7 @@ list(
     ok_explorer_text_players,
     pointblank::all_passed(contract_explorer_text_players(
       explorer_text_players,
-      plays,
+      fact_play,
       play_stats,
       stop_on_fail = FALSE
     ))
@@ -1335,8 +1400,8 @@ list(
     ok_explorer_plays,
     pointblank::all_passed(contract_explorer_plays(
       explorer_plays,
-      plays,
-      games,
+      fact_play,
+      games_joined,
       stop_on_fail = FALSE
     ))
   ),
@@ -1567,7 +1632,12 @@ list(
   ),
   tar_target(
     dimension_organization,
-    build_dimension_organization(teams, tiers, dimension_place_base)
+    build_dimension_organization(
+      teams,
+      tiers,
+      dimension_place_base,
+      fact_team_game = fact_team_game
+    )
   ),
   tar_target(
     dimension_place,
@@ -1653,7 +1723,7 @@ list(
     build_dimension_season(
       college_seasons = membership_seasons,
       national_football_league_seasons = nfl_season_values,
-      games = games,
+      games = fact_game,
       nfl_rosters_weekly = membership_nfl_roster_weekly(fact_membership_week) |>
         dplyr::select("season", "week", "game_type")
     )
@@ -2128,8 +2198,32 @@ list(
         dimension_season,
         "build_dimension_season",
         "link",
-        keys = c("league", "season", "week"),
+        keys = c("league", "season", "season_type", "week"),
         contract_passed = ok_dimension_season
+      ),
+      audit_step(
+        fact_game,
+        "build_fact_game",
+        "link",
+        games,
+        keys = "game_identifier",
+        contract_passed = ok_fact_game
+      ),
+      audit_step(
+        fact_team_game,
+        "build_fact_team_game",
+        "link",
+        games,
+        keys = c("game_identifier", "side"),
+        contract_passed = ok_fact_team_game
+      ),
+      audit_step(
+        fact_play,
+        "build_fact_play",
+        "link",
+        plays,
+        keys = "play_identifier",
+        contract_passed = ok_fact_play
       ),
       audit_step(
         fact_organization_membership,
@@ -2185,7 +2279,7 @@ list(
         explorer_team_season,
         "build_explorer_team_season",
         "features",
-        games,
+        games_joined,
         keys = c("team_id", "season"),
         contract_passed = ok_explorer
       ),
@@ -2193,7 +2287,7 @@ list(
         explorer_team_games,
         "build_explorer_team_games",
         "features",
-        games,
+        games_joined,
         keys = c("team_id", "game_id"),
         contract_passed = ok_explorer_team_games
       ),
@@ -2201,7 +2295,7 @@ list(
         explorer_plays,
         "build_explorer_plays",
         "features",
-        plays,
+        fact_play,
         keys = "play_id",
         contract_passed = ok_explorer_plays
       ),

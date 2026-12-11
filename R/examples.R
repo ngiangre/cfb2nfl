@@ -1214,6 +1214,12 @@ example_target_defs <- list(
   games = function() example_games(),
   fact_game = function() build_fact_game(example_target("games")),
   fact_team_game = function() build_fact_team_game(example_target("games")),
+  games_joined = function() {
+    games_from_facts(
+      example_target("fact_game"),
+      example_target("fact_team_game")
+    )
+  },
   nfl_draft_picks = function() example_nfl_draft_picks(),
   nfl_rosters = function() {
     membership_nfl_roster(example_target("fact_membership_season"))
@@ -1305,7 +1311,7 @@ example_target_defs <- list(
   team_season = function() {
     build_team_season(
       example_target("roster_enrolled"),
-      example_target("games"),
+      example_target("games_joined"),
       example_target("tiers"),
       example_target("player_season"),
       membership_coaches(
@@ -1368,7 +1374,8 @@ example_target_defs <- list(
     build_dimension_organization(
       example_target("teams"),
       example_target("tiers"),
-      example_target("dimension_place_base")
+      example_target("dimension_place_base"),
+      fact_team_game = example_target("fact_team_game")
     )
   },
   fact_membership_season = function() {
@@ -1444,7 +1451,7 @@ example_target_defs <- list(
   player_game = function() {
     build_player_game(
       example_target("game_player_stats"),
-      example_target("games")
+      example_target("games_joined")
     )
   },
   player_usage = function() {
@@ -1454,7 +1461,7 @@ example_target_defs <- list(
         example_target("fact_membership_season"),
         example_target("dimension_organization")
       ),
-      example_target("games")
+      example_target("games_joined")
     )
   }
 )
@@ -1466,7 +1473,7 @@ example_target_defs <- c(
     nfl_players = function() example_nfl_players(),
     explorer_team_season = function() {
       build_explorer_team_season(
-        example_target("games"),
+        example_target("games_joined"),
         example_target("tiers")
       )
     },
@@ -1476,22 +1483,28 @@ example_target_defs <- c(
         example_target("explorer_team_season")
       )
     },
-    explorer_meta = function() build_explorer_meta(example_target("games")),
+    explorer_meta = function() {
+      build_explorer_meta(example_target("games_joined"))
+    },
     explorer_team_games = function() {
       build_explorer_team_games(
-        example_target("games"),
+        example_target("games_joined"),
         example_target("explorer_team_season"),
-        distinct_values(example_target("plays"), "gameId")
+        distinct_values(example_target("fact_play"), "game_identifier")
       )
     },
     explorer_text_players = function() {
-      games <- example_target("games")
+      games <- example_target("games_joined")
+      plays <- collect_play_cols(
+        example_target("fact_play"),
+        c("id", "gameId", "playText")
+      )
       build_play_text_players(
-        example_target("plays"),
+        plays,
         example_target("play_stats"),
         build_play_mention_directory(
           example_target("roster_enrolled"),
-          games[games$id %in% example_target("plays")$gameId, ]
+          games[games$id %in% plays$gameId, ]
         )
       )
     },
@@ -1530,8 +1543,8 @@ example_target_defs <- c(
     },
     explorer_plays = function() {
       build_explorer_plays(
-        example_target("plays"),
-        example_target("games"),
+        example_target("fact_play"),
+        example_target("games_joined"),
         example_target("teams"),
         example_target("play_stats"),
         example_target("explorer_player_seasons"),

@@ -436,3 +436,165 @@ plays_from_facts <- function(fact_play, fact_game, fact_team_game) {
     wallclock = play$wall_clock
   )
 }
+
+#' The calendar slots of a game table
+#'
+#' The distinct `(season, seasonType, week)` of a games table, optionally
+#' limited to some seasons and to completed games, in season, type, week
+#' order. Reads either [build_fact_game()] (`season_type`) or cleaned games
+#' ([clean_games()], `seasonType`), so the week grid, the refresh call
+#' estimate and the played-week coverage contract share one definition of "a
+#' week with games" (decision 0066). The output always names the type
+#' `seasonType`, as the ingest chunks expect.
+#'
+#' @param games A data frame or lazy Arrow table of either shape.
+#' @param seasons Seasons to keep; `NULL` keeps all.
+#' @param completed_only Keep only completed games?
+#' @return A tibble with `season`, `seasonType` and `week`.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' game_week_slots(example_target("fact_game"), completed_only = TRUE)
+#' }
+game_week_slots <- function(games, seasons = NULL, completed_only = FALSE) {
+  games <- collect_cols(
+    games,
+    c("season", "season_type", "seasonType", "week", "completed")
+  )
+  type <- if ("season_type" %in% names(games)) {
+    games$season_type
+  } else {
+    games$seasonType
+  }
+  slots <- tibble::tibble(
+    season = as.integer(games$season),
+    seasonType = as.character(type),
+    week = as.integer(games$week)
+  )
+  keep <- rep(TRUE, nrow(slots))
+  if (!is.null(seasons)) {
+    keep <- keep & slots$season %in% seasons
+  }
+  if (completed_only) {
+    keep <- keep & games$completed %in% TRUE
+  }
+  slots[keep, ] |>
+    dplyr::distinct() |>
+    dplyr::arrange(.data$season, .data$seasonType, .data$week)
+}
+
+#' The weeks a refresh pulls game statistics and plays for
+#'
+#' The completed `(season, seasonType, week)` slots of the selected seasons:
+#' the grid the per-week CFBD ingests map over, so an in-season run skips
+#' scheduled but unplayed weeks. Reads `fact_game`.
+#'
+#' @param fact_game Output of [build_fact_game()].
+#' @param seasons The seasons to pull (see [refresh_seasons()]).
+#' @return A tibble with `season`, `seasonType` and `week`.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' build_week_grid(example_target("fact_game"), 2025L)
+#' }
+build_week_grid <- function(fact_game, seasons) {
+  game_week_slots(fact_game, seasons = seasons, completed_only = TRUE)
+}
+
+#' The games that have plays
+#'
+#' The distinct `(season, gameId)` of the play fact, the shape
+#' [play_stats_games_to_pull()] reads. Only the two columns are read, so a
+#' lazy `fact_play` is never fully loaded.
+#'
+#' @param fact_play Output of [build_fact_play()]; a data frame or lazy Arrow
+#'   table.
+#' @return A tibble with `season` and `gameId`.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' play_games(example_target("fact_play"))
+#' }
+play_games <- function(fact_play) {
+  collect_play_cols(fact_play, c("season", "gameId")) |>
+    dplyr::distinct()
+}
+
+# Legacy play column -> fact_play column, for the columns that are a plain
+# rename. Week, season type, home/away and conferences are game context and
+# have no entry: they come from the game facts.
+play_fact_columns <- c(
+  id = "play_identifier",
+  gameId = "game_identifier",
+  driveId = "drive_source_value",
+  driveNumber = "drive_number",
+  playNumber = "play_number",
+  offense = "recorded_offense_team_name",
+  defense = "recorded_defense_team_name",
+  offenseScore = "offense_score",
+  defenseScore = "defense_score",
+  offenseTimeouts = "offense_timeouts",
+  defenseTimeouts = "defense_timeouts",
+  yardsToGoal = "yards_to_goal",
+  yardsGained = "yards_gained",
+  playTypeId = "play_type_number",
+  playType = "play_type_text",
+  playText = "play_text",
+  ppa = "predicted_points_added",
+  wallclock = "wall_clock"
+)
+
+#' Read play columns by their legacy names
+#'
+#' Pipeline consumers of plays (the explorer, the play-involvement matching,
+#' the contracts) were written against cleaned `plays` names. `collect_play_cols()`
+#' reads those columns from either that table or `fact_play`
+#' ([build_fact_play()]), renaming the fact's columns back (`play_identifier`
+#' to `id`, `recorded_offense_team_name` to `offense`, ...), so each consumer
+#' works on the fact without a second copy of the play table. Only the
+#' requested columns come back, in the order asked, and rows keep their file
+#' order. Columns the fact does not hold (week, season type, home, away,
+#' conferences) are skipped, like [collect_cols()] skips a missing column; join
+#' them from the game facts. `play_column()` names the column a table uses for
+#' a legacy name, for [distinct_values()].
+#'
+#' @param plays Cleaned plays or `fact_play`; a data frame or lazy Arrow table.
+#' @param cols Legacy column names to read; `NULL` reads every column.
+#' @param name One legacy column name.
+#' @return `collect_play_cols()`: a tibble with the legacy names;
+#'   `play_column()`: a single column name.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' fact <- example_target("fact_play")
+#' collect_play_cols(fact, c("id", "gameId", "offense", "ppa"))
+#' play_column(fact, "id")
+#' }
+collect_play_cols <- function(plays, cols = NULL) {
+  keep <- function(out) {
+    if (is.null(cols)) out else out[intersect(cols, names(out))]
+  }
+  if (!"play_identifier" %in% names(plays)) {
+    return(keep(collect_cols(plays, cols)))
+  }
+  src <- if (is.null(cols)) {
+    NULL
+  } else {
+    ifelse(cols %in% names(play_fact_columns), play_fact_columns[cols], cols)
+  }
+  out <- collect_cols(plays, src)
+  back <- stats::setNames(names(play_fact_columns), play_fact_columns)
+  found <- names(out) %in% names(back)
+  names(out)[found] <- back[names(out)[found]]
+  keep(out)
+}
+
+#' @rdname collect_play_cols
+play_column <- function(plays, name) {
+  fact <- play_fact_columns[name]
+  if (!is.na(fact) && fact %in% names(plays)) unname(fact) else name
+}

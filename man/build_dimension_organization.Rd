@@ -74,8 +74,11 @@ Other link:
 \code{\link[=build_fact_organization_membership]{build_fact_organization_membership()}},
 \code{\link[=build_fact_play]{build_fact_play()}},
 \code{\link[=build_fact_team_game]{build_fact_team_game()}},
+\code{\link[=build_week_grid]{build_week_grid()}},
+\code{\link[=collect_play_cols]{collect_play_cols()}},
 \code{\link[=college_program_key]{college_program_key()}},
 \code{\link[=game_only_programs]{game_only_programs()}},
+\code{\link[=game_week_slots]{game_week_slots()}},
 \code{\link[=games_from_facts]{games_from_facts()}},
 \code{\link[=membership_nfl_roster_weekly]{membership_nfl_roster_weekly()}},
 \code{\link[=membership_roster]{membership_roster()}},
@@ -83,6 +86,7 @@ Other link:
 \code{\link[=nfl_season_type]{nfl_season_type()}},
 \code{\link[=organization_coverage]{organization_coverage()}},
 \code{\link[=organization_key_for]{organization_key_for()}},
+\code{\link[=play_games]{play_games()}},
 \code{\link[=register_membership_readers]{register_membership_readers()}},
 \code{\link[=split_school_names]{split_school_names()}}
 }

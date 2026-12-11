@@ -58,6 +58,8 @@ withr::with_envvar(
 \seealso{
 Other refresh mode:
 \code{\link[=estimate_refresh_calls]{estimate_refresh_calls()}},
+\code{\link[=game_fact_path]{game_fact_path()}},
+\code{\link[=game_facts_asset]{game_facts_asset()}},
 \code{\link[=nfl_play_row_counts]{nfl_play_row_counts()}},
 \code{\link{nfl_play_sources}},
 \code{\link[=nfl_refresh_is_full]{nfl_refresh_is_full()}},

@@ -758,8 +758,8 @@ splice_fact_membership_week <- function(
 #'
 #' @param seasons Named list of season vectors for `games`, `player_stats`,
 #'   `roster`, and `recruiting` (as from [refresh_seasons()]).
-#' @param games The published games table (`season`, `seasonType`, `week`,
-#'   `completed`), or `NULL`.
+#' @param games The published games: `fact_game` (`season`, `season_type`,
+#'   `week`, `completed`) or cleaned games (`seasonType`), or `NULL`.
 #' @param default_weeks Played weeks assumed for an unpublished season.
 #' @param play_stats_games Games the per-game play-stats pull will query (0
 #'   when it is off).
@@ -798,12 +798,13 @@ estimate_refresh_calls <- function(
   weeks <- if (is.null(games)) {
     0L
   } else {
-    games |>
-      dplyr::filter(.data$season %in% game_seasons, .data$completed) |>
-      dplyr::distinct(.data$season, .data$seasonType, .data$week) |>
-      nrow()
+    nrow(game_week_slots(games, game_seasons, completed_only = TRUE))
   }
-  known <- if (is.null(games)) integer() else unique(games$season)
+  known <- if (is.null(games)) {
+    integer()
+  } else {
+    unique(collect_cols(games, "season")$season)
+  }
   weeks <- weeks + default_weeks * sum(!game_seasons %in% known)
   calls <- c(
     games = 2L * length(game_seasons),
@@ -888,6 +889,83 @@ parquet_asset <- function(path, build) {
     ))
   }
   path
+}
+
+#' Materialize (in refresh mode) or track the two game facts together
+#'
+#' The pair counterpart of [parquet_asset()] (decision 0066): `fact_game` and
+#' `fact_team_game` describe the same games, so one target owns both files and
+#' a refresh invalidates and publishes them together. In **refresh mode** the
+#' facts are built from the cleaned `games` ([build_fact_game()],
+#' [build_fact_team_game()]) and both are staged before either replaces its
+#' published file, so a failed write cannot leave one fact new and the other
+#' stale. In **track mode** both files must already exist.
+#'
+#' @param paths Named character vector of the two destination parquet paths
+#'   (`fact_game`, `fact_team_game`).
+#' @param games Cleaned games ([clean_games()]), read only in refresh mode.
+#' @return `paths`, so a `format = "file"` target tracks both. Select one with
+#'   [game_fact_path()].
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' paths <- c(
+#'   fact_game = file.path(tempdir(), "fact_game.parquet"),
+#'   fact_team_game = file.path(tempdir(), "fact_team_game.parquet")
+#' )
+#' withr::with_envvar(
+#'   c(CFB2NFL_REFRESH = "true"),
+#'   game_facts_asset(paths, example_games())
+#' )
+#' arrow::read_parquet(paths[["fact_game"]])[1:3, 1:4]
+#' }
+game_facts_asset <- function(paths, games) {
+  if (refresh_enabled()) {
+    rlang::check_installed("arrow", reason = "to write the game facts.")
+    facts <- list(
+      fact_game = build_fact_game(games),
+      fact_team_game = build_fact_team_game(games)
+    )
+    staged <- paste0(paths[names(facts)], ".tmp")
+    on.exit(unlink(staged[file.exists(staged)]), add = TRUE)
+    dir.create(dirname(paths[[1]]), showWarnings = FALSE, recursive = TRUE)
+    for (i in seq_along(facts)) {
+      arrow::write_parquet(facts[[i]], staged[[i]])
+    }
+    file.rename(staged, paths[names(facts)])
+  } else if (!all(file.exists(paths))) {
+    cli::cli_abort(c(
+      "Game fact asset(s) {.path {paths[!file.exists(paths)]}} not found and refresh is off.",
+      "i" = "Download the {.val data-latest} release, or run {.code data-raw/convert-slice4.R} once."
+    ))
+  }
+  paths
+}
+
+#' Pick one game fact file from the pair
+#'
+#' [game_facts_asset()] returns both paths; a target tracking them by file
+#' loses the vector's names, so this selects by file name.
+#'
+#' @param files The paths [game_facts_asset()] returned.
+#' @param name `"fact_game"` or `"fact_team_game"`.
+#' @return The one path whose file is `<name>.parquet`.
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' game_fact_path(
+#'   c("data/fact_team_game.parquet", "data/fact_game.parquet"),
+#'   "fact_game"
+#' )
+#' }
+game_fact_path <- function(files, name) {
+  hit <- files[basename(files) == paste0(name, ".parquet")]
+  if (length(hit) != 1L) {
+    cli::cli_abort("Expected one {.val {name}} file among {.path {files}}.")
+  }
+  hit
 }
 
 #' Is the whole-season play-stats backfill switched on?

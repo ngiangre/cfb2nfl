@@ -449,10 +449,10 @@ output and track-mode builds without legacy files.
 
 ### Task 5: Migrate pipeline consumers
 
-- [ ] Move targets, builders, contracts and explorers to the new facts and
+- [x] Move targets, builders, contracts and explorers to the new facts and
       tested join helpers.
-- [ ] Update week-grid, coverage, play-stat scheduling and explorer partitions.
-- [ ] Run card style and focused downstream tests; re-render every touched card
+- [x] Update week-grid, coverage, play-stat scheduling and explorer partitions.
+- [x] Run card style and focused downstream tests; re-render every touched card
       and commit current thumbnail sidecars.
 
 ### Task 6: Add DuckDB compatibility and semantic mappings
