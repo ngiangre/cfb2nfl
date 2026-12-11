@@ -503,18 +503,18 @@ output and track-mode builds without legacy files.
 
 ### Task 9: Publish and review
 
-- [ ] Convert and upload the three new parquet assets alongside the old files
+- [x] Convert and upload the three new parquet assets alongside the old files
       before merge; reconvert from the latest release immediately before merge
       or pause the scheduled legacy refresh to prevent stale facts.
-- [ ] Run fresh track-mode CI and site build against the release; verify the
+- [x] Run fresh track-mode CI and site build against the release; verify the
       branch uses only new base assets while legacy compatibility views work.
-- [ ] Run `task-reviewer` on the final diff and address findings.
-- [ ] Squash-merge with a conventional commit after CI passes and NEWS is
+- [x] Run `task-reviewer` on the final diff and address findings.
+- [x] Squash-merge with a conventional commit after CI passes and NEWS is
       updated.
-- [ ] Publish the verified DuckDB, remove old raw assets in the coordinated
+- [x] Publish the verified DuckDB, remove old raw assets in the coordinated
       release step, re-dispatch `site.yaml`, and verify old DuckDB queries plus
       new semantic-map nodes on the deployed Data page.
-- [ ] Tick #193 in F26 with `sync_feature_tasks()` only after deployment and
+- [x] Tick #193 in F26 with `sync_feature_tasks()` only after deployment and
       verification; close #193 with parity/call-count results and asset links.
 
 ---
