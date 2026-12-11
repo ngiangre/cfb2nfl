@@ -938,7 +938,7 @@ acceptance criteria.
 - [x] [#190](https://github.com/ngiangre/cfb2nfl/issues/190) feat(data): one person and identifier table plus one draft-selection table (F26 slice 1)
 - [x] [#191](https://github.com/ngiangre/cfb2nfl/issues/191) feat(ontology): American football ontology in Turtle aligned with BFO 2020 (F26 slice 2)
 - [x] [#192](https://github.com/ngiangre/cfb2nfl/issues/192) refactor(data): seasons, organizations, places and memberships (F26 slice 3)
-- [ ] [#193](https://github.com/ngiangre/cfb2nfl/issues/193) refactor(data): games, teams in games and plays (F26 slice 4)
+- [x] [#193](https://github.com/ngiangre/cfb2nfl/issues/193) refactor(data): games, teams in games and plays (F26 slice 4)
 - [ ] [#194](https://github.com/ngiangre/cfb2nfl/issues/194) refactor(data): six statistic tables, one per bearer and grain (F26 slice 5)
 - [ ] [#195](https://github.com/ngiangre/cfb2nfl/issues/195) refactor(data): one assessment table for recruiting, combine and pre-draft grades (F26 slice 6)
 - [ ] [#196](https://github.com/ngiangre/cfb2nfl/issues/196) refactor(data): one concept table for every coded value (F26 slice 7)
