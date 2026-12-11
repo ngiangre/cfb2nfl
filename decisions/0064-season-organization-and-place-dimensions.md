@@ -1,6 +1,6 @@
 # 0064 — Season, organization and place dimensions (F26 slice 3a)
 
-- **Status:** Accepted
+- **Status:** Accepted (season key amended by decision 0066)
 - **Date:** 2026-12-09
 
 ## Context

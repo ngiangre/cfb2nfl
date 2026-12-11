@@ -59,8 +59,8 @@ Kind: **raw** = a cleaned source table, **derived** = built in the pipeline,
 | `nfl_draft_picks` | 4,350 | 34 | nflverse draft pick, 2010-2026 | raw | draft selection + NFL career statistics | 1 | 10 | 1 | 8 | the same selections as `picks` (4,350 of 4,350 slots match) | `fact_draft_selection` (1), `statistic_player_career` (5) |
 | `combine` | 5,710 | 21 | combine invitee | raw | assessment (measurement process) | 7 | 14 | 3 | 25 | draft slot and team copied from the draft | `fact_assessment` (6) |
 | `recruiting` | 37,163 | 8 | high-school recruit | raw | assessment by an evaluator | 3 | 13 | 0 | 18 | untrusted id namespace (0013) | `fact_assessment` + identifier (1, 6) |
-| `games` | 37,187 | 30 | game | raw | process (game) at a site | 11 | 20 | 2 | 55 | 14 `home*`/`away*` columns are two team-in-game rows | `fact_game` + `fact_team_game` (4) |
-| `plays` | 3,173,407 | 32 | play (lazy) | raw | process part of a game | 6 | 11 | 2 | 54 | season/week/teams/conferences copied from the game | `fact_play` (4) |
+| `games` | 37,187 | 30 | game | raw | process (game) at a site | 11 | 20 | 2 | 55 | 16 `home*`/`away*` columns are two team-in-game rows | `fact_game` + `fact_team_game` (4) |
+| `plays` | 3,173,407 | 32 | play (lazy) | raw | process part of a game | 6 | 11 | 2 | 54 | season/week/teams/conferences copied from the game; slice 4 retains only season as splice metadata | `fact_play` (4) |
 | `play_types` | 49 | 3 | play type | raw | controlled vocabulary | 0 | 3 | 0 | 5 | one of three type dimensions | `dimension_concept` (7) |
 | `play_stat_types` | 31 | 2 | play-stat type | raw | controlled vocabulary | 0 | 4 | 0 | 1 | as above | `dimension_concept` (7) |
 | `stat_taxonomy` | 54 | 6 | season stat type | derived (CSV) | controlled vocabulary | 0 | 6 | 0 | 6 | as above; two labels abbreviate | `dimension_concept` (7) |
@@ -134,15 +134,15 @@ From brainstorm step 3, with the audit's corrections:
 | `dimension_person` | `person_key` | person columns everywhere | 1 |
 | `dimension_identifier` | `(namespace, identifier_value)` | the "Join keys" prose; `combine.link_method` | 1 |
 | `fact_draft_selection` | `(draft_year, overall_pick)` | the selection columns of `picks` and `nfl_draft_picks` | 1 |
-| `dimension_season` | `(league, season, week)` | `_meta` season flags | 3 |
+| `dimension_season` | `(league, season, season_type, week)` from slice 4 | `_meta` season flags | 3, amended in 4 |
 | `dimension_organization` | `organization_key` | `teams`, team names everywhere | 3 |
 | `dimension_place` | `place_key` | venue and hometown columns | 3 |
 | `fact_membership_season` | `(person_key, organization_key, season, role)` | `roster`, `coaches`, `nfl_rosters` | 3 |
 | `fact_membership_week` | `(person_key, organization_key, season, week)` | `nfl_rosters_weekly` | 3 |
 | `fact_organization_membership` | `(organization_key, season)` | `conference_tiers`, copied conference columns | 3 |
 | `fact_game` | `game_identifier` | `games` (game-level) | 4 |
-| `fact_team_game` | `(game_identifier, organization_key)` | the 14 home/away columns | 4 |
-| `fact_play` (lazy) | `play_identifier` | `plays` | 4 |
+| `fact_team_game` | `(game_identifier, side)` | the 16 home/away columns | 4 |
+| `fact_play` (lazy) | `play_identifier`; retains operational `season` | `plays` | 4 |
 | `statistic_player_play` (lazy) | `(play_identifier, person_key, statistic)` | `play_stats` | 5 |
 | `statistic_player_game` (lazy) | `(game_identifier, person_key, statistic)` | `game_player_stats`, `nfl_snap_counts` | 5 |
 | `statistic_team_game` | `(game_identifier, organization_key, statistic)` | `game_team_stats` | 5 |
