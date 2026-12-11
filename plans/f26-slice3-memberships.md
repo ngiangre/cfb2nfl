@@ -650,9 +650,11 @@ foreign-key gates.
   `man/`.
 - [x] `vignette-reviewer` on touched cards; `task-reviewer` on the diff;
   `air format .`; `devtools::check()` clean.
-- [ ] Order: refresh and publish the new parquet, open the PR, CI green,
+- [x] Order: refresh and publish the new parquet, open the PR, CI green,
   squash-merge, confirm the site deploy, then remove the old files from the
-  `data-latest` tag and tick #192 with `sync_feature_tasks()`.
+  `data-latest` tag and tick #192 with `sync_feature_tasks()`. Shipped in
+  [#250](https://github.com/ngiangre/cfb2nfl/pull/250); site and R CMD check
+  passed on the merge commit.
 - [x] The old tables' compatibility views stay for one release (D4);
   removal is slice 10 (#199).
 

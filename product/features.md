@@ -937,7 +937,7 @@ acceptance criteria.
 - [ ] [#162](https://github.com/ngiangre/cfb2nfl/issues/162) refactor(data): align the data model with a BFO-based American football ontology and consolidate tables (F26)
 - [x] [#190](https://github.com/ngiangre/cfb2nfl/issues/190) feat(data): one person and identifier table plus one draft-selection table (F26 slice 1)
 - [x] [#191](https://github.com/ngiangre/cfb2nfl/issues/191) feat(ontology): American football ontology in Turtle aligned with BFO 2020 (F26 slice 2)
-- [ ] [#192](https://github.com/ngiangre/cfb2nfl/issues/192) refactor(data): seasons, organizations, places and memberships (F26 slice 3)
+- [x] [#192](https://github.com/ngiangre/cfb2nfl/issues/192) refactor(data): seasons, organizations, places and memberships (F26 slice 3)
 - [ ] [#193](https://github.com/ngiangre/cfb2nfl/issues/193) refactor(data): games, teams in games and plays (F26 slice 4)
 - [ ] [#194](https://github.com/ngiangre/cfb2nfl/issues/194) refactor(data): six statistic tables, one per bearer and grain (F26 slice 5)
 - [ ] [#195](https://github.com/ngiangre/cfb2nfl/issues/195) refactor(data): one assessment table for recruiting, combine and pre-draft grades (F26 slice 6)
@@ -947,6 +947,7 @@ acceptance criteria.
 - [ ] [#199](https://github.com/ngiangre/cfb2nfl/issues/199) refactor(data): semantic-layer views and retiring the compatibility views (F26 slice 10)
 - [x] [PR #201](https://github.com/ngiangre/cfb2nfl/pull/201) docs(product): add F26 ontology-aligned data model card and plan (F26)
 - [x] [PR #237](https://github.com/ngiangre/cfb2nfl/pull/237) docs(product): ship F22, link the F17 forecast issues, renumber F26 slice 1 decision
+- [x] [PR #248](https://github.com/ngiangre/cfb2nfl/pull/248) feat(data): season, organization and place dimensions (F26 slice 3a)
 <!-- /tasks -->
 
 ## C2 · Stay current within the API budget
