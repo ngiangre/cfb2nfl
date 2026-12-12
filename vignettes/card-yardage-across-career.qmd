@@ -41,7 +41,7 @@ register_membership_readers(con)
 # Only seasons the data has finished count, so the season still being played
 # does not pull a group's median down.
 complete_through <- last_complete_cfb_season()
-pos <- signature_positions(collect(tbl(con, "roster")))
+pos <- signature_positions(collect(tbl(con, "membership_roster")))
 sa <- build_season_arcs(
   # Statistic seasons key on the source athlete id (decision 0067); the
   # season-arc builder reads the college rows.

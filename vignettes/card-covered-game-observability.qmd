@@ -53,11 +53,39 @@ usable <- c("QB", "RB", "WR", "LB", "ST")
 # Every regular-season stat line, by player-season, against the team's covered
 # games. Seasons still being played are left out of the rates.
 complete_through <- last_complete_cfb_season()
-gp_all <- tbl(con, "game_player_stats") |>
-  filter(seasonType == "regular") |>
+# Regular-season game stat lines with the player's season team, as the legacy
+# game_player_stats view joined them (decision 0067).
+season_team <- tbl(con, "statistic_player_season") |>
+  filter(league == "college_football_data") |>
+  distinct(
+    identifier_value,
+    season,
+    team = recorded_team_name,
+    conference = recorded_conference
+  )
+game_lines <- tbl(con, "statistic_player_game") |>
+  mutate(gameId = as.integer(game_identifier)) |>
+  inner_join(
+    tbl(con, "fact_game") |>
+      filter(season_type == "regular") |>
+      transmute(gameId = as.integer(game_identifier)),
+    by = "gameId"
+  ) |>
+  left_join(season_team, by = c("identifier_value", "season")) |>
+  transmute(
+    playerId = identifier_value,
+    season,
+    team,
+    conference,
+    gameId,
+    category = statistic_category,
+    statType = statistic,
+    stat = statistic_value
+  )
+gp_all <- game_lines |>
   select(playerId, season, team, gameId, category, statType, stat) |>
   collect()
-pos_of <- tbl(con, "roster") |>
+pos_of <- tbl(con, "membership_roster") |>
   select(playerId, season, team, position) |>
   distinct() |>
   collect() |>
@@ -78,8 +106,7 @@ pos_of <- tbl(con, "roster") |>
   group_by(playerId, season) |>
   slice_head(n = 1) |>
   ungroup()
-covered <- tbl(con, "game_player_stats") |>
-  filter(seasonType == "regular") |>
+covered <- game_lines |>
   distinct(season, team, gameId) |>
   count(season, team, name = "games_covered") |>
   collect()
@@ -211,7 +238,7 @@ ids <- subjects$cfb_athlete_id
 ids_sql <- paste(sprintf("'%s'", ids), collapse = ",")
 roster_rows <- dbGetQuery(
   con,
-  sprintf("SELECT * FROM roster WHERE playerId IN (%s)", ids_sql)
+  sprintf("SELECT * FROM membership_roster WHERE playerId IN (%s)", ids_sql)
 )
 stat_seasons <- dbGetQuery(
   con,
@@ -245,16 +272,21 @@ roster_rows <- drop_pre_enrollment(
 flags <- flag_redshirt(roster_rows, stat_seasons) |>
   select(playerId, season, team) |>
   mutate(playerId = as.character(playerId))
-pass_attempts <- tbl(con, "player_stats") |>
+pass_attempts <- tbl(con, "statistic_player_season") |>
   filter(
-    playerId %in% !!ids,
-    category == "passing",
-    statType == "att"
+    league == "college_football_data",
+    identifier_value %in% !!ids,
+    statistic_category == "passing",
+    statistic == "att"
   ) |>
-  transmute(playerId, season, attempts = as.numeric(stat)) |>
+  transmute(
+    playerId = identifier_value,
+    season,
+    attempts = as.numeric(statistic_value)
+  ) |>
   collect()
-player_games <- tbl(con, "game_player_stats") |>
-  filter(playerId %in% !!ids, seasonType == "regular") |>
+player_games <- game_lines |>
+  filter(playerId %in% !!ids) |>
   distinct(playerId, season, gameId) |>
   count(playerId, season, name = "games_with_stat") |>
   collect()

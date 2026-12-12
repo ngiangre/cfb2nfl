@@ -56,9 +56,10 @@ plays$settings$name
 Other data assets:
 \code{\link[=build_duckdb]{build_duckdb()}},
 \code{\link[=build_meta]{build_meta()}},
-\code{\link[=compatibility_views]{compatibility_views()}},
 \code{\link{lazy_arrow}},
 \code{\link[=schema_manifest]{schema_manifest()}},
+\code{\link{semantic_sql}},
+\code{\link[=semantic_views]{semantic_views()}},
 \code{\link[=write_duckdb_table]{write_duckdb_table()}}
 }
 \concept{data assets}

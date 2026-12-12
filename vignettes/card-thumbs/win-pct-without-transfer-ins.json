@@ -1,7 +1,7 @@
 {
   "id": "win-pct-without-transfer-ins",
   "release": "2026-12-07",
-  "code_hash": "3072a2ca46065ba72214fc556d67deb9",
+  "code_hash": "e28a379b41e748023fd2e64b8de341ce",
   "functions": {
     "build_exit_cohort": "840025d8e73ade1e55da9f6788d5d9b1",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
@@ -16,6 +16,7 @@
     "register_membership_readers": "4ac837bd927c8462615eb406f20d8e84",
     "reused_ids": "9edb9f3fcd7af384ad1940946c44171b",
     "school_record": "70e8382dbc7d050800c5dfbf8e83db70",
+    "team_display": "80cb02296c8b4095a36debea3038d6de",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
     "tier_palette": "25fa7703b3f0ed7d4b5f339a3f0f073c"

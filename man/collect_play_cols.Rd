@@ -77,10 +77,12 @@ Other link:
 \code{\link[=organization_key_for]{organization_key_for()}},
 \code{\link[=parse_statistic_value]{parse_statistic_value()}},
 \code{\link[=play_games]{play_games()}},
+\code{\link[=register_game_readers]{register_game_readers()}},
 \code{\link[=register_membership_readers]{register_membership_readers()}},
 \code{\link[=split_compound_statistic]{split_compound_statistic()}},
 \code{\link[=split_school_names]{split_school_names()}},
-\code{\link[=statistic_name]{statistic_name()}}
+\code{\link[=statistic_name]{statistic_name()}},
+\code{\link[=team_display]{team_display()}}
 }
 \concept{link}
 \keyword{internal}

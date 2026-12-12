@@ -2005,34 +2005,6 @@ tables:
         property: gap_seasons
       - name: transfers
         property: transfers
-  - name: coaches
-    class: coach
-    source_named: true
-    columns:
-      - name: coach_id
-        property: coach_id
-      - name: coach_name
-        property: coach_name
-      - name: school
-        property: school
-      - name: conference
-        property: conference
-      - name: season
-        property: season
-      - name: srs
-        property: simple_rating_system
-      - name: sp_overall
-        property: sp_overall
-      - name: sp_offense
-        property: sp_offense
-      - name: sp_defense
-        property: sp_defense
-      - name: games
-        property: games
-      - name: wins
-        property: wins
-      - name: losses
-        property: losses
   - name: combine
     class: assessment
     source_named: true
@@ -2079,18 +2051,6 @@ tables:
         property: assessment_link_method
       - name: pfr_agrees
         property: pro_football_reference_agrees
-  - name: conference_tiers
-    class: conference_tier_assignment
-    source_named: true
-    columns:
-      - name: season
-        property: season
-      - name: conference
-        property: conference
-      - name: tier
-        property: tier
-      - name: tier_label
-        property: tier_label
   - name: dimension_identifier
     class: identifier
     columns:
@@ -2206,70 +2166,6 @@ tables:
         property: category
       - name: stat
         property: statistic
-  - name: games
-    class: game
-    source_named: true
-    columns:
-      - name: id
-        property: id
-      - name: season
-        property: season
-      - name: week
-        property: week
-      - name: seasonType
-        property: season_type
-      - name: startDate
-        property: start_date
-      - name: startTimeTBD
-        property: start_time_to_be_determined
-      - name: completed
-        property: completed
-      - name: neutralSite
-        property: neutral_site
-      - name: conferenceGame
-        property: conference_game
-      - name: attendance
-        property: attendance
-      - name: venueId
-        property: venue_id
-      - name: venue_name
-        property: venue_name
-      - name: homeId
-        property: home_id
-      - name: homeTeam
-        property: home_team
-      - name: homeClassification
-        property: home_classification
-      - name: homeConference
-        property: home_conference
-      - name: homePoints
-        property: home_points
-      - name: homePregameElo
-        property: home_pregame_elo
-      - name: homePostgameElo
-        property: home_postgame_elo
-      - name: homePostgameWinProbability
-        property: home_postgame_win_probability
-      - name: awayId
-        property: away_id
-      - name: awayTeam
-        property: away_team
-      - name: awayClassification
-        property: away_classification
-      - name: awayConference
-        property: away_conference
-      - name: awayPoints
-        property: away_points
-      - name: awayPregameElo
-        property: away_pregame_elo
-      - name: awayPostgameElo
-        property: away_postgame_elo
-      - name: awayPostgameWinProbability
-        property: away_postgame_win_probability
-      - name: excitementIndex
-        property: excitement_index
-      - name: notes
-        property: notes
   - name: nfl_draft_picks
     class: draft_selection
     source_named: true
@@ -2795,34 +2691,6 @@ tables:
         property: defensive_sacks
       - name: def_ints
         property: defensive_interceptions
-  - name: nfl_rosters
-    class: roster_entry
-    source_named: true
-    columns:
-      - name: gsis_id
-        property: game_stats_and_info_service_id
-      - name: season
-        property: season
-      - name: player_name
-        property: player_name
-      - name: nfl_team
-        property: national_football_league_team
-      - name: position
-        property: roster_entry_position
-      - name: status
-        property: status
-      - name: years_exp
-        property: years_experience
-      - name: height
-        property: roster_entry_height
-      - name: weight
-        property: weight
-      - name: college
-        property: college
-      - name: jersey_number
-        property: jersey_number
-      - name: rookie_year
-        property: rookie_year
   - name: nfl_rosters_weekly
     class: roster_entry
     source_named: true
@@ -3273,74 +3141,6 @@ tables:
         property: statistic_type
       - name: stat
         property: statistic
-  - name: plays
-    class: play
-    source_named: true
-    columns:
-      - name: id
-        property: play_id
-      - name: gameId
-        property: game_id
-      - name: driveId
-        property: drive_id
-      - name: season
-        property: season
-      - name: week
-        property: week
-      - name: seasonType
-        property: season_type
-      - name: driveNumber
-        property: drive_number
-      - name: playNumber
-        property: play_number
-      - name: offense
-        property: offense
-      - name: offenseConference
-        property: offense_conference
-      - name: offenseScore
-        property: offense_score
-      - name: defense
-        property: defense
-      - name: defenseConference
-        property: defense_conference
-      - name: defenseScore
-        property: defense_score
-      - name: home
-        property: home
-      - name: away
-        property: away
-      - name: period
-        property: period
-      - name: clock_minutes
-        property: clock_minutes
-      - name: clock_seconds
-        property: clock_seconds
-      - name: offenseTimeouts
-        property: offense_timeouts
-      - name: defenseTimeouts
-        property: defense_timeouts
-      - name: yardline
-        property: yardline
-      - name: yardsToGoal
-        property: yards_to_goal
-      - name: down
-        property: down
-      - name: distance
-        property: distance
-      - name: yardsGained
-        property: yards_gained
-      - name: scoring
-        property: scoring
-      - name: playTypeId
-        property: play_type_id
-      - name: playType
-        property: play_type
-      - name: playText
-        property: play_text
-      - name: ppa
-        property: predicted_points_added
-      - name: wallclock
-        property: wallclock
   - name: recruiting
     class: assessment
     source_named: true
@@ -3361,34 +3161,6 @@ tables:
         property: recruit_position
       - name: committed_to
         property: committed_to
-  - name: roster
-    class: roster_entry
-    source_named: true
-    columns:
-      - name: playerId
-        property: player_id
-      - name: season
-        property: season
-      - name: first_name
-        property: first_name
-      - name: last_name
-        property: last_name
-      - name: class_year
-        property: class_year
-      - name: team
-        property: team
-      - name: position
-        property: roster_entry_position
-      - name: height
-        property: height
-      - name: weight
-        property: weight
-      - name: jersey
-        property: jersey
-      - name: home_state
-        property: home_state
-      - name: home_city
-        property: home_city
   - name: stat_taxonomy
     class: concept
     source_named: true
@@ -3990,16 +3762,6 @@ foreign_keys:
     property: is_about_identifier
     references_table: dimension_identifier
     references_column: identifier_value
-  - table: player_season_changes
-    column: coach_identifier
-    property: is_about_head_coach
-    references_table: coaches
-    references_column: coach_id
-  - table: player_season_changes
-    column: previous_coach_identifier
-    property: is_about_previous_head_coach
-    references_table: coaches
-    references_column: coach_id
 
   - table: dimension_organization
     column: venue_place_key
@@ -4079,11 +3841,6 @@ foreign_keys:
     references:
       table: fact_team_game
       columns: [game_identifier, side]
-  - table: play_stats
-    column: playId
-    property: is_about_play
-    references_table: fact_play
-    references_column: play_identifier
   - table: statistic_player_play
     column: play_identifier
     property: is_about_play
@@ -4118,11 +3875,6 @@ foreign_keys:
     property: is_about_team_organization
     references_table: dimension_organization
     references_column: organization_key
-  - table: statistic_player_play
-    column: statistic_type_number
-    property: has_type
-    references_table: play_stat_types
-    references_column: id
 
   # Assessments (decision 0068): the fact carries source identifiers; people
   # resolve through dimension_identifier. The recruit namespace is untrusted

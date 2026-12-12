@@ -36,13 +36,13 @@ game_id <- 401856883
 # The game's kickoff date from the games table (plays carry no date).
 game_date <- DBI::dbGetQuery(
   con,
-  "SELECT startDate FROM games WHERE id = ?",
+  "SELECT start_date AS startDate FROM fact_game WHERE game_identifier = ?",
   params = list(as.integer(game_id))
 )$startDate |>
   substr(1, 10) |>
   as.Date() |>
   format("%B %d, %Y")
-teams <- collect(tbl(con, "teams"))
+teams <- team_display(con)
 ```
 
 ```{r}
@@ -57,10 +57,21 @@ matchup <- paste0(home, " vs ", away, ", ", game_date)
 season <- DBI::dbGetQuery(
   con,
   paste0(
-    "SELECT gameId, driveId, driveNumber, playNumber, period, offense, ",
-    "defense, home, away, offenseScore, defenseScore, yardline, yardsToGoal, ",
-    "down, distance, yardsGained, playType, playText, ppa ",
-    "FROM plays WHERE season = 2026"
+    "SELECT p.game_identifier AS gameId, p.drive_source_value AS driveId, ",
+    "p.drive_number AS driveNumber, p.play_number AS playNumber, p.period, ",
+    "p.recorded_offense_team_name AS offense, ",
+    "p.recorded_defense_team_name AS defense, ",
+    "h.recorded_team_name AS home, a.recorded_team_name AS away, ",
+    "p.offense_score AS offenseScore, p.defense_score AS defenseScore, ",
+    "p.yardline, p.yards_to_goal AS yardsToGoal, p.down, p.distance, ",
+    "p.yards_gained AS yardsGained, p.play_type_text AS playType, ",
+    "p.play_text AS playText, p.predicted_points_added AS ppa ",
+    "FROM fact_play p ",
+    "LEFT JOIN fact_team_game h ON h.game_identifier = p.game_identifier ",
+    "AND h.side = 'home' ",
+    "LEFT JOIN fact_team_game a ON a.game_identifier = p.game_identifier ",
+    "AND a.side = 'away' ",
+    "WHERE p.season = 2026"
   )
 )
 fit <- game_ep_fit(season)

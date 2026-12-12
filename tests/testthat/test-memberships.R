@@ -113,35 +113,23 @@ real_membership_inputs <- function() {
   skip_if_not(all(file.exists(paths)), "published data is not available")
   con <- DBI::dbConnect(duckdb::duckdb(), paths[1], read_only = TRUE)
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
-  inputs <- lapply(
-    c(
-      "roster",
-      "coaches",
-      "nfl_rosters",
-      "nfl_rosters_weekly",
-      "conference_tiers"
-    ),
-    \(name) tibble::as_tibble(DBI::dbReadTable(con, name))
+  # The published facts and dimensions are the round-trip's truth: the
+  # legacy-shaped tables are read back out of the facts (the compatibility
+  # views retired in slice 10, decision 0071).
+  inputs <- list(
+    fact = tibble::as_tibble(DBI::dbReadTable(con, "fact_membership_season")),
+    week_fact = tibble::as_tibble(DBI::dbReadTable(
+      con,
+      "fact_membership_week"
+    )),
+    org = tibble::as_tibble(DBI::dbReadTable(con, "dimension_organization"))
   )
-  names(inputs) <- c(
-    "roster",
-    "coaches",
-    "nfl_rosters",
-    "nfl_rosters_weekly",
-    "tiers"
-  )
+  inputs$roster <- membership_roster(inputs$fact, inputs$org)
+  inputs$coaches <- membership_coaches(inputs$fact, inputs$org)
+  inputs$nfl_rosters <- membership_nfl_roster(inputs$fact)
+  inputs$nfl_rosters_weekly <- membership_nfl_roster_weekly(inputs$week_fact)
   inputs$teams <- arrow::read_parquet(paths[2])
   inputs$picks <- arrow::read_parquet(paths[3])
-  inputs$place <- build_dimension_place(
-    inputs$teams,
-    inputs$roster,
-    inputs$picks
-  )
-  inputs$org <- build_dimension_organization(
-    inputs$teams,
-    inputs$tiers,
-    inputs$place
-  )
   inputs
 }
 
@@ -153,15 +141,15 @@ test_that("membership facts round-trip the real published tables", {
     inputs$nfl_rosters,
     inputs$org
   )
-  expect_equal(membership_roster(fact, inputs$org), inputs$roster)
-  expect_equal(membership_coaches(fact, inputs$org), inputs$coaches)
-  expect_equal(membership_nfl_roster(fact), inputs$nfl_rosters)
+  expect_equal(fact, inputs$fact)
 })
 
 test_that("weekly membership round-trips the real published table", {
   inputs <- real_membership_inputs()
-  fact <- build_fact_membership_week(inputs$nfl_rosters_weekly, inputs$org)
-  expect_equal(membership_nfl_roster_weekly(fact), inputs$nfl_rosters_weekly)
+  expect_equal(
+    build_fact_membership_week(inputs$nfl_rosters_weekly, inputs$org),
+    inputs$week_fact
+  )
 })
 
 test_that("season membership refresh scopes college players and rewrites other roles", {

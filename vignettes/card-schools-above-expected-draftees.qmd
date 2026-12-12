@@ -44,7 +44,7 @@ credited <- tbl(con, "team_draft") |>
 team_season <- tbl(con, "team_season") |>
   filter(classification == "fbs", season <= last_season) |>
   collect()
-teams <- tbl(con, "teams") |> collect()
+teams <- team_display(con)
 team_colors <- team_color_values(teams)
 DBI::dbDisconnect(con, shutdown = TRUE)
 ```

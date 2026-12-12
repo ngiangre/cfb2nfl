@@ -597,17 +597,6 @@ test_that("the most often recorded name names a game-only program", {
   )
 })
 
-test_that("the teams compatibility view leaves game-only rows out", {
-  fx <- game_only_fixture()
-  con <- DBI::dbConnect(duckdb::duckdb())
-  on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
-  DBI::dbWriteTable(con, "dimension_organization", fx$org)
-  DBI::dbWriteTable(con, "dimension_place", fx$place)
-  view <- DBI::dbGetQuery(con, compatibility_views()$teams$query)
-  expect_equal(nrow(view), nrow(fx$e$teams))
-  expect_setequal(view$team_id, fx$e$teams$team_id)
-})
-
 test_that("contract_dimension_organization checks the game_only flag", {
   fx <- game_only_fixture()
   ok <- \(x) {
@@ -789,4 +778,55 @@ test_that("contract_fact_organization_membership checks keys, links and tier cov
     contract_fact_organization_membership(fx$fact, fx$organization, 2026L),
     class = "rlang_error"
   )
+})
+
+test_that("team_display rebuilds the legacy teams shape from the dimensions", {
+  teams <- example_teams()
+  place <- build_dimension_place(teams, example_roster(), example_picks())
+  org <- build_dimension_organization(
+    teams,
+    build_conference_tiers(
+      example_player_stats() |>
+        dplyr::transmute(
+          league = "college_football_data",
+          season,
+          recorded_conference = conference
+        )
+    ),
+    place
+  )
+  db <- withr::local_tempfile(fileext = ".duckdb")
+  build_duckdb(list(dimension_organization = org, dimension_place = place), db)
+  con <- DBI::dbConnect(duckdb::duckdb(), db, read_only = TRUE)
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+
+  display <- team_display(con)
+  expect_setequal(
+    names(display),
+    c(
+      "team",
+      "team_id",
+      "mascot",
+      "abbreviation",
+      "conference",
+      "classification",
+      "color",
+      "alt_color",
+      "logo_light",
+      "logo_dark",
+      "venue",
+      "city",
+      "state",
+      "latitude",
+      "longitude"
+    )
+  )
+  joined <- dplyr::arrange(
+    dplyr::left_join(display, teams, by = "team"),
+    .data$team
+  )
+  expect_equal(joined$color.x, joined$color.y)
+  expect_equal(joined$venue.x, joined$venue.y)
+  expect_equal(joined$conference.x, joined$conference.y)
+  expect_equal(joined$latitude.x, joined$latitude.y)
 })

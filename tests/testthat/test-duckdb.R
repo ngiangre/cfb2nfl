@@ -94,7 +94,7 @@ test_that("build_player_season_stats pivots long stats to wide player-season gra
   expect_equal(nrow(build_player_season_stats(dplyr::bind_rows(ps, nfl))), 2L)
 })
 
-test_that("build_duckdb adds _schema_manifest and _meta, plus compatibility views", {
+test_that("build_duckdb adds _schema_manifest and _meta, plus semantic views", {
   skip_if_not_installed("DBI")
   skip_if_not_installed("duckdb")
 
@@ -102,43 +102,38 @@ test_that("build_duckdb adds _schema_manifest and _meta, plus compatibility view
     player_season_changes = data.frame(
       playerId = "1",
       season = 2015L,
-      team = "IU",
-      coach_identifier = 10L,
-      previous_team = NA_character_,
-      previous_tier = NA_integer_,
-      previous_coach_identifier = NA_integer_,
-      transferred = FALSE,
-      transfer_direction = NA_character_,
-      head_coach_changed = FALSE,
-      followed_coach = FALSE
+      team = "IU"
+    )
+  )
+  views <- list(
+    season_teams = list(
+      name = "season_teams",
+      sql = "SELECT season, team FROM player_season_changes",
+      requires = "player_season_changes"
     )
   )
   db <- tempfile(fileext = ".duckdb")
   on.exit(unlink(db), add = TRUE)
-  build_duckdb(tables, db, views = compatibility_views())
+  build_duckdb(tables, db, views = views)
 
   con <- DBI::dbConnect(duckdb::duckdb(), db, read_only = TRUE)
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
 
-  # _schema_manifest is generated from the dictionaries; the renamed table has
-  # one (undocumented names are covered by the schema_manifest unit test below).
+  # _schema_manifest is generated from the dictionaries; views are not
+  # manifest rows (undocumented names are covered by the schema_manifest
+  # unit test below).
   manifest <- DBI::dbGetQuery(con, "SELECT * FROM _schema_manifest")
   expect_setequal(manifest$table_name, "player_season_changes")
   expect_true(manifest$documented[
     manifest$table_name == "player_season_changes"
   ])
-  # Exactly the compatibility views (decision 0062): the old table name reads
-  # the renamed columns under their old names, for one release.
-  views <- DBI::dbGetQuery(
+  # Exactly the views passed in.
+  listed <- DBI::dbGetQuery(
     con,
     "SELECT view_name FROM duckdb_views() WHERE NOT internal"
   )$view_name
-  expect_setequal(views, "ps_change")
-  old <- DBI::dbGetQuery(
-    con,
-    "SELECT coach_id, prev_team, hc_changed FROM ps_change"
-  )
-  expect_equal(nrow(old), 1L)
+  expect_setequal(listed, "season_teams")
+  expect_equal(nrow(DBI::dbGetQuery(con, "SELECT * FROM season_teams")), 1L)
   # _meta records the completeness boundary.
   meta <- DBI::dbGetQuery(con, "SELECT * FROM _meta")
   expect_equal(nrow(meta), 1L)
@@ -150,75 +145,34 @@ test_that("build_duckdb adds _schema_manifest and _meta, plus compatibility view
 test_that("published DuckDB builds reject missing view inputs", {
   db <- withr::local_tempfile(fileext = ".duckdb")
   views <- list(
-    roster = list(
-      table = "fact_membership_season",
-      requires = c("fact_membership_season", "dimension_organization"),
-      renames = character()
+    roster_view = list(
+      name = "roster_view",
+      sql = "SELECT * FROM fact_membership_season",
+      requires = c("fact_membership_season", "dimension_organization")
     )
   )
+  tables <- list(fact_membership_season = data.frame(x = 1L))
   expect_error(
-    build_duckdb(
-      list(fact_membership_season = data.frame(x = 1L)),
-      db,
-      views = views,
-      allow_missing_view_inputs = FALSE
-    ),
+    build_duckdb(tables, db, views = views, allow_missing_view_inputs = FALSE),
     "missing required input tables"
   )
-})
-
-test_that("compatibility views apply a ledger row filter", {
-  ledger <- withr::local_tempfile(fileext = ".csv")
-  writeLines(
-    c(
-      "old_table,old_column,new_table,new_column,slice,filter",
-      "old,,new,,3b,\"value = 'keep'\""
-    ),
-    ledger
-  )
-  views <- compatibility_views(ledger)
-  expect_equal(views$old$filter, "value = 'keep'")
-  db <- withr::local_tempfile(fileext = ".duckdb")
-  build_duckdb(
-    list(new = data.frame(value = c("keep", "drop"))),
-    db,
-    views = views
-  )
+  # Toy bundles skip the view instead.
+  build_duckdb(tables, db, views = views)
   con <- DBI::dbConnect(duckdb::duckdb(), db, read_only = TRUE)
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-  expect_equal(DBI::dbReadTable(con, "old")$value, "keep")
+  expect_false("roster_view" %in% DBI::dbListTables(con))
 })
 
-test_that("membership compatibility views restore every legacy table", {
+test_that("the toy bundle carries the three semantic views", {
   skip_if_not_installed("DBI")
   skip_if_not_installed("duckdb")
   con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-
-  expected <- list(
-    roster = example_roster(),
-    coaches = example_coaches(),
-    nfl_rosters = example_nfl_rosters(),
-    nfl_rosters_weekly = example_nfl_rosters_weekly(),
-    teams = example_teams(),
-    conference_tiers = example_target("tiers")
-  )
-  for (name in names(expected)) {
-    actual <- tibble::as_tibble(DBI::dbReadTable(con, name))
-    wanted <- tibble::as_tibble(expected[[name]])
-    expect_named(actual, names(wanted), label = name)
-    # SQL row order is unspecified without ORDER BY; compare values by sorting.
-    expect_equal(
-      dplyr::arrange(actual, dplyr::across(dplyr::everything())),
-      dplyr::arrange(wanted, dplyr::across(dplyr::everything())),
-      label = name
-    )
-  }
-  base_tables <- DBI::dbGetQuery(
+  listed <- DBI::dbGetQuery(
     con,
-    "SELECT table_name FROM duckdb_tables() WHERE NOT internal"
-  )$table_name
-  expect_false(any(names(expected) %in% base_tables))
+    "SELECT view_name FROM duckdb_views() WHERE NOT internal"
+  )$view_name
+  expect_setequal(listed, c("career_summary", "team_season", "team_draft"))
 })
 
 test_that("schema_manifest reads grain/key from the dictionaries", {
@@ -287,48 +241,4 @@ test_that("build_duckdb copies a lazy parquet table without changing it", {
     )
   }
   expect_identical(read(db_lazy), read(db_eager))
-})
-
-test_that("the slice 8 NFL table renames ship compatibility views", {
-  skip_if_not_installed("DBI")
-  skip_if_not_installed("duckdb")
-
-  tables <- list(
-    national_football_league_play_by_play = data.frame(
-      game_id = "2025_01_GB_CHI",
-      play_id = 1L,
-      season = 2025L
-    ),
-    national_football_league_participation = data.frame(
-      nflverse_game_id = "2025_01_GB_CHI",
-      play_id = 1L,
-      season = 2025L
-    ),
-    # ps_change's compatibility view needs its base table to exist.
-    player_season_changes = data.frame(playerId = "1", season = 2015L)
-  )
-  db <- tempfile(fileext = ".duckdb")
-  on.exit(unlink(db), add = TRUE)
-  build_duckdb(tables, db, views = compatibility_views())
-
-  con <- DBI::dbConnect(duckdb::duckdb(), db, read_only = TRUE)
-  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-
-  views <- DBI::dbGetQuery(
-    con,
-    "SELECT view_name FROM duckdb_views() WHERE NOT internal"
-  )$view_name
-  expect_setequal(
-    views,
-    c("ps_change", "nfl_pbp", "nfl_participation")
-  )
-  # The old names read the same rows and columns, unchanged (F23).
-  old <- DBI::dbGetQuery(con, "SELECT game_id, play_id, season FROM nfl_pbp")
-  expect_identical(names(old), c("game_id", "play_id", "season"))
-  expect_equal(nrow(old), 1L)
-  part <- DBI::dbGetQuery(
-    con,
-    "SELECT nflverse_game_id, play_id, season FROM nfl_participation"
-  )
-  expect_identical(names(part), c("nflverse_game_id", "play_id", "season"))
 })

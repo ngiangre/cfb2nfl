@@ -11,7 +11,7 @@ description: >
   labels (F26 slice 9): the drafted/NFL labels live only in `outcomes`, joined
   at fit time. A derived table: materialized into the DuckDB bundle, not
   published as a standalone parquet. Renamed from `ps_change` (decision 0062);
-  a compatibility view under the old name ships for one release.
+  the compatibility view under the old name was retired in F26 slice 10 (decision 0071).
 columns:
   - name: playerId
     type: string

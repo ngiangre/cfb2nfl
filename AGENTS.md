@@ -91,16 +91,16 @@ all of it. Years 2010–2026.
 | `data/recruiting.parquet` | one HS recruit | CFBD `athleteId`; `stars`/`rating`/`ranking`. Id is an **untrusted** namespace — join only via the name guard (decision 0013) |
 | `data/nfl_draft_picks.parquet` | one NFL draft pick | nflverse; key `(season, round, pick)`. Bridge to `gsis_id`/`pfr_player_id` + PFR career summary (decision 0014) |
 | `data/nfl_player_stats.parquet` | one player-season (regular season) | nflverse; key `(gsis_id, season)`. Weekly stats aggregated to season totals |
-| `data/national_football_league_play_by_play.parquet` (target `nfl_pbp`) | one NFL play, 2022 on | nflverse; key `(game_id, play_id)`. Every nflverse column (EPA, WPA, success); each `*_player_id` is a `gsis_id` (feature F23). Renamed from `nfl_pbp` in slice 8 (decision 0070); the old name ships as a compatibility view for one release |
-| `data/national_football_league_participation.parquet` (target `nfl_participation`) | one NFL play, 2022 on | nflverse; key `(nflverse_game_id, play_id)`. `offense_players`/`defense_players` are `;`-separated gsis ids, linemen included. A season arrives some time after it ends. Renamed from `nfl_participation` in slice 8 (decision 0070); the old name ships as a compatibility view for one release |
+| `data/national_football_league_play_by_play.parquet` (target `nfl_pbp`) | one NFL play, 2022 on | nflverse; key `(game_id, play_id)`. Every nflverse column (EPA, WPA, success); each `*_player_id` is a `gsis_id` (feature F23). Renamed from `nfl_pbp` in slice 8 (decision 0070); the old-name compatibility view was retired in slice 10 (decision 0071) |
+| `data/national_football_league_participation.parquet` (target `nfl_participation`) | one NFL play, 2022 on | nflverse; key `(nflverse_game_id, play_id)`. `offense_players`/`defense_players` are `;`-separated gsis ids, linemen included. A season arrives some time after it ends. Renamed from `nfl_participation` in slice 8 (decision 0070); the old-name compatibility view was retired in slice 10 (decision 0071) |
 | `data/nfl_snap_counts.parquet` | one NFL player-game, 2022 on | nflverse (PFR); key `(game_id, pfr_player_id)`. Join `nfl_rosters_weekly` on `pfr_id` + season + week |
 | `data/fact_game.parquet` | one college game | key `game_identifier` (CFBD game id); calendar slot `(league, season, season_type, week)` is a composite foreign key into `dimension_season`; game-level source attributes (decision 0066) |
 | `data/fact_team_game.parquet` | one team in one game (`home`/`away`, even at a neutral site) | key `(game_identifier, side)`; points, Elo, win probability and the game's recorded team name/conference/classification; `organization_key` joins `dimension_organization` (decision 0066) |
 | `data/fact_play.parquet` | one play (lazy table) | key `play_identifier` (string); `game_identifier` joins `fact_game`; `(game_identifier, offense_side)`/`(game_identifier, defense_side)` join `fact_team_game`; only the operational `season` is duplicated, no copied game context. `play_stats.playId` joins `play_identifier`. ~280 calls for every season (one per played week) |
-| `games`, `plays` (**DuckDB compatibility views only**) | old wide game / old play shape | rebuilt from the three facts for one release (slice 10 removes them); `data/games.parquet` and `data/plays.parquet` are retired as pipeline inputs, nothing reads them (decision 0066) |
+| `games`, `plays` (**retired**) | old wide game / old play shape | replaced by `fact_game`/`fact_team_game`/`fact_play`; no DuckDB view remains (slice 10, decision 0071); `data/games.parquet` and `data/plays.parquet` are retired as pipeline inputs (decision 0066) |
 | `data/play_stats.parquet` | **long**: athlete-play-stat | key `(playId, athleteId, statTypeId)`; `athleteId` is the shared athlete namespace (no name guard); `playId` → `fact_play.play_identifier`. Pulled per game: the current season weekly (2026 on), past seasons only when backfilled (2025 and 2024 so far); the rest have no rows yet |
-| `data/play_types.parquet`, `data/play_stat_types.parquet` | one play / play-stat type | key `id`; display dimensions for `fact_play.playTypeId` / `play_stats.statTypeId`. CFBD's `Uncategorized`/`placeholder` types are kept. Replaced by `dimension_concept` (slice 7); retired in slice 10 |
-| `dimension_concept` (DuckDB-only) | one coded value | key `(scheme, code)`; every vocabulary the tables key on — play types, play-stat types, season statistics (with `statistic_phase` as `broader`), conference tiers, position groups and raw position codes, membership roles, NFL roster statuses (decision 0069). `play_types`/`play_stat_types`/`stat_taxonomy` keep their published form for one release |
+| `data/play_types.parquet`, `data/play_stat_types.parquet` | one play / play-stat type | key `id`; display dimensions for `fact_play.playTypeId` / `play_stats.statTypeId`. CFBD's `Uncategorized`/`placeholder` types are kept. Replaced by `dimension_concept` (slice 7); the parquet stays published (pipeline inputs) but the tables left the DuckDB in slice 10 (decision 0071) |
+| `dimension_concept` (DuckDB-only) | one coded value | key `(scheme, code)`; every vocabulary the tables key on — play types, play-stat types, season statistics (with `statistic_phase` as `broader`), conference tiers, position groups and raw position codes, membership roles, NFL roster statuses (decision 0069). `dimension_concept` is the vocabulary; `play_types`/`play_stat_types` (parquet only) and `stat_taxonomy` (package data) are no longer in the DuckDB |
 | `data/statistic_player_play.parquet` | **long**: athlete-play-stat (lazy) | F26 slice 5 (decision 0067): `play_identifier` joins `fact_play`; source ids (`identifier_namespace`/`identifier_value`), never `person_key`; `game_identifier`/`season` are operational splice keys only |
 | `data/statistic_player_game.parquet` | **long**: player-game-stat (lazy) | pools CFBD `game_player_stats` + NFL `nfl_snap_counts` under `league`; compounds split; `_pct` dropped; season is the splice key |
 | `data/statistic_team_game.parquet` | **long**: team-game-stat | compounds split (`thirdDownEff` "3-12" → `third_down_conversions`/`third_down_attempts`); possession time in seconds; `organization_key` from the CFBD team id |
@@ -121,10 +121,17 @@ all of it. Years 2010–2026.
   (`coach_identifier`, `previous_*`, `head_coach_changed`,
   `simple_rating_system`, `sp_plus_*`), and coded values like
   `round_1`/`undrafted_free_agent`. `gsis_id` is a sourced proper noun — do
-  not spell it out. For **one release** the DuckDB keeps a `ps_change`
-  compatibility view with the old names (`inst/ontology/renames.csv`
-  drives it; slice 10, issue #199, removes it). Internal code reads
-  `player_season_changes` directly — the view is for downstream readers only.
+  not spell it out. The `ps_change`
+  compatibility view is gone (slice 10, decision 0071);
+  `inst/ontology/renames.csv` stays as the rename ledger (documentation
+  only). Internal code reads `player_season_changes` directly.
+- **Semantic views, no compatibility views (decision 0071, F26 slice 10):**
+  `career_summary`, `team_season` and `team_draft` are DuckDB-only views from
+  `semantic_views()` (`R/semantic_views.R`, no parquet; they reproduce the R
+  builders exactly, which stay in the pipeline); `player_game` is the one
+  materialized semantic view (`build_player_game()`). The bundle is the star
+  schema plus those three views; no old name resolves. See
+  [decisions/0071](decisions/0071-semantic-views-and-no-compatibility-views.md).
 - **Game facts (decision 0066, F26 slice 4):** `games`/`plays` became
   `fact_game`, `fact_team_game` and `fact_play`. **`season_type` is part of the
   calendar key** `(league, season, season_type, week)` (`dimension_season`
@@ -135,10 +142,11 @@ all of it. Years 2010–2026.
   The pipeline no longer reads `games.parquet`/`plays.parquet` (a fresh
   track-mode build works without them); `games_joined` rebuilds the wide
   game grain in-pipeline via `games_from_facts()`. One-time legacy conversion:
-  `Rscript data-raw/convert-slice4.R` (0 CFBD calls). For **one release** the
-  DuckDB keeps old-shaped `games`/`plays` compatibility views (slice 10,
-  issue #199, removes them); some cards still read those views and migrate
-  then.
+  `Rscript data-raw/convert-slice4.R` (0 CFBD calls). The old-shaped
+  `games`/`plays` DuckDB compatibility views no longer exist (slice 10,
+  decision 0071): cards read `fact_game`/`fact_team_game`/`fact_play`, and
+  card helpers that still query the legacy names get session-local TEMP views
+  from `register_game_readers()` (`R/game_facts.R`).
 - **Statistic tables carry source ids, not `person_key`** (decision 0067):
   the six `statistic_*` tables (slice 5) key on `identifier_namespace`/
   `identifier_value` like the facts, and join people through
@@ -146,14 +154,16 @@ all of it. Years 2010–2026.
   0049 NFL) rewrites rows without touching the identity build. Compound
   source values are split into single measures (`third_down_conversions` +
   `third_down_attempts`, possession time → seconds); placeholder values
-  (`"--"`) drop. The legacy raw statistic tables are still published for one
-  release; in the DuckDB five of them (`play_stats`, `game_player_stats`,
-  `game_team_stats`, `player_stats`, `nfl_player_stats`) are compatibility
-  views rebuilt from the statistic tables (snake-cased statistic names, split
-  compounds, doubles — the rename ledger documents the mapping), while
+  (`"--"`) drop. The wide cleaned tables (`play_stats`, `game_player_stats`,
+  `game_team_stats`, `player_stats`, `nfl_player_stats`) stay **published as
+  raw sources** (parquet; the ingest product the statistic builders consume,
+  and `play_stats` the per-game store) but have no DuckDB presence: their
+  compatibility views were retired in slice 10 (decision 0071, which closed
+  F26), so the DuckDB reads the `statistic_*` tables (snake-cased statistic
+  names, split compounds; the rename ledger documents the mapping).
   `nfl_snap_counts` keeps its base table because its PFR game context
   (pfr_game_id, game_type, opponent) exists nowhere else. Pipeline code reads
-  the statistic tables directly; slice 10 retires the legacy names.
+  the statistic tables directly.
 
 - **Assessments are one long fact on source ids** (decision 0068):
   `fact_assessment` (slice 6) melts `recruiting` ratings, `combine`
@@ -163,8 +173,7 @@ all of it. Years 2010–2026.
   in-career/pre-draft boundary is data. Combine invitees with no CFBD
   athlete id contribute no rows — no identifier, no guessed link — so their
   assessments exist only on `combine`. The three sources stay published raw
-  tables (the recruit name guard and `committed_to` live nowhere else);
-  their retirement is slice 10's cleanup.
+  tables (the recruit name guard and `committed_to` live nowhere else).
 
 - **Labels live on `outcomes` only.** `link_drafted()` is deleted: no draft
   label rides the player-season chain (`model_table` is label-free). Every
@@ -191,9 +200,11 @@ all of it. Years 2010–2026.
   `fact_organization_membership` (conference and tier by season, 2010 on).
   Slice 3b (decision 0065) adds the two published membership facts from
   `R/memberships.R`; `roster`, `coaches`, `nfl_rosters`,
-  `nfl_rosters_weekly`, `teams` and `conference_tiers` are one-release DuckDB
-  compatibility views, not duplicated base tables. Their old parquet files,
-  except `teams.parquet` (still a dimension source), are retired.
+  `nfl_rosters_weekly`, `teams` and `conference_tiers` no longer exist in the
+  DuckDB (their compatibility views were retired in slice 10, decision 0071);
+  cards read `membership_roster()` (`register_membership_readers()`) and
+  `team_display()` (`R/organizations.R`). Their old parquet files, except
+  `teams.parquet` (still a dimension source), are retired.
   `inst/ontology/cfb.ttl` is **generated** from `model.yml` by
   `write_ontology_ttl()` (target `ontology_ttl`, decision 0063): never
   hand-edit it. Every published table and column needs a `model.yml` entry
@@ -398,7 +409,7 @@ all of it. Years 2010–2026.
   `absence.R`, `season_arc.R`, `game_production.R`, `combine_funnel.R`),
   outcomes stage (`outcomes.R`, `career_end.R`, `competing_outcomes.R`),
   model stage (`model.R`, `rates.R`), contracts (`contracts.R`), audit
-  (`audit.R`), data assets (`duckdb.R`, `lazy.R`), explorer assets
+  (`audit.R`), data assets (`duckdb.R`, `lazy.R`, `semantic_views.R`), explorer assets
   (`explorer*.R`, `semantic_map.R`), card helpers (`card.R`, `card_style.R`, `cards_*.R`,
   `draft_cards.R`, `endings_cards.R`), app modules (`app_*.R`, `mod_*.R`,
   `run_app.R`, `disable_autoreload.R`, `erd.R`), shared helpers
@@ -417,8 +428,8 @@ all of it. Years 2010–2026.
   **cleaned** parquet via `parquet_asset(path, \() clean_*(raw_*))` — refresh
   cleans+writes, track mode tracks the existing/downloaded file (no key, no
   re-clean); `<table>` then reads that cleaned parquet. So **parquet == DuckDB
-  base table == dict schema** (decision 0018); compatibility views are the
-  legacy exception. `roster_cleaned`, `coaches_cleaned`, `nfl_rosters_cleaned`
+  base table == dict schema** (decision 0018); the DuckDB has no compatibility
+  views, only the semantic views. `roster_cleaned`, `coaches_cleaned`, `nfl_rosters_cleaned`
   and `nfl_rosters_weekly_cleaned` are refresh-only intermediates feeding the
   membership facts, not release assets. `conference_tiers` derives in either
   mode from `player_stats` via `build_conference_tiers()`
@@ -524,7 +535,9 @@ all of it. Years 2010–2026.
   refresh-mode `tar_make()` (decision 0017), then uploaded as
   `*.{parquet,duckdb}`. Model map + join namespaces documented in
   `inst/data-model.md` (links each table to `inst/dict/*.yml`). New tables must
-  be added to the `duckdb_file` table list and to `inst/data-model.md`.
+  be added to the `duckdb_file` table list and to `inst/data-model.md`. The
+  three semantic views (`career_summary`, `team_season`, `team_draft`) are
+  created by `semantic_views()`, not bundled as tables (decision 0071).
 - **Keep the data model lean** (decision 0041). A new *derived* table starts
   in the investigation that needs it: write and test the `build_*()` function
   in `R/`, then call it in the card on the tables it already loads. Promote it

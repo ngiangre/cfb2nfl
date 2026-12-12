@@ -40,9 +40,9 @@ shiny::testServer(
   mod_table_browser_server,
   args = list(
     con = d$con,
-    table = "roster",
+    table = "picks",
     dict = d$dict,
-    n_rows = d$n_rows[["roster"]]
+    n_rows = d$n_rows[["picks"]]
   ),
   print(output$subtitle)
 )

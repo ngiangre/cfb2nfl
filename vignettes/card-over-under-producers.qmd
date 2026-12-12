@@ -51,7 +51,7 @@ credited <- tbl(con, "team_draft") |>
     tier_label != "FCS and below"
   ) |>
   collect()
-teams <- tbl(con, "teams") |> collect()
+teams <- team_display(con)
 team_colors <- team_color_values(teams)
 DBI::dbDisconnect(con, shutdown = TRUE)
 ```

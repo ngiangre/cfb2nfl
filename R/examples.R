@@ -1791,8 +1791,8 @@ example_target <- function(name) {
 #'
 #' [build_duckdb()] on the toy tables (the wide `player_season_stats` the
 #' app opens first, the long stats, membership facts, picks, the game, team-game and play facts, play
-#' stats, outcomes and the stat taxonomy), written once per session to a
-#' temporary file. Legacy table names are compatibility views. The app and
+#' stats and outcomes, plus the semantic views), written once per session to a
+#' temporary file. The app and
 #' Data-page examples read it in place of the published `data/cfb2nfl.duckdb`.
 #'
 #' @return The path to the DuckDB file.
@@ -1813,6 +1813,7 @@ example_duckdb <- function() {
           example_target("statistic_player_season")
         ),
         picks = example_picks(),
+        recruiting = example_target("recruiting"),
         fact_game = example_target("fact_game"),
         fact_team_game = example_target("fact_team_game"),
         fact_play = example_target("fact_play"),
@@ -1828,8 +1829,6 @@ example_duckdb <- function() {
         statistic_player_season = example_target("statistic_player_season"),
         statistic_team_season = example_target("statistic_team_season"),
         statistic_player_career = example_target("statistic_player_career"),
-        play_types = example_target("play_types"),
-        play_stat_types = example_target("play_stat_types"),
         fact_organization_membership = build_fact_organization_membership(
           example_target("dimension_organization"),
           example_target("tiers"),
@@ -1842,11 +1841,10 @@ example_duckdb <- function() {
         fact_membership_season = example_target("fact_membership_season"),
         fact_membership_week = example_target("fact_membership_week"),
         combine = example_combine(),
-        nfl_snap_counts = example_nfl_snap_counts(),
-        stat_taxonomy = stat_taxonomy()
+        nfl_snap_counts = example_nfl_snap_counts()
       ),
       db_path = path,
-      views = compatibility_views()
+      views = semantic_views()
     ))
     assign("duckdb", path, envir = example_cache)
   }

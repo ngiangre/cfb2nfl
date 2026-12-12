@@ -160,6 +160,12 @@ reactable::reactable(
 )
 ```
 
+Every renamed published name is listed below. While a rename was fresh, the
+old name kept working in the DuckDB through a compatibility view for one
+release; the last of those views was retired with slice 10
+([decision 0071](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0071-semantic-views-and-no-compatibility-views.md)),
+so this table is now the map.
+
 ```{r}
 #| label: renames
 renames_path <- file.path(root, "inst", "ontology", "renames.csv")

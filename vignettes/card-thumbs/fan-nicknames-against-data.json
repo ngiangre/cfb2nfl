@@ -1,7 +1,7 @@
 {
   "id": "fan-nicknames-against-data",
   "release": "2026-12-07",
-  "code_hash": "23b9bf7fb2506a7cd6c911632a3a9953",
+  "code_hash": "d1e4d67fb9d5447ec33b76b818e29edb",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "draft_rates": "5dbe56b07e28be7bf39b6461d0446904",
@@ -9,6 +9,7 @@
     "highlight_colors": "e6a6b964e0ab4b50554810d8bd6b76ca",
     "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
     "team_color_values": "81a321483d63e897ef3195d95350a746",
+    "team_display": "80cb02296c8b4095a36debea3038d6de",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
   }
