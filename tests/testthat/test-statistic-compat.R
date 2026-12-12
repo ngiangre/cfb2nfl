@@ -19,14 +19,22 @@ describe_cols <- function(con, name) {
 }
 
 # Rows in `a` not in `b`, as a multiset (NULLs equal, duplicates counted).
-# Each side may be a table name or a full SELECT (wrapped in parentheses).
+# Each side may be a table name (bare identifier) or a full SELECT (wrapped
+# in parentheses).
 except_all <- function(con, a, b) {
+  wrap <- function(x) {
+    if (grepl("^SELECT", x, ignore.case = TRUE)) {
+      paste0("(", x, ")")
+    } else {
+      x
+    }
+  }
   DBI::dbGetQuery(
     con,
     sprintf(
-      "SELECT COUNT(*) AS n FROM (SELECT * FROM (%s) EXCEPT ALL SELECT * FROM (%s))",
-      a,
-      b
+      "SELECT COUNT(*) AS n FROM (SELECT * FROM %s EXCEPT ALL SELECT * FROM %s)",
+      wrap(a),
+      wrap(b)
     )
   )$n
 }
