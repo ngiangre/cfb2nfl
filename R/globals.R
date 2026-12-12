@@ -218,6 +218,12 @@ utils::globalVariables(c(
   "statistic_category",
   "statistic_type_number",
   "statistic_value",
+  # pointblank::vars() targets in the assessment-fact contract (F26 slice 6)
+  "evaluator",
+  "assessment_year",
+  "measure",
+  "measure_value",
+  "epoch",
   # parity_snapshot()/parity_diff()
   "section",
   "section_a",
