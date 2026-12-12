@@ -838,7 +838,10 @@ acceptance criteria.
     to one of its classes or properties (criterion 11's test). A test fails
     on any of these.
   - [ ] Every published base table outside `nfl_pbp` and
-    `nfl_participation` is a dimension, a fact or a statistic table of one
+    `nfl_participation` (the F23 play-level tables, renamed to
+    `national_football_league_play_by_play` and
+    `national_football_league_participation` in slice 8; the old names are
+    compatibility views) is a dimension, a fact or a statistic table of one
     grain (`dimension_`, `fact_`, `statistic_` prefixes), and a contract
     fails on a foreign key that does not resolve to its dimension.
   - [ ] Every new table, column and concept code is spelled out; each
@@ -846,8 +849,10 @@ acceptance criteria.
     `skos:definition` and `dcterms:source` in `cfb.ttl`. A test splits
     every new name on `_` and fails on a token that is neither in the
     committed word list `inst/ontology/words.txt` nor a sourced concept
-    (`sp_plus` and `elo` pass as sourced concepts; `nfl_pbp` and
-    `nfl_participation` columns and compatibility-view names are exempt).
+    (`sp_plus` and `elo` pass as sourced concepts; the F23 play-level tables'
+    source-named columns — `national_football_league_play_by_play` and
+    `national_football_league_participation` since slice 8 — and the
+    compatibility-view names are exempt).
   - [ ] Each person appears once in `dimension_person` with a
     `dimension_identifier` crosswalk over the seven person-identifier
     namespaces (link method and recycled-id flag included; ids that knowingly
@@ -859,7 +864,8 @@ acceptance criteria.
     the Data page publishes an old-name to new-name table for every renamed
     table and column.
   - [ ] Counting base tables and their columns only (no views), and
-    excluding `nfl_pbp` and `nfl_participation`, the published model has
+    excluding `national_football_league_play_by_play` and
+    `national_football_league_participation` (F23, renamed in slice 8), the published model has
     fewer tables and fewer columns than on 2026-12-03 once the
     compatibility views are removed; each `data-model.md` example query
     runs in a test against the new DuckDB with no more joins between fact
@@ -942,6 +948,13 @@ acceptance criteria.
   byte-identical with the page HTML carrying the fixed labels, and the
   plan's call-log box ticked; parity result and 0 calls recorded in
   decision 0069's Outcome, this card's Links line updated).
+  Slice 8 (2026-12-12): task-reviewer on PR #257: delivers after changes
+  (1, applied: this card's Review line; also a direct unit test for the
+  empty-compound fallback the slice 8 dry run exposed in slice 5's
+  `build_statistic_player_game()`, and the criteria wording notes the
+  renamed F23 table names). Parity 0 changed/0 added; refresh-nfl dry run
+  0 calls; renamed parquet published on data-latest, old assets removed
+  (decision 0070's Outcome).
 - **Tasks:**
 <!-- tasks F26 -->
 - [ ] [#162](https://github.com/ngiangre/cfb2nfl/issues/162) refactor(data): align the data model with a BFO-based American football ontology and consolidate tables (F26)

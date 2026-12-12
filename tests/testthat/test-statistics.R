@@ -193,3 +193,44 @@ test_that("build_statistic_player_career melts the nfl_draft_picks block", {
     expected[names(expected) %in% games$identifier_value]
   )
 })
+
+test_that("build_statistic_player_game tolerates a season with no compound stats", {
+  # The empty fallback must fire on row count: bind_rows(list()) is a
+  # 0-row, 0-col tibble, not NULL (slice 5 bug the slice 8 dry run found).
+  empty_gps <- clean_game_player_stats(tibble::tibble(
+    gameId = integer(),
+    season = integer(),
+    week = integer(),
+    seasonType = character(),
+    team = character(),
+    conference = character(),
+    homeAway = character(),
+    points = integer(),
+    category = character(),
+    statType = character(),
+    playerId = character(),
+    player = character(),
+    stat = character()
+  ))
+  snaps <- clean_nfl_snap_counts(tibble::tibble(
+    game_id = "2025_01_GB_CHI",
+    pfr_game_id = "2025_01_GB_CHI",
+    season = 2025L,
+    game_type = "REG",
+    week = 1L,
+    player = "Zadarius Smith",
+    pfr_player_id = "smithza00",
+    position = "DL",
+    team = "GNB",
+    opponent = "CHI",
+    offense_snaps = 10L,
+    offense_pct = "100%",
+    defense_snaps = 0L,
+    defense_pct = "0%",
+    st_snaps = 0L,
+    st_pct = "0%"
+  ))
+  out <- build_statistic_player_game(empty_gps, snaps)
+  expect_true(all(out$league == "national_football_league"))
+  expect_true("offense_snaps" %in% out$statistic)
+})
