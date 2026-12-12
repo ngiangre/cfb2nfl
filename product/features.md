@@ -964,14 +964,15 @@ acceptance criteria.
 - [x] [#193](https://github.com/ngiangre/cfb2nfl/issues/193) refactor(data): games, teams in games and plays (F26 slice 4)
 - [x] [#194](https://github.com/ngiangre/cfb2nfl/issues/194) refactor(data): six statistic tables, one per bearer and grain (F26 slice 5)
 - [x] [#195](https://github.com/ngiangre/cfb2nfl/issues/195) refactor(data): one assessment table for recruiting, combine and pre-draft grades (F26 slice 6)
-- [ ] [#196](https://github.com/ngiangre/cfb2nfl/issues/196) refactor(data): one concept table for every coded value (F26 slice 7)
-- [ ] [#197](https://github.com/ngiangre/cfb2nfl/issues/197) refactor(data): spelled-out names for the NFL play-level tables (F26 slice 8)
+- [x] [#196](https://github.com/ngiangre/cfb2nfl/issues/196) refactor(data): one concept table for every coded value (F26 slice 7)
+- [x] [#197](https://github.com/ngiangre/cfb2nfl/issues/197) refactor(data): spelled-out names for the NFL play-level tables (F26 slice 8)
 - [x] [#198](https://github.com/ngiangre/cfb2nfl/issues/198) refactor(model): person-season unit, labels out of feature tables, timing contract (F26 slice 9)
 - [ ] [#199](https://github.com/ngiangre/cfb2nfl/issues/199) refactor(data): semantic-layer views and retiring the compatibility views (F26 slice 10)
 - [x] [PR #201](https://github.com/ngiangre/cfb2nfl/pull/201) docs(product): add F26 ontology-aligned data model card and plan (F26)
 - [x] [PR #237](https://github.com/ngiangre/cfb2nfl/pull/237) docs(product): ship F22, link the F17 forecast issues, renumber F26 slice 1 decision
 - [x] [PR #248](https://github.com/ngiangre/cfb2nfl/pull/248) feat(data): season, organization and place dimensions (F26 slice 3a)
-- [ ] [PR #256](https://github.com/ngiangre/cfb2nfl/pull/256) feat(data): one concept table for every coded value (F26 slice 7)
+- [x] [PR #256](https://github.com/ngiangre/cfb2nfl/pull/256) feat(data): one concept table for every coded value (F26 slice 7)
+- [x] [PR #257](https://github.com/ngiangre/cfb2nfl/pull/257) feat(data): spelled-out names for the NFL play-level tables (F26 slice 8)
 <!-- /tasks -->
 
 ## C2 · Stay current within the API budget
