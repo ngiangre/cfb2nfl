@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -62,7 +62,7 @@ jobs:
 
       - name: Cache the ROBOT jar
         id: robot-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/robot/robot.jar
           key: robot-${{ env.ROBOT_VERSION }}
