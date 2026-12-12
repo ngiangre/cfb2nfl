@@ -945,7 +945,7 @@ acceptance criteria.
 - [x] [#192](https://github.com/ngiangre/cfb2nfl/issues/192) refactor(data): seasons, organizations, places and memberships (F26 slice 3)
 - [x] [#193](https://github.com/ngiangre/cfb2nfl/issues/193) refactor(data): games, teams in games and plays (F26 slice 4)
 - [x] [#194](https://github.com/ngiangre/cfb2nfl/issues/194) refactor(data): six statistic tables, one per bearer and grain (F26 slice 5)
-- [ ] [#195](https://github.com/ngiangre/cfb2nfl/issues/195) refactor(data): one assessment table for recruiting, combine and pre-draft grades (F26 slice 6)
+- [x] [#195](https://github.com/ngiangre/cfb2nfl/issues/195) refactor(data): one assessment table for recruiting, combine and pre-draft grades (F26 slice 6)
 - [ ] [#196](https://github.com/ngiangre/cfb2nfl/issues/196) refactor(data): one concept table for every coded value (F26 slice 7)
 - [ ] [#197](https://github.com/ngiangre/cfb2nfl/issues/197) refactor(data): spelled-out names for the NFL play-level tables (F26 slice 8)
 - [x] [#198](https://github.com/ngiangre/cfb2nfl/issues/198) refactor(model): person-season unit, labels out of feature tables, timing contract (F26 slice 9)
