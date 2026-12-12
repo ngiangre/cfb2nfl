@@ -12,12 +12,12 @@ clean_nfl_participation(nfl_participation)
 \value{
 A tibble, one row per NFL play (unique on \code{nflverse_game_id},
 \code{play_id}), with \code{season} added and the columns and types of
-\code{inst/dict/nfl_participation.yml}.
+\code{inst/dict/national_football_league_participation.yml}.
 }
 \description{
 Adds \code{season} (the first four characters of \code{nflverse_game_id}, which
 nflverse does not ship as a column) so the table splices by season like
-the others, then conforms to \code{inst/dict/nfl_participation.yml}.
+the others, then conforms to \code{inst/dict/national_football_league_participation.yml}.
 }
 \examples{
 \dontrun{

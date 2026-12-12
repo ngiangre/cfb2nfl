@@ -2342,7 +2342,7 @@ tables:
         property: defensive_interceptions
       - name: def_sacks
         property: defensive_sacks
-  - name: nfl_participation
+  - name: national_football_league_participation
     class: play
     source_named: true
     column_groups:
@@ -2375,7 +2375,7 @@ tables:
           - defense_positions
           - offense_numbers
           - defense_numbers
-  - name: nfl_pbp
+  - name: national_football_league_play_by_play
     class: play
     source_named: true
     column_groups:

@@ -11,10 +11,10 @@ clean_nfl_pbp(nfl_pbp)
 }
 \value{
 A tibble, one row per NFL play (unique on \code{game_id}, \code{play_id}),
-with the columns and types of \code{inst/dict/nfl_pbp.yml}.
+with the columns and types of \code{inst/dict/national_football_league_play_by_play.yml}.
 }
 \description{
-Conforms the pull to \code{inst/dict/nfl_pbp.yml} (\code{\link[=conform_to_dict]{conform_to_dict()}}) and keeps
+Conforms the pull to \code{inst/dict/national_football_league_play_by_play.yml} (\code{\link[=conform_to_dict]{conform_to_dict()}}) and keeps
 one row per \verb{(game_id, play_id)}.
 }
 \examples{

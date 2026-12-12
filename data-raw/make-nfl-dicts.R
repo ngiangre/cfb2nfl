@@ -67,12 +67,12 @@ truncation <- paste(
   "The current season is partial until it ends."
 )
 
-# ---- nfl_pbp: every nflverse play-by-play column ---------------------------
+# ---- play-by-play: every nflverse play-by-play column ---------------------
 pbp <- nflreadr::load_pbp(season)
 write_dict(
-  "nfl_pbp",
+  "national_football_league_play_by_play",
   list(
-    dataset = "nfl_pbp",
+    dataset = "national_football_league_play_by_play",
     source = paste0("nflverse nflreadr::load_pbp (seasons ", window, ")"),
     grain = "one NFL play (regular season and postseason)",
     key = "(game_id, play_id)",
@@ -89,7 +89,7 @@ write_dict(
   describe(nflreadr::dictionary_pbp)
 )
 
-# ---- nfl_participation: on-field players per play --------------------------
+# ---- participation: on-field players per play -----------------------------
 part <- nflreadr::load_participation(season)
 part <- dplyr::relocate(
   dplyr::mutate(
@@ -100,9 +100,9 @@ part <- dplyr::relocate(
   .after = "play_id"
 )
 write_dict(
-  "nfl_participation",
+  "national_football_league_participation",
   list(
-    dataset = "nfl_participation",
+    dataset = "national_football_league_participation",
     source = paste0(
       "nflverse nflreadr::load_participation (seasons ",
       window,
@@ -113,7 +113,7 @@ write_dict(
     description = paste(
       "Who was on the field for each play: offense_players and",
       "defense_players are ';'-separated GSIS ids, so linemen and others",
-      "with no credited play still appear. Joins nfl_pbp on",
+      "with no credited play still appear. Joins national_football_league_play_by_play on",
       "nflverse_game_id = game_id and play_id. 2022 uses the older",
       "NGS-sourced format, so the name/position/number lists are NA there;",
       "nflverse publishes a season some time after it ends.",
@@ -145,7 +145,7 @@ write_dict(
       "who played, every position included (Pro-Football-Reference).",
       "Keyed by pfr_player_id, not GSIS: map to gsis_id through the nflverse",
       "player crosswalk (nflreadr::load_players, the pipeline's nfl_players",
-      "target). game_id joins nfl_pbp.game_id.",
+      "target). game_id joins national_football_league_play_by_play.game_id.",
       truncation
     )
   ),

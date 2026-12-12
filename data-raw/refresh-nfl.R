@@ -30,7 +30,10 @@ publish <- "--publish" %in% args
 
 pkgload::load_all(quiet = TRUE)
 
-nfl_paths <- file.path("data", paste0(nfl_play_sources, ".parquet"))
+nfl_paths <- file.path(
+  "data",
+  paste0(nfl_play_published_names()[nfl_play_sources], ".parquet")
+)
 names(nfl_paths) <- nfl_play_sources
 # The mixed player-game statistic table is spliced from the fresh snap
 # counts below (decision 0067), so it belongs to the NFL asset set.

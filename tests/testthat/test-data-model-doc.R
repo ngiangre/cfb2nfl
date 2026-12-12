@@ -34,15 +34,15 @@ test_that("the person-namespace table matches identifier_columns()", {
       }),
       use.names = FALSE
     ))
-    # The nfl_pbp gsis columns are read directly, not in the dimension.
-    want <- want[!startsWith(want, "nfl_pbp.")]
+    # The play-by-play gsis columns are read directly, not in the dimension.
+    want <- want[!startsWith(want, "national_football_league_play_by_play.")]
     got <- paste(
       sub("\\..*$", "", pairs),
       sub("^[^.]*\\.", "", pairs),
       sep = "."
     )
-    # The nfl_pbp gsis columns are read directly, not in the dimension.
-    got <- got[!startsWith(got, "nfl_pbp.")]
+    # The play-by-play gsis columns are read directly, not in the dimension.
+    got <- got[!startsWith(got, "national_football_league_play_by_play.")]
     {
       info <- ns
       expect_setequal(got, want)

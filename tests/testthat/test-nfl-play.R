@@ -16,10 +16,13 @@ test_that("conform_to_dict adds, drops and types columns to the dictionary", {
     brand_new_column = 1
   )
   expect_message(
-    out <- conform_to_dict(raw, "nfl_pbp"),
+    out <- conform_to_dict(raw, "national_football_league_play_by_play"),
     "brand_new_column"
   )
-  expect_identical(names(out), dict_cols("nfl_pbp"))
+  expect_identical(
+    names(out),
+    dict_cols("national_football_league_play_by_play")
+  )
   expect_identical(out$season, 2025L)
   expect_identical(out$epa, 0.5)
   # A column nflverse stopped shipping is kept, as a typed NA.
@@ -54,7 +57,10 @@ test_that("clean_nfl_participation derives the season from the game id", {
   )
   out <- suppressMessages(clean_nfl_participation(raw))
   expect_identical(out$season, c(2022L, 2025L))
-  expect_identical(names(out), dict_cols("nfl_participation"))
+  expect_identical(
+    names(out),
+    dict_cols("national_football_league_participation")
+  )
 })
 
 test_that("clean_nfl_snap_counts drops rows with no player id", {
@@ -123,7 +129,7 @@ pbp_fixture <- function() {
     epa = c(NA, 0.4),
     passer_player_id = c(NA, "00-0035228")
   ) |>
-    conform_to_dict("nfl_pbp")
+    conform_to_dict("national_football_league_play_by_play")
 }
 
 test_that("contract_nfl_pbp passes clean plays and catches bad ones", {

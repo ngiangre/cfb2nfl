@@ -250,3 +250,5 @@
 "nfl_player_stats","def_solo_tackles","statistic_player_season","statistic_value","5",""
 "nfl_player_stats","def_sacks","statistic_player_season","statistic_value","5",""
 "nfl_player_stats","def_ints","statistic_player_season","statistic_value","5",""
+"nfl_pbp","","national_football_league_play_by_play","","8",""
+"nfl_participation","","national_football_league_participation","","8",""

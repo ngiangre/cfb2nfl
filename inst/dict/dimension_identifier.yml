@@ -4,7 +4,7 @@ grain: one identifier (namespace, identifier_value)
 key: "(namespace, identifier_value); the person_key is resolved, not stable across releases"
 description: >
   Every published id column except the two lazy NFL play tables
-  (nfl_pbp, nfl_participation), resolved to one person. Ids are nodes and
+  (national_football_league_play_by_play, national_football_league_participation), resolved to one person. Ids are nodes and
   links are edges: an id a link_*() function nulled adds no edge. A recycled
   CFBD id is flagged reused_identifier and still merges (decision 0022); a
   gsis id name-matched to CFBD ids that transfer_links does not join is

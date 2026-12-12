@@ -1,4 +1,4 @@
-dataset: nfl_participation
+dataset: national_football_league_participation
 source: nflverse nflreadr::load_participation (seasons 2022 to the current NFL season,
   as nflverse publishes them)
 grain: one NFL play

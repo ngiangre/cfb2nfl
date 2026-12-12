@@ -35,8 +35,8 @@ dictionaries next to this file, one YAML per table:
 | `nfl_draft_picks` | one NFL draft pick | [`dict/nfl_draft_picks.yml`](dict/nfl_draft_picks.yml) |
 | `nfl_rosters` | compatibility view: one player-season on an NFL roster | [`dict/nfl_rosters.yml`](dict/nfl_rosters.yml) |
 | `nfl_player_stats` | one NFL player-season (regular season) | [`dict/nfl_player_stats.yml`](dict/nfl_player_stats.yml) |
-| `nfl_pbp` | one NFL play, 2022 on (every nflverse column: EPA, WPA, credited players) | [`dict/nfl_pbp.yml`](dict/nfl_pbp.yml) |
-| `nfl_participation` | one NFL play, 2022 on: who was on the field (linemen included) | [`dict/nfl_participation.yml`](dict/nfl_participation.yml) |
+| `national_football_league_play_by_play` | one NFL play, 2022 on (every nflverse column: EPA, WPA, credited players) | [`dict/national_football_league_play_by_play.yml`](dict/national_football_league_play_by_play.yml) |
+| `national_football_league_participation` | one NFL play, 2022 on: who was on the field (linemen included) | [`dict/national_football_league_participation.yml`](dict/national_football_league_participation.yml) |
 | `nfl_snap_counts` | one NFL player-game, 2022 on: offense / defense / special-teams snaps | [`dict/nfl_snap_counts.yml`](dict/nfl_snap_counts.yml) |
 | `nfl_rosters_weekly` | compatibility view: one player on one team's roster in one week, 2022 on: status | [`dict/nfl_rosters_weekly.yml`](dict/nfl_rosters_weekly.yml) |
 | `combine` | one NFL Scouting Combine invitee (pre-draft measurables) | [`dict/combine.yml`](dict/combine.yml) |
@@ -174,7 +174,7 @@ operational splice keys:
 | Table | Grain | Notes |
 |---|---|---|
 | `statistic_player_play` | one athlete-play-statistic (lazy) | `play_identifier` joins `fact_play`; `statistic_type_number` joins `play_stat_types` until slice 7 |
-| `statistic_player_game` | one player-game-statistic (lazy) | `league` separates CFBD box scores (`game_identifier` joins `fact_game`) from NFL snap counts (`game_identifier` joins `nfl_pbp`); compounds split |
+| `statistic_player_game` | one player-game-statistic (lazy) | `league` separates CFBD box scores (`game_identifier` joins `fact_game`) from NFL snap counts (`game_identifier` joins `national_football_league_play_by_play`); compounds split |
 | `statistic_team_game` | one team-game-statistic | `game_identifier` joins `fact_game`, `organization_key` joins `dimension_organization`; `thirdDownEff` "3-12" style compounds split into single measures, possession time becomes seconds |
 | `statistic_player_season` | one player-season-statistic | college rows resolve the season's team to an `organization_key` behind the recorded name; NFL rows record no team |
 | `statistic_team_season` | one team-season-statistic | games, wins, losses, SRS and SP+ moved off the coach rows of `fact_membership_season` |
@@ -241,8 +241,8 @@ erDiagram
     nfl_draft_picks ||--o{ nfl_player_stats : "gsis_id, season"
     outcomes }o..o{ nfl_rosters_weekly : "gsis_id (name-guarded)"
     nfl_rosters_weekly }o--o{ nfl_snap_counts : "pfr_id = pfr_player_id, season, week"
-    nfl_pbp ||--|| nfl_participation : "game_id = nflverse_game_id, play_id"
-    nfl_pbp }o--o{ nfl_rosters_weekly : "*_player_id = gsis_id"
+    national_football_league_play_by_play ||--|| national_football_league_participation : "game_id = nflverse_game_id, play_id"
+    national_football_league_play_by_play }o--o{ nfl_rosters_weekly : "*_player_id = gsis_id"
     combine }o..o| player_stats : "athlete_id = playerId (name-guarded)"
     combine |o..o| picks : "draft slot (draft_year, draft_round, draft_ovr), name-guarded"
     roster |o--o{ career_summary : "playerId (collapsed, pre-enrollment seasons dropped)"
@@ -276,7 +276,7 @@ without going through `dimension_identifier` silently produces wrong rows.
 | namespace | id columns (table.column) | notes |
 |---|---|---|
 | college_football_data_athlete | roster.playerId; player_stats.playerId; game_player_stats.playerId; play_stats.athleteId; picks.collegeAthleteId; combine.athlete_id; statistic_player_play.identifier_value; statistic_player_game.identifier_value; statistic_player_season.identifier_value; outcomes.playerId | the canonical player key; join players on it, never on name; ids are recycled across people over long spans (decision 0022). The `statistic_*` tables carry their own `identifier_namespace` column, so each row is labeled by its league (decision 0067) |
-| national_football_league_game_stats_and_info_service | nfl_draft_picks.gsis_id; nfl_rosters.gsis_id; nfl_rosters_weekly.gsis_id; nfl_player_stats.gsis_id; statistic_player_career.identifier_value; nfl_pbp.passer_player_id; nfl_pbp.rusher_player_id; nfl_pbp.receiver_player_id; nfl_pbp.tackler1_player_id; nfl_pbp.tackler2_player_id; nfl_pbp.tackler3_player_id; nfl_pbp.tackler4_player_id; outcomes.gsis_id | the NFL player key; `outcomes.gsis_id` is attached by draft slot behind a name guard, and by name match for undrafted entrants |
+| national_football_league_game_stats_and_info_service | nfl_draft_picks.gsis_id; nfl_rosters.gsis_id; nfl_rosters_weekly.gsis_id; nfl_player_stats.gsis_id; statistic_player_career.identifier_value; national_football_league_play_by_play.passer_player_id; national_football_league_play_by_play.rusher_player_id; national_football_league_play_by_play.receiver_player_id; national_football_league_play_by_play.tackler1_player_id; national_football_league_play_by_play.tackler2_player_id; national_football_league_play_by_play.tackler3_player_id; national_football_league_play_by_play.tackler4_player_id; outcomes.gsis_id | the NFL player key; `outcomes.gsis_id` is attached by draft slot behind a name guard, and by name match for undrafted entrants |
 | pro_football_reference | nfl_draft_picks.pfr_player_id; nfl_rosters_weekly.pfr_id; nfl_snap_counts.pfr_player_id; combine.pfr_id | the snap-count grain joins `nfl_rosters_weekly` on `pfr_id` plus `season` and `week` |
 | sports_reference_college_football | nfl_draft_picks.cfb_player_id; combine.cfb_id | a Sports-Reference id, not the CFBD athlete id |
 | college_football_data_national_football_league_athlete | picks.nflAthleteId | CFBD's NFL-side athlete id; shares nothing with nflverse `gsis_id` |
@@ -284,9 +284,9 @@ without going through `dimension_identifier` silently produces wrong rows.
 | college_football_data_coach | coaches.coach_id | head coaches only |
 <!-- person-namespaces:end -->
 
-The `nfl_pbp.*_player_id` columns (2022 on, feature F23) are gsis ids read
-directly, not collected into the identifier dimension (`nfl_pbp` and
-`nfl_participation` are excluded from it). All NFL data is an outcome, never
+The `national_football_league_play_by_play.*_player_id` columns (2022 on, feature F23) are gsis ids read
+directly, not collected into the identifier dimension (`national_football_league_play_by_play` and
+`national_football_league_participation` are excluded from it). All NFL data is an outcome, never
 a model input.
 
 ### Team, conference, draft-slot and game keys
@@ -315,8 +315,8 @@ a model input.
    `nfl_player_stats` (both keyed `(gsis_id, season)`).
    **Play-level NFL tables (2022 on, feature F23).** `outcomes.gsis_id`
    (drafted and undrafted alike) joins `nfl_rosters_weekly.gsis_id` and every
-   `nfl_pbp.*_player_id` column (passer, rusher, receiver, tacklers, ...).
-   `nfl_participation` joins `nfl_pbp` on `nflverse_game_id = game_id` and
+   `national_football_league_play_by_play.*_player_id` column (passer, rusher, receiver, tacklers, ...).
+   `national_football_league_participation` joins `national_football_league_play_by_play` on `nflverse_game_id = game_id` and
    `play_id`; its `offense_players` / `defense_players` are `;`-separated
    gsis ids, the only per-play record of linemen. `nfl_snap_counts` is keyed
    by Pro-Football-Reference id: join it to `nfl_rosters_weekly` on

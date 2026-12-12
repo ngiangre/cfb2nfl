@@ -434,14 +434,17 @@ list(
   # Play-level NFL tables (feature F23), spliced by season.
   tar_target(
     nfl_pbp_file,
-    parquet_asset("data/nfl_pbp.parquet", function() {
-      splice_nfl_play(
-        raw_nfl_pbp,
-        clean_nfl_pbp,
-        "nfl_pbp",
-        "data/nfl_pbp.parquet"
-      )
-    }),
+    parquet_asset(
+      "data/national_football_league_play_by_play.parquet",
+      function() {
+        splice_nfl_play(
+          raw_nfl_pbp,
+          clean_nfl_pbp,
+          "nfl_pbp",
+          "data/national_football_league_play_by_play.parquet"
+        )
+      }
+    ),
     format = "file"
   ),
   tar_target(
@@ -451,14 +454,17 @@ list(
   ),
   tar_target(
     nfl_participation_file,
-    parquet_asset("data/nfl_participation.parquet", function() {
-      splice_nfl_play(
-        raw_nfl_participation,
-        clean_nfl_participation,
-        "nfl_participation",
-        "data/nfl_participation.parquet"
-      )
-    }),
+    parquet_asset(
+      "data/national_football_league_participation.parquet",
+      function() {
+        splice_nfl_play(
+          raw_nfl_participation,
+          clean_nfl_participation,
+          "nfl_participation",
+          "data/national_football_league_participation.parquet"
+        )
+      }
+    ),
     format = "file"
   ),
   tar_target(
@@ -2103,8 +2109,8 @@ list(
         statistic_player_career = statistic_player_career,
         fact_assessment = fact_assessment,
         nfl_draft_picks = nfl_draft_picks,
-        nfl_pbp = nfl_pbp,
-        nfl_participation = nfl_participation,
+        national_football_league_play_by_play = nfl_pbp,
+        national_football_league_participation = nfl_participation,
         nfl_snap_counts = nfl_snap_counts,
         combine = combine,
         stat_taxonomy = stat_taxonomy_tbl,

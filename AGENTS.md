@@ -63,8 +63,11 @@ games are not re-pulled), and the pulled games replace their own rows in
 selection (the full window aborts), e.g. `CFB2NFL_PLAYS_STATS=true Rscript
 data-raw/refresh-historical.R 2025 --yes --publish`; backfill ad hoc, newest
 first. A full refresh needs the published `play_stats.parquet` to start from
-(`data-refresh.yaml` downloads it). **Play-level NFL tables** (`nfl_pbp`, `nfl_participation`,
-`nfl_snap_counts`, `nfl_rosters_weekly`; feature F23, decision 0049) cover
+(`data-refresh.yaml` downloads it). **Play-level NFL tables** (published as
+`national_football_league_play_by_play`, `national_football_league_participation`,
+`nfl_snap_counts`, `fact_membership_week`; internally keyed `nfl_pbp`,
+`nfl_participation`, `nfl_snap_counts`, `nfl_rosters_weekly`; feature F23,
+decisions 0049 and 0070) cover
 2022 on (`nfl_play_min_season`), cost no CFBD calls, and splice by season
 like the CFBD tables: the weekly run replaces the current NFL season; a
 selector with no season from 2022 on leaves them as published. Re-pull them
@@ -88,8 +91,8 @@ all of it. Years 2010–2026.
 | `data/recruiting.parquet` | one HS recruit | CFBD `athleteId`; `stars`/`rating`/`ranking`. Id is an **untrusted** namespace — join only via the name guard (decision 0013) |
 | `data/nfl_draft_picks.parquet` | one NFL draft pick | nflverse; key `(season, round, pick)`. Bridge to `gsis_id`/`pfr_player_id` + PFR career summary (decision 0014) |
 | `data/nfl_player_stats.parquet` | one player-season (regular season) | nflverse; key `(gsis_id, season)`. Weekly stats aggregated to season totals |
-| `data/nfl_pbp.parquet` | one NFL play, 2022 on | nflverse; key `(game_id, play_id)`. Every nflverse column (EPA, WPA, success); each `*_player_id` is a `gsis_id` (feature F23) |
-| `data/nfl_participation.parquet` | one NFL play, 2022 on | nflverse; key `(nflverse_game_id, play_id)`. `offense_players`/`defense_players` are `;`-separated gsis ids, linemen included. A season arrives some time after it ends |
+| `data/national_football_league_play_by_play.parquet` (target `nfl_pbp`) | one NFL play, 2022 on | nflverse; key `(game_id, play_id)`. Every nflverse column (EPA, WPA, success); each `*_player_id` is a `gsis_id` (feature F23). Renamed from `nfl_pbp` in slice 8 (decision 0070); the old name ships as a compatibility view for one release |
+| `data/national_football_league_participation.parquet` (target `nfl_participation`) | one NFL play, 2022 on | nflverse; key `(nflverse_game_id, play_id)`. `offense_players`/`defense_players` are `;`-separated gsis ids, linemen included. A season arrives some time after it ends. Renamed from `nfl_participation` in slice 8 (decision 0070); the old name ships as a compatibility view for one release |
 | `data/nfl_snap_counts.parquet` | one NFL player-game, 2022 on | nflverse (PFR); key `(game_id, pfr_player_id)`. Join `nfl_rosters_weekly` on `pfr_id` + season + week |
 | `data/fact_game.parquet` | one college game | key `game_identifier` (CFBD game id); calendar slot `(league, season, season_type, week)` is a composite foreign key into `dimension_season`; game-level source attributes (decision 0066) |
 | `data/fact_team_game.parquet` | one team in one game (`home`/`away`, even at a neutral site) | key `(game_identifier, side)`; points, Elo, win probability and the game's recorded team name/conference/classification; `organization_key` joins `dimension_organization` (decision 0066) |

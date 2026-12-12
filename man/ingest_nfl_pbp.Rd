@@ -19,7 +19,7 @@ Pulls nflverse (nflfastR) play-by-play (\code{nflreadr::load_pbp()}) with every
 column nflverse ships: EPA, WPA, success, and a GSIS id for each credited
 player (\code{passer_player_id}, \code{rusher_player_id}, \code{solo_tackle_1_player_id},
 ...). All columns are kept while the attribution method is open (feature
-F23); \code{\link[=clean_nfl_pbp]{clean_nfl_pbp()}} conforms them to \code{inst/dict/nfl_pbp.yml}.
+F23); \code{\link[=clean_nfl_pbp]{clean_nfl_pbp()}} conforms them to \code{inst/dict/national_football_league_play_by_play.yml}.
 }
 \examples{
 \dontrun{
