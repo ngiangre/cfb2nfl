@@ -73,6 +73,7 @@ Other contracts:
 \code{\link[=contract_coaches]{contract_coaches()}},
 \code{\link[=contract_combine]{contract_combine()}},
 \code{\link[=contract_conference_tiers]{contract_conference_tiers()}},
+\code{\link[=contract_dimension_concept]{contract_dimension_concept()}},
 \code{\link[=contract_dimension_identifier]{contract_dimension_identifier()}},
 \code{\link[=contract_dimension_organization]{contract_dimension_organization()}},
 \code{\link[=contract_dimension_person]{contract_dimension_person()}},

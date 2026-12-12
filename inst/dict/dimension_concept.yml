@@ -1,0 +1,41 @@
+dataset: dimension_concept
+source: derived in-pipeline (build_dimension_concept from the published vocabularies; no new parquet, F26 slice 7)
+grain: one coded value (scheme, code)
+key: "(scheme, code)"
+description: >
+  One table for every coded value the published tables key on: CFBD play
+  types and play-stat types, the season-statistic taxonomy, statistic
+  phases, conference tiers, harmonized position groups and their raw source
+  codes, membership roles, and NFL roster statuses. Replaces
+  play_types, play_stat_types and stat_taxonomy as the semantic layer's
+  vocabulary; those tables keep their parquet for one release and are
+  retired in slice 10.
+columns:
+  - name: scheme
+    type: string
+    description: The controlled vocabulary the code belongs to (e.g. college_football_data_play_type, season_statistic, national_football_league_roster_status).
+    provenance: derived (build_dimension_concept)
+  - name: code
+    type: string
+    description: The code as the consuming table keys it — the CFBD id as text for play types and play-stat types, "statistic_category_statistic" for season statistics, the code itself for tier, position, role and status schemes.
+    provenance: derived (build_dimension_concept)
+  - name: notation
+    type: string
+    description: The abbreviation or source spelling the code stands for (play-type abbreviation, the CFBD statType), NA where the code has none.
+    provenance: derived (build_dimension_concept)
+  - name: label
+    type: string
+    description: The spelled-out display name. NA only for roster status E01, which the nflverse dictionary does not define (named for what is known, not guessed).
+    provenance: derived (build_dimension_concept)
+  - name: broader
+    type: string
+    description: The code of the broader concept in the same table — a season statistic's phase, a raw position code's harmonized group; NA where the scheme has no broader.
+    provenance: derived (build_dimension_concept)
+  - name: definition
+    type: string
+    description: A sourced one-sentence definition; NA where the source gives none (CFBD play types and play-stat types).
+    provenance: derived (build_dimension_concept)
+  - name: source
+    type: string
+    description: Where the vocabulary entry comes from (college_football_data, nflverse roster-status dictionary, or the derived function).
+    provenance: derived (build_dimension_concept)

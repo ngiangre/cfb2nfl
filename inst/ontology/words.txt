@@ -292,3 +292,7 @@ years
 evaluator
 measure
 epoch
+scheme
+notation
+broader
+definition

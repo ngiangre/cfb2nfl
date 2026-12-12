@@ -229,5 +229,9 @@ utils::globalVariables(c(
   "section_a",
   "id_a",
   "occurrence",
-  "status"
+  "status",
+  # pointblank::vars() targets in the concept-dimension contract (F26 slice 7)
+  "scheme",
+  "code",
+  "source"
 ))

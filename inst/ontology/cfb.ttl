@@ -2422,6 +2422,36 @@ cfb:description
     skos:definition "One-line human description of the stat." ;
     rdfs:range xsd:string .
 
+cfb:concept_scheme
+    a owl:DatatypeProperty ;
+    rdfs:label "concept scheme" ;
+    skos:definition "The controlled vocabulary a concept code belongs to (dimension_concept.scheme)." ;
+    rdfs:range xsd:string .
+
+cfb:concept_code
+    a owl:DatatypeProperty ;
+    rdfs:label "concept code" ;
+    skos:definition "The code as the consuming table keys it (dimension_concept.code)." ;
+    rdfs:range xsd:string .
+
+cfb:notation
+    a owl:DatatypeProperty ;
+    rdfs:label "notation" ;
+    skos:definition "The abbreviation or source spelling a concept's spelled-out name stands for." ;
+    rdfs:range xsd:string .
+
+cfb:broader_concept
+    a owl:DatatypeProperty ;
+    rdfs:label "broader concept" ;
+    skos:definition "The code of the broader concept in the same table (a statistic's phase, a raw position code's group)." ;
+    rdfs:range xsd:string .
+
+cfb:concept_source
+    a owl:DatatypeProperty ;
+    rdfs:label "concept source" ;
+    skos:definition "The source a vocabulary entry or definition comes from." ;
+    rdfs:range xsd:string .
+
 cfb:position_group
     a owl:DatatypeProperty ;
     rdfs:label "position group" ;
@@ -2798,7 +2828,7 @@ cfb:identifier_namespace
 cfb:statistic_type_number
     a owl:DatatypeProperty ;
     rdfs:label "statistic type number" ;
-    skos:definition "The CFBD play-stat type id, a key into play_stat_types." ;
+    skos:definition "The CFBD play-stat type id; its concept resolves through dimension_concept scheme college_football_data_play_statistic_type (code is the id as text)." ;
     rdfs:range xsd:integer .
 
 cfb:statistic_value
@@ -2972,7 +3002,7 @@ cfb:play_type_text
 cfb:play_type_number
     a owl:DatatypeProperty ;
     rdfs:label "play type number" ;
-    skos:definition "The source play-type id, a literal until the concept dimension." ;
+    skos:definition "The source play-type id; its concept resolves through dimension_concept scheme college_football_data_play_type (code is the id as text)." ;
     rdfs:range xsd:integer .
 
 cfb:wall_clock
@@ -3186,6 +3216,11 @@ cfb:wall_clock
     a owl:NamedIndividual, :Table ;
     rdfs:label "dimension_organization" ;
     :describes cfb:organization .
+
+:table_dimension_concept
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "dimension_concept" ;
+    :describes cfb:concept .
 
 :table_dimension_place
     a owl:NamedIndividual, :Table ;
@@ -8836,6 +8871,48 @@ cfb:wall_clock
     rdfs:label "dimension_organization.game_only" ;
     obo:BFO_0000050 :table_dimension_organization ;
     :represents cfb:game_only .
+
+:column_dimension_concept_scheme
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_concept.scheme" ;
+    obo:BFO_0000050 :table_dimension_concept ;
+    :represents cfb:concept_scheme .
+
+:column_dimension_concept_code
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_concept.code" ;
+    obo:BFO_0000050 :table_dimension_concept ;
+    :represents cfb:concept_code .
+
+:column_dimension_concept_notation
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_concept.notation" ;
+    obo:BFO_0000050 :table_dimension_concept ;
+    :represents cfb:notation .
+
+:column_dimension_concept_label
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_concept.label" ;
+    obo:BFO_0000050 :table_dimension_concept ;
+    :represents cfb:label .
+
+:column_dimension_concept_broader
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_concept.broader" ;
+    obo:BFO_0000050 :table_dimension_concept ;
+    :represents cfb:broader_concept .
+
+:column_dimension_concept_definition
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_concept.definition" ;
+    obo:BFO_0000050 :table_dimension_concept ;
+    :represents cfb:description .
+
+:column_dimension_concept_source
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_concept.source" ;
+    obo:BFO_0000050 :table_dimension_concept ;
+    :represents cfb:concept_source .
 
 :column_dimension_place_place_key
     a owl:NamedIndividual, :Column ;

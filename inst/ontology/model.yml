@@ -1542,6 +1542,26 @@ properties:
     kind: datatype
     range: string
     definition: "One-line human description of the stat."
+  - code: concept_scheme
+    kind: datatype
+    range: string
+    definition: "The controlled vocabulary a concept code belongs to (dimension_concept.scheme)."
+  - code: concept_code
+    kind: datatype
+    range: string
+    definition: "The code as the consuming table keys it (dimension_concept.code)."
+  - code: notation
+    kind: datatype
+    range: string
+    definition: "The abbreviation or source spelling a concept's spelled-out name stands for."
+  - code: broader_concept
+    kind: datatype
+    range: string
+    definition: "The code of the broader concept in the same table (a statistic's phase, a raw position code's group)."
+  - code: concept_source
+    kind: datatype
+    range: string
+    definition: "The source a vocabulary entry or definition comes from."
   - code: position_group
     kind: datatype
     range: string
@@ -1801,7 +1821,7 @@ properties:
   - code: statistic_type_number
     kind: datatype
     range: integer
-    definition: "The CFBD play-stat type id, a key into play_stat_types."
+    definition: "The CFBD play-stat type id; its concept resolves through dimension_concept scheme college_football_data_play_statistic_type (code is the id as text)."
   - code: statistic_value
     kind: datatype
     range: double
@@ -1921,7 +1941,7 @@ properties:
   - code: play_type_number
     kind: datatype
     range: integer
-    definition: "The source play-type id, a literal until the concept dimension."
+    definition: "The source play-type id; its concept resolves through dimension_concept scheme college_football_data_play_type (code is the id as text)."
   - code: wall_clock
     kind: datatype
     range: string
@@ -3531,6 +3551,23 @@ tables:
         property: current_conference_organization_key
       - name: game_only
         property: game_only
+  - name: dimension_concept
+    class: concept
+    columns:
+      - name: scheme
+        property: concept_scheme
+      - name: code
+        property: concept_code
+      - name: notation
+        property: notation
+      - name: label
+        property: label
+      - name: broader
+        property: broader_concept
+      - name: definition
+        property: description
+      - name: source
+        property: concept_source
   - name: dimension_place
     class: place
     columns:
@@ -4097,9 +4134,10 @@ foreign_keys:
       columns: [namespace, identifier_value]
 
 # Sourced vocabulary moved from the #162 brainstorm comment (2026-12-03). Each
-# abbreviation survives only as the concept's `notation`. Positions, play types,
-# season statistic codes and split team statistics join in slice 7
-# (`dimension_concept`); this slice carries the abbreviations the names use.
+# abbreviation survives only as the concept's `notation`. Positions, play
+# types, season statistic codes and the coded values they resolve to live in
+# the `dimension_concept` table (slice 7); this section carries the
+# abbreviations and sourced definitions themselves.
 concepts:
   - code: national_football_league
     notation: "NFL"
