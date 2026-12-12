@@ -2813,6 +2813,41 @@ cfb:statistic_category
     skos:definition "The source grouping a statistic belongs to (decision 0067)." ;
     rdfs:range xsd:string .
 
+cfb:evaluator
+    a owl:DatatypeProperty ;
+    rdfs:label "evaluator" ;
+    skos:definition "Who produced the assessed value: recruiting_industry, nfl_scouting_combine or college_football_data (decision 0068)." ;
+    rdfs:domain cfb:assessment ;
+    rdfs:range xsd:string .
+
+cfb:assessment_year
+    a owl:DatatypeProperty ;
+    rdfs:label "assessment year" ;
+    skos:definition "The calendar year the assessment is about: the recruiting class, the combine season or the draft year (decision 0068)." ;
+    rdfs:domain cfb:assessment ;
+    rdfs:range xsd:integer .
+
+cfb:measure
+    a owl:DatatypeProperty ;
+    rdfs:label "measure" ;
+    skos:definition "The snake-cased name of the assessed measure (decision 0068)." ;
+    rdfs:domain cfb:assessment ;
+    rdfs:range xsd:string .
+
+cfb:measure_value
+    a owl:DatatypeProperty ;
+    rdfs:label "measure value" ;
+    skos:definition "The recorded value of one assessment; units are named by the measure (decision 0068)." ;
+    rdfs:domain cfb:assessment ;
+    rdfs:range xsd:double .
+
+cfb:epoch
+    a owl:DatatypeProperty ;
+    rdfs:label "epoch" ;
+    skos:definition "When the assessment is knowable: pre_enrollment or pre_draft (decision 0068)." ;
+    rdfs:domain cfb:assessment ;
+    rdfs:range xsd:string .
+
 cfb:venue_number
     a owl:DatatypeProperty ;
     rdfs:label "venue number" ;
@@ -3216,6 +3251,11 @@ cfb:wall_clock
     a owl:NamedIndividual, :Table ;
     rdfs:label "statistic_player_career" ;
     :describes cfb:statistic .
+
+:table_fact_assessment
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "fact_assessment" ;
+    :describes cfb:assessment .
 
 :column_audit_log_step
     a owl:NamedIndividual, :Column ;
@@ -9800,6 +9840,52 @@ cfb:wall_clock
     rdfs:label "statistic_player_career.statistic_value" ;
     obo:BFO_0000050 :table_statistic_player_career ;
     :represents cfb:statistic_value .
+
+:column_fact_assessment_identifier_namespace
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_assessment.identifier_namespace" ;
+    obo:BFO_0000050 :table_fact_assessment ;
+    :represents cfb:identifier_namespace ;
+    :referencesColumn :column_dimension_identifier_namespace ;
+    :foreignKey "fact_assessment(identifier_namespace, identifier_value) -> dimension_identifier(namespace, identifier_value)" .
+
+:column_fact_assessment_identifier_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_assessment.identifier_value" ;
+    obo:BFO_0000050 :table_fact_assessment ;
+    :represents cfb:identifier_value ;
+    :referencesColumn :column_dimension_identifier_identifier_value ;
+    :foreignKey "fact_assessment(identifier_namespace, identifier_value) -> dimension_identifier(namespace, identifier_value)" .
+
+:column_fact_assessment_evaluator
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_assessment.evaluator" ;
+    obo:BFO_0000050 :table_fact_assessment ;
+    :represents cfb:evaluator .
+
+:column_fact_assessment_assessment_year
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_assessment.assessment_year" ;
+    obo:BFO_0000050 :table_fact_assessment ;
+    :represents cfb:assessment_year .
+
+:column_fact_assessment_measure
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_assessment.measure" ;
+    obo:BFO_0000050 :table_fact_assessment ;
+    :represents cfb:measure .
+
+:column_fact_assessment_measure_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_assessment.measure_value" ;
+    obo:BFO_0000050 :table_fact_assessment ;
+    :represents cfb:measure_value .
+
+:column_fact_assessment_epoch
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "fact_assessment.epoch" ;
+    obo:BFO_0000050 :table_fact_assessment ;
+    :represents cfb:epoch .
 
 :scheme_organizations_and_standards
     a owl:NamedIndividual, skos:ConceptScheme ;

@@ -1,5 +1,18 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- One assessment table (feature F26 slice 6, issue
+  [#195](https://github.com/ngiangre/cfb2nfl/issues/195)):
+  `fact_assessment.parquet` pools every evaluator rating or measurement —
+  recruiting ratings by class year, Scouting Combine measurables and CFBD
+  pre-draft grades by draft year — one long row per assessed value, keyed on
+  the source identifier and tagged with an `epoch` (`pre_enrollment` or
+  `pre_draft`) so the in-career/pre-draft boundary is data. Combine invitees
+  with no CFBD athlete id (604 of 5,710) stay off the fact: no identifier,
+  no guessed link. The three sources stay published raw tables, and no CFBD
+  request changed. A one-time 0-call converter, `data-raw/convert-slice6.R`,
+  builds the new file from the last published source files. See
+  [decision 0068](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0068-assessment-facts-on-source-identifiers.md).
+
 - Six statistic tables (feature F26 slice 5, issue
   [#194](https://github.com/ngiangre/cfb2nfl/issues/194)): one long table per
   bearer and grain — `statistic_player_play` (lazy), `statistic_player_game`

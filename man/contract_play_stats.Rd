@@ -79,6 +79,7 @@ Other contracts:
 \code{\link[=contract_explorer_shell]{contract_explorer_shell()}},
 \code{\link[=contract_explorer_team_games]{contract_explorer_team_games()}},
 \code{\link[=contract_explorer_text_players]{contract_explorer_text_players()}},
+\code{\link[=contract_fact_assessment]{contract_fact_assessment()}},
 \code{\link[=contract_fact_draft_selection]{contract_fact_draft_selection()}},
 \code{\link[=contract_fact_game]{contract_fact_game()}},
 \code{\link[=contract_fact_membership_season]{contract_fact_membership_season()}},

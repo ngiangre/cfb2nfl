@@ -624,6 +624,23 @@ list(
     statistic_player_career,
     arrow::read_parquet(statistic_player_career_file)
   ),
+  # Every evaluator rating and measurement in one long table (F26 slice 6,
+  # decision 0068): recruiting ratings by class year, combine measurables
+  # and CFBD pre-draft grades by draft year, each tagged with its epoch.
+  # Source identifiers, never person_key; unmatched combine invitees stay on
+  # the combine source. The sources stay published raw tables.
+  tar_target(
+    fact_assessment_file,
+    parquet_asset(
+      "data/fact_assessment.parquet",
+      function() build_fact_assessment(recruiting, combine, picks)
+    ),
+    format = "file"
+  ),
+  tar_target(
+    fact_assessment,
+    arrow::read_parquet(fact_assessment_file)
+  ),
   tar_target(
     nfl_rosters_weekly_cleaned,
     if (refresh_enabled()) clean_nfl_rosters_weekly(raw_nfl_rosters_weekly)
@@ -920,6 +937,16 @@ list(
     ok_statistic_player_career,
     pointblank::all_passed(contract_statistic_player_career(
       statistic_player_career,
+      stop_on_fail = FALSE
+    ))
+  ),
+  tar_target(
+    ok_fact_assessment,
+    pointblank::all_passed(contract_fact_assessment(
+      fact_assessment,
+      recruiting,
+      combine,
+      picks,
       stop_on_fail = FALSE
     ))
   ),
@@ -1265,6 +1292,7 @@ list(
       statistic_player_season = ok_statistic_player_season,
       statistic_team_season = ok_statistic_team_season,
       statistic_player_career = ok_statistic_player_career,
+      fact_assessment = ok_fact_assessment,
       tiers = ok_tiers,
       coach_link = ok_coach_link,
       tier_link = ok_tier_link,
@@ -2055,6 +2083,7 @@ list(
         statistic_player_season = statistic_player_season,
         statistic_team_season = statistic_team_season,
         statistic_player_career = statistic_player_career,
+        fact_assessment = fact_assessment,
         nfl_draft_picks = nfl_draft_picks,
         nfl_pbp = nfl_pbp,
         nfl_participation = nfl_participation,
@@ -2357,6 +2386,14 @@ list(
         raw_nfl_draft_picks,
         keys = c("identifier_value", "statistic"),
         contract_passed = ok_statistic_player_career
+      ),
+      audit_step(
+        fact_assessment,
+        "build_fact_assessment",
+        "link",
+        raw_recruiting,
+        keys = c("identifier_value", "measure"),
+        contract_passed = ok_fact_assessment
       ),
       audit_step(
         nfl_pbp,

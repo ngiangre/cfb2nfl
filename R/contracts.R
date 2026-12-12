@@ -6321,3 +6321,184 @@ contract_statistic_player_career <- function(statistics, stop_on_fail = TRUE) {
     pointblank::interrogate()
   enforce_contract(agent, "statistic_player_career", stop_on_fail)
 }
+
+#' Data contract for the assessment fact
+#'
+#' One row per assessed value pooling recruiting, combine and pre-draft
+#' grades (decision 0068): the key is unique, the evaluator fixes both the
+#' measure vocabulary and the epoch, the identifiers are never null, and the
+#' row counts tie to the sources. An empty table passes.
+#'
+#' @param fact_assessment `fact_assessment` (see [build_fact_assessment()]).
+#' @param recruiting Cleaned recruiting ratings (the expected
+#'   `recruiting_industry` row counts).
+#' @param combine Cleaned, linked combine invitees (the expected
+#'   `nfl_scouting_combine` row counts; unmatched invitees contribute none).
+#' @param picks Cleaned CFBD draft picks (the expected
+#'   `college_football_data` row counts).
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' pointblank::all_passed(contract_fact_assessment(
+#'   build_fact_assessment(
+#'     example_recruiting(),
+#'     example_combine(),
+#'     example_picks()
+#'   ),
+#'   example_recruiting(),
+#'   example_combine(),
+#'   example_picks(),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_fact_assessment <- function(
+  fact_assessment,
+  recruiting,
+  combine,
+  picks,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  cols <- fact_assessment_columns
+  fact <- collect_cols(fact_assessment, cols)
+  recruiting <- dplyr::collect(recruiting)
+  combine <- dplyr::collect(combine)
+  picks <- dplyr::collect(picks)
+  expected <- c(
+    recruiting_industry = sum(
+      !is.na(unlist(
+        recruiting[c("stars", "rating", "national_rank")]
+      ))
+    ),
+    nfl_scouting_combine = {
+      matched <- !is.na(combine$athlete_id) &
+        combine$link_method != "unmatched"
+      sum(
+        !is.na(unlist(combine[
+          matched,
+          c(
+            "height",
+            "weight",
+            "forty",
+            "bench",
+            "vertical",
+            "broad_jump",
+            "cone",
+            "shuttle"
+          )
+        ]))
+      )
+    },
+    college_football_data = sum(vapply(
+      c("preDraftRanking", "preDraftPositionRanking", "preDraftGrade"),
+      function(col) sum(!is.na(picks[[col]]) & !is.na(picks$playerId)),
+      numeric(1)
+    ))
+  )
+  agent <- pointblank::create_agent(
+    fact,
+    label = "fact_assessment"
+  ) |>
+    pointblank::col_exists(dplyr::all_of(cols)) |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      identifier_namespace,
+      identifier_value,
+      evaluator,
+      assessment_year,
+      measure,
+      measure_value,
+      epoch
+    )) |>
+    pointblank::rows_distinct(pointblank::vars(
+      identifier_namespace,
+      identifier_value,
+      evaluator,
+      assessment_year,
+      measure
+    )) |>
+    pointblank::specially(
+      fn = function(x) {
+        all(
+          c("stars", "rating", "national_rank") %in%
+            x$measure[x$evaluator == "recruiting_industry"]
+        ) &&
+          all(
+            c(
+              "height",
+              "weight",
+              "forty",
+              "bench",
+              "vertical",
+              "broad_jump",
+              "cone",
+              "shuttle"
+            ) %in%
+              x$measure[x$evaluator == "nfl_scouting_combine"]
+          ) &&
+          all(
+            c(
+              "pre_draft_ranking",
+              "pre_draft_position_ranking",
+              "pre_draft_grade"
+            ) %in%
+              x$measure[x$evaluator == "college_football_data"]
+          )
+      },
+      label = "each evaluator carries its full measure vocabulary"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        epoch_of <- c(
+          recruiting_industry = "pre_enrollment",
+          nfl_scouting_combine = "pre_draft",
+          college_football_data = "pre_draft"
+        )
+        all(x$epoch == unname(epoch_of[x$evaluator]))
+      },
+      label = "the evaluator fixes the epoch"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        namespace_of <- c(
+          recruiting_industry = "college_football_data_recruit",
+          nfl_scouting_combine = "college_football_data_athlete",
+          college_football_data = "college_football_data_athlete"
+        )
+        all(x$identifier_namespace == unname(namespace_of[x$evaluator]))
+      },
+      label = "the evaluator fixes the identifier namespace"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        all(
+          x$measure_value[x$measure == "stars"] >= 2 &
+            x$measure_value[x$measure == "stars"] <= 5
+        )
+      },
+      label = "stars stay in the industry 2-5 range"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        ratings <- x$measure_value[x$measure == "rating"]
+        all(ratings > 0 & ratings <= 1.2)
+      },
+      label = "ratings stay in the composite range"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        all(vapply(
+          names(expected),
+          function(ev) {
+            sum(x$evaluator == ev) == unname(expected[ev])
+          },
+          logical(1)
+        ))
+      },
+      label = "row counts tie to the sources (unmatched combine rows excluded)"
+    ) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "fact_assessment", stop_on_fail)
+}

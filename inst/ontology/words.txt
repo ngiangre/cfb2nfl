@@ -289,3 +289,6 @@ yardline
 yards
 year
 years
+evaluator
+measure
+epoch

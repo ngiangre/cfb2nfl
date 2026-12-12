@@ -1810,6 +1810,31 @@ properties:
     kind: datatype
     range: string
     definition: "The source grouping a statistic belongs to (decision 0067)."
+  - code: evaluator
+    domain: assessment
+    kind: datatype
+    range: string
+    definition: "Who produced the assessed value: recruiting_industry, nfl_scouting_combine or college_football_data (decision 0068)."
+  - code: assessment_year
+    domain: assessment
+    kind: datatype
+    range: integer
+    definition: "The calendar year the assessment is about: the recruiting class, the combine season or the draft year (decision 0068)."
+  - code: measure
+    domain: assessment
+    kind: datatype
+    range: string
+    definition: "The snake-cased name of the assessed measure (decision 0068)."
+  - code: measure_value
+    domain: assessment
+    kind: datatype
+    range: double
+    definition: "The recorded value of one assessment; units are named by the measure (decision 0068)."
+  - code: epoch
+    domain: assessment
+    kind: datatype
+    range: string
+    definition: "When the assessment is knowable: pre_enrollment or pre_draft (decision 0068)."
   - code: venue_number
     kind: datatype
     range: integer
@@ -3871,6 +3896,23 @@ tables:
         property: statistic
       - name: statistic_value
         property: statistic_value
+  - name: fact_assessment
+    class: assessment
+    columns:
+      - name: identifier_namespace
+        property: identifier_namespace
+      - name: identifier_value
+        property: identifier_value
+      - name: evaluator
+        property: evaluator
+      - name: assessment_year
+        property: assessment_year
+      - name: measure
+        property: measure
+      - name: measure_value
+        property: measure_value
+      - name: epoch
+        property: epoch
 
 unreferenced_keys:
   # statistic_player_game spans both leagues: fact_game is college-only
@@ -4044,6 +4086,15 @@ foreign_keys:
     property: has_type
     references_table: play_stat_types
     references_column: id
+
+  # Assessments (decision 0068): the fact carries source identifiers; people
+  # resolve through dimension_identifier. The recruit namespace is untrusted
+  # (decision 0013) but still a declared identifier dimension row.
+  - table: fact_assessment
+    columns: [identifier_namespace, identifier_value]
+    references:
+      table: dimension_identifier
+      columns: [namespace, identifier_value]
 
 # Sourced vocabulary moved from the #162 brainstorm comment (2026-12-03). Each
 # abbreviation survives only as the concept's `notation`. Positions, play types,
