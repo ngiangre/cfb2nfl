@@ -13,7 +13,7 @@ signature_season_values(sa, positions)
 }
 \value{
 A tibble, one row per player-season with a signature yardage line:
-\code{group}, \code{pos}, \code{playerId}, \code{player}, \code{season}, \code{season_index}, \code{team} and
+\code{group}, \code{pos}, \code{playerId}, \code{season}, \code{season_index}, \code{team} and
 \code{value} (yards).
 }
 \description{
@@ -23,7 +23,7 @@ Season totals of each player's signature yards
 \dontrun{
 positions <- signature_positions(example_roster())
 values <- signature_season_values(
-  build_season_arcs(example_player_stats()),
+  build_season_arcs(example_target("statistic_player_season")),
   positions
 )
 values
@@ -102,6 +102,7 @@ Other card helpers:
 \code{\link[=no_violations]{no_violations()}},
 \code{\link[=observability_by_position]{observability_by_position()}},
 \code{\link[=outcome_ledger]{outcome_ledger()}},
+\code{\link[=play_log_names]{play_log_names()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
 \code{\link[=population_leaves]{population_leaves()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},

@@ -7,6 +7,8 @@ description: >
   shared CFBD athlete id, so it joins player_stats / roster / picks directly
   with no name guard. The bridge to game-level features (per-game usage,
   consistency, games played).
+  Rebuilt from statistic_player_game by a one-release DuckDB compatibility view (F26 slice 5, decision 0067).
+
 columns:
   - name: gameId
     type: int32

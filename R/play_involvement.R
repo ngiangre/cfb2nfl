@@ -222,7 +222,9 @@ build_play_mention_directory <- function(roster, games) {
 #' ambiguous mentions are dropped rather than guessed.
 #'
 #' @param plays Data frame with `id`, `gameId` and `playText`.
-#' @param play_stats Play-stats log rows with `playId` and `athleteId`.
+#' @param statistic_player_play Play-stats log rows
+#'   (`statistic_player_play`), read by `play_identifier` and
+#'   `identifier_value`.
 #' @param directory Output of [build_play_mention_directory()].
 #' @return One row per `(id, playerId)`: `team`, `player` (the roster name)
 #'   and `roles` (comma-separated, in text order).
@@ -234,16 +236,19 @@ build_play_mention_directory <- function(roster, games) {
 #' # Play 40112 has no play-stats rows: its text names the runner and the tackler.
 #' build_play_text_players(
 #'   example_target("plays"),
-#'   example_target("play_stats"),
+#'   example_target("statistic_player_play"),
 #'   directory
 #' )
 #' }
-build_play_text_players <- function(plays, play_stats, directory) {
-  logged <- dplyr::distinct(
-    play_stats,
-    id = .data$playId,
-    playerId = as.character(.data$athleteId)
-  )
+build_play_text_players <- function(plays, statistic_player_play, directory) {
+  logged <- collect_cols(
+    statistic_player_play,
+    c("play_identifier", "identifier_value")
+  ) |>
+    dplyr::distinct(
+      id = as.character(.data$play_identifier),
+      playerId = as.character(.data$identifier_value)
+    )
   who <- dplyr::distinct(directory, .data$playerId, .data$player) |>
     dplyr::distinct(.data$playerId, .keep_all = TRUE)
   mentions <- play_text_mentions(plays)
@@ -309,10 +314,15 @@ log_role <- function(stat_type) {
 #'
 #' @param plays Data frame with `id`, `offense` and `ppa` (plays with `NA`
 #'   `ppa` are dropped).
-#' @param play_stats Play-stats log rows with `playId`, `athleteId`, `team`
-#'   and `statType`.
+#' @param statistic_player_play Play-stats log rows
+#'   (`statistic_player_play`): `play_identifier`, `identifier_value` and
+#'   `statistic` (the stat type name). The log records no team, so
+#'   `athlete_teams` supplies it.
 #' @param mentions Output of [match_play_mentions()]; unresolved mentions are
 #'   ignored.
+#' @param athlete_teams Data frame with `gameId`, `playerId` and `team`: each
+#'   athlete's team in each game (a roster joined to the game's two teams).
+#'   A log row whose athlete has no team in its game is dropped.
 #' @return One row per `(id, playerId)`: `team`, `source` (`"Play-stats log"`
 #'   or `"Play text"`), `roles` (comma-separated), `side` (`"Offense"` or
 #'   `"Defense"`), `epa_side` (the play's EPA from the player's side),
@@ -327,20 +337,52 @@ log_role <- function(stat_type) {
 #' mentions$gameId <- plays$gameId[match(mentions$id, plays$id)]
 #' directory <- build_play_mention_directory(example_roster(), example_games())
 #' matched <- match_play_mentions(mentions, directory, by = "gameId")
-#' inv <- build_play_involvement(plays, example_target("play_stats"), matched)
+#' teams <- dplyr::distinct(directory, gameId, playerId, team)
+#' inv <- build_play_involvement(
+#'   plays,
+#'   example_target("statistic_player_play"),
+#'   matched,
+#'   teams
+#' )
 #' inv[c("id", "playerId", "source", "side", "epa_side", "share")]
 #' }
-build_play_involvement <- function(plays, play_stats, mentions) {
+build_play_involvement <- function(
+  plays,
+  statistic_player_play,
+  mentions,
+  athlete_teams
+) {
   plays <- dplyr::filter(plays, !is.na(.data$ppa))
-  from_log <- play_stats |>
-    dplyr::filter(.data$playId %in% plays$id) |>
+  athlete_teams <- dplyr::distinct(
+    athlete_teams,
+    .data$gameId,
+    .data$playerId,
+    .data$team
+  ) |>
+    dplyr::distinct(.data$gameId, .data$playerId, .keep_all = TRUE)
+  from_log <- collect_cols(
+    statistic_player_play,
+    c("play_identifier", "identifier_value", "statistic")
+  ) |>
     dplyr::transmute(
-      id = .data$playId,
-      playerId = as.character(.data$athleteId),
-      .data$team,
-      role = log_role(.data$statType),
+      id = as.character(.data$play_identifier),
+      playerId = as.character(.data$identifier_value),
+      role = log_role(.data$statistic),
       source = "Play-stats log"
-    )
+    ) |>
+    dplyr::filter(.data$id %in% plays$id) |>
+    dplyr::left_join(
+      dplyr::select(plays, "id", "gameId"),
+      by = "id",
+      relationship = "many-to-one"
+    ) |>
+    dplyr::left_join(
+      athlete_teams,
+      by = c("gameId", "playerId"),
+      relationship = "many-to-one"
+    ) |>
+    dplyr::filter(!is.na(.data$team)) |>
+    dplyr::select("id", "playerId", "team", "role", "source")
   from_text <- mentions |>
     dplyr::filter(!is.na(.data$playerId), .data$id %in% plays$id) |>
     dplyr::transmute(

@@ -7,21 +7,20 @@
 stats_positions(ps)
 }
 \arguments{
-\item{ps}{One player's rows of the long \code{player_stats}.}
+\item{ps}{One player's rows of the cleaned \code{roster}.}
 }
 \value{
 A character vector of the non-missing, non-empty \code{position} values
 (one per row, repeats kept), or \code{NA} when none is recorded.
 }
 \description{
-The distinct non-missing \code{position} values of a player's long stat rows,
-for the dossier's identity block.
+The \code{position} values of a player's roster rows, for the dossier's
+identity block (the long statistics record no position).
 }
 \examples{
 \dontrun{
-stats_positions(example_player_stats()[
-  example_player_stats()$playerId == "201",
-])
+ros <- example_roster()
+stats_positions(ros[ros$playerId == "201", ])
 }
 }
 \seealso{

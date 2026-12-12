@@ -9,7 +9,7 @@
 #' Assemble an interpretable player dossier
 #'
 #' Builds a structured, human-readable record for a single college player keyed
-#' on the CFBD athlete id (the shared `player_stats$playerId` / `roster$playerId`
+#' on the CFBD athlete id (the shared `statistic_player_season$identifier_value` / `roster$playerId`
 #' namespace, decision 0003). Returns a `cfb_dossier` object with tidy tables per
 #' section plus a `print()` method for handing to a reviewer.
 #'
@@ -27,12 +27,15 @@
 #'   undrafted-signed — and is an outcome/label kept off the model path.
 #'
 #' @param id CFBD athlete id (coerced to string).
-#' @param player_stats Cleaned long `player_stats`.
 #' @param roster Cleaned `roster`.
 #' @param coaches Cleaned `coaches` (FBS head coaches only).
 #' @param picks_nfl CFBD picks bridged to nflverse ([link_nfl_draft()]).
 #' @param recruiting Cleaned `recruiting`.
-#' @param nfl_rosters,nfl_player_stats Cleaned nflverse tables (longevity source).
+#' @param nfl_rosters Cleaned NFL rosters (longevity source).
+#' @param statistic_player_season Long player-season statistics
+#'   (`statistic_player_season`). Its college rows are the dossier's stats
+#'   and teams; its NFL `games` rows give career games. The table carries no
+#'   name or position, so those come from the latest `roster` row.
 #' @param teams Optional cleaned `teams` dimension (display metadata); if
 #'   supplied, the team `mascot` is attached to the identity block.
 #' @param career Optional per-player career summary ([build_career_summary()],
@@ -54,28 +57,29 @@
 #' \dontrun{
 #' d <- player_dossier(
 #'   "201",
-#'   player_stats = example_player_stats(),
 #'   roster = example_roster(),
 #'   coaches = example_coaches(),
 #'   picks_nfl = example_target("picks_nfl"),
 #'   recruiting = example_recruiting(),
 #'   nfl_rosters = example_nfl_rosters(),
-#'   nfl_player_stats = example_nfl_player_stats(),
+#'   statistic_player_season = example_target("statistic_player_season"),
 #'   career = example_target("career"),
-#'   roster_flags = flag_redshirt(example_roster(), example_player_stats())
+#'   roster_flags = flag_redshirt(
+#'     example_roster(),
+#'     example_target("statistic_player_season")
+#'   )
 #' )
 #' names(d)
 #' d$outcome[c("nfl_status", "nfl_match_method", "gsis_id")]
 #' }
 player_dossier <- function(
   id,
-  player_stats,
   roster,
   coaches,
   picks_nfl,
   recruiting,
   nfl_rosters,
-  nfl_player_stats,
+  statistic_player_season,
   teams = NULL,
   career = NULL,
   roster_flags = NULL,
@@ -83,17 +87,20 @@ player_dossier <- function(
 ) {
   id <- as.character(id)
 
-  ps <- player_stats |>
-    dplyr::mutate(playerId = as.character(.data$playerId)) |>
-    dplyr::filter(.data$playerId == id) |>
-    dplyr::collect()
+  ps <- college_player_season(statistic_player_season) |>
+    dplyr::filter(as.character(.data$identifier_value) == id)
   if (nrow(ps) == 0) {
-    cli::cli_abort("No {.field player_stats} rows for playerId {.val {id}}.")
+    cli::cli_abort(
+      "No college {.field statistic_player_season} rows for player {.val {id}}."
+    )
   }
-  nm <- ps$player[!is.na(ps$player)][1]
   last_season <- max(ps$season, na.rm = TRUE)
   team_seasons <- ps |>
-    dplyr::distinct(.data$season, .data$team, .data$conference) |>
+    dplyr::distinct(
+      .data$season,
+      team = .data$recorded_team_name,
+      conference = .data$recorded_conference
+    ) |>
     dplyr::arrange(.data$season)
   last_team <- team_seasons$team[team_seasons$season == last_season][1]
 
@@ -104,6 +111,14 @@ player_dossier <- function(
     dplyr::collect() |>
     dplyr::arrange(dplyr::desc(.data$season))
   latest_ros <- if (nrow(ros)) ros[1, ] else ros
+  # The long stats carry no name; the roster's names are what the recruiting
+  # guard matches on.
+  nm <- NA_character_
+  if (nrow(latest_ros)) {
+    parts <- c(latest_ros$first_name, latest_ros$last_name)
+    parts <- parts[!is.na(parts) & nzchar(parts)]
+    if (length(parts)) nm <- paste(parts, collapse = " ")
+  }
   mascot <- NA_character_
   if (!is.null(teams)) {
     tm <- dplyr::collect(teams)
@@ -112,7 +127,7 @@ player_dossier <- function(
   identity <- tibble::tibble(
     playerId = id,
     player = nm,
-    position = paste(sort(unique(stats_positions(ps))), collapse = ", "),
+    position = paste(sort(unique(stats_positions(ros))), collapse = ", "),
     seasons = paste0(min(ps$season), "-", max(ps$season)),
     n_seasons = dplyr::n_distinct(ps$season),
     teams = paste(unique(team_seasons$team), collapse = ", "),
@@ -131,14 +146,18 @@ player_dossier <- function(
   stats <- ps |>
     dplyr::transmute(
       .data$season,
-      .data$team,
-      .data$category,
-      .data$statType,
-      .data$stat
+      team = .data$recorded_team_name,
+      .data$statistic_category,
+      .data$statistic,
+      value = .data$statistic_value
     ) |>
     label_stats(taxonomy) |>
-    dplyr::mutate(value = suppressWarnings(as.numeric(.data$stat))) |>
-    dplyr::arrange(.data$season, .data$phase, .data$category, .data$statType)
+    dplyr::arrange(
+      .data$season,
+      .data$phase,
+      .data$statistic_category,
+      .data$statistic
+    )
 
   # ---- coaching (explicit coverage) ----
   coaches_c <- dplyr::collect(coaches)
@@ -176,7 +195,7 @@ player_dossier <- function(
     ),
     picks_nfl,
     nfl_rosters,
-    nfl_player_stats
+    statistic_player_season
   )
 
   # ---- career & eligibility (optional derived tables, decision 0021) ----
@@ -241,7 +260,7 @@ player_dossier <- function(
     "CFBD picks (draft slot) + nflverse rosters/stats (name-guarded UDFA)"
   )
   provenance_notes <- c(
-    "Phase/label from (category, statType); values as reported by CFBD.",
+    "Phase/label from (statistic_category, statistic); values as reported by CFBD.",
     if (n_no_coach > 0) {
       paste0(
         n_no_coach,
@@ -270,7 +289,7 @@ player_dossier <- function(
     provenance_sections <- c(provenance_sections, "career")
     provenance_sources <- c(
       provenance_sources,
-      "build_career_summary(roster) + flag_redshirt(roster, player_stats)"
+      "build_career_summary(roster) + flag_redshirt(roster, statistic_player_season)"
     )
     provenance_notes <- c(
       provenance_notes,
@@ -311,19 +330,18 @@ player_dossier <- function(
 
 #' Positions a player's stat lines record
 #'
-#' The distinct non-missing `position` values of a player's long stat rows,
-#' for the dossier's identity block.
+#' The `position` values of a player's roster rows, for the dossier's
+#' identity block (the long statistics record no position).
 #'
-#' @param ps One player's rows of the long `player_stats`.
+#' @param ps One player's rows of the cleaned `roster`.
 #' @return A character vector of the non-missing, non-empty `position` values
 #'   (one per row, repeats kept), or `NA` when none is recorded.
 #' @family developer tools
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' stats_positions(example_player_stats()[
-#'   example_player_stats()$playerId == "201",
-#' ])
+#' ros <- example_roster()
+#' stats_positions(ros[ros$playerId == "201", ])
 #' }
 stats_positions <- function(ps) {
   pos <- ps$position
@@ -386,15 +404,17 @@ fmt_value <- function(v) {
 #' \dontrun{
 #' d <- player_dossier(
 #'   "201",
-#'   player_stats = example_player_stats(),
 #'   roster = example_roster(),
 #'   coaches = example_coaches(),
 #'   picks_nfl = example_target("picks_nfl"),
 #'   recruiting = example_recruiting(),
 #'   nfl_rosters = example_nfl_rosters(),
-#'   nfl_player_stats = example_nfl_player_stats(),
+#'   statistic_player_season = example_target("statistic_player_season"),
 #'   career = example_target("career"),
-#'   roster_flags = flag_redshirt(example_roster(), example_player_stats())
+#'   roster_flags = flag_redshirt(
+#'     example_roster(),
+#'     example_target("statistic_player_season")
+#'   )
 #' )
 #' print(d)
 #' }

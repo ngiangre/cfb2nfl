@@ -6,13 +6,12 @@
 \usage{
 player_dossier(
   id,
-  player_stats,
   roster,
   coaches,
   picks_nfl,
   recruiting,
   nfl_rosters,
-  nfl_player_stats,
+  statistic_player_season,
   teams = NULL,
   career = NULL,
   roster_flags = NULL,
@@ -22,8 +21,6 @@ player_dossier(
 \arguments{
 \item{id}{CFBD athlete id (coerced to string).}
 
-\item{player_stats}{Cleaned long \code{player_stats}.}
-
 \item{roster}{Cleaned \code{roster}.}
 
 \item{coaches}{Cleaned \code{coaches} (FBS head coaches only).}
@@ -32,7 +29,12 @@ player_dossier(
 
 \item{recruiting}{Cleaned \code{recruiting}.}
 
-\item{nfl_rosters, nfl_player_stats}{Cleaned nflverse tables (longevity source).}
+\item{nfl_rosters}{Cleaned NFL rosters (longevity source).}
+
+\item{statistic_player_season}{Long player-season statistics
+(\code{statistic_player_season}). Its college rows are the dossier's stats
+and teams; its NFL \code{games} rows give career games. The table carries no
+name or position, so those come from the latest \code{roster} row.}
 
 \item{teams}{Optional cleaned \code{teams} dimension (display metadata); if
 supplied, the team \code{mascot} is attached to the identity block.}
@@ -56,7 +58,7 @@ and \code{season_flags} (per-season \code{has_stats} / \code{redshirt_season}), 
 }
 \description{
 Builds a structured, human-readable record for a single college player keyed
-on the CFBD athlete id (the shared \code{player_stats$playerId} / \code{roster$playerId}
+on the CFBD athlete id (the shared \code{statistic_player_season$identifier_value} / \code{roster$playerId}
 namespace, decision 0003). Returns a \code{cfb_dossier} object with tidy tables per
 section plus a \code{print()} method for handing to a reviewer.
 }
@@ -80,15 +82,17 @@ undrafted-signed — and is an outcome/label kept off the model path.
 \dontrun{
 d <- player_dossier(
   "201",
-  player_stats = example_player_stats(),
   roster = example_roster(),
   coaches = example_coaches(),
   picks_nfl = example_target("picks_nfl"),
   recruiting = example_recruiting(),
   nfl_rosters = example_nfl_rosters(),
-  nfl_player_stats = example_nfl_player_stats(),
+  statistic_player_season = example_target("statistic_player_season"),
   career = example_target("career"),
-  roster_flags = flag_redshirt(example_roster(), example_player_stats())
+  roster_flags = flag_redshirt(
+    example_roster(),
+    example_target("statistic_player_season")
+  )
 )
 names(d)
 d$outcome[c("nfl_status", "nfl_match_method", "gsis_id")]

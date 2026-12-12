@@ -10,6 +10,8 @@ description: >
   current season grows game by game each week (a published game is not
   re-pulled), and past seasons are backfilled on demand, so seasons
   not yet pulled have no rows. Joins plays by playId == plays.id.
+  Rebuilt from statistic_player_play by a one-release DuckDB compatibility view (F26 slice 5, decision 0067).
+
 columns:
   - name: gameId
     type: int32

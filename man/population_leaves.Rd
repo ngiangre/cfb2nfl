@@ -105,6 +105,7 @@ Other card helpers:
 \code{\link[=no_violations]{no_violations()}},
 \code{\link[=observability_by_position]{observability_by_position()}},
 \code{\link[=outcome_ledger]{outcome_ledger()}},
+\code{\link[=play_log_names]{play_log_names()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},
 \code{\link[=r_function_index]{r_function_index()}},

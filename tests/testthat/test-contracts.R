@@ -12,7 +12,10 @@ test_that("contract_conference_tiers passes a well-formed lookup and its coverag
     tier = c(3L, 2L),
     tier_label = c("Power", "Group of 5")
   )
-  stats <- tibble::tibble(season = 2015L, conference = c("SEC", "Sun Belt"))
+  stats <- tibble::tibble(
+    season = 2015L,
+    recorded_conference = c("SEC", "Sun Belt")
+  )
   agents <- contract_conference_tiers(tiers, stats, stop_on_fail = FALSE)
   expect_true(pointblank::all_passed(agents$lookup))
   expect_true(pointblank::all_passed(agents$coverage))
@@ -108,7 +111,7 @@ test_that("contract_conference_tiers flags an unmapped conference", {
     tier = 3L,
     tier_label = "Power"
   )
-  stats <- tibble::tibble(season = 2015L, conference = c("SEC", "MAC"))
+  stats <- tibble::tibble(season = 2015L, recorded_conference = c("SEC", "MAC"))
   agents <- contract_conference_tiers(tiers, stats, stop_on_fail = FALSE)
   expect_false(pointblank::all_passed(agents$coverage))
 })
@@ -412,11 +415,9 @@ test_that("contract_player_season_stats passes a valid wide table and flags viol
   skip_if_not_installed("pointblank")
   good <- tibble::tibble(
     playerId = c("1", "2"),
-    player = c("A", "B"),
     season = c(2015L, 2015L),
     team = c("Alpha", "Alpha"),
     conference = c("SEC", "SEC"),
-    position = c("QB", "RB"),
     passing_completions = c(300, NA),
     rushing_yds = c(0, 500)
   )

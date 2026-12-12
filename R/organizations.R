@@ -848,8 +848,8 @@ nfl_season_type <- function(game_type) {
 #' columns and the `conference_tiers` lookup as the place a program's
 #' conference lives.
 #'
-#' Evidence is `player_stats` (team, conference, season) and `coaches`
-#' (school, conference, season). **`player_stats` wins a disagreement**, because
+#' Evidence is `statistic_player_season` (team, conference, season) and `coaches`
+#' (school, conference, season). **`statistic_player_season` wins a disagreement**, because
 #' `conference_tiers` is derived from it, so tiers stay what they are today;
 #' `coaches` fills program-seasons with no stat line. Each row records
 #' `conference_source` and `source_disagreement` (both sources resolved and
@@ -864,8 +864,9 @@ nfl_season_type <- function(game_type) {
 #' @param organization Output of [build_dimension_organization()].
 #' @param conference_tiers Cleaned `conference_tiers`.
 #' @param coaches Cleaned `coaches` (`school`, `conference`, `season`).
-#' @param player_stats Cleaned `player_stats` (`team`, `conference`,
-#'   `season`); only those columns are read.
+#' @param statistic_player_season Cleaned `statistic_player_season`
+#'   (`recorded_team_name`, `recorded_conference`, `season`, `league`); only
+#'   the college rows and those columns are read.
 #'
 #' @return A tibble: `organization_key`, `season`,
 #'   `conference_organization_key`, `tier`, `tier_label`, `conference_source`,
@@ -881,14 +882,18 @@ nfl_season_type <- function(game_type) {
 #'   org,
 #'   e$conference_tiers,
 #'   e$coaches,
-#'   tibble::tibble(season = 2022L, team = "Oregon", conference = "Pac-12")
+#'   tibble::tibble(
+#'     season = 2022L,
+#'     recorded_team_name = "Oregon",
+#'     recorded_conference = "Pac-12"
+#'   )
 #' )
 #' }
 build_fact_organization_membership <- function(
   organization,
   conference_tiers,
   coaches,
-  player_stats
+  statistic_player_season
 ) {
   organization <- dplyr::collect(organization)
   conference_tiers <- dplyr::collect(conference_tiers)
@@ -916,13 +921,18 @@ build_fact_organization_membership <- function(
   }
   stats <- evidence(
     dplyr::distinct(
-      dplyr::collect(dplyr::select(
-        player_stats,
+      college_player_season(dplyr::select(
+        statistic_player_season,
+        dplyr::any_of("league"),
         "season",
-        "team",
-        "conference"
-      ))
-    ),
+        "recorded_team_name",
+        "recorded_conference"
+      ))[c("season", "recorded_team_name", "recorded_conference")]
+    ) |>
+      dplyr::rename(
+        team = "recorded_team_name",
+        conference = "recorded_conference"
+      ),
     "team",
     "player_stats"
   )

@@ -7,7 +7,7 @@
 contract_explorer_text_players(
   text_players,
   plays,
-  play_stats,
+  statistic_player_play,
   stop_on_fail = TRUE
 )
 }
@@ -16,7 +16,8 @@ contract_explorer_text_players(
 
 \item{plays}{Cleaned plays.}
 
-\item{play_stats}{Cleaned play stats.}
+\item{statistic_player_play}{Cleaned play-level statistics
+(decision 0067).}
 
 \item{stop_on_fail}{Abort on failure (default) or return the agent.}
 }
@@ -32,18 +33,18 @@ already names on that play (those would be shown twice).
 \dontrun{
 tp <- example_target("explorer_text_players")
 plays <- example_target("plays")
-play_stats <- example_target("play_stats")
+spp <- example_target("statistic_player_play")
 pointblank::all_passed(contract_explorer_text_players(
   tp,
   plays,
-  play_stats,
+  spp,
   stop_on_fail = FALSE
 ))
 # A repeated play-player chip fails.
 pointblank::all_passed(contract_explorer_text_players(
   rbind(tp, tp[1, ]),
   plays,
-  play_stats,
+  spp,
   stop_on_fail = FALSE
 ))
 }
@@ -117,6 +118,12 @@ Other contracts:
 \code{\link[=contract_season_coverage]{contract_season_coverage()}},
 \code{\link[=contract_semantic_model]{contract_semantic_model()}},
 \code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}},
+\code{\link[=contract_statistic_player_career]{contract_statistic_player_career()}},
+\code{\link[=contract_statistic_player_game]{contract_statistic_player_game()}},
+\code{\link[=contract_statistic_player_play]{contract_statistic_player_play()}},
+\code{\link[=contract_statistic_player_season]{contract_statistic_player_season()}},
+\code{\link[=contract_statistic_team_game]{contract_statistic_team_game()}},
+\code{\link[=contract_statistic_team_season]{contract_statistic_team_season()}},
 \code{\link[=contract_team_draft]{contract_team_draft()}},
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},

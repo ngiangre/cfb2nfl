@@ -20,7 +20,7 @@ conference_tier_levels <- function() {
 #' Build the season x conference -> tier lookup
 #'
 #' Derives the season-aware competitive tier for every `(season, conference)`
-#' pair observed in `player_stats` (decision 0003), so the lookup refreshes as a
+#' pair observed in `statistic_player_season` (decision 0003), so the lookup refreshes as a
 #' pure function of the ingested stats (decision 0017). A conference not in the
 #' Power or Group-of-5 sets defaults to tier 1 (FCS and below) rather than being
 #' dropped; `contract_conference_tiers()` then enforces full coverage.
@@ -30,23 +30,25 @@ conference_tier_levels <- function() {
 #' "FBS Independents" is tier 2 here, but Notre Dame is Power-level — apply that
 #' team-level override in the transfer-direction feature step, not here.
 #'
-#' @param player_stats Long player-season stats with `season` and `conference`.
+#' @param statistic_player_season Long player-season statistics with `season`
+#'   and `recorded_conference` (college rows carry the conference; NFL rows
+#'   have none and drop out).
 #'
 #' @return A tibble, one row per `(season, conference)` seen in
-#'   `player_stats`, with integer `tier` and `tier_label`, sorted by season,
+#'   `statistic_player_season`, with integer `tier` and `tier_label`, sorted by season,
 #'   then tier (strongest first), then conference.
 #' @family clean stage
 #' @export
 #' @examples
 #' \dontrun{
-#' build_conference_tiers(example_player_stats())
+#' build_conference_tiers(example_target("statistic_player_season"))
 #' # Realignment: the Pac-12 stops being a Power conference in 2024.
 #' build_conference_tiers(tibble::tibble(
 #'   season = c(2023L, 2024L),
-#'   conference = "Pac-12"
+#'   recorded_conference = "Pac-12"
 #' ))
 #' }
-build_conference_tiers <- function(player_stats) {
+build_conference_tiers <- function(statistic_player_season) {
   rlang::check_installed("dplyr")
   tier_levels <- conference_tier_levels()
   power <- c("ACC", "SEC", "Big Ten", "Big 12", "Pac-12", "Pac-10", "Big East")
@@ -59,8 +61,9 @@ build_conference_tiers <- function(player_stats) {
     "FBS Independents",
     "Western Athletic"
   )
-  player_stats |>
-    dplyr::distinct(.data$season, .data$conference) |>
+  dplyr::collect(statistic_player_season) |>
+    dplyr::filter(!is.na(.data$recorded_conference)) |>
+    dplyr::distinct(.data$season, conference = .data$recorded_conference) |>
     dplyr::mutate(
       tier = dplyr::case_when(
         .data$conference %in% power ~ 3L,

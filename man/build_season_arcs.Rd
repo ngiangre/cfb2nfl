@@ -4,10 +4,11 @@
 \alias{build_season_arcs}
 \title{Season arcs for the headline stats}
 \usage{
-build_season_arcs(player_stats, stat_map = season_arc_stat_map)
+build_season_arcs(statistic_player_season, stat_map = season_arc_stat_map)
 }
 \arguments{
-\item{player_stats}{Cleaned long player stats.}
+\item{statistic_player_season}{Long player-season statistics
+(\code{statistic_player_season}).}
 
 \item{stat_map}{A table with \code{category} and \code{statType} columns.}
 }
@@ -23,7 +24,7 @@ long table keyed by \verb{(playerId, season, category, statType)}.
 }
 \examples{
 \dontrun{
-arcs <- build_season_arcs(example_player_stats())
+arcs <- build_season_arcs(example_target("statistic_player_season"))
 dplyr::count(arcs, category, statType)
 }
 }
@@ -49,6 +50,7 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=classify_absence]{classify_absence()}},
 \code{\link[=coach_change_reading]{coach_change_reading()}},
+\code{\link[=college_player_season]{college_player_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=covered_postseason_games]{covered_postseason_games()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},

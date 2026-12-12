@@ -53,7 +53,7 @@ ending_status <- career_end_status(
   targets::tar_read(picks_nfl, store = store)
 )
 stat_ids <- unique(outcomes$playerId[outcomes$has_stat_line])
-roster <- dbReadTable(con, "membership_roster")
+roster <- dbReadTable(con, "roster")
 games <- dbReadTable(con, "games")
 pos_levels <- setdiff(
   harmonized_position_levels(),

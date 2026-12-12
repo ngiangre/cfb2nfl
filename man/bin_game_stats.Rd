@@ -23,8 +23,9 @@ Count values into the fixed bins
 }
 \examples{
 \dontrun{
-gps <- example_target("game_player_stats")
-values <- game_stat_values(gps, through = 2025L)
+gps <- example_target("statistic_player_game")
+pg <- example_target("player_game")
+values <- game_stat_values(gps, pg, through = 2025L)
 binned <- bin_game_stats(values, game_stat_bins(values), .by = "team")
 binned
 sum(binned$games) == nrow(values) # every value lands in one bin
@@ -102,6 +103,7 @@ Other card helpers:
 \code{\link[=no_violations]{no_violations()}},
 \code{\link[=observability_by_position]{observability_by_position()}},
 \code{\link[=outcome_ledger]{outcome_ledger()}},
+\code{\link[=play_log_names]{play_log_names()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
 \code{\link[=population_leaves]{population_leaves()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},

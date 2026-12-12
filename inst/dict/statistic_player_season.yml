@@ -1,0 +1,55 @@
+dataset: statistic_player_season
+source: "derived in-pipeline (build_statistic_player_season from cleaned player_stats and nfl_player_stats; F26 slice 5, decision 0067)"
+grain: "LONG — one row per player-season-statistic"
+key: "league + season + identifier_value + organization_key + statistic_category + statistic, unique"
+description: >
+  Season-level player statistics pooling CFBD season box scores and NFL
+  season totals, with league separating the two vocabularies. Rows carry
+  source identifiers, never person_key (decision 0067); resolve people
+  through dimension_identifier. The college team resolves to an organization
+  key behind the recorded name, which the row keeps; a player listed at two
+  teams in one season contributes two sets of rows. The NFL totals record no
+  team, so those rows leave the organization unresolved — team membership
+  lives on fact_membership_season. The vocabulary is source-derived text
+  until dimension_concept takes over (slice 7).
+columns:
+  - name: league
+    type: string
+    description: "college_football_data or national_football_league: the vocabulary the statistic name comes from."
+    provenance: derived (build_statistic_player_season)
+  - name: season
+    type: int32
+    description: "Season year; the splice and partition key."
+    provenance: raw
+  - name: identifier_namespace
+    type: string
+    description: "college_football_data_athlete (CFBD rows) or national_football_league_game_stats_and_info_service (NFL rows)."
+    provenance: derived (build_statistic_player_season)
+  - name: identifier_value
+    type: string
+    description: "The player id as text in the row's namespace; foreign key to dimension_identifier."
+    provenance: raw (player_stats.playerId / nfl_player_stats.gsis_id)
+  - name: organization_key
+    type: string
+    description: "The season's team, resolved by name (college_program) via dimension_organization; NA where unresolved or unrecorded (NFL rows). Foreign key to dimension_organization."
+    provenance: derived (organization_key_for)
+  - name: recorded_team_name
+    type: string
+    description: "The team name exactly as the source records it, kept as source evidence even where the key is unresolved."
+    provenance: raw (player_stats.team)
+  - name: recorded_conference
+    type: string
+    description: "The conference exactly as the source records it (CFBD rows), kept as source evidence and the input to conference_tiers; NA on NFL rows."
+    provenance: raw (player_stats.conference)
+  - name: statistic_category
+    type: string
+    description: "CFBD stat category, snake-cased (passing, rushing, defensive, ...); NA on NFL rows."
+    provenance: raw (player_stats.category)
+  - name: statistic
+    type: string
+    description: "The statistic name, snake-cased from the statType (CFBD) or the nflverse measure column (NFL)."
+    provenance: raw
+  - name: statistic_value
+    type: double
+    description: "The recorded value of the statistic."
+    provenance: raw

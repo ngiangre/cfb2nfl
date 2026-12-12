@@ -58,7 +58,33 @@ usage_roster_fixture <- function() {
 }
 
 usage_fixture <- function() {
-  pg <- build_player_game(usage_stats_fixture(), usage_games_fixture())
+  snaps <- tibble::tibble(
+    game_id = character(),
+    pfr_player_id = character(),
+    season = integer(),
+    offense_snaps = double(),
+    defense_snaps = double(),
+    st_snaps = double()
+  )
+  # The long game table carries no team; the roster-side membership names it.
+  membership <- tibble::tibble(
+    role = "college_player",
+    identifier_value = c("p1", "p2", "p3", "p4", "p5"),
+    season = 2024L,
+    organization_key = NA_character_,
+    team_name = c("Alpha", "Alpha", "Alpha", "Beta", "Delta")
+  )
+  pg <- build_player_game(
+    build_statistic_player_game(usage_stats_fixture(), snaps),
+    usage_games_fixture(),
+    tibble::tibble(
+      identifier_value = character(),
+      season = integer(),
+      organization_key = character(),
+      recorded_team_name = character()
+    ),
+    membership
+  )
   list(
     pg = pg,
     games = usage_games_fixture(),

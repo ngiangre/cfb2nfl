@@ -6,6 +6,8 @@ description: >
   Team-level box-score statistics per game, in long format. Pairs with games
   (gameId == id) for context and with game_player_stats for the player view.
   Pivot category/stat into features.
+  Rebuilt from statistic_team_game by a one-release DuckDB compatibility view (F26 slice 5, decision 0067).
+
 columns:
   - name: gameId
     type: int32

@@ -1,7 +1,7 @@
 {
   "id": "coaches-share-of-draftees",
   "release": "2026-12-07",
-  "code_hash": "f64e9a566b37c6a21c0eb06115c2c78e",
+  "code_hash": "6fbc230fe391c60058af52a0d9cf02ae",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "coach_draftee_links": "91e35d1a1b5e00c154f0a8c96e6fb94b",

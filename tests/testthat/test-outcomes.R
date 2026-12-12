@@ -52,14 +52,20 @@ make_inputs <- function() {
     season = c(2025L, 2018L, 2019L),
     rookie_year = c(2025L, 2018L, 2018L)
   )
-  nfl_player_stats <- ps(gsis_id = "00-2", season = 2018L, games = 3L)
+  statistic_player_season <- ps(
+    league = "national_football_league",
+    identifier_value = "00-2",
+    season = 2018L,
+    statistic = "games",
+    statistic_value = 3
+  )
   list(
     ps_pop = ps_pop,
     career = career,
     recruiting = recruiting,
     picks_nfl = picks_nfl,
     nfl_rosters = nfl_rosters,
-    nfl_player_stats = nfl_player_stats
+    statistic_player_season = statistic_player_season
   )
 }
 
@@ -71,7 +77,7 @@ test_that("rows match the population and the eligibility clock is right", {
     d$recruiting,
     d$picks_nfl,
     d$nfl_rosters,
-    d$nfl_player_stats
+    d$statistic_player_season
   )
   expect_equal(nrow(out), 6L)
   expect_setequal(out$playerId, c("10", "20", "30"))
@@ -107,7 +113,7 @@ test_that("an imputed clock starts at the first roster season, not the first sta
     d$recruiting,
     d$picks_nfl,
     d$nfl_rosters,
-    d$nfl_player_stats
+    d$statistic_player_season
   )
   ann <- out[out$playerId == "30", ]
   expect_true(ann$high_school_graduation_year_imputed)
@@ -135,7 +141,7 @@ test_that("an imputed clock makes a player eligible after his third season, like
     d$recruiting,
     d$picks_nfl,
     d$nfl_rosters,
-    d$nfl_player_stats
+    d$statistic_player_season
   )
   ann <- out[out$playerId == "30", ]
   expect_false(ann$draft_eligible[ann$season == 2019L])
@@ -151,7 +157,7 @@ test_that("drafted labels land only on the draft-season row", {
     d$recruiting,
     d$picks_nfl,
     d$nfl_rosters,
-    d$nfl_player_stats
+    d$statistic_player_season
   )
   ward <- out[out$playerId == "10", ]
   expect_true(ward$outcome_drafted_next_draft[ward$draft_year == 2025L])
@@ -186,7 +192,7 @@ test_that("UDFA entry is name-guarded and mutually exclusive with drafted", {
     d$recruiting,
     d$picks_nfl,
     d$nfl_rosters,
-    d$nfl_player_stats
+    d$statistic_player_season
   )
   allen <- out[out$playerId == "20", ]
   expect_true(allen$outcome_signed_undrafted_free_agent_next_draft[
@@ -233,7 +239,7 @@ test_that("an undrafted player with no roster match is FALSE, not NA", {
     d$recruiting,
     d$picks_nfl,
     d$nfl_rosters,
-    d$nfl_player_stats
+    d$statistic_player_season
   )
   # Ann Ex: observed, undrafted, no NFL link anywhere. The dict says
   # "else 0 (NA when censored)" — NA here would silently shrink naive
@@ -257,7 +263,7 @@ test_that("an undrafted player with no roster match is FALSE, not NA", {
     d$recruiting,
     d$picks_nfl,
     d$nfl_rosters,
-    d$nfl_player_stats,
+    d$statistic_player_season,
     last_complete_draft = 2024L
   )
   expect_true(is.na(c_out$outcome_signed_undrafted_free_agent_next_draft[
@@ -280,7 +286,7 @@ test_that("an ambiguous name match yields no UDFA label", {
     d$recruiting,
     d$picks_nfl,
     d$nfl_rosters,
-    d$nfl_player_stats
+    d$statistic_player_season
   )
   allen <- out[out$playerId == "20", ]
   expect_true(all(
@@ -305,7 +311,7 @@ test_that("administrative right-censoring NA's outcomes instead of zeroing", {
     d$recruiting,
     d$picks_nfl,
     d$nfl_rosters,
-    d$nfl_player_stats,
+    d$statistic_player_season,
     last_complete_draft = 2024L
   )
   ward <- out[out$playerId == "10", ]
@@ -327,7 +333,7 @@ test_that("survival bookkeeping: statuses, event time, no silent fan-out", {
     d$recruiting,
     d$picks_nfl,
     d$nfl_rosters,
-    d$nfl_player_stats
+    d$statistic_player_season
   )
   ward <- out[out$playerId == "10", ]
   # Cam enters at draft 2025: years_to_national_football_league_entry = 2025 - 2021 = 4.
@@ -368,7 +374,7 @@ run_outcomes <- function(d, ...) {
     d$recruiting,
     d$picks_nfl,
     d$nfl_rosters,
-    d$nfl_player_stats,
+    d$statistic_player_season,
     last_complete_draft = 2025L,
     ...
   )
@@ -686,7 +692,7 @@ run_roster <- function(d, ...) {
     d$recruiting,
     d$picks_nfl,
     d$nfl_rosters,
-    d$nfl_player_stats,
+    d$statistic_player_season,
     roster = d$roster,
     team_season = d$team_season,
     last_complete_draft = 2025L,

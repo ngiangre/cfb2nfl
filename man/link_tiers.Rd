@@ -23,9 +23,12 @@ pipeline so unmapped conferences fail fast rather than silently \code{NA}.
 }
 \examples{
 \dontrun{
-stats <- example_player_stats()
+stats <- example_target("statistic_player_season")
 tiers <- build_conference_tiers(stats)
-out <- link_tiers(build_player_season(stats), tiers)
+out <- link_tiers(
+  build_player_season(stats, example_target("fact_membership_season")),
+  tiers
+)
 # Dupree moves from a Group of 5 school to a Power school in 2024.
 out[out$playerId == "201", c("season", "team", "conference", "tier_label")]
 }

@@ -375,17 +375,18 @@ build_explorer_player_outcomes <- function(
 #' position code shown beside the player's name, from the player's nearest
 #' season that has one (the earlier season on a tie).
 #'
-#' @param player_stats Cleaned long player stats.
+#' @param roster Season roster (the membership view), for the season's
+#'   recorded position.
 #' @return A tibble keyed by `(playerId, season)`: `group`, `position` (the
 #'   roster code, e.g. `"CB"`; `NA` when no season records one).
 #' @family explorer assets
 #' @export
 #' @examples
 #' \dontrun{
-#' explorer_player_groups(example_player_stats())
+#' explorer_player_groups(example_roster())
 #' }
-explorer_player_groups <- function(player_stats) {
-  seasons <- player_stats |>
+explorer_player_groups <- function(roster) {
+  seasons <- roster |>
     dplyr::distinct(.data$playerId, .data$season, .data$position) |>
     dplyr::mutate(group = position_group(.data$position)) |>
     dplyr::summarise(
@@ -476,7 +477,8 @@ explorer_percentile <- function(x, reverse = FALSE) {
 #' lower-is-better stat is reversed so a higher percentile is always better.
 #' Keys not in the row's group are `NA`.
 #'
-#' @param player_stats Cleaned long player stats.
+#' @param statistic_player_season Cleaned `statistic_player_season`
+#'   (decision 0067); only the college rows carry recorded team/conference.
 #' @param tiers Conference tiers.
 #' @param teams Explorer teams ([build_explorer_teams()]): FBS and FCS names
 #'   to `team_id`. Lower-division teams keep their name and have no id.
@@ -503,7 +505,7 @@ explorer_percentile <- function(x, reverse = FALSE) {
 #' ps[c("pos", "player_id", "name", "season", "team", "tier", "outcome")]
 #' }
 build_explorer_player_seasons <- function(
-  player_stats,
+  statistic_player_season,
   tiers,
   teams,
   player_outcomes,
@@ -511,35 +513,79 @@ build_explorer_player_seasons <- function(
   current_season
 ) {
   defs <- explorer_positions()
+  # The defs table keeps the source statType spellings; the statistic table
+  # stores snake-cased names (decision 0067), so the wanted keys are mapped.
+  def_key <- function(category, stat_type) paste(category, stat_type)
+  snake_key <- function(category, stat_type) {
+    paste(category, statistic_name(stat_type))
+  }
   wanted <- unique(c(
-    paste(defs$category, defs$stat_type),
+    snake_key(defs$category, defs$stat_type),
+    snake_key(defs$category, defs$min_stat_type)[!is.na(defs$min_stat_type)]
+  ))
+  # The volume gates (min_stat_type, e.g. passing ATT) have no def row of
+  # their own but their wide column still needs the def-key spelling.
+  snake_keys <- wanted
+  def_keys <- unique(c(
+    def_key(defs$category, defs$stat_type),
     paste(defs$category, defs$min_stat_type)[!is.na(defs$min_stat_type)]
   ))
-  wide <- player_stats |>
-    dplyr::filter(paste(.data$category, .data$statType) %in% wanted) |>
-    dplyr::mutate(
-      col = paste(.data$category, .data$statType),
-      value = suppressWarnings(as.numeric(.data$stat))
+  college <- statistic_player_season |>
+    dplyr::filter(.data$league == "college_football_data") |>
+    dplyr::collect()
+  wide <- college |>
+    dplyr::filter(
+      paste(.data$statistic_category, .data$statistic) %in% wanted
+    ) |>
+    dplyr::transmute(
+      playerId = .data$identifier_value,
+      .data$season,
+      team = .data$recorded_team_name,
+      conference = .data$recorded_conference,
+      col = paste(.data$statistic_category, .data$statistic),
+      value = .data$statistic_value
     ) |>
     tidyr::pivot_wider(
       id_cols = c("playerId", "season", "team", "conference"),
       names_from = "col",
       values_from = "value",
       values_fn = sum
+    ) |>
+    dplyr::rename_with(
+      ~ def_keys[match(.x, snake_keys)],
+      dplyr::any_of(snake_keys)
     )
-  names_by_id <- player_stats |>
-    dplyr::distinct(.data$playerId, .data$season, .data$player) |>
-    dplyr::summarise(
-      name = dplyr::last(.data$player),
-      .by = c("playerId", "season")
-    )
+  names_by_id <- roster |>
+    dplyr::distinct(
+      .data$playerId,
+      .data$season,
+      .data$first_name,
+      .data$last_name
+    ) |>
+    dplyr::mutate(
+      player = dplyr::if_else(
+        is.na(.data$first_name) | is.na(.data$last_name),
+        NA_character_,
+        paste(.data$first_name, .data$last_name)
+      )
+    ) |>
+    # The name is static per player (decision 0009), and a player's only
+    # surviving row can be a season with no roster row (FCS rosters start
+    # later than CFBD's stats), so the lookup is per player, not per season.
+    dplyr::filter(!is.na(.data$player)) |>
+    dplyr::summarise(name = dplyr::last(.data$player), .by = "playerId")
   groups <- dplyr::distinct(defs, .data$pos, .data$group)
   base <- wide |>
     dplyr::left_join(
-      explorer_player_groups(player_stats),
+      explorer_player_groups(roster),
       by = c("playerId", "season"),
       relationship = "many-to-one"
     ) |>
+    # A stat season whose roster row is missing (CFBD roster gaps) still
+    # lists: the player's nearby roster position decides his group.
+    dplyr::group_by(.data$playerId) |>
+    tidyr::fill(.data$group, .data$position, .direction = "downup") |>
+    dplyr::ungroup() |>
     dplyr::inner_join(groups, by = "group", relationship = "many-to-one")
 
   out <- lapply(split(base, base$pos), function(d) {
@@ -587,8 +633,12 @@ build_explorer_player_seasons <- function(
     dplyr::inner_join(groups, by = "group", relationship = "many-to-one") |>
     dplyr::anti_join(all, by = c("playerId", "season")) |>
     dplyr::left_join(
-      player_stats |>
-        dplyr::distinct(.data$team, .data$season, .data$conference) |>
+      college |>
+        dplyr::distinct(
+          team = .data$recorded_team_name,
+          .data$season,
+          conference = .data$recorded_conference
+        ) |>
         dplyr::distinct(.data$team, .data$season, .keep_all = TRUE),
       by = c("team", "season"),
       relationship = "many-to-one"
@@ -673,7 +723,7 @@ build_explorer_player_seasons <- function(
     dplyr::select(-"jersey_any") |>
     dplyr::left_join(
       names_by_id,
-      by = c("playerId", "season"),
+      by = "playerId",
       relationship = "many-to-one"
     ) |>
     dplyr::left_join(

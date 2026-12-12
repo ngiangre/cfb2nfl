@@ -4,10 +4,11 @@
 \alias{explorer_player_groups}
 \title{Position group per player-season}
 \usage{
-explorer_player_groups(player_stats)
+explorer_player_groups(roster)
 }
 \arguments{
-\item{player_stats}{Cleaned long player stats.}
+\item{roster}{Season roster (the membership view), for the season's
+recorded position.}
 }
 \value{
 A tibble keyed by \verb{(playerId, season)}: \code{group}, \code{position} (the
@@ -21,7 +22,7 @@ season that has one (the earlier season on a tie).
 }
 \examples{
 \dontrun{
-explorer_player_groups(example_player_stats())
+explorer_player_groups(example_roster())
 }
 }
 \seealso{

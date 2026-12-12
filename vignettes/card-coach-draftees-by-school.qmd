@@ -37,7 +37,7 @@ con <- DBI::dbConnect(
 release <- data_release_date()
 register_membership_readers(con)
 picks <- DBI::dbReadTable(con, "picks")
-roster <- DBI::dbReadTable(con, "membership_roster")
+roster <- DBI::dbReadTable(con, "roster")
 coaches <- DBI::dbReadTable(con, "membership_coaches")
 teams <- DBI::dbReadTable(con, "teams")
 team_colors <- distinct(teams, team, color)

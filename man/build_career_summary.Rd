@@ -23,7 +23,7 @@ Collapses the roster player-season grain (question 4 of the Explore plan) to
 one row per player: seasons on a roster, first/last season, gap seasons
 (years absent between first and last — an injury- or redshirt-shaped gap),
 and transfer count (distinct teams minus one). Built on the \strong{roster}
-backbone so it includes no-stat seasons, unlike \code{player_stats}.
+backbone so it includes no-stat seasons, unlike \code{statistic_player_season}.
 }
 \details{
 Ids whose roster span exceeds \code{max_span} are excluded: a span that long is
@@ -57,6 +57,7 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=classify_absence]{classify_absence()}},
 \code{\link[=coach_change_reading]{coach_change_reading()}},
+\code{\link[=college_player_season]{college_player_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=covered_postseason_games]{covered_postseason_games()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},

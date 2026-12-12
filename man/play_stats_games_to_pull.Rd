@@ -52,6 +52,8 @@ play_stats_games_to_pull(2025L, plays_games, integer(), date = as.Date("2026-09-
 }
 \seealso{
 Other refresh mode:
+\code{\link[=build_statistic_player_game_fresh]{build_statistic_player_game_fresh()}},
+\code{\link[=build_statistic_player_season_fresh]{build_statistic_player_season_fresh()}},
 \code{\link[=estimate_refresh_calls]{estimate_refresh_calls()}},
 \code{\link[=game_fact_path]{game_fact_path()}},
 \code{\link[=game_facts_asset]{game_facts_asset()}},
@@ -64,6 +66,7 @@ Other refresh mode:
 \code{\link[=play_stats_enabled]{play_stats_enabled()}},
 \code{\link[=refresh_enabled]{refresh_enabled()}},
 \code{\link[=refresh_is_full]{refresh_is_full()}},
+\code{\link[=refresh_nfl_statistic_player_game]{refresh_nfl_statistic_player_game()}},
 \code{\link[=refresh_season_for]{refresh_season_for()}},
 \code{\link[=refresh_seasons]{refresh_seasons()}},
 \code{\link[=refresh_source_group]{refresh_source_group()}},
@@ -75,7 +78,9 @@ Other refresh mode:
 \code{\link[=splice_game_facts]{splice_game_facts()}},
 \code{\link[=splice_nfl_play]{splice_nfl_play()}},
 \code{\link[=splice_play_stats]{splice_play_stats()}},
-\code{\link[=splice_seasons]{splice_seasons()}}
+\code{\link[=splice_seasons]{splice_seasons()}},
+\code{\link[=splice_statistic_player_play]{splice_statistic_player_play()}},
+\code{\link[=statistic_refresh_seasons]{statistic_refresh_seasons()}}
 }
 \concept{refresh mode}
 \keyword{internal}

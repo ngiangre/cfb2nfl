@@ -49,7 +49,7 @@ game_window <- 2016:complete_through
 store <- file.path(root, "_targets")
 player_game <- targets::tar_read(player_game, store = store)
 usage <- targets::tar_read(player_usage, store = store)
-roster <- dbReadTable(con, "membership_roster")
+roster <- dbReadTable(con, "roster")
 games <- dbReadTable(con, "games")
 pos_levels <- setdiff(
   harmonized_position_levels(),

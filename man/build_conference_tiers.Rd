@@ -4,19 +4,21 @@
 \alias{build_conference_tiers}
 \title{Build the season x conference -> tier lookup}
 \usage{
-build_conference_tiers(player_stats)
+build_conference_tiers(statistic_player_season)
 }
 \arguments{
-\item{player_stats}{Long player-season stats with \code{season} and \code{conference}.}
+\item{statistic_player_season}{Long player-season statistics with \code{season}
+and \code{recorded_conference} (college rows carry the conference; NFL rows
+have none and drop out).}
 }
 \value{
 A tibble, one row per \verb{(season, conference)} seen in
-\code{player_stats}, with integer \code{tier} and \code{tier_label}, sorted by season,
+\code{statistic_player_season}, with integer \code{tier} and \code{tier_label}, sorted by season,
 then tier (strongest first), then conference.
 }
 \description{
 Derives the season-aware competitive tier for every \verb{(season, conference)}
-pair observed in \code{player_stats} (decision 0003), so the lookup refreshes as a
+pair observed in \code{statistic_player_season} (decision 0003), so the lookup refreshes as a
 pure function of the ingested stats (decision 0017). A conference not in the
 Power or Group-of-5 sets defaults to tier 1 (FCS and below) rather than being
 dropped; \code{contract_conference_tiers()} then enforces full coverage.
@@ -29,11 +31,11 @@ team-level override in the transfer-direction feature step, not here.
 }
 \examples{
 \dontrun{
-build_conference_tiers(example_player_stats())
+build_conference_tiers(example_target("statistic_player_season"))
 # Realignment: the Pac-12 stops being a Power conference in 2024.
 build_conference_tiers(tibble::tibble(
   season = c(2023L, 2024L),
-  conference = "Pac-12"
+  recorded_conference = "Pac-12"
 ))
 }
 }

@@ -5,6 +5,8 @@ key: playerId (string) + season
 description: >
   Player season statistics in long format. Pivot into position-relevant
   features at the features stage.
+  Rebuilt from statistic_player_season by a one-release DuckDB compatibility view (F26 slice 5, decision 0067).
+
 columns:
   - name: season
     type: int32

@@ -57,7 +57,7 @@ signature_positions <- function(roster) {
 #' @param sa Season arcs from [build_season_arcs()].
 #' @param positions Output of [signature_positions()].
 #' @return A tibble, one row per player-season with a signature yardage line:
-#'   `group`, `pos`, `playerId`, `player`, `season`, `season_index`, `team` and
+#'   `group`, `pos`, `playerId`, `season`, `season_index`, `team` and
 #'   `value` (yards).
 #' @family card helpers
 #' @export
@@ -65,7 +65,7 @@ signature_positions <- function(roster) {
 #' \dontrun{
 #' positions <- signature_positions(example_roster())
 #' values <- signature_season_values(
-#'   build_season_arcs(example_player_stats()),
+#'   build_season_arcs(example_target("statistic_player_season")),
 #'   positions
 #' )
 #' values
@@ -86,7 +86,6 @@ signature_season_values <- function(sa, positions) {
       "group",
       "pos",
       "playerId",
-      "player",
       "season",
       "season_index",
       "team",
@@ -149,7 +148,7 @@ signature_game_values <- function(gp, positions) {
 #' \dontrun{
 #' positions <- signature_positions(example_roster())
 #' values <- signature_season_values(
-#'   build_season_arcs(example_player_stats()),
+#'   build_season_arcs(example_target("statistic_player_season")),
 #'   positions
 #' )
 #' # The cards require 50 players per career season; the toy has one each.

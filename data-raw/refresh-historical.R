@@ -61,9 +61,9 @@ if (!all(file.exists(published))) {
 # a past season when CFB2NFL_PLAYS_STATS is on (decision 0045).
 plays_games <- play_games(arrow::open_dataset("data/fact_play.parquet"))
 published_ids <- arrow::read_parquet(
-  "data/play_stats.parquet",
-  col_select = "gameId"
-)$gameId
+  "data/statistic_player_play.parquet",
+  col_select = "game_identifier"
+)$game_identifier
 backfill <- play_stats_enabled(spec)
 play_stats_games <- sum(vapply(
   refresh_seasons(spec, "play_stats"),

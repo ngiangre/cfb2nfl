@@ -56,6 +56,29 @@ compatibility view).
   until then statistic names are source-derived text and `statTypeId` stays.
 - Slice 10 removes the six legacy tables' compatibility views.
 
+## Compatibility views, as built
+
+Five legacy names (`play_stats`, `game_player_stats`, `game_team_stats`,
+`player_stats`, `nfl_player_stats`) are one-release DuckDB compatibility
+views rebuilt from the statistic tables (`queries$`/`requires$` in
+`R/duckdb.R`, mapped in `inst/ontology/renames.csv`). Declared losses in the
+views, verified by `test-statistic-compat.R`:
+
+- The statistic tables store snake-cased names (`YDS` → `yds`), so the
+  `category`/`statType` spellings the legacy sheets carried are lower-cased
+  in the views.
+- Split compound measures appear as their own rows where the legacy sheet had
+  one `m/a` row, and possession time is seconds, not `MM:SS`.
+- The play log's `team`/`opponent`/scores come from the athlete's team side
+  (membership fact → `fact_team_game`) and the play's score-at-the-play
+  columns; a player listed on two teams in a season can duplicate a row in
+  the `game_player_stats` view.
+- `nfl_player_stats` re-pivots wide; display names come from
+  `dimension_person`, not the nflverse row.
+- `nfl_snap_counts` keeps its legacy **base table**: its PFR game context
+  (`pfr_game_id`, `game_type`, week, player name, position, team, opponent)
+  exists in no other table, so no faithful view can rebuild it.
+
 ## Outcome / what we learned
 
 _Filled in after the slice ships._

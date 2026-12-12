@@ -299,25 +299,39 @@ test_that("contract_explorer_players passes the fixture and catches loss", {
   dir <- withr::local_tempdir()
   ps <- explorer_player_seasons_fixture()
   paths <- write_explorer_players(ps, dir)
-  stats <- explorer_player_stats_fixture()
+  stats <- explorer_statistic_season_fixture()
   expect_true(pointblank::all_passed(
-    contract_explorer_players(ps, stats, paths, stop_on_fail = FALSE)
+    contract_explorer_players(
+      ps,
+      stats,
+      explorer_roster_fixture(),
+      paths,
+      stop_on_fail = FALSE
+    )
   ))
   # A lost stat row fails; the roster-only rows are extra, not required.
   expect_false(pointblank::all_passed(contract_explorer_players(
     ps[-which(ps$player_id == "q1")[1], ],
     stats,
+    explorer_roster_fixture(),
     paths,
     stop_on_fail = FALSE
   )))
   bad <- ps
   bad$passing_yds_pct[which(ps$player_id == "q1")[1]] <- 101L
   expect_false(pointblank::all_passed(
-    contract_explorer_players(bad, stats, paths, stop_on_fail = FALSE)
+    contract_explorer_players(
+      bad,
+      stats,
+      explorer_roster_fixture(),
+      paths,
+      stop_on_fail = FALSE
+    )
   ))
   expect_false(pointblank::all_passed(contract_explorer_players(
     ps,
     stats,
+    explorer_roster_fixture(),
     paths,
     max_bytes = 10,
     stop_on_fail = FALSE
@@ -379,7 +393,7 @@ test_that("build_explorer_player_seasons keys a split transfer's seasons on one 
   outcomes$person_identifier <- outcomes$playerId
   outcomes$person_identifier[outcomes$playerId == "q2"] <- "q3"
   ps <- build_explorer_player_seasons(
-    explorer_player_stats_fixture(),
+    explorer_statistic_season_fixture(),
     explorer_tiers_fixture(),
     build_explorer_teams(explorer_teams_fixture(), ts),
     outcomes,
@@ -407,16 +421,28 @@ test_that("contract_explorer_players catches one person on two ids in a season",
   dir <- withr::local_tempdir()
   ps <- explorer_player_seasons_fixture()
   paths <- write_explorer_players(ps, dir)
-  stats <- explorer_player_stats_fixture()
+  stats <- explorer_statistic_season_fixture()
   # q1 and q2 both played QB in 2025: they can't be one person.
   bad <- ps
   bad$person_identifier[bad$player_id == "q2"] <- "q1"
   expect_false(pointblank::all_passed(
-    contract_explorer_players(bad, stats, paths, stop_on_fail = FALSE)
+    contract_explorer_players(
+      bad,
+      stats,
+      explorer_roster_fixture(),
+      paths,
+      stop_on_fail = FALSE
+    )
   ))
   bad <- ps
   bad$person_identifier[1] <- NA_character_
   expect_false(pointblank::all_passed(
-    contract_explorer_players(bad, stats, paths, stop_on_fail = FALSE)
+    contract_explorer_players(
+      bad,
+      stats,
+      explorer_roster_fixture(),
+      paths,
+      stop_on_fail = FALSE
+    )
   ))
 })

@@ -4,12 +4,14 @@
 \alias{build_play_text_players}
 \title{Players the play text names but the play-stats log leaves out}
 \usage{
-build_play_text_players(plays, play_stats, directory)
+build_play_text_players(plays, statistic_player_play, directory)
 }
 \arguments{
 \item{plays}{Data frame with \code{id}, \code{gameId} and \code{playText}.}
 
-\item{play_stats}{Play-stats log rows with \code{playId} and \code{athleteId}.}
+\item{statistic_player_play}{Play-stats log rows
+(\code{statistic_player_play}), read by \code{play_identifier} and
+\code{identifier_value}.}
 
 \item{directory}{Output of \code{\link[=build_play_mention_directory]{build_play_mention_directory()}}.}
 }
@@ -29,7 +31,7 @@ directory <- build_play_mention_directory(example_roster(), example_games())
 # Play 40112 has no play-stats rows: its text names the runner and the tackler.
 build_play_text_players(
   example_target("plays"),
-  example_target("play_stats"),
+  example_target("statistic_player_play"),
   directory
 )
 }
@@ -56,6 +58,7 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=classify_absence]{classify_absence()}},
 \code{\link[=coach_change_reading]{coach_change_reading()}},
+\code{\link[=college_player_season]{college_player_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=covered_postseason_games]{covered_postseason_games()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},

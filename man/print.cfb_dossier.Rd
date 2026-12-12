@@ -22,15 +22,17 @@ labelled stats, coaching, recruiting, NFL outcome and provenance.
 \dontrun{
 d <- player_dossier(
   "201",
-  player_stats = example_player_stats(),
   roster = example_roster(),
   coaches = example_coaches(),
   picks_nfl = example_target("picks_nfl"),
   recruiting = example_recruiting(),
   nfl_rosters = example_nfl_rosters(),
-  nfl_player_stats = example_nfl_player_stats(),
+  statistic_player_season = example_target("statistic_player_season"),
   career = example_target("career"),
-  roster_flags = flag_redshirt(example_roster(), example_player_stats())
+  roster_flags = flag_redshirt(
+    example_roster(),
+    example_target("statistic_player_season")
+  )
 )
 print(d)
 }

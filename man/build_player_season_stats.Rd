@@ -4,27 +4,30 @@
 \alias{build_player_season_stats}
 \title{Pivot long stats into a wide player-season stat table}
 \usage{
-build_player_season_stats(player_stats)
+build_player_season_stats(statistic_player_season)
 }
 \arguments{
-\item{player_stats}{Cleaned long stats from \code{\link[=clean_player_stats]{clean_player_stats()}}.}
+\item{statistic_player_season}{Long player-season statistics
+(\code{statistic_player_season}).}
 }
 \value{
-A tibble, one row per \verb{(playerId, season, team)}.
+A tibble, one row per \verb{(playerId, season, team)} with \code{conference}.
 }
 \description{
-Reshapes the long \code{player_stats} (one row per player-season-category-
-statType-stat) into a wide table, one row per \verb{(playerId, season, team)} with
-one numeric column per \verb{(category, statType)} pair, named
-\verb{<category>_<statType>} (lowercased, non-alphanumerics to \verb{_}). Values are
-summed over duplicate pairs and coerced to double; pairs a player-season
-never logged are \code{NA}. Built on the fly where an investigation needs wide
-stats; it is not bundled into the DuckDB asset (decisions 0026, 0041).
+Reshapes the long \code{statistic_player_season} (one row per player-season-
+category-statistic value, college rows only) into a wide table, one row per
+\verb{(playerId, season, team)} with one numeric column per
+\verb{(category, statistic)} pair, named \verb{<category>_<statistic>} (the source
+names already spelled in snake case). \code{team} and \code{conference} are the
+recorded names. Values are summed over duplicate pairs; pairs a
+player-season never logged are \code{NA}. Built on the fly where an investigation
+needs wide stats; it is not bundled into the DuckDB asset (decisions 0026,
+0041).
 }
 \examples{
 \dontrun{
-wide <- build_player_season_stats(example_player_stats())
-wide[c("player", "season", "rushing_yds", "rushing_car", "defensive_tot")]
+wide <- build_player_season_stats(example_target("statistic_player_season"))
+wide[c("playerId", "season", "rushing_yds", "rushing_car", "defensive_tot")]
 }
 }
 \seealso{
@@ -49,6 +52,7 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=classify_absence]{classify_absence()}},
 \code{\link[=coach_change_reading]{coach_change_reading()}},
+\code{\link[=college_player_season]{college_player_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=covered_postseason_games]{covered_postseason_games()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},

@@ -1,7 +1,7 @@
 {
   "id": "game-to-game-yardage-spread",
   "release": "2026-12-07",
-  "code_hash": "1b010b9118c1f16a798197ab26353402",
+  "code_hash": "102f2482fa3417d0323968962742aab9",
   "functions": {
     "build_game_production": "922956fd5a81dedfa74d3d0c088eadc3",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",

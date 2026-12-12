@@ -23,7 +23,8 @@ game_involvement(con, game_id, season, rated, teams)
 A list: \code{involvement} (one row per player per play, with \code{player},
 \code{jersey}, \code{position}, \code{group} (position group), \code{label} (\code{"#14 Name, QB"})
 and \code{share}), \code{unresolved} (the number of text mentions that matched no
-roster player) and \code{log} (the play-stats log rows).
+roster player) and \code{log} (the play-stats log rows: \code{play_identifier}, \code{identifier_value}
+and \code{statistic}).
 }
 \description{
 Resolves the play text's \verb{#<jersey> <I.Surname>} mentions against the
@@ -114,6 +115,7 @@ Other card helpers:
 \code{\link[=no_violations]{no_violations()}},
 \code{\link[=observability_by_position]{observability_by_position()}},
 \code{\link[=outcome_ledger]{outcome_ledger()}},
+\code{\link[=play_log_names]{play_log_names()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
 \code{\link[=population_leaves]{population_leaves()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},

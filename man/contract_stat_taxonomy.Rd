@@ -5,13 +5,14 @@
 \title{Data contract for the stat-phase taxonomy}
 \usage{
 contract_stat_taxonomy(
-  player_stats,
+  statistic_player_season,
   taxonomy = stat_taxonomy(),
   stop_on_fail = TRUE
 )
 }
 \arguments{
-\item{player_stats}{Long player-season stats with \code{category} and \code{statType};
+\item{statistic_player_season}{Long \code{statistic_player_season} (decision
+0067); coverage is over its college rows' (category, statistic) pairs;
 the coverage universe the taxonomy must fully cover.}
 
 \item{taxonomy}{The taxonomy lookup; defaults to \code{\link[=stat_taxonomy]{stat_taxonomy()}}.}
@@ -31,7 +32,7 @@ guard). Intended to run in the pipeline.
 }
 \examples{
 \dontrun{
-stats <- example_player_stats()
+stats <- example_target("statistic_player_season")
 vapply(
   contract_stat_taxonomy(stats, stop_on_fail = FALSE),
   pointblank::all_passed,
@@ -40,7 +41,7 @@ vapply(
 # A stat type the taxonomy does not label fails coverage.
 vapply(
   contract_stat_taxonomy(
-    dplyr::mutate(stats, statType = "NEW"),
+    dplyr::mutate(stats, statistic = "new_stat"),
     stop_on_fail = FALSE
   ),
   pointblank::all_passed,
@@ -117,6 +118,12 @@ Other contracts:
 \code{\link[=contract_season_arc]{contract_season_arc()}},
 \code{\link[=contract_season_coverage]{contract_season_coverage()}},
 \code{\link[=contract_semantic_model]{contract_semantic_model()}},
+\code{\link[=contract_statistic_player_career]{contract_statistic_player_career()}},
+\code{\link[=contract_statistic_player_game]{contract_statistic_player_game()}},
+\code{\link[=contract_statistic_player_play]{contract_statistic_player_play()}},
+\code{\link[=contract_statistic_player_season]{contract_statistic_player_season()}},
+\code{\link[=contract_statistic_team_game]{contract_statistic_team_game()}},
+\code{\link[=contract_statistic_team_season]{contract_statistic_team_season()}},
 \code{\link[=contract_team_draft]{contract_team_draft()}},
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},

@@ -26,7 +26,8 @@ placed and are not counted here (see \code{\link[=combine_funnel_status]{combine
 linked <- link_combine(
   example_combine(),
   example_picks(),
-  example_player_stats(),
+  example_target("statistic_player_season"),
+  example_target("fact_membership_season"),
   example_roster(),
   example_nfl_draft_picks(),
   reused = "101"
@@ -56,6 +57,7 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=classify_absence]{classify_absence()}},
 \code{\link[=coach_change_reading]{coach_change_reading()}},
+\code{\link[=college_player_season]{college_player_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=covered_postseason_games]{covered_postseason_games()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},

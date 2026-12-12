@@ -4,14 +4,26 @@
 \alias{build_player_game}
 \title{Build the player x game table}
 \usage{
-build_player_game(game_player_stats, games)
+build_player_game(
+  statistic_player_game,
+  games,
+  statistic_player_season,
+  fact_membership_season
+)
 }
 \arguments{
-\item{game_player_stats}{Cleaned long player-game stats
-(\code{\link[=clean_game_player_stats]{clean_game_player_stats()}}).}
+\item{statistic_player_game}{Long player-game statistics
+(\code{statistic_player_game}); a data frame or lazy Arrow table. Only college
+rows are read.}
 
-\item{games}{Cleaned games (\code{\link[=clean_games]{clean_games()}}); every \code{gameId} must be in
+\item{games}{Cleaned games (\code{\link[=clean_games]{clean_games()}}); every game must be in
 \code{games$id}.}
+
+\item{statistic_player_season}{Long player-season statistics
+(\code{statistic_player_season}), the first evidence for a player's team.}
+
+\item{fact_membership_season}{Season membership fact; its
+\code{college_player} rows are the fallback evidence for a player's team.}
 }
 \value{
 One row per \verb{(playerId, gameId)}: identifiers and period
@@ -24,14 +36,22 @@ games without a CFBD Elo, mostly FCS and lower-division opponents),
 }
 \description{
 One row per \verb{(playerId, gameId)} that has at least one stat line in
-\code{game_player_stats}, whatever the category. The player's team, opponent,
-side, neutral-site flag, points and pregame Elo come from \code{games}; the
-wide columns are the per-game box-score counts from
+\code{statistic_player_game} (college rows), whatever the category. The
+player's team, opponent, side, neutral-site flag, points and pregame Elo
+come from \code{games}; the wide columns are the per-game box-score counts from
 \code{player_game_stat_map}. \code{team_games} is the team's games played in that
 season from \code{\link[=team_record]{team_record()}}, so \verb{games appeared / team_games} is a
 per-team-season participation rate.
 }
 \details{
+The long game statistics carry no team, so the player's side of the game is
+resolved from the teams he is recorded with that season: the college rows
+of \code{statistic_player_season} first, then the college roster in
+\code{fact_membership_season}. A team matches a game side on the CFBD team id
+(\code{games$homeId}/\code{awayId}, when present) or the recorded team name. A
+player-game that matches neither side keeps its row with \code{NA} team, side
+and everything derived from them.
+
 A stat column is \code{NA} when the player had no line in that category in that
 game (CFBD lists a category only when the player recorded something in it).
 A recorded zero stays \code{0}. Rows are never dropped for lacking a usage stat:
@@ -39,7 +59,12 @@ a kicker or punter who only logged special-teams lines still gets a row.
 }
 \examples{
 \dontrun{
-pg <- build_player_game(example_target("game_player_stats"), example_games())
+pg <- build_player_game(
+  example_target("statistic_player_game"),
+  example_games(),
+  example_target("statistic_player_season"),
+  example_target("fact_membership_season")
+)
 pg[c(
   "playerId",
   "gameId",
@@ -74,6 +99,7 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=classify_absence]{classify_absence()}},
 \code{\link[=coach_change_reading]{coach_change_reading()}},
+\code{\link[=college_player_season]{college_player_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=covered_postseason_games]{covered_postseason_games()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},

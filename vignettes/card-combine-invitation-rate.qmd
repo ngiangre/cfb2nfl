@@ -57,7 +57,7 @@ outcomes <- DBI::dbReadTable(con, "outcomes")
 roster_pos <- DBI::dbGetQuery(
   con,
   "SELECT playerId, season, any_value(position) AS position
-   FROM membership_roster GROUP BY playerId, season"
+   FROM roster GROUP BY playerId, season"
 )
 # Draft-eligible player-seasons with the invitation flag, by draft year.
 funnel <- build_combine_funnel(combine, outcomes) |>

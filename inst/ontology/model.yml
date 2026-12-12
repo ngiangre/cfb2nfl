@@ -141,6 +141,10 @@ classes:
     definition: "One snap-to-whistle action in a game, a part of a drive and so of the game."
     source: hand-edited
     parent: process
+  - code: play_stat_type
+    definition: "The vocabulary entry a play-statistic row reports, one of the CFBD play-stat types."
+    source: hand-edited
+    parent: concept
   - code: team_in_game
     definition: "The role a college program bears as the home or away team of one game (decision 0066)."
     source: hand-edited
@@ -1790,6 +1794,22 @@ properties:
     kind: datatype
     range: integer
     definition: "The CFBD game id, the key of a game."
+  - code: identifier_namespace
+    kind: datatype
+    range: string
+    definition: "The source namespace an identifier value belongs to (decision 0067)."
+  - code: statistic_type_number
+    kind: datatype
+    range: integer
+    definition: "The CFBD play-stat type id, a key into play_stat_types."
+  - code: statistic_value
+    kind: datatype
+    range: double
+    definition: "The numeric value of one statistic (decision 0067)."
+  - code: statistic_category
+    kind: datatype
+    range: string
+    definition: "The source grouping a statistic belongs to (decision 0067)."
   - code: venue_number
     kind: datatype
     range: integer
@@ -1811,6 +1831,12 @@ properties:
     kind: object
     sub_property_of: "obo:IAO_0000136"
     definition: "The play a play-statistic row counts."
+  - code: has_type
+    domain: statistic
+    range: play_stat_type
+    kind: object
+    sub_property_of: "obo:IAO_0000136"
+    definition: "The play-statistic type the row reports."
   - code: game_side
     kind: datatype
     range: string
@@ -3747,7 +3773,113 @@ tables:
         property: predicted_points_added
       - name: wall_clock
         property: wall_clock
+  - name: statistic_player_play
+    class: statistic
+    columns:
+      - name: play_identifier
+        property: play_identifier
+      - name: game_identifier
+        property: game_identifier
+      - name: identifier_namespace
+        property: identifier_namespace
+      - name: identifier_value
+        property: identifier_value
+      - name: statistic_type_number
+        property: statistic_type_number
+      - name: statistic
+        property: statistic
+      - name: statistic_value
+        property: statistic_value
+      - name: season
+        property: season
+  - name: statistic_player_game
+    class: statistic
+    columns:
+      - name: league
+        property: league
+      - name: game_identifier
+        property: game_identifier
+      - name: identifier_namespace
+        property: identifier_namespace
+      - name: identifier_value
+        property: identifier_value
+      - name: statistic_category
+        property: statistic_category
+      - name: statistic
+        property: statistic
+      - name: statistic_value
+        property: statistic_value
+      - name: season
+        property: season
+  - name: statistic_team_game
+    class: statistic
+    columns:
+      - name: game_identifier
+        property: game_identifier
+      - name: season
+        property: season
+      - name: organization_key
+        property: organization_key
+      - name: statistic_category
+        property: statistic_category
+      - name: statistic
+        property: statistic
+      - name: statistic_value
+        property: statistic_value
+  - name: statistic_player_season
+    class: statistic
+    columns:
+      - name: league
+        property: league
+      - name: season
+        property: season
+      - name: identifier_namespace
+        property: identifier_namespace
+      - name: identifier_value
+        property: identifier_value
+      - name: organization_key
+        property: organization_key
+      - name: recorded_team_name
+        property: recorded_team_name
+      - name: recorded_conference
+        property: recorded_conference
+      - name: statistic_category
+        property: statistic_category
+      - name: statistic
+        property: statistic
+      - name: statistic_value
+        property: statistic_value
+  - name: statistic_team_season
+    class: statistic
+    columns:
+      - name: organization_key
+        property: organization_key
+      - name: season
+        property: season
+      - name: statistic
+        property: statistic
+      - name: statistic_value
+        property: statistic_value
+  - name: statistic_player_career
+    class: statistic
+    columns:
+      - name: identifier_namespace
+        property: identifier_namespace
+      - name: identifier_value
+        property: identifier_value
+      - name: statistic
+        property: statistic
+      - name: statistic_value
+        property: statistic_value
 
+unreferenced_keys:
+  # statistic_player_game spans both leagues: fact_game is college-only
+  # (league "college") and NFL rows carry nflverse game ids, so no single
+  # foreign table resolves (league, game_identifier). The per-league
+  # membership check lives in contract_statistic_player_game().
+  - table: statistic_player_game
+    column: game_identifier
+    reason: mixed-league grain; fact_game is college-only
 foreign_keys:
   - table: dimension_identifier
     column: person_key
@@ -3873,6 +4005,45 @@ foreign_keys:
     property: is_about_play
     references_table: fact_play
     references_column: play_identifier
+  - table: statistic_player_play
+    column: play_identifier
+    property: is_about_play
+    references_table: fact_play
+    references_column: play_identifier
+  - table: statistic_player_play
+    columns: [game_identifier, season]
+    references:
+      table: fact_play
+      columns: [game_identifier, season]
+  # No fact_game foreign key for statistic_player_game: fact_game is
+  # college-only (league "college") and NFL rows carry their own game ids.
+  # The per-league check lives in contract_statistic_player_game(); the key
+  # is declared unreferenced so the key scan knows it is accounted for.
+  - table: statistic_team_game
+    column: game_identifier
+    property: is_about_game
+    references_table: fact_game
+    references_column: game_identifier
+  - table: statistic_team_game
+    column: organization_key
+    property: is_about_team_organization
+    references_table: dimension_organization
+    references_column: organization_key
+  - table: statistic_player_season
+    column: organization_key
+    property: is_about_team_organization
+    references_table: dimension_organization
+    references_column: organization_key
+  - table: statistic_team_season
+    column: organization_key
+    property: is_about_team_organization
+    references_table: dimension_organization
+    references_column: organization_key
+  - table: statistic_player_play
+    column: statistic_type_number
+    property: has_type
+    references_table: play_stat_types
+    references_column: id
 
 # Sourced vocabulary moved from the #162 brainstorm comment (2026-12-03). Each
 # abbreviation survives only as the concept's `notation`. Positions, play types,

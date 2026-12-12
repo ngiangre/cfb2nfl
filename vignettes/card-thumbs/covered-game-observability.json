@@ -1,11 +1,12 @@
 {
   "id": "covered-game-observability",
   "release": "2026-12-07",
-  "code_hash": "9e753c8fbb450392c748aedf8fd426c7",
+  "code_hash": "7758a42268510b710fdcb949766a823f",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
+    "college_player_season": "f654b8c43d85e36fb171c99d8450f6a6",
     "drop_pre_enrollment": "f7ee1d6f8fcda4f5305b2ce63530295c",
-    "flag_redshirt": "e69dd705c96486e8c786251290a00ac8",
+    "flag_redshirt": "9718dbda680332b71584211c47a4a726",
     "fmt": "d4c89f195c447af907ba425a860522de",
     "id_text": "49f88fb303f7c9b59c636232a2833423",
     "last_complete_cfb_season": "f279fba0ac2a12d60dd7965db5dd1f30",

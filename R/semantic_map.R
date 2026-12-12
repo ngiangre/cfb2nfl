@@ -110,7 +110,9 @@ read_foreign_key <- function(k) {
 #'   `tables` (`name`, `class`, `source_named`), `columns` (`table`, `name`, `property`),
 #'   `foreign_keys` (one row per column pair: `table`, `column`,
 #'   `references_table`, `references_column`, `property`, `constraint`, the
-#'   key the pair belongs to, and `position` within it), `prefixes` (a named character vector),
+#'   key the pair belongs to, and `position` within it), `unreferenced_keys`
+#'   (`table`, `column`, `reason` — keys with no resolvable foreign table),
+#'   `prefixes` (a named character vector),
 #'   `external_terms` (`curie`, `label`, `kind`, `ontology`) and `concepts`
 #'   (`code`, `notation`, `scheme`, `definition`, `source`). The last three are
 #'   empty when the YAML declares none.
@@ -265,6 +267,15 @@ read_semantic_model <- function(path = ontology_file("model.yml")) {
   } else {
     foreign_keys <- empty_fk
   }
+  # Keys a table carries that cannot reference a single foreign table (a
+  # mixed-league grain whose game ids come from two sources); declared so the
+  # key scan knows they are accounted for without a false foreign key.
+  unref <- raw$unreferenced_keys %||% list()
+  unreferenced_keys <- tibble::tibble(
+    table = vapply(unref, \(x) x$table, character(1)),
+    column = vapply(unref, \(x) x$column, character(1)),
+    reason = vapply(unref, \(x) x$reason %||% "", character(1))
+  )
   prefixes <- unlist(raw$prefixes) %||% character()
   external_terms <- tibble::tibble(
     curie = vapply(raw$external_terms, \(x) x$curie, character(1)),
@@ -286,6 +297,7 @@ read_semantic_model <- function(path = ontology_file("model.yml")) {
     tables = tables,
     columns = columns,
     foreign_keys = foreign_keys,
+    unreferenced_keys = unreferenced_keys,
     prefixes = prefixes,
     external_terms = external_terms,
     concepts = concepts
@@ -784,10 +796,15 @@ contract_foreign_keys <- function(
       model$foreign_keys$references_column,
       sep = "."
     )
+    declared_unreferenced <- paste(
+      model$unreferenced_keys$table %||% character(),
+      model$unreferenced_keys$column %||% character(),
+      sep = "."
+    )
+    known <- c(declared_sources, declared_targets, declared_unreferenced)
     tibble::tibble(
       check = paste("declared_column:", paste(tbl, hits, sep = ".")),
-      ok = paste(tbl, hits, sep = ".") %in%
-        c(declared_sources, declared_targets)
+      ok = paste(tbl, hits, sep = ".") %in% known
     )
   })
 

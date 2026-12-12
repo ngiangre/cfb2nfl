@@ -117,15 +117,18 @@ link_school_key <- function(x) {
 #' three seasons of the draft. An id links to at most one invitee per combine;
 #' a `name_school` id that collides with another row's link is dropped.
 #'
-#' Names come from `player_stats` (CFBD `/roster` carries none), so an
-#' undrafted invitee with no college stat line, typically an offensive
+#' Names come from the membership fact (CFBD `/roster` carries none), so an
+#' undrafted invitee with no college record at all, typically an offensive
 #' lineman, can only be `unmatched`.
 #'
 #' @param combine Cleaned combine from [clean_combine()].
 #' @param picks Cleaned CFBD picks ([clean_picks()]): `year`, `round`,
 #'   `overall`, `name`, `playerId`, `collegeTeam`.
-#' @param player_stats Cleaned long stats ([clean_player_stats()]), or any
-#'   table with `playerId`, `player`, `season`, `team` (the name source).
+#' @param statistic_player_season Cleaned `statistic_player_season`
+#'   (decision 0067), or any table with `identifier_value`, `season`,
+#'   `recorded_team_name` (the career-season evidence).
+#' @param fact_membership_season Season membership fact (decision 0065),
+#'   the display-name source for the name+school tier.
 #' @param roster Cleaned roster ([clean_roster()]): `playerId`, `season`,
 #'   `team` (career seasons, including no-stat seasons).
 #' @param nfl_draft_picks Cleaned nflverse draft picks
@@ -143,7 +146,8 @@ link_school_key <- function(x) {
 #' out <- link_combine(
 #'   example_combine(),
 #'   picks = example_picks(),
-#'   player_stats = example_player_stats(),
+#'   statistic_player_season = example_target("statistic_player_season"),
+#'   fact_membership_season = example_target("fact_membership_season"),
 #'   roster = example_roster(),
 #'   nfl_draft_picks = example_nfl_draft_picks(),
 #'   reused = "101"
@@ -155,7 +159,8 @@ link_school_key <- function(x) {
 link_combine <- function(
   combine,
   picks,
-  player_stats,
+  statistic_player_season,
+  fact_membership_season,
   roster,
   nfl_draft_picks,
   reused = character()
@@ -180,7 +185,14 @@ link_combine <- function(
   # guard and the final-season rule.
   seasons <- dplyr::bind_rows(
     dplyr::select(roster, "playerId", "season", "team"),
-    dplyr::distinct(player_stats, .data$playerId, .data$season, .data$team) |>
+    statistic_player_season |>
+      dplyr::filter(.data$league == "college_football_data") |>
+      dplyr::transmute(
+        playerId = .data$identifier_value,
+        .data$season,
+        team = .data$recorded_team_name
+      ) |>
+      dplyr::distinct() |>
       dplyr::collect()
   ) |>
     dplyr::filter(!is.na(.data$playerId)) |>
@@ -242,8 +254,19 @@ link_combine <- function(
     dplyr::transmute(.data$.row, slot_id = .data$playerId)
 
   # ---- tier 2: name + school + final season ----
-  name_ids <- player_stats |>
-    dplyr::distinct(.data$playerId, .data$player) |>
+  name_ids <- fact_membership_season |>
+    dplyr::filter(.data$role == "college_player") |>
+    dplyr::transmute(
+      playerId = .data$identifier_value,
+      player = dplyr::na_if(
+        trimws(paste(
+          tidyr::replace_na(.data$first_name, ""),
+          tidyr::replace_na(.data$last_name, "")
+        )),
+        ""
+      )
+    ) |>
+    dplyr::distinct() |>
     dplyr::collect() |>
     dplyr::mutate(.name = normalize_name(.data$player)) |>
     dplyr::distinct(.data$playerId, .data$.name)
@@ -283,7 +306,8 @@ link_combine <- function(
     )
 
   # Some CFBD picks carry a collegeAthleteId that never appears in roster or
-  # player_stats (5-15% of slot links per class), which joins no college
+  # statistic_player_season (5-15% of slot links per class), which joins no
+  # college
   # career; a name_school id that does is preferred for those rows.
   in_career <- unique(seasons$playerId)
   out <- cmb |>

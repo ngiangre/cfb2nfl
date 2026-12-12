@@ -37,7 +37,7 @@ register_membership_readers(con)
 outcomes <- DBI::dbReadTable(con, "outcomes")
 roster_pos <- DBI::dbGetQuery(
   con,
-  "SELECT playerId, season, any_value(position) AS position FROM membership_roster GROUP BY playerId, season"
+  "SELECT playerId, season, any_value(position) AS position FROM roster GROUP BY playerId, season"
 )
 endings <- career_endings(outcomes, roster_pos) |> label_endings()
 state_fill <- ending_palette()

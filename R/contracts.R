@@ -776,7 +776,10 @@ contract_roster <- function(roster, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' flagged <- flag_redshirt(example_roster(), example_player_stats())
+#' flagged <- flag_redshirt(
+#'   example_roster(),
+#'   example_target("statistic_player_season")
+#' )
 #' pointblank::all_passed(contract_redshirt(flagged, stop_on_fail = FALSE))
 #' # A season with no redshirt verdict fails.
 #' pointblank::all_passed(contract_redshirt(
@@ -1804,7 +1807,8 @@ contract_player_trajectory <- function(spine, stop_on_fail = TRUE) {
 #' going silently unlabeled (the analogue of the conference-tier coverage
 #' guard). Intended to run in the pipeline.
 #'
-#' @param player_stats Long player-season stats with `category` and `statType`;
+#' @param statistic_player_season Long `statistic_player_season` (decision
+#'   0067); coverage is over its college rows' (category, statistic) pairs;
 #'   the coverage universe the taxonomy must fully cover.
 #' @param taxonomy The taxonomy lookup; defaults to [stat_taxonomy()].
 #' @param stop_on_fail If `TRUE` (default), raise an error when any check fails.
@@ -1815,7 +1819,7 @@ contract_player_trajectory <- function(spine, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' stats <- example_player_stats()
+#' stats <- example_target("statistic_player_season")
 #' vapply(
 #'   contract_stat_taxonomy(stats, stop_on_fail = FALSE),
 #'   pointblank::all_passed,
@@ -1824,7 +1828,7 @@ contract_player_trajectory <- function(spine, stop_on_fail = TRUE) {
 #' # A stat type the taxonomy does not label fails coverage.
 #' vapply(
 #'   contract_stat_taxonomy(
-#'     dplyr::mutate(stats, statType = "NEW"),
+#'     dplyr::mutate(stats, statistic = "new_stat"),
 #'     stop_on_fail = FALSE
 #'   ),
 #'   pointblank::all_passed,
@@ -1832,7 +1836,7 @@ contract_player_trajectory <- function(spine, stop_on_fail = TRUE) {
 #' )
 #' }
 contract_stat_taxonomy <- function(
-  player_stats,
+  statistic_player_season,
   taxonomy = stat_taxonomy(),
   stop_on_fail = TRUE
 ) {
@@ -1841,7 +1845,30 @@ contract_stat_taxonomy <- function(
     reason = "to run the stat-taxonomy data contract."
   )
   taxonomy <- dplyr::collect(taxonomy)
-  player_stats <- dplyr::collect(player_stats)
+  player_stats <- dplyr::collect(statistic_player_season)
+  # The taxonomy maps CFBD's stat vocabulary; the NFL side uses nflverse's
+  # snake-cased names and is not covered (decision 0067). A caller may pass a
+  # league-less slice (tests); then everything is college by construction.
+  if ("league" %in% names(player_stats)) {
+    player_stats <- dplyr::filter(
+      player_stats,
+      .data$league == "college_football_data"
+    )
+  }
+  player_stats <- dplyr::transmute(
+    player_stats,
+    category = .data$statistic_category,
+    statType = .data$statistic
+  )
+  # The lookup carries the snake-cased names the statistic table stores.
+  taxonomy <- dplyr::transmute(
+    taxonomy,
+    category = .data$statistic_category,
+    statType = .data$statistic,
+    .data$phase,
+    .data$label,
+    .data$kind
+  )
 
   # Intrinsic checks on the taxonomy table itself.
   agent_lookup <-
@@ -1915,7 +1942,7 @@ contract_stat_taxonomy <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' wide <- build_player_season_stats(example_player_stats())
+#' wide <- build_player_season_stats(example_target("statistic_player_season"))
 #' pointblank::all_passed(contract_player_season_stats(wide, stop_on_fail = FALSE))
 #' # A repeated player-season-team breaks the key.
 #' pointblank::all_passed(contract_player_season_stats(
@@ -1930,11 +1957,9 @@ contract_player_season_stats <- function(
   rlang::check_installed("pointblank")
   key_cols <- c(
     "playerId",
-    "player",
     "season",
     "team",
-    "conference",
-    "position"
+    "conference"
   )
   stat_cols <- setdiff(names(player_season_stats), key_cols)
   agent <- pointblank::create_agent(
@@ -2794,7 +2819,8 @@ contract_play_stats <- function(
 #' failed here. Usage counts are non-negative where present.
 #'
 #' @param player_game Output of [build_player_game()].
-#' @param game_player_stats Cleaned long player-game stats (the input).
+#' @param statistic_player_game Cleaned long player-game statistics
+#'   (decision 0067; the input).
 #' @param games Cleaned games (the game-id reference set).
 #' @param stop_on_fail Abort on failure (default `TRUE`)?
 #' @return The interrogated pointblank agent, invisibly.
@@ -2803,33 +2829,35 @@ contract_play_stats <- function(
 #' @examples
 #' \dontrun{
 #' pg <- example_target("player_game")
-#' gps <- example_target("game_player_stats")
+#' spg <- example_target("statistic_player_game")
 #' pointblank::all_passed(contract_player_game(
 #'   pg,
-#'   gps,
+#'   spg,
 #'   example_games(),
 #'   stop_on_fail = FALSE
 #' ))
 #' # A repeated player-game breaks the key.
 #' pointblank::all_passed(contract_player_game(
 #'   rbind(pg, pg[1, ]),
-#'   gps,
+#'   spg,
 #'   example_games(),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
 contract_player_game <- function(
   player_game,
-  game_player_stats,
+  statistic_player_game,
   games,
   stop_on_fail = TRUE
 ) {
   rlang::check_installed("pointblank")
+  college <- collect_cols(
+    statistic_player_game,
+    c("league", "identifier_value", "game_identifier")
+  ) |>
+    dplyr::filter(.data$league == "college_football_data")
   n_expected <- dplyr::n_distinct(
-    collect_cols(game_player_stats, c("playerId", "gameId"))[c(
-      "playerId",
-      "gameId"
-    )]
+    college[c("identifier_value", "game_identifier")]
   )
   # Yardage is signed (sacks and rushing losses are negative), so it gets a
   # range check instead of the non-negative count check.
@@ -2875,11 +2903,7 @@ contract_player_game <- function(
       season,
       week,
       seasonType,
-      team,
-      opponent,
-      home_away,
-      neutral_site,
-      team_games
+      neutral_site
     )) |>
     pointblank::rows_distinct(pointblank::vars(playerId, gameId)) |>
     # No silent row loss: one row per distinct (playerId, gameId) in the input.
@@ -2891,9 +2915,13 @@ contract_player_game <- function(
     pointblank::col_vals_in_set("gameId", set = unique(games$id)) |>
     pointblank::col_vals_between("season", 2010L, 2026L) |>
     pointblank::col_vals_gte("week", 1L) |>
-    pointblank::col_vals_in_set("home_away", set = c("home", "away")) |>
-    pointblank::col_vals_expr(rlang::expr(opponent != team)) |>
-    pointblank::col_vals_between("team_games", 1L, 20L) |>
+    pointblank::col_vals_expr(rlang::expr(
+      is.na(home_away) | home_away %in% c("home", "away")
+    )) |>
+    pointblank::col_vals_expr(rlang::expr(
+      is.na(opponent) | opponent != team
+    )) |>
+    pointblank::col_vals_between("team_games", 1L, 20L, na_pass = TRUE) |>
     pointblank::col_vals_gte("team_points", 0L, na_pass = TRUE) |>
     pointblank::col_vals_gte("opponent_points", 0L, na_pass = TRUE) |>
     pointblank::col_vals_between(
@@ -2936,14 +2964,15 @@ contract_player_game <- function(
 #' `season_index` is at least 1.
 #'
 #' @param season_arc Output of [build_season_arcs()].
-#' @param player_stats Cleaned long player stats (the input).
+#' @param statistic_player_season Cleaned `statistic_player_season` (the
+#'   input).
 #' @param stop_on_fail Abort on failure (default `TRUE`)?
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
 #' @export
 #' @examples
 #' \dontrun{
-#' stats <- example_player_stats()
+#' stats <- example_target("statistic_player_season")
 #' arcs <- build_season_arcs(stats)
 #' pointblank::all_passed(contract_season_arc(arcs, stats, stop_on_fail = FALSE))
 #' # A repeated player-season-stat row breaks the key.
@@ -2953,24 +2982,34 @@ contract_player_game <- function(
 #'   stop_on_fail = FALSE
 #' ))
 #' }
-contract_season_arc <- function(season_arc, player_stats, stop_on_fail = TRUE) {
+contract_season_arc <- function(
+  season_arc,
+  statistic_player_season,
+  stop_on_fail = TRUE
+) {
   rlang::check_installed("pointblank")
   keys <- season_arc_stat_map
-  expected <- player_stats |>
-    dplyr::semi_join(keys, by = c("category", "statType")) |>
-    dplyr::mutate(value = suppressWarnings(as.numeric(.data$stat))) |>
-    dplyr::filter(!is.na(.data$value)) |>
+  expected <- statistic_player_season |>
+    dplyr::collect() |>
+    dplyr::semi_join(
+      dplyr::transmute(
+        keys,
+        statistic_category = statistic_name(.data$category),
+        statistic = statistic_name(.data$statType)
+      ),
+      by = c("statistic_category", "statistic")
+    ) |>
+    dplyr::filter(!is.na(.data$statistic_value)) |>
     dplyr::distinct(
-      .data$playerId,
+      .data$identifier_value,
       .data$season,
-      .data$category,
-      .data$statType
+      .data$statistic_category,
+      .data$statistic
     ) |>
     nrow()
   agent <- pointblank::create_agent(season_arc, label = "season_arc") |>
     pointblank::col_exists(c(
       "playerId",
-      "player",
       "season",
       "season_index",
       "team",
@@ -3136,7 +3175,9 @@ contract_player_usage <- function(
   stop_on_fail = TRUE
 ) {
   rlang::check_installed("pointblank")
-  n_expected <- nrow(player_game)
+  # Rows whose team could not be resolved (decision 0067) cannot join the
+  # team-game sequence and are not expected in the appearance counts.
+  n_expected <- sum(!is.na(player_game$team))
   # Tie-out: each team-season's team_games (the schedule count) must equal the
   # games_played that team_record() reports for the same season and team.
   rec <- team_record(games) |>
@@ -3169,21 +3210,25 @@ contract_player_usage <- function(
     pointblank::col_vals_not_null(pointblank::vars(
       playerId,
       season,
-      team,
       on_roster,
-      team_games,
       games_appeared,
-      reg_team_games,
       reg_games_appeared
     )) |>
     pointblank::col_vals_between("season", 2010L, 2026L) |>
-    pointblank::col_vals_gte("team_games", 0L) |>
+    pointblank::col_vals_gte("team_games", 0L, na_pass = TRUE) |>
     pointblank::col_vals_gte("games_appeared", 0L) |>
-    pointblank::col_vals_expr(rlang::expr(games_appeared <= team_games)) |>
+    # An unresolved team (no roster or season-stat row names the player's
+    # side, decision 0067) leaves the team columns NA; the count checks pass
+    # those rows on.
     pointblank::col_vals_expr(rlang::expr(
-      reg_games_appeared <= reg_team_games
+      is.na(team_games) | games_appeared <= team_games
     )) |>
-    pointblank::col_vals_expr(rlang::expr(reg_team_games <= team_games)) |>
+    pointblank::col_vals_expr(rlang::expr(
+      is.na(reg_team_games) | reg_games_appeared <= reg_team_games
+    )) |>
+    pointblank::col_vals_expr(rlang::expr(
+      is.na(reg_team_games) | is.na(team_games) | reg_team_games <= team_games
+    )) |>
     pointblank::col_vals_between(
       "appearance_rate",
       0,
@@ -4414,7 +4459,8 @@ contract_explorer_plays <- function(
 #'
 #' @param text_players Output of [build_play_text_players()].
 #' @param plays Cleaned plays.
-#' @param play_stats Cleaned play stats.
+#' @param statistic_player_play Cleaned play-level statistics
+#'   (decision 0067).
 #' @param stop_on_fail Abort on failure (default) or return the agent.
 #' @return The interrogated pointblank agent, invisibly.
 #' @family contracts
@@ -4423,25 +4469,25 @@ contract_explorer_plays <- function(
 #' \dontrun{
 #' tp <- example_target("explorer_text_players")
 #' plays <- example_target("plays")
-#' play_stats <- example_target("play_stats")
+#' spp <- example_target("statistic_player_play")
 #' pointblank::all_passed(contract_explorer_text_players(
 #'   tp,
 #'   plays,
-#'   play_stats,
+#'   spp,
 #'   stop_on_fail = FALSE
 #' ))
 #' # A repeated play-player chip fails.
 #' pointblank::all_passed(contract_explorer_text_players(
 #'   rbind(tp, tp[1, ]),
 #'   plays,
-#'   play_stats,
+#'   spp,
 #'   stop_on_fail = FALSE
 #' ))
 #' }
 contract_explorer_text_players <- function(
   text_players,
   plays,
-  play_stats,
+  statistic_player_play,
   stop_on_fail = TRUE
 ) {
   rlang::check_installed("pointblank")
@@ -4453,8 +4499,11 @@ contract_explorer_text_players <- function(
       preconditions = function(x) tibble::tibble(ok = ok)
     )
   }
-  play_stats <- collect_cols(play_stats, c("playId", "athleteId"))
-  logged <- paste(play_stats$playId, play_stats$athleteId)
+  logged_stats <- collect_cols(
+    statistic_player_play,
+    c("play_identifier", "identifier_value")
+  )
+  logged <- paste(logged_stats$play_identifier, logged_stats$identifier_value)
   play_ids <- distinct_values(plays, play_column(plays, "id"))
   agent <- pointblank::create_agent(
     text_players,
@@ -4560,7 +4609,10 @@ contract_explorer_plays_files <- function(
 #' `max_bytes` (each is fetched whole).
 #'
 #' @param player_seasons Output of [build_explorer_player_seasons()].
-#' @param player_stats Cleaned long player stats.
+#' @param statistic_player_season Cleaned `statistic_player_season`
+#'   (decision 0067; the input).
+#' @param roster Season roster (the membership view), for the position-group
+#'   lookup the builder applies.
 #' @param paths Files written by [write_explorer_players()].
 #' @param max_bytes Largest allowed group file, in bytes.
 #' @param stop_on_fail Abort on failure (default `TRUE`)?
@@ -4573,14 +4625,16 @@ contract_explorer_plays_files <- function(
 #' paths <- write_explorer_players(ps, dir = tempfile())
 #' pointblank::all_passed(contract_explorer_players(
 #'   ps,
-#'   example_player_stats(),
+#'   example_target("statistic_player_season"),
+#'   example_target("roster"),
 #'   paths,
 #'   stop_on_fail = FALSE
 #' ))
 #' # A 10-byte cap stands in for a file too large for the page.
 #' pointblank::all_passed(contract_explorer_players(
 #'   ps,
-#'   example_player_stats(),
+#'   example_target("statistic_player_season"),
+#'   example_target("roster"),
 #'   paths,
 #'   max_bytes = 10,
 #'   stop_on_fail = FALSE
@@ -4588,7 +4642,8 @@ contract_explorer_plays_files <- function(
 #' }
 contract_explorer_players <- function(
   player_seasons,
-  player_stats,
+  statistic_player_season,
+  roster,
   paths,
   max_bytes = 1000000,
   stop_on_fail = TRUE
@@ -4603,17 +4658,30 @@ contract_explorer_players <- function(
       preconditions = function(x) tibble::tibble(ok = ok)
     )
   }
-  expected <- player_stats |>
-    dplyr::mutate(value = suppressWarnings(as.numeric(.data$stat))) |>
-    dplyr::filter(!is.na(.data$value)) |>
-    dplyr::inner_join(
-      explorer_player_groups(player_stats),
-      by = c("playerId", "season"),
-      relationship = "many-to-one"
+  expected <- statistic_player_season |>
+    dplyr::collect() |>
+    dplyr::filter(.data$league == "college_football_data") |>
+    dplyr::filter(!is.na(.data$statistic_value)) |>
+    dplyr::transmute(
+      playerId = .data$identifier_value,
+      .data$season,
+      team = .data$recorded_team_name,
+      category = .data$statistic_category,
+      statistic = .data$statistic
     ) |>
     dplyr::inner_join(
-      dplyr::distinct(defs, .data$group, .data$category, .data$stat_type),
-      by = c("group", "category", statType = "stat_type"),
+      explorer_player_groups(roster),
+      by = c("playerId", "season"),
+      relationship = "many-to-many"
+    ) |>
+    dplyr::inner_join(
+      dplyr::distinct(
+        defs,
+        .data$group,
+        .data$category,
+        statistic = statistic_name(.data$stat_type)
+      ),
+      by = c("group", "category", "statistic"),
       relationship = "many-to-many"
     ) |>
     dplyr::distinct(.data$playerId, .data$season, .data$team)
@@ -5030,7 +5098,8 @@ contract_position_path <- function(
 #'
 #' @param tiers Lookup table with columns `season`, `conference`, `tier`,
 #'   `tier_label` (the `conference_tiers` compatibility view).
-#' @param player_stats Player-season table with `season` and `conference`; the
+#' @param statistic_player_season Player-season table with `season` and
+#'   `recorded_conference` (college rows); the
 #'   coverage universe the lookup must fully cover.
 #' @param stop_on_fail If `TRUE` (default), raise an error when any check fails.
 #'
@@ -5041,7 +5110,7 @@ contract_position_path <- function(
 #' @examples
 #' \dontrun{
 #' tiers <- example_target("tiers")
-#' stats <- example_player_stats()
+#' stats <- example_target("statistic_player_season")
 #' vapply(
 #'   contract_conference_tiers(tiers, stats, stop_on_fail = FALSE),
 #'   pointblank::all_passed,
@@ -5056,7 +5125,7 @@ contract_position_path <- function(
 #' }
 contract_conference_tiers <- function(
   tiers,
-  player_stats,
+  statistic_player_season,
   stop_on_fail = TRUE
 ) {
   rlang::check_installed(
@@ -5065,7 +5134,20 @@ contract_conference_tiers <- function(
   )
   tier_levels <- conference_tier_levels()
   tiers <- dplyr::collect(tiers)
-  player_stats <- dplyr::collect(player_stats)
+  player_stats <- dplyr::collect(statistic_player_season)
+  # The tiers derive from the college rows only; a league-less slice (tests)
+  # is college by construction (decision 0067).
+  if ("league" %in% names(player_stats)) {
+    player_stats <- dplyr::filter(
+      player_stats,
+      .data$league == "college_football_data"
+    )
+  }
+  player_stats <- dplyr::transmute(
+    player_stats,
+    .data$season,
+    conference = .data$recorded_conference
+  )
 
   # Intrinsic checks on the lookup table itself.
   agent_lookup <-
@@ -5576,7 +5658,11 @@ contract_dimension_season <- function(
 #'   org,
 #'   e$conference_tiers,
 #'   e$coaches,
-#'   tibble::tibble(season = 2022L, team = "Oregon", conference = "Pac-12")
+#'   tibble::tibble(
+#'     season = 2022L,
+#'     recorded_team_name = "Oregon",
+#'     recorded_conference = "Pac-12"
+#'   )
 #' )
 #' contract_fact_organization_membership(fact, org, 2025L)
 #' }
@@ -5760,4 +5846,478 @@ contract_fact_membership_week <- function(
     pointblank::col_vals_equal("no_person_key", TRUE) |>
     pointblank::interrogate()
   enforce_contract(agent, "fact_membership_week", stop_on_fail)
+}
+
+#' Data contract for the player-play statistic table
+#'
+#' One row per athlete-play-statistic (decision 0067): the key
+#' `(play_identifier, identifier_value, statistic_type_number)` is unique,
+#' every play is a known play, every statistic type is in the dimension, and
+#' the athlete identifier stays in the roster namespace (at least
+#' `min_roster_share` of ids are roster `playerId`s). An empty table passes.
+#'
+#' @param statistics `statistic_player_play` (see [build_statistic_player_play()]).
+#' @param fact_play The play fact (the play-id reference set).
+#' @param play_stat_types The play-stat type dimension.
+#' @param roster Cleaned roster (the athlete-id reference set).
+#' @param min_roster_share Smallest share of distinct athlete ids on a roster.
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' pointblank::all_passed(contract_statistic_player_play(
+#'   example_target("statistic_player_play"),
+#'   example_target("fact_play"),
+#'   example_target("play_stat_types"),
+#'   example_roster(),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_statistic_player_play <- function(
+  statistics,
+  fact_play,
+  play_stat_types,
+  roster,
+  min_roster_share = 0.95,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  cols <- statistic_player_play_columns
+  statistics <- collect_cols(statistics, cols)
+  play_ids <- collect_cols(fact_play, "play_identifier")$play_identifier
+  type_ids <- collect_cols(play_stat_types, "id")$id
+  agent <- pointblank::create_agent(
+    statistics,
+    label = "statistic_player_play"
+  ) |>
+    pointblank::col_exists(dplyr::all_of(cols)) |>
+    pointblank::col_vals_not_null(
+      pointblank::vars(
+        play_identifier,
+        identifier_value,
+        statistic_type_number,
+        statistic,
+        statistic_value
+      )
+    ) |>
+    pointblank::rows_distinct(
+      pointblank::vars(play_identifier, identifier_value, statistic_type_number)
+    ) |>
+    pointblank::col_vals_between("season", 2010L, 2026L) |>
+    pointblank::specially(
+      fn = function(x) {
+        all(x$identifier_namespace == "college_football_data_athlete")
+      },
+      label = "athlete ids are in the CFBD athlete namespace"
+    ) |>
+    pointblank::specially(
+      fn = function(x) all(x$play_identifier %in% play_ids),
+      label = "every play_identifier is in fact_play"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        play_game <- collect_cols(
+          fact_play,
+          c("play_identifier", "game_identifier", "season")
+        )
+        m <- match(x$play_identifier, play_game$play_identifier)
+        all(x$game_identifier == play_game$game_identifier[m], na.rm = TRUE) &&
+          all(x$season == play_game$season[m], na.rm = TRUE)
+      },
+      label = "game_identifier and season equal the play's game"
+    ) |>
+    pointblank::specially(
+      fn = function(x) all(x$statistic_type_number %in% type_ids),
+      label = "every statistic_type_number is in play_stat_types"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        ids <- unique(x$identifier_value)
+        !length(ids) || mean(ids %in% roster$playerId) >= min_roster_share
+      },
+      label = "athlete ids are in the roster namespace"
+    ) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "statistic_player_play", stop_on_fail)
+}
+
+#' Data contract for the player-game statistic table
+#'
+#' One row per player-game-statistic pooling CFBD box scores and NFL snap
+#' counts (decision 0067): the key is unique, the league separates the
+#' vocabularies, college game identifiers are known games, and college
+#' athlete ids stay in the roster namespace. An empty table passes.
+#'
+#' @param statistics `statistic_player_game` (see [build_statistic_player_game()]).
+#' @param fact_game The game fact (the college game-id reference set).
+#' @param roster Cleaned roster (the college athlete-id reference set).
+#' @param min_roster_share Smallest share of distinct college athlete ids on a roster.
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' pointblank::all_passed(contract_statistic_player_game(
+#'   example_target("statistic_player_game"),
+#'   example_target("fact_game"),
+#'   example_roster(),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_statistic_player_game <- function(
+  statistics,
+  fact_game,
+  roster,
+  min_roster_share = 0.95,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  cols <- statistic_player_game_columns
+  statistics <- collect_cols(statistics, cols)
+  game_ids <- collect_cols(fact_game, "game_identifier")$game_identifier
+  game_ids <- as.character(game_ids)
+  agent <- pointblank::create_agent(
+    statistics,
+    label = "statistic_player_game"
+  ) |>
+    pointblank::col_exists(dplyr::all_of(cols)) |>
+    pointblank::col_vals_not_null(
+      pointblank::vars(
+        league,
+        game_identifier,
+        identifier_namespace,
+        identifier_value,
+        statistic,
+        statistic_value
+      )
+    ) |>
+    pointblank::rows_distinct(
+      pointblank::vars(
+        league,
+        game_identifier,
+        identifier_value,
+        statistic_category,
+        statistic
+      )
+    ) |>
+    pointblank::col_vals_in_set(
+      "league",
+      c("college_football_data", "national_football_league")
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        college <- x[x$league == "college_football_data", ]
+        !nrow(college) || all(college$game_identifier %in% game_ids)
+      },
+      label = "college game identifiers are in fact_game"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        college <- x[x$league == "college_football_data", ]
+        ids <- unique(college$identifier_value)
+        !length(ids) || mean(ids %in% roster$playerId) >= min_roster_share
+      },
+      label = "college athlete ids are in the roster namespace"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        nfl <- x[x$league == "national_football_league", ]
+        !nrow(nfl) || all(nfl$season >= nfl_play_min_season, na.rm = TRUE)
+      },
+      label = "NFL rows start at the NFL play minimum season"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        college <- x[x$league == "college_football_data", ]
+        game_season <- collect_cols(fact_game, c("game_identifier", "season"))
+        game_season$game_identifier <- as.character(game_season$game_identifier)
+        m <- match(college$game_identifier, game_season$game_identifier)
+        !nrow(college) ||
+          all(college$season == game_season$season[m], na.rm = TRUE)
+      },
+      label = "college seasons equal their game's season"
+    ) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "statistic_player_game", stop_on_fail)
+}
+
+#' Data contract for the team-game statistic table
+#'
+#' One row per team-game-statistic (decision 0067): the key is unique, every
+#' game is known, the organization key is a college program, and the compound
+#' strings are gone — no statistic name still carries a raw "x-y" measure.
+#'
+#' @param statistics `statistic_team_game` (see [build_statistic_team_game()]).
+#' @param fact_game The game fact (the game-id reference set).
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' pointblank::all_passed(contract_statistic_team_game(
+#'   example_target("statistic_team_game"),
+#'   example_target("fact_game"),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_statistic_team_game <- function(
+  statistics,
+  fact_game,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  cols <- statistic_team_game_columns
+  statistics <- collect_cols(statistics, cols)
+  game_ids <- as.character(
+    collect_cols(fact_game, "game_identifier")$game_identifier
+  )
+  agent <- pointblank::create_agent(
+    statistics,
+    label = "statistic_team_game"
+  ) |>
+    pointblank::col_exists(dplyr::all_of(cols)) |>
+    pointblank::col_vals_not_null(
+      pointblank::vars(
+        game_identifier,
+        organization_key,
+        statistic,
+        statistic_value
+      )
+    ) |>
+    pointblank::rows_distinct(
+      pointblank::vars(game_identifier, organization_key, statistic)
+    ) |>
+    pointblank::col_vals_between("season", 2010L, 2026L) |>
+    pointblank::specially(
+      fn = function(x) all(x$game_identifier %in% game_ids),
+      label = "every game_identifier is in fact_game"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        game_season <- collect_cols(fact_game, c("game_identifier", "season"))
+        game_season$game_identifier <- as.character(game_season$game_identifier)
+        m <- match(x$game_identifier, game_season$game_identifier)
+        all(x$season == game_season$season[m], na.rm = TRUE)
+      },
+      label = "season equals the game's season"
+    ) |>
+    pointblank::specially(
+      fn = function(x) all(startsWith(x$organization_key, "college_program|")),
+      label = "organization keys are college programs"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        !any(
+          x$statistic %in%
+            c(
+              "thirdDownEff",
+              "fourthDownEff",
+              "completionAttempts",
+              "totalPenaltiesYards",
+              "possessionTime"
+            )
+        )
+      },
+      label = "compound measures are split into single statistics"
+    ) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "statistic_team_game", stop_on_fail)
+}
+
+#' Data contract for the player-season statistic table
+#'
+#' One row per player-season-statistic pooling CFBD and NFL season totals
+#' (decision 0067): the key is unique, the league separates the
+#' vocabularies, and college athlete ids stay in the roster namespace. An
+#' empty table passes.
+#'
+#' @param statistics `statistic_player_season` (see [build_statistic_player_season()]).
+#' @param roster Cleaned roster (the college athlete-id reference set).
+#' @param min_roster_share Smallest share of distinct college athlete ids on a roster.
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' pointblank::all_passed(contract_statistic_player_season(
+#'   example_target("statistic_player_season"),
+#'   example_roster(),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_statistic_player_season <- function(
+  statistics,
+  roster,
+  min_roster_share = 0.95,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  cols <- statistic_player_season_columns
+  statistics <- collect_cols(statistics, cols)
+  agent <- pointblank::create_agent(
+    statistics,
+    label = "statistic_player_season"
+  ) |>
+    pointblank::col_exists(dplyr::all_of(cols)) |>
+    pointblank::col_vals_not_null(
+      pointblank::vars(
+        league,
+        season,
+        identifier_value,
+        statistic,
+        statistic_value
+      )
+    ) |>
+    pointblank::rows_distinct(
+      pointblank::vars(
+        league,
+        season,
+        identifier_value,
+        organization_key,
+        statistic_category,
+        statistic
+      )
+    ) |>
+    pointblank::col_vals_in_set(
+      "league",
+      c("college_football_data", "national_football_league")
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        college <- x[x$league == "college_football_data", ]
+        !nrow(college) ||
+          all(
+            college$season >= current_season() - 16L &
+              college$season <= current_season()
+          )
+      },
+      label = "college seasons stay in the 17-season window"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        college <- x[x$league == "college_football_data", ]
+        ids <- unique(college$identifier_value)
+        !length(ids) || mean(ids %in% roster$playerId) >= min_roster_share
+      },
+      label = "college athlete ids are in the roster namespace"
+    ) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "statistic_player_season", stop_on_fail)
+}
+
+#' Data contract for the team-season statistic table
+#'
+#' One row per team-season-statistic (decision 0067): the key is unique, the
+#' seven measures are the only ones, every organization resolves, and the
+#' seasons stay in the stats window.
+#'
+#' @param statistics `statistic_team_season` (see [build_statistic_team_season()]).
+#' @param organization `dimension_organization` (the organization reference set).
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' pointblank::all_passed(contract_statistic_team_season(
+#'   example_target("statistic_team_season"),
+#'   example_target("dimension_organization"),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_statistic_team_season <- function(
+  statistics,
+  organization,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  cols <- statistic_team_season_columns
+  statistics <- collect_cols(statistics, cols)
+  agent <- pointblank::create_agent(
+    statistics,
+    label = "statistic_team_season"
+  ) |>
+    pointblank::col_exists(dplyr::all_of(cols)) |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      organization_key,
+      season,
+      statistic,
+      statistic_value
+    )) |>
+    pointblank::rows_distinct(pointblank::vars(
+      organization_key,
+      season,
+      statistic
+    )) |>
+    pointblank::col_vals_in_set(
+      "statistic",
+      c(
+        "games",
+        "wins",
+        "losses",
+        "simple_rating_system",
+        "sp_plus_overall",
+        "sp_plus_offense",
+        "sp_plus_defense"
+      )
+    ) |>
+    # Coach rows reach back before the 2010 stats window; the coaches
+    # endpoint's own history is the bound.
+    pointblank::col_vals_between("season", 1886L, current_season()) |>
+    pointblank::specially(
+      fn = function(x) {
+        all(
+          x$organization_key %in% dplyr::collect(organization)$organization_key
+        )
+      },
+      label = "every organization_key is in dimension_organization"
+    ) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "statistic_team_season", stop_on_fail)
+}
+
+#' Data contract for the player-career statistic table
+#'
+#' One row per player-career-statistic melted off `nfl_draft_picks`
+#' (decision 0067): the key is unique, ids are gsis, and the measures are the
+#' known career block. An empty table passes.
+#'
+#' @param statistics `statistic_player_career` (see [build_statistic_player_career()]).
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' pointblank::all_passed(contract_statistic_player_career(
+#'   example_target("statistic_player_career"),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_statistic_player_career <- function(statistics, stop_on_fail = TRUE) {
+  rlang::check_installed("pointblank")
+  cols <- statistic_player_career_columns
+  statistics <- collect_cols(statistics, cols)
+  agent <- pointblank::create_agent(
+    statistics,
+    label = "statistic_player_career"
+  ) |>
+    pointblank::col_exists(dplyr::all_of(cols)) |>
+    pointblank::col_vals_not_null(pointblank::vars(
+      identifier_value,
+      statistic,
+      statistic_value
+    )) |>
+    pointblank::rows_distinct(pointblank::vars(identifier_value, statistic)) |>
+    pointblank::col_vals_equal(
+      "identifier_namespace",
+      "national_football_league_game_stats_and_info_service"
+    ) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "statistic_player_career", stop_on_fail)
 }

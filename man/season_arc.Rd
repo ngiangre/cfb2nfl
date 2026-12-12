@@ -4,33 +4,34 @@
 \alias{season_arc}
 \title{Season arc for one stat}
 \usage{
-season_arc(player_stats, category, stat_type)
+season_arc(statistic_player_season, category, stat_type)
 }
 \arguments{
-\item{player_stats}{Cleaned long player stats (\code{\link[=clean_player_stats]{clean_player_stats()}} output;
-key \code{playerId}, \code{season}, \code{team}, \code{category}, \code{statType}, \code{stat}).}
+\item{statistic_player_season}{Long player-season statistics
+(\code{statistic_player_season}; college rows are used).}
 
-\item{category, stat_type}{A \code{category} and \code{statType} pair, e.g. \code{"passing"}
-and \code{"YDS"}.}
+\item{category, stat_type}{A \code{category} and \code{statType} pair as CFBD spells
+them, e.g. \code{"passing"} and \code{"YDS"}; matched to the table's snake-case
+\code{statistic_category}/\code{statistic}, and echoed in the output.}
 }
 \value{
 One row per \verb{(playerId, season)} with the stat line, with columns
-\code{playerId}, \code{player}, \code{season}, \code{season_index}, \code{team} (the team with the
+\code{playerId}, \code{season}, \code{season_index}, \code{team} (the team with the
 larger share of the season), \code{category}, \code{statType}, \code{value}.
 }
 \description{
-Pivots one \verb{(category, statType)} stat of the long \code{player_stats} into one
+Pivots one \verb{(category, statType)} stat of the long \code{statistic_player_season} into one
 row per player-season. A player on two teams in one season (27 player-seasons
 in the data, all transfers) is summed across the team rows, so the value is
 the season total. \code{season_index} is the player's career season: \code{1} for the
-first season with any stat line in \code{player_stats}, counted over all stats so
+first season with any stat line in \code{statistic_player_season}, counted over all stats so
 an index means the same season in every arc. The data starts in 2010, so a
 player who began earlier has index 1 at his first season in the data.
 }
 \examples{
 \dontrun{
-arc <- season_arc(example_player_stats(), "rushing", "YDS")
-arc[c("player", "season", "season_index", "team", "value")]
+arc <- season_arc(example_target("statistic_player_season"), "rushing", "YDS")
+arc[c("playerId", "season", "season_index", "team", "value")]
 }
 }
 \seealso{
@@ -56,6 +57,7 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=classify_absence]{classify_absence()}},
 \code{\link[=coach_change_reading]{coach_change_reading()}},
+\code{\link[=college_player_season]{college_player_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=covered_postseason_games]{covered_postseason_games()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},

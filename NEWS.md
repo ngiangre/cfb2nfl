@@ -1,5 +1,29 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Six statistic tables (feature F26 slice 5, issue
+  [#194](https://github.com/ngiangre/cfb2nfl/issues/194)): one long table per
+  bearer and grain — `statistic_player_play` (lazy), `statistic_player_game`
+  (lazy, pooling CFBD box scores and NFL snap counts), `statistic_team_game`,
+  `statistic_player_season` (pooling CFBD season stats and NFL season
+  totals), `statistic_team_season` (games, wins, losses, SRS and SP+ moved
+  off the coach rows of `fact_membership_season`) and
+  `statistic_player_career` (the `nfl_draft_picks` career block, melted).
+  Rows carry source identifiers and resolve people through
+  `dimension_identifier`, never `person_key`; compound source values split
+  into single measures (`thirdDownEff` "3-12" becomes
+  `third_down_conversions` and `third_down_attempts`; possession time
+  becomes seconds) and placeholder values drop. The legacy tables are still
+  published alongside for one release: five of them
+  (`play_stats`, `game_player_stats`, `game_team_stats`, `player_stats`,
+  `nfl_player_stats`) are DuckDB compatibility views rebuilt from the
+  statistic tables, while `nfl_snap_counts` keeps its base table (its PFR
+  game context exists nowhere else). Pipeline code reads the statistic
+  tables directly; slice 10 retires the legacy names. No CFBD request
+  changed. A one-time 0-call
+  converter, `data-raw/convert-slice5.R`, builds the new files from the last
+  published legacy files. See
+  [decision 0067](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0067-statistic-tables-on-source-identifiers.md).
+
 - Game, team-game and play facts (feature F26 slice 4, issue [#193](https://github.com/ngiangre/cfb2nfl/issues/193)): `games.parquet` and `plays.parquet` become `fact_game.parquet`, `fact_team_game.parquet` and `fact_play.parquet` (one game, one team in one game, one play; no game context copied onto plays). `season_type` now joins the season key (`dimension_season` 398 to 422 rows) and `dimension_organization` adds two game-only organizations (1,982 to 1,984). `games` and `plays` remain as one-release DuckDB compatibility views with their old shapes and values; outcomes, model inputs and explorer values are unchanged, and no CFBD request changed. A one-time 0-call converter, `data-raw/convert-slice4.R`, builds the facts from the last published files. See [decision 0066](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0066-game-team-game-and-play-facts.md).
 
 - Person memberships (feature F26 slice 3b, issue [#249](https://github.com/ngiangre/cfb2nfl/issues/249)): `fact_membership_season.parquet` combines college players, college head coaches and NFL season-roster players at source-person, organization, season and role grain; `fact_membership_week.parquet` carries NFL weekly roster status. The facts keep source identifiers and recorded team/school strings, never unstable `person_key` values. `roster`, `coaches`, `nfl_rosters`, `nfl_rosters_weekly`, `teams` and `conference_tiers` remain available as one-release DuckDB compatibility views, with every old-to-new table and column listed on the Data page. The five legacy person/conference parquet files are retired (`teams.parquet` remains a dimension source). See [decision 0065](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0065-person-membership-facts.md).

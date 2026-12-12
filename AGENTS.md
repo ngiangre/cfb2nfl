@@ -97,6 +97,12 @@ all of it. Years 2010–2026.
 | `games`, `plays` (**DuckDB compatibility views only**) | old wide game / old play shape | rebuilt from the three facts for one release (slice 10 removes them); `data/games.parquet` and `data/plays.parquet` are retired as pipeline inputs, nothing reads them (decision 0066) |
 | `data/play_stats.parquet` | **long**: athlete-play-stat | key `(playId, athleteId, statTypeId)`; `athleteId` is the shared athlete namespace (no name guard); `playId` → `fact_play.play_identifier`. Pulled per game: the current season weekly (2026 on), past seasons only when backfilled (2025 and 2024 so far); the rest have no rows yet |
 | `data/play_types.parquet`, `data/play_stat_types.parquet` | one play / play-stat type | key `id`; display dimensions for `fact_play.playTypeId` / `play_stats.statTypeId`. CFBD's `Uncategorized`/`placeholder` types are kept |
+| `data/statistic_player_play.parquet` | **long**: athlete-play-stat (lazy) | F26 slice 5 (decision 0067): `play_identifier` joins `fact_play`; source ids (`identifier_namespace`/`identifier_value`), never `person_key`; `game_identifier`/`season` are operational splice keys only |
+| `data/statistic_player_game.parquet` | **long**: player-game-stat (lazy) | pools CFBD `game_player_stats` + NFL `nfl_snap_counts` under `league`; compounds split; `_pct` dropped; season is the splice key |
+| `data/statistic_team_game.parquet` | **long**: team-game-stat | compounds split (`thirdDownEff` "3-12" → `third_down_conversions`/`third_down_attempts`); possession time in seconds; `organization_key` from the CFBD team id |
+| `data/statistic_player_season.parquet` | **long**: player-season-stat | pools CFBD `player_stats` + NFL `nfl_player_stats` under `league`; college team resolves to `organization_key` behind `recorded_team_name`/`recorded_conference`; NFL rows record no team |
+| `data/statistic_team_season.parquet` | **long**: team-season-stat | games/wins/losses/SRS/SP+ moved off the coach rows of `fact_membership_season` |
+| `data/statistic_player_career.parquet` | **long**: NFL career-stat | the `nfl_draft_picks` career block melted, keyed on `gsis_id` |
 | `data/combine.parquet` | one NFL Scouting Combine invitee | nflverse; key `(season, player_name, school, pos)`. Measurables + draft slot, linked to the CFBD athlete id as `athlete_id` with `link_method` (`draft_slot`/`name_school`/`unmatched`; decision 0043). **Pre-draft** inputs: keep off the in-career model path |
 | `data/outcomes.parquet` | one roster or stat-line player-season (person-period) | **The modeling dependent variables** (decisions 0032, 0050): `person_id` (a split transfer's NFL id, decision 0057), `has_stat_line`, the row's `team` and season `tier`, `first_roster_season`; eligibility clock (`hs_grad_year`, `draft_eligible`, `eligible_season_index`), `outcome_*` labels (drafted, NFL entry, entry-year success), survival bookkeeping. Contract `contract_outcomes()` |
 
@@ -128,6 +134,22 @@ all of it. Years 2010–2026.
   DuckDB keeps old-shaped `games`/`plays` compatibility views (slice 10,
   issue #199, removes them); some cards still read those views and migrate
   then.
+- **Statistic tables carry source ids, not `person_key`** (decision 0067):
+  the six `statistic_*` tables (slice 5) key on `identifier_namespace`/
+  `identifier_value` like the facts, and join people through
+  `dimension_identifier`. A refresh splice (0045 per-game, 0034 seasons,
+  0049 NFL) rewrites rows without touching the identity build. Compound
+  source values are split into single measures (`third_down_conversions` +
+  `third_down_attempts`, possession time → seconds); placeholder values
+  (`"--"`) drop. The legacy raw statistic tables are still published for one
+  release; in the DuckDB five of them (`play_stats`, `game_player_stats`,
+  `game_team_stats`, `player_stats`, `nfl_player_stats`) are compatibility
+  views rebuilt from the statistic tables (snake-cased statistic names, split
+  compounds, doubles — the rename ledger documents the mapping), while
+  `nfl_snap_counts` keeps its base table because its PFR game context
+  (pfr_game_id, game_type, opponent) exists nowhere else. Pipeline code reads
+  the statistic tables directly; slice 10 retires the legacy names.
+
 - **Labels live on `outcomes` only.** `link_drafted()` is deleted: no draft
   label rides the player-season chain (`model_table` is label-free). Every
   `model_table` column must be declared in `inst/ontology/features.yml`

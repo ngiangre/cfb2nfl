@@ -399,6 +399,7 @@ test_that("the fact dictionaries document exactly the builders' schemas", {
 # ---- the one-time converter --------------------------------------------------
 
 test_that("convert-slice4.R writes the three facts from legacy parquet", {
+  skip_without_checkout()
   e <- example_game_edge()
   dir <- withr::local_tempdir()
   dir.create(file.path(dir, "data"))
@@ -495,7 +496,7 @@ test_that("play consumers give the same answer on fact_play as on plays", {
   args <- list(
     example_target("games_joined"),
     example_target("teams"),
-    example_target("play_stats"),
+    example_target("statistic_player_play"),
     example_target("explorer_player_seasons"),
     example_target("explorer_text_players")
   )
@@ -523,7 +524,7 @@ test_that("play consumers give the same answer on fact_play as on plays", {
   expect_true(passes(contract_explorer_text_players(
     tp,
     as_lazy(fact),
-    stats,
+    example_target("statistic_player_play"),
     stop_on_fail = FALSE
   )))
 })
@@ -624,10 +625,20 @@ test_that("games_from_facts feeds the feature builders the old games", {
     build_fact_team_game(games)
   )
   expect_identical(joined, games)
-  gps <- example_target("game_player_stats")
+  gps <- example_target("statistic_player_game")
   expect_equal(
-    build_player_game(gps, joined),
-    build_player_game(gps, games)
+    build_player_game(
+      gps,
+      joined,
+      example_target("statistic_player_season"),
+      example_target("fact_membership_season")
+    ),
+    build_player_game(
+      gps,
+      games,
+      example_target("statistic_player_season"),
+      example_target("fact_membership_season")
+    )
   )
   expect_equal(
     build_explorer_meta(joined),

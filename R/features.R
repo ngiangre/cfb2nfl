@@ -75,7 +75,7 @@ reused_ids <- function(roster = NULL, max_span = 7L, picks = NULL) {
 #' one row per player: seasons on a roster, first/last season, gap seasons
 #' (years absent between first and last — an injury- or redshirt-shaped gap),
 #' and transfer count (distinct teams minus one). Built on the **roster**
-#' backbone so it includes no-stat seasons, unlike `player_stats`.
+#' backbone so it includes no-stat seasons, unlike `statistic_player_season`.
 #'
 #' Ids whose roster span exceeds `max_span` are excluded: a span that long is
 #' CFBD id reuse across distinct individuals, not one career (decision 0022).
@@ -185,8 +185,9 @@ transfer_rate <- function(career) {
 #'
 #' @param roster Cleaned roster (see [clean_roster()]) with `playerId`,
 #'   `season`, `class_year`.
-#' @param player_stats Cleaned long stats (see [clean_player_stats()]) with
-#'   `playerId`, `season`.
+#' @param statistic_player_season Long player-season statistics
+#'   (`statistic_player_season`) with `identifier_value`, `season` and, when
+#'   present, `league`; only college rows count.
 #'
 #' @return `roster` with the same rows (one per player-season) plus
 #'   `has_stats`, `redshirt_season` (no stat line, and a later season follows),
@@ -197,15 +198,18 @@ transfer_rate <- function(career) {
 #' @examples
 #' \dontrun{
 #' # Marcus Lee has no stat line in 2024 but plays on: a redshirt-shaped season.
-#' flagged <- flag_redshirt(example_roster(), example_player_stats())
+#' flagged <- flag_redshirt(
+#'   example_roster(),
+#'   example_target("statistic_player_season")
+#' )
 #' flagged[
 #'   flagged$playerId == "102",
 #'   c("season", "has_stats", "redshirt_season", "redshirt_career")
 #' ]
 #' }
-flag_redshirt <- function(roster, player_stats) {
-  stat_seasons <- player_stats |>
-    dplyr::distinct(.data$playerId, .data$season) |>
+flag_redshirt <- function(roster, statistic_player_season) {
+  stat_seasons <- college_player_season(statistic_player_season) |>
+    dplyr::distinct(playerId = .data$identifier_value, .data$season) |>
     dplyr::mutate(has_stats = TRUE)
 
   career_bounds <- roster |>
@@ -603,47 +607,65 @@ build_model_table <- function(
   out
 }
 
+#' College rows of the player-season statistic table
+#'
+#' `statistic_player_season` pools CFBD and nflverse rows under `league`;
+#' the college consumers (stat lines, arcs, conference evidence) read only the
+#' CFBD ones. A table without a `league` column is already college-only.
+#'
+#' @param statistic_player_season Long player-season statistics.
+#' @return The college rows, collected into a tibble.
+#' @family features stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' college_player_season(example_target("statistic_player_season"))
+#' }
+college_player_season <- function(statistic_player_season) {
+  out <- dplyr::collect(statistic_player_season)
+  if ("league" %in% names(out)) {
+    out <- out[out$league == "college_football_data", ]
+  }
+  out
+}
+
 #' Pivot long stats into a wide player-season stat table
 #'
-#' Reshapes the long `player_stats` (one row per player-season-category-
-#' statType-stat) into a wide table, one row per `(playerId, season, team)` with
-#' one numeric column per `(category, statType)` pair, named
-#' `<category>_<statType>` (lowercased, non-alphanumerics to `_`). Values are
-#' summed over duplicate pairs and coerced to double; pairs a player-season
-#' never logged are `NA`. Built on the fly where an investigation needs wide
-#' stats; it is not bundled into the DuckDB asset (decisions 0026, 0041).
+#' Reshapes the long `statistic_player_season` (one row per player-season-
+#' category-statistic value, college rows only) into a wide table, one row per
+#' `(playerId, season, team)` with one numeric column per
+#' `(category, statistic)` pair, named `<category>_<statistic>` (the source
+#' names already spelled in snake case). `team` and `conference` are the
+#' recorded names. Values are summed over duplicate pairs; pairs a
+#' player-season never logged are `NA`. Built on the fly where an investigation
+#' needs wide stats; it is not bundled into the DuckDB asset (decisions 0026,
+#' 0041).
 #'
-#' @param player_stats Cleaned long stats from [clean_player_stats()].
+#' @param statistic_player_season Long player-season statistics
+#'   (`statistic_player_season`).
 #'
-#' @return A tibble, one row per `(playerId, season, team)`.
+#' @return A tibble, one row per `(playerId, season, team)` with `conference`.
 #' @family features stage
 #' @export
 #' @examples
 #' \dontrun{
-#' wide <- build_player_season_stats(example_player_stats())
-#' wide[c("player", "season", "rushing_yds", "rushing_car", "defensive_tot")]
+#' wide <- build_player_season_stats(example_target("statistic_player_season"))
+#' wide[c("playerId", "season", "rushing_yds", "rushing_car", "defensive_tot")]
 #' }
-build_player_season_stats <- function(player_stats) {
-  player_stats |>
-    dplyr::mutate(
-      # One column per (category, statType); statType repeats across categories
-      # (TD in passing AND rushing), so the category must be in the name.
-      stat_col = tolower(gsub(
-        "[^A-Za-z0-9]+",
-        "_",
-        paste(.data$category, .data$statType)
-      )),
-      stat_value = suppressWarnings(as.numeric(.data$stat))
+build_player_season_stats <- function(statistic_player_season) {
+  college_player_season(statistic_player_season) |>
+    dplyr::transmute(
+      playerId = .data$identifier_value,
+      .data$season,
+      team = .data$recorded_team_name,
+      conference = .data$recorded_conference,
+      # statistic repeats across categories (td in passing AND rushing), so
+      # the category must be in the name.
+      stat_col = paste(.data$statistic_category, .data$statistic, sep = "_"),
+      stat_value = .data$statistic_value
     ) |>
     tidyr::pivot_wider(
-      id_cols = c(
-        "playerId",
-        "player",
-        "season",
-        "team",
-        "conference",
-        "position"
-      ),
+      id_cols = c("playerId", "season", "team", "conference"),
       names_from = "stat_col",
       values_from = "stat_value",
       values_fn = sum,

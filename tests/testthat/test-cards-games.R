@@ -108,14 +108,30 @@ test_that("season involvement names log and text players across every game", {
   )
   DBI::dbWriteTable(
     con,
-    "play_stats",
+    "statistic_player_play",
     data.frame(
-      playId = c("p1", "p2", "p3", "p3"),
+      play_identifier = c("p1", "p2", "p3", "p3"),
+      game_identifier = c(1L, 1L, 2L, 2L),
       season = 2026L,
-      athleteId = c("10", "10", "30", "31"),
-      athleteName = c("Al Back", "Al Back", "Cy Passer", "Cal Catcher"),
-      team = c("Alpha", "Alpha", "Gamma", "Gamma"),
-      statType = c("Rush", "Rush", "Completion", "Reception")
+      identifier_value = c("10", "10", "30", "31"),
+      statistic = c("Rush", "Rush", "Completion", "Reception")
+    )
+  )
+  DBI::dbWriteTable(
+    con,
+    "dimension_identifier",
+    data.frame(
+      namespace = "college_football_data_athlete",
+      identifier_value = c("10", "30", "31"),
+      person_key = c("k10", "k30", "k31")
+    )
+  )
+  DBI::dbWriteTable(
+    con,
+    "dimension_person",
+    data.frame(
+      person_key = c("k10", "k30", "k31"),
+      full_name = c("Al Back", "Cy Passer", "Cal Catcher")
     )
   )
   roster <- data.frame(

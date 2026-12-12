@@ -6,6 +6,23 @@ roster_cols <- function(...) {
   tibble::tibble(...)
 }
 
+# resolve_nfl_outcome() reads the NFL rows of the pooled player-season
+# statistic table (decision 0067); the fixtures build that shape.
+nfl_stat_seasons <- function(gsis_id, games, season = 2025L) {
+  tibble::tibble(
+    league = "national_football_league",
+    season = season,
+    identifier_namespace = "national_football_league_game_stats_and_info_service",
+    identifier_value = as.character(gsis_id),
+    organization_key = NA_character_,
+    recorded_team_name = NA_character_,
+    recorded_conference = NA_character_,
+    statistic_category = NA_character_,
+    statistic = "games",
+    statistic_value = as.numeric(games)
+  )
+}
+
 test_that("a drafted player resolves via the draft slot", {
   subject <- tibble::tibble(
     playerId = "10",
@@ -27,7 +44,7 @@ test_that("a drafted player resolves via the draft slot", {
     college = "Miami",
     rookie_year = 2025L
   )
-  stats <- tibble::tibble(gsis_id = "00-1", games = 17L)
+  stats <- nfl_stat_seasons("00-1", 17L)
 
   out <- resolve_nfl_outcome(subject, picks_nfl, rosters, stats)
   expect_equal(out$nfl_status, "drafted")
@@ -57,7 +74,7 @@ test_that("an undrafted player resolves via a name match", {
     college = rep("Houston", 3),
     rookie_year = rep(2018L, 3)
   )
-  stats <- tibble::tibble(gsis_id = "00-2", games = 13L)
+  stats <- nfl_stat_seasons("00-2", 13L)
 
   out <- resolve_nfl_outcome(subject, picks_nfl, rosters, stats)
   expect_equal(out$nfl_status, "undrafted-signed")
@@ -86,7 +103,7 @@ test_that("an ambiguous name collision is NOT linked", {
     college = c("Alabama", "Ohio State"),
     rookie_year = c(2015L, 2016L)
   )
-  stats <- tibble::tibble(gsis_id = character(), games = integer())
+  stats <- nfl_stat_seasons(character(), numeric())
 
   out <- resolve_nfl_outcome(subject, picks_nfl, rosters, stats)
   expect_equal(out$nfl_status, "no-NFL-record")
@@ -114,7 +131,7 @@ test_that("a name collision resolves when college disambiguates", {
     college = c("Alabama", "Ohio State"),
     rookie_year = c(2015L, 2016L)
   )
-  stats <- tibble::tibble(gsis_id = c("00-a", "00-b"), games = c(5L, 9L))
+  stats <- nfl_stat_seasons(c("00-a", "00-b"), c(5, 9))
 
   out <- resolve_nfl_outcome(subject, picks_nfl, rosters, stats)
   expect_equal(out$nfl_status, "undrafted-signed")

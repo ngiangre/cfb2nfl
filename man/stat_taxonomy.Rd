@@ -7,20 +7,25 @@
 stat_taxonomy()
 }
 \value{
-A tibble, one row per \verb{(category, statType)} pair, with \code{phase}
+A tibble, one row per \verb{(category, statType)} pair, with
+\code{statistic_category}, \code{statistic}, \code{phase}
 (offense, defense, special_teams), \code{label}, \code{kind} (scoring, volume, rate)
 and \code{description}.
 }
 \description{
 Reads the canonical \verb{(category, statType) -> phase / label} mapping shipped
 with the package (\code{inst/extdata/stat_taxonomy.csv}). This is the single
-source of truth for making the long \code{player_stats} interpretable: it assigns
+source of truth for making the long \code{statistic_player_season} interpretable: it assigns
 each stat a game \strong{phase} (\code{offense} / \code{defense} / \code{special_teams}), a
 plain-language \code{label} (so a bare \code{"TD"} becomes e.g. "Defensive touchdowns"
 vs "Passing touchdowns"), and a \code{kind} (\code{scoring} / \code{volume} / \code{rate}).
 }
 \details{
-Coverage of every \verb{(category, statType)} pair present in \code{player_stats} is
+The table also carries \code{statistic_category} and \code{statistic}, the snake-case
+spelling of \code{category} and \code{statType} that the \verb{statistic_*} tables use, so
+either vocabulary joins.
+
+Coverage of every \verb{(category, statType)} pair present in the statistics is
 enforced by \code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}}, so a new stat appearing in a refresh
 fails fast rather than going silently unlabeled.
 }

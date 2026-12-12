@@ -53,7 +53,7 @@ credited <- tbl(con, "team_draft") |>
   ) |>
   collect()
 teams <- tbl(con, "teams") |> collect()
-roster <- tbl(con, "membership_roster") |> collect()
+roster <- tbl(con, "roster") |> collect()
 picks <- tbl(con, "picks") |> collect()
 # Athletes whose outcome is a signing as an undrafted free agent.
 udfa_ids <- tbl(con, "outcomes") |>

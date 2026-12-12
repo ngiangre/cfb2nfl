@@ -35,7 +35,10 @@ wiring HS rating into the model is future work.
 }
 \examples{
 \dontrun{
-ps <- build_player_season(example_player_stats())
+ps <- build_player_season(
+  example_target("statistic_player_season"),
+  example_target("fact_membership_season")
+)
 out <- link_recruiting(ps, example_recruiting())
 # Id 301's recruit is Jordan Hollins, not Drew Hollis: no rating attaches.
 dplyr::distinct(out, playerId, player, recruit_matched, hs_stars, hs_rating)

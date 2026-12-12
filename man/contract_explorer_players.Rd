@@ -6,7 +6,8 @@
 \usage{
 contract_explorer_players(
   player_seasons,
-  player_stats,
+  statistic_player_season,
+  roster,
   paths,
   max_bytes = 1e+06,
   stop_on_fail = TRUE
@@ -15,7 +16,11 @@ contract_explorer_players(
 \arguments{
 \item{player_seasons}{Output of \code{\link[=build_explorer_player_seasons]{build_explorer_player_seasons()}}.}
 
-\item{player_stats}{Cleaned long player stats.}
+\item{statistic_player_season}{Cleaned \code{statistic_player_season}
+(decision 0067; the input).}
+
+\item{roster}{Season roster (the membership view), for the position-group
+lookup the builder applies.}
 
 \item{paths}{Files written by \code{\link[=write_explorer_players]{write_explorer_players()}}.}
 
@@ -42,14 +47,16 @@ ps <- example_target("explorer_player_seasons")
 paths <- write_explorer_players(ps, dir = tempfile())
 pointblank::all_passed(contract_explorer_players(
   ps,
-  example_player_stats(),
+  example_target("statistic_player_season"),
+  example_target("roster"),
   paths,
   stop_on_fail = FALSE
 ))
 # A 10-byte cap stands in for a file too large for the page.
 pointblank::all_passed(contract_explorer_players(
   ps,
-  example_player_stats(),
+  example_target("statistic_player_season"),
+  example_target("roster"),
   paths,
   max_bytes = 10,
   stop_on_fail = FALSE
@@ -125,6 +132,12 @@ Other contracts:
 \code{\link[=contract_season_coverage]{contract_season_coverage()}},
 \code{\link[=contract_semantic_model]{contract_semantic_model()}},
 \code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}},
+\code{\link[=contract_statistic_player_career]{contract_statistic_player_career()}},
+\code{\link[=contract_statistic_player_game]{contract_statistic_player_game()}},
+\code{\link[=contract_statistic_player_play]{contract_statistic_player_play()}},
+\code{\link[=contract_statistic_player_season]{contract_statistic_player_season()}},
+\code{\link[=contract_statistic_team_game]{contract_statistic_team_game()}},
+\code{\link[=contract_statistic_team_season]{contract_statistic_team_season()}},
 \code{\link[=contract_team_draft]{contract_team_draft()}},
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},

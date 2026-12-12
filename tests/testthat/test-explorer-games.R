@@ -70,7 +70,8 @@ test_that("build_explorer_plays puts every play on the home team's scale", {
     explorer_plays_fixture(),
     explorer_games_fixture(),
     explorer_teams_fixture(),
-    explorer_play_stats_fixture()
+    explorer_play_stats_fixture(),
+    athlete_names = explorer_athlete_names_fixture()
   )
   expect_equal(nrow(p), nrow(explorer_plays_fixture()))
   expect_named(
@@ -187,10 +188,9 @@ test_that("build_explorer_plays gives one players entry per athlete per play", {
   ps <- rbind(
     explorer_play_stats_fixture(),
     tibble::tibble(
-      playId = "12",
-      athleteId = "p1",
-      athleteName = "Passer One",
-      statType = "Attempt"
+      play_identifier = "12",
+      identifier_value = "p1",
+      statistic = "Attempt"
     )
   )
   p <- build_explorer_plays(

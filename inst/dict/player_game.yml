@@ -1,5 +1,5 @@
 dataset: player_game
-source: derived in-pipeline (build_player_game(game_player_stats, games))
+source: derived in-pipeline (build_player_game(statistic_player_game, games, statistic_player_season, fact_membership_season))
 grain: one player in one game (a stat line in that game)
 key: playerId + gameId
 description: >

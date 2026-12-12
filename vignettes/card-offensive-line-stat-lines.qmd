@@ -35,7 +35,7 @@ release <- data_release_date()
 register_membership_readers(con)
 last_season <- 2025L # the 2026 season is still being played
 team_draft <- tbl(con, "team_draft") |> collect()
-roster <- tbl(con, "membership_roster") |>
+roster <- tbl(con, "roster") |>
   filter(season <= last_season) |>
   distinct(playerId, season, position) |>
   collect()

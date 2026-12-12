@@ -123,10 +123,16 @@ explorer_plays_fixture <- function() {
 
 explorer_play_stats_fixture <- function() {
   tibble::tibble(
-    playId = c("12", "12"),
-    athleteId = c("p1", "p2"),
-    athleteName = c("Passer One", "Receiver Two"),
-    statType = c("Completion", "Reception")
+    play_identifier = c("12", "12"),
+    identifier_value = c("p1", "p2"),
+    statistic = c("Completion", "Reception")
+  )
+}
+
+explorer_athlete_names_fixture <- function() {
+  tibble::tibble(
+    identifier_value = c("p1", "p2"),
+    full_name = c("Passer One", "Receiver Two")
   )
 }
 
@@ -222,6 +228,24 @@ explorer_player_stats_fixture <- function() {
   )
 }
 
+# The same rows in the published statistic shape (decision 0067): snake-cased
+# stat names, source ids, no player/position columns.
+explorer_statistic_season_fixture <- function() {
+  explorer_player_stats_fixture() |>
+    dplyr::transmute(
+      league = "college_football_data",
+      season,
+      identifier_namespace = "college_football_data_athlete",
+      identifier_value = as.character(.data$playerId),
+      organization_key = NA_character_,
+      recorded_team_name = .data$team,
+      recorded_conference = .data$conference,
+      statistic_category = .data$category,
+      statistic = statistic_name(.data$statType),
+      statistic_value = as.numeric(.data$stat)
+    )
+}
+
 explorer_player_outcomes_fixture <- function() {
   tibble::tibble(
     playerId = c("q1", "q2", "q3", "w1", "o1", "o2", "o3"),
@@ -312,7 +336,7 @@ explorer_player_seasons_fixture <- function() {
     explorer_tiers_fixture()
   )
   build_explorer_player_seasons(
-    explorer_player_stats_fixture(),
+    explorer_statistic_season_fixture(),
     tibble::tibble(
       season = c(2025L, 2026L, 2025L),
       conference = c("SEC", "SEC", "GLIAC"),

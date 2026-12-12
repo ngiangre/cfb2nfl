@@ -62,12 +62,13 @@ ids <- subjects$cfb_athlete_id
 ids_sql <- paste(sprintf("'%s'", ids), collapse = ",")
 roster_rows <- dbGetQuery(
   con,
-  sprintf("SELECT * FROM membership_roster WHERE playerId IN (%s)", ids_sql)
+  sprintf("SELECT * FROM roster WHERE playerId IN (%s)", ids_sql)
 )
 stat_seasons <- dbGetQuery(
   con,
   sprintf(
-    "SELECT DISTINCT playerId, season FROM player_stats WHERE playerId IN (%s)",
+    # Statistic seasons key on the source athlete id (decision 0067).
+    "SELECT DISTINCT identifier_value, season FROM statistic_player_season WHERE identifier_value IN (%s)",
     ids_sql
   )
 )
@@ -80,10 +81,12 @@ recruiting_rows <- dbGetQuery(
     ids_sql
   )
 )
+# The roster guard keeps playerId keys; the redshirt flag reads the
+# statistic grain (decision 0067).
 roster_rows <- drop_pre_enrollment(
   roster_rows,
   recruiting_rows,
-  stat_seasons,
+  dplyr::rename(stat_seasons, playerId = identifier_value),
   reused_ids(roster_rows)
 )
 flags <- flag_redshirt(roster_rows, stat_seasons) |>

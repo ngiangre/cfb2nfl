@@ -194,7 +194,7 @@ explorer_sources <- function() {
     teams_landscape = c("games", "teams", "conference_tiers"),
     team_view = c("games", "teams", "conference_tiers"),
     team_season = c("games", "teams"),
-    game_timeline = c("plays", "games", "play_stats"),
+    game_timeline = c("plays", "games", "statistic_player_play"),
     players = c(
       "player_stats",
       "roster",

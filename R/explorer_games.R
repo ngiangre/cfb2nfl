@@ -202,7 +202,9 @@ explorer_elapsed <- function(
 #'   [collect_play_cols()]).
 #' @param games Cleaned games, or [games_from_facts()] output (the home team).
 #' @param teams Cleaned teams.
-#' @param play_stats Cleaned play stats.
+#' @param statistic_player_play Play stats (`statistic_player_play`): the
+#'   log's players, read by `play_identifier`, `identifier_value` and
+#'   `statistic`.
 #' @param player_groups Optional position-group codes per player-season
 #'   (`player_id`, `season`, `pos`, `position`, as in
 #'   [build_explorer_player_seasons()]), so a player chip opens the Players
@@ -212,6 +214,9 @@ explorer_elapsed <- function(
 #'   [build_play_text_players()]. They follow the log's players in the play's
 #'   array, with their text roles as `stat` and `text = TRUE` (the log's
 #'   players carry `text = FALSE`), so the page can mark them.
+#' @param athlete_names Optional data frame of `identifier_value` and
+#'   `full_name` (athlete ids with their `dimension_person` names), naming the
+#'   log's players. Without it they carry no name.
 #' @return A tibble keyed by `play_id`, one row per input play.
 #' @family explorer assets
 #' @export
@@ -233,9 +238,10 @@ build_explorer_plays <- function(
   plays,
   games,
   teams,
-  play_stats,
+  statistic_player_play,
   player_groups = NULL,
-  text_players = NULL
+  text_players = NULL,
+  athlete_names = NULL
 ) {
   plays <- collect_play_cols(
     plays,
@@ -261,8 +267,29 @@ build_explorer_plays <- function(
     )
   )
   play_stats <- collect_cols(
+    statistic_player_play,
+    c("play_identifier", "identifier_value", "statistic")
+  ) |>
+    dplyr::transmute(
+      playId = as.character(.data$play_identifier),
+      athleteId = as.character(.data$identifier_value),
+      statType = .data$statistic
+    )
+  names_by_id <- if (is.null(athlete_names)) {
+    tibble::tibble(athleteId = character(), athleteName = character())
+  } else {
+    athlete_names |>
+      dplyr::transmute(
+        athleteId = as.character(.data$identifier_value),
+        athleteName = .data$full_name
+      ) |>
+      dplyr::distinct(.data$athleteId, .keep_all = TRUE)
+  }
+  play_stats <- dplyr::left_join(
     play_stats,
-    c("playId", "athleteId", "athleteName", "statType")
+    names_by_id,
+    by = "athleteId",
+    relationship = "many-to-one"
   )
   homes <- dplyr::select(games, gameId = "id", home_team = "homeTeam")
   offense_ids <- dplyr::select(teams, offense = "team", offense_id = "team_id")
