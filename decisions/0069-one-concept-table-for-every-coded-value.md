@@ -66,4 +66,16 @@ documented in `model.yml` instead).
 
 ## Outcome / what we learned
 
-_Filled in later._
+Parity diff (2026-12-12): 0 changed facts, 2 added — the slice's own
+`ok_dimension_concept` contract row and the `build_dimension_concept` audit
+row. The re-rendered card (`card-stats-recorded-by-position`) carries the
+fixed labels in its page HTML; its committed thumbnails and sidecar are
+byte-identical, because the tile figure does not print the changed labels
+and the sidecar hashes code, not data. CFBD calls: 0.
+
+One trap worth recording: targets does not watch `inst/extdata/
+stat_taxonomy.csv` (or `model.yml`), so the first build shipped a stale
+`stat_taxonomy_tbl` and `cfb.ttl`; both needed manual `tar_invalidate()`
+before the DuckDB and the card picked up the changes. Until a file watcher
+exists, renaming or redefining package data requires invalidating its
+target by hand.

@@ -815,7 +815,7 @@ acceptance criteria.
 
 - **Goals:** C1, G2 · **Personas:** P2 · **Status:** accepted
 - **Links:** issue #162; decisions 0013, 0014, 0016, 0018, 0021, 0022,
-  0034, 0041, 0043, 0045, 0049, 0050, 0053, 0054, 0068; plan
+  0034, 0041, 0043, 0045, 0049, 0050, 0053, 0054, 0068, 0069; plan
   `plans/ontology-data-model.md` (step 2 of #162). Criterion 7 is the
   input-path guard F17 relies on.
 - **Why:** the DuckDB asset has grown to 29 data tables and 874 columns
@@ -937,6 +937,11 @@ acceptance criteria.
   parity and 0-call evidence recorded in decision 0068's Outcome, this
   card's Links and Review lines updated); task-reviewer: delivers after
   changes (3, same fixes applied; criterion 6 stays open until slice 10).
+  Slice 7 (2026-12-12): task-reviewer on PR #256: delivers after changes
+  (2, both applied: the re-rendered card's committed thumbnails confirmed
+  byte-identical with the page HTML carrying the fixed labels, and the
+  plan's call-log box ticked; parity result and 0 calls recorded in
+  decision 0069's Outcome, this card's Links line updated).
 - **Tasks:**
 <!-- tasks F26 -->
 - [ ] [#162](https://github.com/ngiangre/cfb2nfl/issues/162) refactor(data): align the data model with a BFO-based American football ontology and consolidate tables (F26)

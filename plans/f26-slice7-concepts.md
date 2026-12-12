@@ -34,6 +34,8 @@ slice 5/6 workflow; implemented 2026-12-12.
 
 - [x] Parity snapshot before/after (`parity/before-slice7.rds`); diff
       checked with the card-text exception pre-declared
-- [ ] `CFB2NFL_CALL_LOG` build shows the expected CFBD call count (0)
+- [x] `CFB2NFL_CALL_LOG` build shows the expected CFBD call count (0 — the
+      log file is only created on calls, and it was never created; track
+      mode throughout)
 - [x] dict, `data-model.md`, audit rows, contracts in `contract_gate`,
       tests, runnable examples, AGENTS.md, NEWS
