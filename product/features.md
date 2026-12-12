@@ -953,6 +953,7 @@ acceptance criteria.
 - [x] [PR #201](https://github.com/ngiangre/cfb2nfl/pull/201) docs(product): add F26 ontology-aligned data model card and plan (F26)
 - [x] [PR #237](https://github.com/ngiangre/cfb2nfl/pull/237) docs(product): ship F22, link the F17 forecast issues, renumber F26 slice 1 decision
 - [x] [PR #248](https://github.com/ngiangre/cfb2nfl/pull/248) feat(data): season, organization and place dimensions (F26 slice 3a)
+- [ ] [PR #256](https://github.com/ngiangre/cfb2nfl/pull/256) feat(data): one concept table for every coded value (F26 slice 7)
 <!-- /tasks -->
 
 ## C2 · Stay current within the API budget
