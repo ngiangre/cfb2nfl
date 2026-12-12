@@ -99,7 +99,7 @@ pass_attempts <- tbl(con, "player_stats") |>
   filter(
     playerId %in% !!ids,
     category == "passing",
-    statType == "ATT"
+    statType == "att"
   ) |>
   transmute(playerId, season, attempts = as.numeric(stat)) |>
   collect()

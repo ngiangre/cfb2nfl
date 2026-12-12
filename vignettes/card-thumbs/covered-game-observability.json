@@ -1,7 +1,7 @@
 {
   "id": "covered-game-observability",
   "release": "2026-12-07",
-  "code_hash": "7758a42268510b710fdcb949766a823f",
+  "code_hash": "75ffe08be5d6322347b70cf2a86bcdb1",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "college_player_season": "f654b8c43d85e36fb171c99d8450f6a6",

@@ -81,4 +81,19 @@ views, verified by `test-statistic-compat.R`:
 
 ## Outcome / what we learned
 
-_Filled in after the slice ships._
+Shipped as F26 slice 5 (issue #194). The six published `statistic_*`
+parquets carry ~11.7 million rows together; the DuckDB bundle is 567 MB
+with 52 relations, 14 of them the one-release compatibility views
+(`games`, `plays`, `ps_change`, `roster`, `coaches`, `nfl_rosters`,
+`nfl_rosters_weekly`, `teams`, `conference_tiers`, `play_stats`,
+`game_player_stats`, `game_team_stats`, `player_stats`,
+`nfl_player_stats`). Table and column counts shrink at slice 10, when
+the views are retired. Verified losses the views carry (declared above):
+statistic names are snake case, compounds are split into extra rows and
+possession time is in seconds, so legacy queries that filter CFBD codes
+(`ATT`, `C/ATT`, `TOT`, ...) return nothing; the figure cards were
+migrated to the snake names in the same PR, and `renames.csv` documents
+each mapping. The parity snapshot diff against the pre-slice build shows
+only the six new contracts, the six new audit steps, audit rows whose
+builder inputs changed, and re-hashed explorer artifacts — no removed
+facts, no changed published values.
