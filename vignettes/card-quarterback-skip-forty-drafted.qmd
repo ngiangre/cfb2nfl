@@ -58,7 +58,7 @@ subjects <- tibble::tribble(
   "Shane Buechele" , "4039034"       , "SMU"           ,
   "Kyle Allen"     , "559681"        , "Houston"
 )
-team_colors <- team_color_values(DBI::dbReadTable(con, "teams"))
+team_colors <- team_color_values(team_display(con))
 
 drafted_window <- combine |>
   filter(season <= last_draft) |>

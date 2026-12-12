@@ -1,10 +1,11 @@
 {
   "id": "absence-readable-by-position",
   "release": "2026-12-07",
-  "code_hash": "5ae178fdb1160e3a89186e8f5ba6c110",
+  "code_hash": "fdf96417d40f297ea007524b67491277",
   "functions": {
     "absence_runs": "26b642a982be77f75dc5e5310e576549",
     "absence_summary": "2f6b32aa0d81f98d41d7cb4fc9dbafa4",
+    "app_sys": "a38d6564ed5b338229858d5db890f8bc",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "classify_absence": "851dbc8e2c914a1754748b9854bc697f",
     "fmt": "d4c89f195c447af907ba425a860522de",
@@ -19,8 +20,11 @@
     "player_season_universe": "20aa0b7c1de22730fb6581dd5fe977ae",
     "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
     "position_palette": "11141b2b531ab5b7f31d6c196fcc46be",
+    "register_game_readers": "64461da4654b4bc4d37b0bf1c894c408",
     "register_membership_readers": "4ac837bd927c8462615eb406f20d8e84",
     "scale_colour_position": "4cafb87d0ef9e51cdf13934043361fe6",
+    "stat_taxonomy": "cfb0e698b120262a1fe86015d37379f4",
+    "statistic_name": "7bab0d5ba6d6e9e297df9fa0ae239819",
     "team_game_schedule": "8ce6a6078873f3d1ee4255bef1a402b7",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"

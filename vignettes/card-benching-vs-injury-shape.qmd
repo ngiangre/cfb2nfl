@@ -35,6 +35,7 @@ con <- DBI::dbConnect(
 )
 release <- data_release_date()
 register_membership_readers(con)
+register_game_readers(con)
 ```
 
 ```{r}
@@ -46,12 +47,12 @@ game_window <- 2016:complete_through
 store <- file.path(root, "_targets")
 player_game <- targets::tar_read(player_game, store = store)
 usage <- targets::tar_read(player_usage, store = store)
-roster <- dbReadTable(con, "roster")
+roster <- dbReadTable(con, "membership_roster")
 games <- dbReadTable(con, "games")
 names_by_id <- dbGetQuery(
   con,
   "SELECT playerId, any_value(player) AS player
-   FROM game_player_stats GROUP BY playerId"
+   FROM player_stats GROUP BY playerId"
 )
 pos_levels <- setdiff(
   harmonized_position_levels(),
