@@ -345,8 +345,8 @@ list(
   tar_target(play_stat_types, arrow::read_parquet(play_stat_types_file)),
   # Game, team-game and play facts (F26 slice 4, decision 0066). One target
   # owns both game files so a refresh writes and publishes the pair together;
-  # fact_play is lazy like plays (decision 0053). The old games/plays files
-  # are no longer read; the DuckDB rebuilds them as compatibility views.
+  # fact_play is lazy like plays (decision 0053). The old games/plays
+  # tables are gone (decision 0071).
   tar_target(
     game_facts_file,
     game_facts_asset(
@@ -2099,8 +2099,6 @@ list(
         fact_game = fact_game,
         fact_team_game = fact_team_game,
         fact_play = fact_play,
-        play_types = play_types,
-        play_stat_types = play_stat_types,
         statistic_player_play = statistic_player_play,
         statistic_player_game = statistic_player_game,
         statistic_team_game = statistic_team_game,
@@ -2113,14 +2111,10 @@ list(
         national_football_league_participation = nfl_participation,
         nfl_snap_counts = nfl_snap_counts,
         combine = combine,
-        stat_taxonomy = stat_taxonomy_tbl,
         dimension_concept = dimension_concept,
         player_season_changes = player_season_changes,
         person_season = person_season,
-        career_summary = career,
         player_game = player_game,
-        team_season = team_season,
-        team_draft = team_draft,
         outcomes = outcomes,
         dimension_identifier = dimension_identifier,
         dimension_person = dimension_person,
@@ -2134,7 +2128,7 @@ list(
         audit_log = db_audit_log
       ),
       "data/cfb2nfl.duckdb",
-      views = compatibility_views(),
+      views = semantic_views(),
       allow_missing_view_inputs = FALSE
     ),
     format = "file"

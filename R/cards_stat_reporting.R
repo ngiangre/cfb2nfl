@@ -130,6 +130,7 @@ stat_reporting_cells <- function(
   # Each outcome owns a fixed block of columns, one blank column apart, so
   # the blocks line up across panels and seasons.
   slot <- as.integer(per_outcome) + 1L
+  register_game_readers(con, c("player_stats", "stat_taxonomy"))
   positions <- DBI::dbGetQuery(
     con,
     "SELECT DISTINCT position FROM player_stats WHERE position IS NOT NULL"

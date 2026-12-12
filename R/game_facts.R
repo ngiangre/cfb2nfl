@@ -598,3 +598,54 @@ play_column <- function(plays, name) {
   fact <- play_fact_columns[name]
   if (!is.na(fact) && fact %in% names(plays)) unname(fact) else name
 }
+
+#' Register the legacy wide readers for games, plays and player stats
+#'
+#' The cards were written against wide `games`, `plays`, `player_stats` and
+#' `conference_tiers` tables. Slice 10 retired the DuckDB compatibility views
+#' behind those names, so a card that still reads them calls this first: it
+#' creates session-local TEMP views of the same shape over the facts and
+#' statistic tables, and registers the stat taxonomy as `stat_taxonomy`.
+#'
+#' @param con A DBI connection to the cfb2nfl DuckDB bundle (read-only is fine).
+#' @param which Readers to register, from `games`, `plays`, `player_stats`,
+#'   `conference_tiers` and `stat_taxonomy`. A name the connection already
+#'   holds (a table or an earlier registration) is left as it is.
+#' @return The names of the readers, invisibly.
+#' @family link
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' register_game_readers(con)
+#' DBI::dbGetQuery(con, "SELECT COUNT(*) FROM games")
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
+register_game_readers <- function(
+  con,
+  which = c(
+    "games",
+    "plays",
+    "player_stats",
+    "conference_tiers",
+    "stat_taxonomy"
+  )
+) {
+  held <- DBI::dbListTables(con)
+  queries <- list(
+    games = "SELECT g.game_identifier AS id, g.season, g.week, g.season_type AS \"seasonType\", g.start_date AS \"startDate\", g.start_time_to_be_determined AS \"startTimeTBD\", g.completed, g.neutral_site AS \"neutralSite\", g.conference_game AS \"conferenceGame\", g.attendance, g.venue_number AS \"venueId\", g.venue_name, CAST(substr(h.organization_key, 17) AS INTEGER) AS \"homeId\", h.recorded_team_name AS \"homeTeam\", h.recorded_classification AS \"homeClassification\", h.recorded_conference AS \"homeConference\", h.points AS \"homePoints\", h.pregame_elo AS \"homePregameElo\", h.postgame_elo AS \"homePostgameElo\", h.postgame_win_probability AS \"homePostgameWinProbability\", CAST(substr(a.organization_key, 17) AS INTEGER) AS \"awayId\", a.recorded_team_name AS \"awayTeam\", a.recorded_classification AS \"awayClassification\", a.recorded_conference AS \"awayConference\", a.points AS \"awayPoints\", a.pregame_elo AS \"awayPregameElo\", a.postgame_elo AS \"awayPostgameElo\", a.postgame_win_probability AS \"awayPostgameWinProbability\", g.excitement_index AS \"excitementIndex\", g.notes FROM fact_game g LEFT JOIN fact_team_game h ON h.game_identifier = g.game_identifier AND h.side = 'home' LEFT JOIN fact_team_game a ON a.game_identifier = g.game_identifier AND a.side = 'away'",
+    plays = "SELECT p.play_identifier AS id, p.game_identifier AS \"gameId\", p.drive_source_value AS \"driveId\", p.season, g.week, g.season_type AS \"seasonType\", p.drive_number AS \"driveNumber\", p.play_number AS \"playNumber\", p.recorded_offense_team_name AS offense, o.recorded_conference AS \"offenseConference\", p.offense_score AS \"offenseScore\", p.recorded_defense_team_name AS defense, d.recorded_conference AS \"defenseConference\", p.defense_score AS \"defenseScore\", h.recorded_team_name AS home, a.recorded_team_name AS away, p.period, p.clock_minutes, p.clock_seconds, p.offense_timeouts AS \"offenseTimeouts\", p.defense_timeouts AS \"defenseTimeouts\", p.yardline, p.yards_to_goal AS \"yardsToGoal\", p.down, p.distance, p.yards_gained AS \"yardsGained\", p.scoring, p.play_type_number AS \"playTypeId\", p.play_type_text AS \"playType\", p.play_text AS \"playText\", p.predicted_points_added AS ppa, p.wall_clock AS wallclock FROM fact_play p LEFT JOIN fact_game g ON g.game_identifier = p.game_identifier LEFT JOIN fact_team_game h ON h.game_identifier = p.game_identifier AND h.side = 'home' LEFT JOIN fact_team_game a ON a.game_identifier = p.game_identifier AND a.side = 'away' LEFT JOIN fact_team_game o ON o.game_identifier = p.game_identifier AND o.side = p.offense_side LEFT JOIN fact_team_game d ON d.game_identifier = p.game_identifier AND d.side = p.defense_side",
+    conference_tiers = "SELECT DISTINCT CAST(f.season AS INTEGER) AS season, o.organization_name AS conference, CAST(f.tier AS INTEGER) AS tier, CASE f.tier WHEN 1 THEN 'FCS and below' WHEN 2 THEN 'Group of 5' WHEN 3 THEN 'Power' END AS tier_label FROM fact_organization_membership f JOIN dimension_organization o ON f.conference_organization_key = o.organization_key WHERE f.tier IS NOT NULL ORDER BY season, tier DESC, conference",
+    player_stats = "SELECT sps.season AS \"season\", sps.identifier_value AS \"playerId\", dp.full_name AS \"player\", m.position AS \"position\", sps.recorded_team_name AS \"team\", sps.recorded_conference AS \"conference\", sps.statistic_category AS \"category\", sps.statistic AS \"statType\", sps.statistic_value AS \"stat\" FROM statistic_player_season sps LEFT JOIN (SELECT DISTINCT identifier_value, season, position FROM fact_membership_season WHERE role = 'college_player') m ON m.identifier_value = sps.identifier_value AND m.season = sps.season LEFT JOIN dimension_identifier di ON di.namespace = sps.identifier_namespace AND di.identifier_value = sps.identifier_value LEFT JOIN dimension_person dp ON dp.person_key = di.person_key WHERE sps.league = 'college_football_data'"
+  )
+  for (name in setdiff(intersect(names(queries), which), held)) {
+    DBI::dbExecute(
+      con,
+      sprintf("CREATE OR REPLACE TEMP VIEW %s AS %s", name, queries[[name]])
+    )
+  }
+  if ("stat_taxonomy" %in% which && !"stat_taxonomy" %in% held) {
+    duckdb::duckdb_register(con, "stat_taxonomy", stat_taxonomy())
+  }
+  invisible(which)
+}

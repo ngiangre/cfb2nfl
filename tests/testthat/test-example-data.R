@@ -82,7 +82,13 @@ test_that("the toy DuckDB bundle holds the tables the app and cards read", {
   con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
   withr::defer(DBI::dbDisconnect(con, shutdown = TRUE))
   expect_true(all(
-    c("player_season_stats", "plays", "play_stats", "games", "outcomes") %in%
+    c(
+      "player_season_stats",
+      "fact_play",
+      "statistic_player_play",
+      "fact_game",
+      "outcomes"
+    ) %in%
       DBI::dbListTables(con)
   ))
   expect_equal(nrow(game_plays(con, 401L)), nrow(example_target("plays")))

@@ -1010,3 +1010,45 @@ build_fact_organization_membership <- function(
   attr(fact, "unresolved") <- unresolved
   fact
 }
+
+#' Display attributes for college programs, from the dimensions
+#'
+#' The legacy `teams` shape (decision 0065 retired the compatibility view):
+#' one row per college program with the display-only brand and venue
+#' attributes (decision 0008), rebuilt from `dimension_organization` and
+#' `dimension_place`. Cards read this instead of the retired view.
+#'
+#' @param con A DuckDB connection containing the organization and place
+#'   dimensions.
+#'
+#' @return A tibble: `team`, `team_id`, `mascot`, `abbreviation`,
+#'   `conference`, `classification`, `color`, `alt_color`, `logo_light`,
+#'   `logo_dark`, `venue`, `city`, `state`, `latitude`, `longitude`.
+#' @family link
+#' @examples
+#' \dontrun{
+#' if (file.exists("data/cfb2nfl.duckdb")) { # Needs the published data bundle.
+#'   con <- DBI::dbConnect(
+#'     duckdb::duckdb(), "data/cfb2nfl.duckdb", read_only = TRUE
+#'   )
+#'   head(team_display(con))
+#'   DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
+#' }
+team_display <- function(con) {
+  query <- paste(
+    "SELECT o.organization_name AS team,",
+    "CAST(o.college_football_data_team_number AS INTEGER) AS team_id,",
+    "o.mascot, o.abbreviation,",
+    "c.organization_name AS conference, o.classification,",
+    "o.primary_color AS color, o.alternate_color AS alt_color,",
+    "o.logo_light, o.logo_dark,",
+    "p.place_name AS venue, p.city, p.state, p.latitude, p.longitude",
+    "FROM dimension_organization o",
+    "LEFT JOIN dimension_organization c",
+    "ON o.current_conference_organization_key = c.organization_key",
+    "LEFT JOIN dimension_place p ON o.venue_place_key = p.place_key",
+    "WHERE o.organization_type = 'college_program' AND NOT o.game_only"
+  )
+  tibble::as_tibble(DBI::dbGetQuery(con, query))
+}

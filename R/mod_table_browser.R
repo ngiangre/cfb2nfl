@@ -238,14 +238,14 @@ dt_sql <- function(
 #' d <- app_data(example_duckdb())
 #' handler <- dt_ajax_handler(
 #'   d$con,
-#'   "roster",
-#'   c("playerId", "team"),
+#'   "picks",
+#'   c("playerId", "name"),
 #'   c("character", "character")
 #' )
-#' # The first two rows matching "Troy", as DT asks for them.
+#' # The first two rows matching "Avery", as DT asks for them.
 #' req <- list(
 #'   REQUEST_METHOD = "GET",
-#'   QUERY_STRING = "draw=1&start=0&length=2&search%5Bvalue%5D=Troy"
+#'   QUERY_STRING = "draw=1&start=0&length=2&search%5Bvalue%5D=Avery"
 #' )
 #' cat(handler(NULL, req)$content)
 #' }
@@ -374,9 +374,9 @@ header_html <- function(col, col_dict) {
 #'   mod_table_browser_server,
 #'   args = list(
 #'     con = d$con,
-#'     table = "roster",
+#'     table = "picks",
 #'     dict = d$dict,
-#'     n_rows = d$n_rows[["roster"]]
+#'     n_rows = d$n_rows[["picks"]]
 #'   ),
 #'   print(output$subtitle)
 #' )

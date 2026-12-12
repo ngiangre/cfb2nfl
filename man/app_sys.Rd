@@ -19,7 +19,7 @@ Access files in the current app
 }
 \examples{
 \dontrun{
-app_sys("dict", "roster.yml")
+app_sys("dict", "picks.yml")
 file.exists(app_sys("extdata", "stat_taxonomy.csv"))
 }
 }

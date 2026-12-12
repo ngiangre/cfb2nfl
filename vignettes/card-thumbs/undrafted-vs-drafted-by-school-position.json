@@ -1,7 +1,7 @@
 {
   "id": "undrafted-vs-drafted-by-school-position",
   "release": "2026-12-07",
-  "code_hash": "eb7d32063c823e51a9f31f0ba7f14ae4",
+  "code_hash": "dd6b921f58ba3e94aad5f8c95841eabf",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "draft_rates": "5dbe56b07e28be7bf39b6461d0446904",
@@ -12,6 +12,7 @@
     "position_group_levels": "20e3516fb9bf8abbe12f3fd702d9d55f",
     "school_position_rates": "8c9e6b1150cc99806448f3aec5f8b55c",
     "team_color_values": "81a321483d63e897ef3195d95350a746",
+    "team_display": "80cb02296c8b4095a36debea3038d6de",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
   }

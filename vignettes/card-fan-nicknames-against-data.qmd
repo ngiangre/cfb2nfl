@@ -37,7 +37,7 @@ last_season <- 2025L # the 2026 season is still being played
 credited <- tbl(con, "team_draft") |>
   filter(season >= first_season, season <= last_season) |>
   collect()
-teams <- tbl(con, "teams") |> collect()
+teams <- team_display(con)
 team_colors <- team_color_values(teams)
 DBI::dbDisconnect(con, shutdown = TRUE)
 ```

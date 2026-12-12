@@ -86,6 +86,7 @@ game_td_value <- 6.94
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_plays <- function(con, game_id) {
+  register_game_readers(con)
   DBI::dbGetQuery(
     con,
     "SELECT * FROM plays WHERE gameId = ? ORDER BY id",
@@ -645,6 +646,7 @@ play_log_names <- function(con, identifier_value) {
 #' }
 game_involvement <- function(con, game_id, season, rated, teams) {
   register_membership_readers(con)
+  register_game_readers(con)
   game_log <- DBI::dbGetQuery(
     con,
     paste0(
@@ -785,6 +787,7 @@ game_players <- function(inv) {
 #' }
 season_involvement <- function(con, season) {
   register_membership_readers(con)
+  register_game_readers(con)
   yr <- as.integer(season)
   rated <- DBI::dbGetQuery(
     con,

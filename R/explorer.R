@@ -191,23 +191,39 @@ build_explorer_teams <- function(teams, team_season) {
 #' }
 explorer_sources <- function() {
   list(
-    teams_landscape = c("games", "teams", "conference_tiers"),
-    team_view = c("games", "teams", "conference_tiers"),
-    team_season = c("games", "teams"),
-    game_timeline = c("plays", "games", "statistic_player_play"),
+    teams_landscape = c(
+      "fact_game",
+      "dimension_organization",
+      "fact_organization_membership"
+    ),
+    team_view = c(
+      "fact_game",
+      "dimension_organization",
+      "fact_organization_membership"
+    ),
+    team_season = c("fact_game", "dimension_organization"),
+    game_timeline = c("fact_play", "fact_game", "statistic_player_play"),
     players = c(
-      "player_stats",
-      "roster",
-      "teams",
-      "conference_tiers",
+      "statistic_player_season",
+      "fact_membership_season",
+      "dimension_organization",
+      "fact_organization_membership",
       "outcomes",
       "picks"
     ),
-    combine = c("combine", "player_stats"),
-    careers_draft = c("picks", "teams", "conference_tiers"),
-    careers_nfl = c("picks", "nfl_draft_picks", "nfl_rosters"),
-    careers_transfers = c("player_stats", "roster", "conference_tiers"),
-    teams_map = c("teams", "games")
+    combine = c("combine", "statistic_player_season"),
+    careers_draft = c(
+      "picks",
+      "dimension_organization",
+      "fact_organization_membership"
+    ),
+    careers_nfl = c("picks", "nfl_draft_picks", "fact_membership_season"),
+    careers_transfers = c(
+      "statistic_player_season",
+      "fact_membership_season",
+      "fact_organization_membership"
+    ),
+    teams_map = c("dimension_organization", "fact_game")
   )
 }
 

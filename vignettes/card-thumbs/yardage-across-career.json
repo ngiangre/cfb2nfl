@@ -1,7 +1,7 @@
 {
   "id": "yardage-across-career",
   "release": "2026-12-07",
-  "code_hash": "b55d5ac877402efc5da97928393c2a95",
+  "code_hash": "cac413d53c8f1420aaee90fd6e9f19ae",
   "functions": {
     "build_game_production": "922956fd5a81dedfa74d3d0c088eadc3",
     "build_season_arcs": "b718f599359406b4a6a555407f7c9448",

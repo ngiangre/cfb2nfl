@@ -1,5 +1,33 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The ontology-aligned data model is complete: no compatibility views remain
+  in the DuckDB (feature F26 slice 10, issue
+  [#199](https://github.com/ngiangre/cfb2nfl/issues/199)). The old names no
+  longer resolve: `roster`, `coaches`, `nfl_rosters` and `nfl_rosters_weekly`
+  are the `college_player`, `college_head_coach` and
+  `national_football_league_player` rows of `fact_membership_season` and
+  `fact_membership_week`; `teams` and `conference_tiers` are
+  `dimension_organization`, `dimension_place` and
+  `fact_organization_membership`; `games` and `plays` are `fact_game`,
+  `fact_team_game` and `fact_play`; `player_stats`, `game_player_stats`,
+  `game_team_stats`, `play_stats` and `nfl_player_stats` are the
+  `statistic_*` tables; `ps_change` is `player_season_changes`; `nfl_pbp` and
+  `nfl_participation` are the `national_football_league_*` tables. The
+  parquet of the five wide statistic tables stays published as raw sources,
+  and `inst/ontology/renames.csv` remains the rename ledger.
+- `career_summary`, `team_season` and `team_draft` are now DuckDB **views**
+  (`semantic_views()` in `R/semantic_views.R`, no separate parquet) that
+  reproduce the pipeline builders row for row; `player_game` stays a
+  materialized table built by `build_player_game()`.
+- `play_types`, `play_stat_types` and `stat_taxonomy` left the DuckDB bundle
+  (`dimension_concept` is the vocabulary; the `play_types` and
+  `play_stat_types` parquet files stay published).
+- For R code: `team_display()` rebuilds the legacy `teams` display shape,
+  `register_membership_readers()` / `membership_roster()` give the roster
+  shape, and `register_game_readers()` registers session-local TEMP views for
+  helpers that still query legacy game names. See
+  [decision 0071](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0071-semantic-views-and-no-compatibility-views.md).
+
 - The NFL play-level tables get spelled-out names (feature F26 slice 8,
   issue [#197](https://github.com/ngiangre/cfb2nfl/issues/197)):
   `nfl_pbp` is now `national_football_league_play_by_play` and

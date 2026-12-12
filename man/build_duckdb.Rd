@@ -22,15 +22,13 @@ build_duckdb(
 release-asset limit, so an oversized bundle fails the build instead of the
 upload.}
 
-\item{views}{Named list from \code{\link[=compatibility_views]{compatibility_views()}}: each element carries
-\code{table} (the new table) and \code{renames} (old column name = new column
-name). Optional \code{filter} restricts rows; optional \code{query} supplies the
-full SELECT for a view that joins dimensions, and \code{requires} lists its
-input tables.}
+\item{views}{Named list from \code{\link[=semantic_views]{semantic_views()}}: each element carries
+\code{sql} (a full \code{SELECT}, wrapped in \verb{CREATE VIEW <name>}) and \code{requires}
+(the base tables it reads, all of which must be in \code{tables}).}
 
 \item{allow_missing_view_inputs}{Whether to skip views whose required inputs
 are absent. Toy bundles use \code{TRUE}; the published bundle sets \code{FALSE} so a
-renamed or omitted input cannot silently remove a compatibility view.}
+renamed or omitted input cannot silently remove a semantic view.}
 }
 \value{
 \code{db_path}, invisibly (so the target can track it with
@@ -81,10 +79,11 @@ tables; \code{\link[=format_arrow_lazy]{format_arrow_lazy()}} for the lazy input
 
 Other data assets:
 \code{\link[=build_meta]{build_meta()}},
-\code{\link[=compatibility_views]{compatibility_views()}},
 \code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
 \code{\link{lazy_arrow}},
 \code{\link[=schema_manifest]{schema_manifest()}},
+\code{\link{semantic_sql}},
+\code{\link[=semantic_views]{semantic_views()}},
 \code{\link[=write_duckdb_table]{write_duckdb_table()}}
 }
 \concept{data assets}

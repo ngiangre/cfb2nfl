@@ -3047,20 +3047,10 @@ cfb:wall_clock
     rdfs:label "career_summary" ;
     :describes cfb:statistic .
 
-:table_coaches
-    a owl:NamedIndividual, :Table ;
-    rdfs:label "coaches" ;
-    :describes cfb:coach .
-
 :table_combine
     a owl:NamedIndividual, :Table ;
     rdfs:label "combine" ;
     :describes cfb:assessment .
-
-:table_conference_tiers
-    a owl:NamedIndividual, :Table ;
-    rdfs:label "conference_tiers" ;
-    :describes cfb:conference_tier_assignment .
 
 :table_dimension_identifier
     a owl:NamedIndividual, :Table ;
@@ -3087,11 +3077,6 @@ cfb:wall_clock
     rdfs:label "game_team_stats" ;
     :describes cfb:statistic .
 
-:table_games
-    a owl:NamedIndividual, :Table ;
-    rdfs:label "games" ;
-    :describes cfb:game .
-
 :table_nfl_draft_picks
     a owl:NamedIndividual, :Table ;
     rdfs:label "nfl_draft_picks" ;
@@ -3111,11 +3096,6 @@ cfb:wall_clock
     a owl:NamedIndividual, :Table ;
     rdfs:label "nfl_player_stats" ;
     :describes cfb:statistic .
-
-:table_nfl_rosters
-    a owl:NamedIndividual, :Table ;
-    rdfs:label "nfl_rosters" ;
-    :describes cfb:roster_entry .
 
 :table_nfl_rosters_weekly
     a owl:NamedIndividual, :Table ;
@@ -3172,20 +3152,10 @@ cfb:wall_clock
     rdfs:label "player_stats" ;
     :describes cfb:statistic .
 
-:table_plays
-    a owl:NamedIndividual, :Table ;
-    rdfs:label "plays" ;
-    :describes cfb:play .
-
 :table_recruiting
     a owl:NamedIndividual, :Table ;
     rdfs:label "recruiting" ;
     :describes cfb:assessment .
-
-:table_roster
-    a owl:NamedIndividual, :Table ;
-    rdfs:label "roster" ;
-    :describes cfb:roster_entry .
 
 :table_stat_taxonomy
     a owl:NamedIndividual, :Table ;
@@ -3430,78 +3400,6 @@ cfb:wall_clock
     obo:BFO_0000050 :table_career_summary ;
     :represents cfb:transfers .
 
-:column_coaches_coach_id
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "coaches.coach_id" ;
-    obo:BFO_0000050 :table_coaches ;
-    :represents cfb:coach_id .
-
-:column_coaches_coach_name
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "coaches.coach_name" ;
-    obo:BFO_0000050 :table_coaches ;
-    :represents cfb:coach_name .
-
-:column_coaches_school
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "coaches.school" ;
-    obo:BFO_0000050 :table_coaches ;
-    :represents cfb:school .
-
-:column_coaches_conference
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "coaches.conference" ;
-    obo:BFO_0000050 :table_coaches ;
-    :represents cfb:conference .
-
-:column_coaches_season
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "coaches.season" ;
-    obo:BFO_0000050 :table_coaches ;
-    :represents cfb:season .
-
-:column_coaches_srs
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "coaches.srs" ;
-    obo:BFO_0000050 :table_coaches ;
-    :represents cfb:simple_rating_system .
-
-:column_coaches_sp_overall
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "coaches.sp_overall" ;
-    obo:BFO_0000050 :table_coaches ;
-    :represents cfb:sp_overall .
-
-:column_coaches_sp_offense
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "coaches.sp_offense" ;
-    obo:BFO_0000050 :table_coaches ;
-    :represents cfb:sp_offense .
-
-:column_coaches_sp_defense
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "coaches.sp_defense" ;
-    obo:BFO_0000050 :table_coaches ;
-    :represents cfb:sp_defense .
-
-:column_coaches_games
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "coaches.games" ;
-    obo:BFO_0000050 :table_coaches ;
-    :represents cfb:games .
-
-:column_coaches_wins
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "coaches.wins" ;
-    obo:BFO_0000050 :table_coaches ;
-    :represents cfb:wins .
-
-:column_coaches_losses
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "coaches.losses" ;
-    obo:BFO_0000050 :table_coaches ;
-    :represents cfb:losses .
-
 :column_combine_season
     a owl:NamedIndividual, :Column ;
     rdfs:label "combine.season" ;
@@ -3627,30 +3525,6 @@ cfb:wall_clock
     rdfs:label "combine.pfr_agrees" ;
     obo:BFO_0000050 :table_combine ;
     :represents cfb:pro_football_reference_agrees .
-
-:column_conference_tiers_season
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "conference_tiers.season" ;
-    obo:BFO_0000050 :table_conference_tiers ;
-    :represents cfb:season .
-
-:column_conference_tiers_conference
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "conference_tiers.conference" ;
-    obo:BFO_0000050 :table_conference_tiers ;
-    :represents cfb:conference .
-
-:column_conference_tiers_tier
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "conference_tiers.tier" ;
-    obo:BFO_0000050 :table_conference_tiers ;
-    :represents cfb:tier .
-
-:column_conference_tiers_tier_label
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "conference_tiers.tier_label" ;
-    obo:BFO_0000050 :table_conference_tiers ;
-    :represents cfb:tier_label .
 
 :column_dimension_identifier_person_key
     a owl:NamedIndividual, :Column ;
@@ -3948,186 +3822,6 @@ cfb:wall_clock
     rdfs:label "game_team_stats.stat" ;
     obo:BFO_0000050 :table_game_team_stats ;
     :represents cfb:statistic .
-
-:column_games_id
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.id" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:id .
-
-:column_games_season
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.season" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:season .
-
-:column_games_week
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.week" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:week .
-
-:column_games_seasonType
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.seasonType" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:season_type .
-
-:column_games_startDate
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.startDate" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:start_date .
-
-:column_games_startTimeTBD
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.startTimeTBD" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:start_time_to_be_determined .
-
-:column_games_completed
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.completed" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:completed .
-
-:column_games_neutralSite
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.neutralSite" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:neutral_site .
-
-:column_games_conferenceGame
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.conferenceGame" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:conference_game .
-
-:column_games_attendance
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.attendance" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:attendance .
-
-:column_games_venueId
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.venueId" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:venue_id .
-
-:column_games_venue_name
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.venue_name" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:venue_name .
-
-:column_games_homeId
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.homeId" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:home_id .
-
-:column_games_homeTeam
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.homeTeam" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:home_team .
-
-:column_games_homeClassification
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.homeClassification" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:home_classification .
-
-:column_games_homeConference
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.homeConference" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:home_conference .
-
-:column_games_homePoints
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.homePoints" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:home_points .
-
-:column_games_homePregameElo
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.homePregameElo" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:home_pregame_elo .
-
-:column_games_homePostgameElo
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.homePostgameElo" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:home_postgame_elo .
-
-:column_games_homePostgameWinProbability
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.homePostgameWinProbability" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:home_postgame_win_probability .
-
-:column_games_awayId
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.awayId" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:away_id .
-
-:column_games_awayTeam
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.awayTeam" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:away_team .
-
-:column_games_awayClassification
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.awayClassification" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:away_classification .
-
-:column_games_awayConference
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.awayConference" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:away_conference .
-
-:column_games_awayPoints
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.awayPoints" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:away_points .
-
-:column_games_awayPregameElo
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.awayPregameElo" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:away_pregame_elo .
-
-:column_games_awayPostgameElo
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.awayPostgameElo" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:away_postgame_elo .
-
-:column_games_awayPostgameWinProbability
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.awayPostgameWinProbability" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:away_postgame_win_probability .
-
-:column_games_excitementIndex
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.excitementIndex" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:excitement_index .
-
-:column_games_notes
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "games.notes" ;
-    obo:BFO_0000050 :table_games ;
-    :represents cfb:notes .
 
 :column_nfl_draft_picks_season
     a owl:NamedIndividual, :Column ;
@@ -6841,78 +6535,6 @@ cfb:wall_clock
     obo:BFO_0000050 :table_nfl_player_stats ;
     :represents cfb:defensive_interceptions .
 
-:column_nfl_rosters_gsis_id
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_rosters.gsis_id" ;
-    obo:BFO_0000050 :table_nfl_rosters ;
-    :represents cfb:game_stats_and_info_service_id .
-
-:column_nfl_rosters_season
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_rosters.season" ;
-    obo:BFO_0000050 :table_nfl_rosters ;
-    :represents cfb:season .
-
-:column_nfl_rosters_player_name
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_rosters.player_name" ;
-    obo:BFO_0000050 :table_nfl_rosters ;
-    :represents cfb:player_name .
-
-:column_nfl_rosters_nfl_team
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_rosters.nfl_team" ;
-    obo:BFO_0000050 :table_nfl_rosters ;
-    :represents cfb:national_football_league_team .
-
-:column_nfl_rosters_position
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_rosters.position" ;
-    obo:BFO_0000050 :table_nfl_rosters ;
-    :represents cfb:roster_entry_position .
-
-:column_nfl_rosters_status
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_rosters.status" ;
-    obo:BFO_0000050 :table_nfl_rosters ;
-    :represents cfb:status .
-
-:column_nfl_rosters_years_exp
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_rosters.years_exp" ;
-    obo:BFO_0000050 :table_nfl_rosters ;
-    :represents cfb:years_experience .
-
-:column_nfl_rosters_height
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_rosters.height" ;
-    obo:BFO_0000050 :table_nfl_rosters ;
-    :represents cfb:roster_entry_height .
-
-:column_nfl_rosters_weight
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_rosters.weight" ;
-    obo:BFO_0000050 :table_nfl_rosters ;
-    :represents cfb:weight .
-
-:column_nfl_rosters_college
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_rosters.college" ;
-    obo:BFO_0000050 :table_nfl_rosters ;
-    :represents cfb:college .
-
-:column_nfl_rosters_jersey_number
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_rosters.jersey_number" ;
-    obo:BFO_0000050 :table_nfl_rosters ;
-    :represents cfb:jersey_number .
-
-:column_nfl_rosters_rookie_year
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_rosters.rookie_year" ;
-    obo:BFO_0000050 :table_nfl_rosters ;
-    :represents cfb:rookie_year .
-
 :column_nfl_rosters_weekly_season
     a owl:NamedIndividual, :Column ;
     rdfs:label "nfl_rosters_weekly.season" ;
@@ -7658,8 +7280,7 @@ cfb:wall_clock
     a owl:NamedIndividual, :Column ;
     rdfs:label "play_stats.playId" ;
     obo:BFO_0000050 :table_play_stats ;
-    :represents cfb:play_id ;
-    :referencesColumn :column_fact_play_play_identifier .
+    :represents cfb:play_id .
 
 :column_play_stats_period
     a owl:NamedIndividual, :Column ;
@@ -7971,8 +7592,7 @@ cfb:wall_clock
     a owl:NamedIndividual, :Column ;
     rdfs:label "player_season_changes.coach_identifier" ;
     obo:BFO_0000050 :table_player_season_changes ;
-    :represents cfb:coach_identifier ;
-    :referencesColumn :column_coaches_coach_id .
+    :represents cfb:coach_identifier .
 
 :column_player_season_changes_coach_name
     a owl:NamedIndividual, :Column ;
@@ -8056,8 +7676,7 @@ cfb:wall_clock
     a owl:NamedIndividual, :Column ;
     rdfs:label "player_season_changes.previous_coach_identifier" ;
     obo:BFO_0000050 :table_player_season_changes ;
-    :represents cfb:previous_coach_identifier ;
-    :referencesColumn :column_coaches_coach_id .
+    :represents cfb:previous_coach_identifier .
 
 :column_player_season_changes_transferred
     a owl:NamedIndividual, :Column ;
@@ -8137,198 +7756,6 @@ cfb:wall_clock
     obo:BFO_0000050 :table_player_stats ;
     :represents cfb:statistic .
 
-:column_plays_id
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.id" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:play_id .
-
-:column_plays_gameId
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.gameId" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:game_id .
-
-:column_plays_driveId
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.driveId" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:drive_id .
-
-:column_plays_season
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.season" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:season .
-
-:column_plays_week
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.week" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:week .
-
-:column_plays_seasonType
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.seasonType" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:season_type .
-
-:column_plays_driveNumber
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.driveNumber" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:drive_number .
-
-:column_plays_playNumber
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.playNumber" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:play_number .
-
-:column_plays_offense
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.offense" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:offense .
-
-:column_plays_offenseConference
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.offenseConference" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:offense_conference .
-
-:column_plays_offenseScore
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.offenseScore" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:offense_score .
-
-:column_plays_defense
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.defense" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:defense .
-
-:column_plays_defenseConference
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.defenseConference" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:defense_conference .
-
-:column_plays_defenseScore
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.defenseScore" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:defense_score .
-
-:column_plays_home
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.home" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:home .
-
-:column_plays_away
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.away" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:away .
-
-:column_plays_period
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.period" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:period .
-
-:column_plays_clock_minutes
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.clock_minutes" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:clock_minutes .
-
-:column_plays_clock_seconds
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.clock_seconds" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:clock_seconds .
-
-:column_plays_offenseTimeouts
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.offenseTimeouts" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:offense_timeouts .
-
-:column_plays_defenseTimeouts
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.defenseTimeouts" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:defense_timeouts .
-
-:column_plays_yardline
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.yardline" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:yardline .
-
-:column_plays_yardsToGoal
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.yardsToGoal" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:yards_to_goal .
-
-:column_plays_down
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.down" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:down .
-
-:column_plays_distance
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.distance" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:distance .
-
-:column_plays_yardsGained
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.yardsGained" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:yards_gained .
-
-:column_plays_scoring
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.scoring" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:scoring .
-
-:column_plays_playTypeId
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.playTypeId" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:play_type_id .
-
-:column_plays_playType
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.playType" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:play_type .
-
-:column_plays_playText
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.playText" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:play_text .
-
-:column_plays_ppa
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.ppa" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:predicted_points_added .
-
-:column_plays_wallclock
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "plays.wallclock" ;
-    obo:BFO_0000050 :table_plays ;
-    :represents cfb:wallclock .
-
 :column_recruiting_playerId
     a owl:NamedIndividual, :Column ;
     rdfs:label "recruiting.playerId" ;
@@ -8376,78 +7803,6 @@ cfb:wall_clock
     rdfs:label "recruiting.committed_to" ;
     obo:BFO_0000050 :table_recruiting ;
     :represents cfb:committed_to .
-
-:column_roster_playerId
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "roster.playerId" ;
-    obo:BFO_0000050 :table_roster ;
-    :represents cfb:player_id .
-
-:column_roster_season
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "roster.season" ;
-    obo:BFO_0000050 :table_roster ;
-    :represents cfb:season .
-
-:column_roster_first_name
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "roster.first_name" ;
-    obo:BFO_0000050 :table_roster ;
-    :represents cfb:first_name .
-
-:column_roster_last_name
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "roster.last_name" ;
-    obo:BFO_0000050 :table_roster ;
-    :represents cfb:last_name .
-
-:column_roster_class_year
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "roster.class_year" ;
-    obo:BFO_0000050 :table_roster ;
-    :represents cfb:class_year .
-
-:column_roster_team
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "roster.team" ;
-    obo:BFO_0000050 :table_roster ;
-    :represents cfb:team .
-
-:column_roster_position
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "roster.position" ;
-    obo:BFO_0000050 :table_roster ;
-    :represents cfb:roster_entry_position .
-
-:column_roster_height
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "roster.height" ;
-    obo:BFO_0000050 :table_roster ;
-    :represents cfb:height .
-
-:column_roster_weight
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "roster.weight" ;
-    obo:BFO_0000050 :table_roster ;
-    :represents cfb:weight .
-
-:column_roster_jersey
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "roster.jersey" ;
-    obo:BFO_0000050 :table_roster ;
-    :represents cfb:jersey .
-
-:column_roster_home_state
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "roster.home_state" ;
-    obo:BFO_0000050 :table_roster ;
-    :represents cfb:home_state .
-
-:column_roster_home_city
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "roster.home_city" ;
-    obo:BFO_0000050 :table_roster ;
-    :represents cfb:home_city .
 
 :column_stat_taxonomy_category
     a owl:NamedIndividual, :Column ;
@@ -9699,8 +9054,7 @@ cfb:wall_clock
     a owl:NamedIndividual, :Column ;
     rdfs:label "statistic_player_play.statistic_type_number" ;
     obo:BFO_0000050 :table_statistic_player_play ;
-    :represents cfb:statistic_type_number ;
-    :referencesColumn :column_play_stat_types_id .
+    :represents cfb:statistic_type_number .
 
 :column_statistic_player_play_statistic
     a owl:NamedIndividual, :Column ;

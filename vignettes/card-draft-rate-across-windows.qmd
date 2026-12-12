@@ -34,6 +34,7 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
 first_record <- 2010L
 first_season <- 2013L
 last_season <- 2025L # the 2026 season is still being played
@@ -54,7 +55,7 @@ credited <- tbl(con, "team_draft") |>
     tier_label != "FCS and below"
   ) |>
   collect()
-teams <- tbl(con, "teams") |> collect()
+teams <- team_display(con)
 DBI::dbDisconnect(con, shutdown = TRUE)
 ```
 

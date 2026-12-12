@@ -289,7 +289,6 @@ test_that("the shipped model declares the game-fact keys", {
     one("fact_play", "game_identifier")$references_table[1],
     "fact_game"
   )
-  expect_equal(one("play_stats", "playId")$references_column, "play_identifier")
   # Source literals stay datatype properties, never identifier keys.
   declared <- paste(fk$table, fk$column)
   expect_false(any(
@@ -307,7 +306,7 @@ test_that("the shipped game-fact keys hold on the toy bundle", {
   skip_if_not_installed("DBI")
   skip_if_not_installed("duckdb")
   model <- read_semantic_model()
-  facts <- c("fact_game", "fact_team_game", "fact_play", "play_stats")
+  facts <- c("fact_game", "fact_team_game", "fact_play")
   model$foreign_keys <- model$foreign_keys[
     model$foreign_keys$table %in% facts,
   ]

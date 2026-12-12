@@ -1,7 +1,7 @@
 {
   "id": "redshirt-shaped-seasons",
   "release": "2026-12-07",
-  "code_hash": "538c170aea6b251d13341beb96ff8019",
+  "code_hash": "5d787e212041c9a6c7de3fa850fe3e16",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "college_player_season": "f654b8c43d85e36fb171c99d8450f6a6",
@@ -19,6 +19,7 @@
     "redshirt_spine": "0e6f0dbed6e52c7cfecc5bf0bd14158a",
     "register_membership_readers": "4ac837bd927c8462615eb406f20d8e84",
     "reused_ids": "9edb9f3fcd7af384ad1940946c44171b",
+    "team_display": "80cb02296c8b4095a36debea3038d6de",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
   }

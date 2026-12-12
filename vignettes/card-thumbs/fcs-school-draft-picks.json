@@ -1,7 +1,7 @@
 {
   "id": "fcs-school-draft-picks",
   "release": "2026-12-07",
-  "code_hash": "27787bb99a69c5104ca4dc7541102bf2",
+  "code_hash": "c04fc65f3d9fc6a164743b567c753b24",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "fmt": "d4c89f195c447af907ba425a860522de",
@@ -13,6 +13,7 @@
     "pct": "3413c026fc8c907293b2fb1d96080440",
     "register_membership_readers": "4ac837bd927c8462615eb406f20d8e84",
     "reused_ids": "9edb9f3fcd7af384ad1940946c44171b",
+    "team_display": "80cb02296c8b4095a36debea3038d6de",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
   }

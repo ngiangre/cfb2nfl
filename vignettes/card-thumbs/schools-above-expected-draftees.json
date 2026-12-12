@@ -1,7 +1,7 @@
 {
   "id": "schools-above-expected-draftees",
   "release": "2026-12-07",
-  "code_hash": "b86bf5585d58e420a2a23c874c1d4880",
+  "code_hash": "d40f97254d7354803471f889445f1159",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "draft_rates": "5dbe56b07e28be7bf39b6461d0446904",
@@ -11,6 +11,7 @@
     "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
     "shrink_rate": "17467ac913b226931ef9dfbc5f0cdf96",
     "team_color_values": "81a321483d63e897ef3195d95350a746",
+    "team_display": "80cb02296c8b4095a36debea3038d6de",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
   }

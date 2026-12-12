@@ -41,7 +41,7 @@ team_season <- tbl(con, "team_season") |>
   filter(season <= last_season, games_played > 0) |>
   collect() |>
   mutate(tier_label = factor(tier_label, levels = tier_order))
-teams <- tbl(con, "teams") |> collect()
+teams <- team_display(con)
 picks <- tbl(con, "picks") |>
   filter(year >= 2014L, year <= last_season + 1L) |>
   collect()

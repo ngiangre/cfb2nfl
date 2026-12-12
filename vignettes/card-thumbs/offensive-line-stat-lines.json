@@ -1,7 +1,7 @@
 {
   "id": "offensive-line-stat-lines",
   "release": "2026-12-07",
-  "code_hash": "89863683d9ebad23abd8846168a75687",
+  "code_hash": "2712809dce870bff317311422e81472c",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "fmt": "d4c89f195c447af907ba425a860522de",

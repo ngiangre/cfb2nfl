@@ -35,12 +35,13 @@ release <- data_release_date()
 register_membership_readers(con)
 last_season <- 2025L # the 2026 season is still being played
 team_draft <- tbl(con, "team_draft") |> collect()
-roster <- tbl(con, "roster") |>
+roster <- tbl(con, "membership_roster") |>
   filter(season <= last_season) |>
   distinct(playerId, season, position) |>
   collect()
-player_stats_seasons <- tbl(con, "player_stats") |>
-  distinct(playerId, season) |>
+player_stats_seasons <- tbl(con, "statistic_player_season") |>
+  filter(league == "college_football_data") |>
+  distinct(playerId = identifier_value, season) |>
   mutate(has_stat = TRUE) |>
   collect()
 ```

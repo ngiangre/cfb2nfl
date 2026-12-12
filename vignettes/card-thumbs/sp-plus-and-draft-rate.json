@@ -1,7 +1,7 @@
 {
   "id": "sp-plus-and-draft-rate",
   "release": "2026-12-07",
-  "code_hash": "18482c5aef047ede5929213f53df11ba",
+  "code_hash": "75931aa8b061499f0c21d555cf2aab6a",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "expected_draftees": "64d5914e1011d8d926ae1eec91744dd7",
@@ -9,6 +9,7 @@
     "scale_fill_team": "66b7b508d770d63fe22e556eefbdf323",
     "school_record": "70e8382dbc7d050800c5dfbf8e83db70",
     "team_color_values": "81a321483d63e897ef3195d95350a746",
+    "team_display": "80cb02296c8b4095a36debea3038d6de",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
   }
