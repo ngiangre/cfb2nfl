@@ -81,11 +81,12 @@ flags reduces to a verification that the re-dedupe still holds
    `pre_draft`), star range 2–5, rating range, row-count ties to the
    sources (sum of non-NA measure values), no identifier-less rows; wired
    into `contract_gate`.
-5. **Timing (`inst/ontology/features.yml`):** recruiting measures are
-   `pre_enrollment` inputs (features may read them); combine and pre-draft
-   measures are draft-time only — the epoch column is what `contract_timing()`
-   reads, so features reading combine values fail the gate by data, not by
-   table-name rule.
+5. **Timing:** the `epoch` column makes the in-career/pre-draft boundary
+   data on the table itself. No feature reads `fact_assessment` yet, so
+   `features.yml` and `contract_timing()` need no change this slice; when a
+   feature first reads recruiting measures it declares epoch
+   `pre_enrollment`, and pre-draft measures stay off the model path by the
+   existing table-input rule until the timing gate grows an epoch check.
 6. **Ontology + dicts:** `inst/dict/fact_assessment.yml`; `model.yml`
    tables/columns/fks (identifiers → `dimension_identifier`); regenerate
    `cfb.ttl`; extend `renames.csv`/`words.txt`.

@@ -28,8 +28,10 @@ athlete namespace, with `unmatched` rows (decision 0043; 604 of 5,710)
 fallback key would manufacture false matches. Those rows stay on the
 `combine` raw source, which remains published like `picks`. Each row
 carries an `epoch` column (`pre_enrollment` / `pre_draft`) so the
-in-career/pre-draft boundary `contract_timing()` reads is data, not a
-table-name rule. Alternatives not picked: resolving `person_key` at build
+in-career/pre-draft boundary is data on the table itself; no feature reads
+`fact_assessment` yet, so `contract_timing()` and `features.yml` are
+untouched until one does. Alternatives not picked: resolving `person_key`
+at build
 time (couples the splice to identity, rejected in 0067); a name/school
 fallback key for unmatched rows (guesses a link the pipeline deliberately
 does not make).
@@ -58,6 +60,18 @@ does not make).
 - The fact is a track-mode derived table (the slice-1 recipe): the
   recruiting splice keeps updating `recruiting.parquet` and the fact
   rebuilds from the published file.
+- Criterion 6 (fewer base tables and columns) is not claimed by slice 6:
+  the fact adds one table while the three sources stay published, so the
+  net reduction lands in slice 10's cleanup.
+
+## Outcome / what we learned
+
+The parity diff against the pre-slice snapshot shows exactly two
+pre-declared additions and no other change: the `ok_fact_assessment`
+contract result (TRUE) and the `build_fact_assessment` audit row (151,037
+rows). The build made 0 CFBD calls (the `CFB2NFL_CALL_LOG` count is empty
+for the track-mode build). The combined loss is bounded as expected: 604 of
+5,710 combine rows stay on the source.
 
 ## Outcome / what we learned
 

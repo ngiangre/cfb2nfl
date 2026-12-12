@@ -39,5 +39,5 @@ columns:
     provenance: raw
   - name: epoch
     type: string
-    description: "When the assessment is knowable: pre_enrollment for recruiting measures, pre_draft for combine and pre-draft measures. What contract_timing() reads; a feature reading a pre_draft measure fails the gate."
+    description: "When the assessment is knowable: pre_enrollment for recruiting measures, pre_draft for combine and pre-draft measures. The in-career/pre-draft boundary as data; no feature reads this table yet, and pre-draft measures stay off the model path by the table-input rule."
     provenance: derived
