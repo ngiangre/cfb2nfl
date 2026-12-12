@@ -3097,14 +3097,14 @@ cfb:wall_clock
     rdfs:label "nfl_draft_picks" ;
     :describes cfb:draft_selection .
 
-:table_nfl_participation
+:table_national_football_league_participation
     a owl:NamedIndividual, :Table ;
-    rdfs:label "nfl_participation" ;
+    rdfs:label "national_football_league_participation" ;
     :describes cfb:play .
 
-:table_nfl_pbp
+:table_national_football_league_play_by_play
     a owl:NamedIndividual, :Table ;
-    rdfs:label "nfl_pbp" ;
+    rdfs:label "national_football_league_play_by_play" ;
     :describes cfb:play .
 
 :table_nfl_player_stats
@@ -4333,2398 +4333,2398 @@ cfb:wall_clock
     obo:BFO_0000050 :table_nfl_draft_picks ;
     :represents cfb:defensive_sacks .
 
-:column_nfl_participation_nflverse_game_id
+:column_national_football_league_participation_nflverse_game_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.nflverse_game_id" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.nflverse_game_id" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_old_game_id
+:column_national_football_league_participation_old_game_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.old_game_id" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.old_game_id" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_play_id
+:column_national_football_league_participation_play_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.play_id" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.play_id" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_season
+:column_national_football_league_participation_season
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.season" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.season" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_possession_team
+:column_national_football_league_participation_possession_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.possession_team" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.possession_team" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_offense_formation
+:column_national_football_league_participation_offense_formation
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.offense_formation" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.offense_formation" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_offense_personnel
+:column_national_football_league_participation_offense_personnel
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.offense_personnel" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.offense_personnel" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_defenders_in_box
+:column_national_football_league_participation_defenders_in_box
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.defenders_in_box" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.defenders_in_box" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_defense_personnel
+:column_national_football_league_participation_defense_personnel
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.defense_personnel" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.defense_personnel" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_number_of_pass_rushers
+:column_national_football_league_participation_number_of_pass_rushers
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.number_of_pass_rushers" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.number_of_pass_rushers" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_players_on_play
+:column_national_football_league_participation_players_on_play
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.players_on_play" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.players_on_play" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_offense_players
+:column_national_football_league_participation_offense_players
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.offense_players" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.offense_players" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_defense_players
+:column_national_football_league_participation_defense_players
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.defense_players" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.defense_players" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_n_offense
+:column_national_football_league_participation_n_offense
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.n_offense" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.n_offense" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_n_defense
+:column_national_football_league_participation_n_defense
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.n_defense" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.n_defense" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_ngs_air_yards
+:column_national_football_league_participation_ngs_air_yards
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.ngs_air_yards" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.ngs_air_yards" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_time_to_throw
+:column_national_football_league_participation_time_to_throw
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.time_to_throw" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.time_to_throw" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_was_pressure
+:column_national_football_league_participation_was_pressure
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.was_pressure" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.was_pressure" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_route
+:column_national_football_league_participation_route
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.route" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.route" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_defense_man_zone_type
+:column_national_football_league_participation_defense_man_zone_type
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.defense_man_zone_type" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.defense_man_zone_type" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_defense_coverage_type
+:column_national_football_league_participation_defense_coverage_type
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.defense_coverage_type" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.defense_coverage_type" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_offense_names
+:column_national_football_league_participation_offense_names
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.offense_names" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.offense_names" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_defense_names
+:column_national_football_league_participation_defense_names
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.defense_names" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.defense_names" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_offense_positions
+:column_national_football_league_participation_offense_positions
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.offense_positions" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.offense_positions" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_defense_positions
+:column_national_football_league_participation_defense_positions
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.defense_positions" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.defense_positions" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_offense_numbers
+:column_national_football_league_participation_offense_numbers
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.offense_numbers" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.offense_numbers" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_participation_defense_numbers
+:column_national_football_league_participation_defense_numbers
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_participation.defense_numbers" ;
-    obo:BFO_0000050 :table_nfl_participation ;
+    rdfs:label "national_football_league_participation.defense_numbers" ;
+    obo:BFO_0000050 :table_national_football_league_participation ;
     :represents cfb:national_football_league_participation_column .
 
-:column_nfl_pbp_play_id
+:column_national_football_league_play_by_play_play_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.play_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.play_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_game_id
+:column_national_football_league_play_by_play_game_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.game_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.game_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_old_game_id
+:column_national_football_league_play_by_play_old_game_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.old_game_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.old_game_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_home_team
+:column_national_football_league_play_by_play_home_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.home_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.home_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_away_team
+:column_national_football_league_play_by_play_away_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.away_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.away_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_season_type
+:column_national_football_league_play_by_play_season_type
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.season_type" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.season_type" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_week
+:column_national_football_league_play_by_play_week
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.week" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.week" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_posteam
+:column_national_football_league_play_by_play_posteam
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.posteam" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.posteam" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_posteam_type
+:column_national_football_league_play_by_play_posteam_type
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.posteam_type" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.posteam_type" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_defteam
+:column_national_football_league_play_by_play_defteam
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.defteam" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.defteam" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_side_of_field
+:column_national_football_league_play_by_play_side_of_field
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.side_of_field" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.side_of_field" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_yardline_100
+:column_national_football_league_play_by_play_yardline_100
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.yardline_100" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.yardline_100" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_game_date
+:column_national_football_league_play_by_play_game_date
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.game_date" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.game_date" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_quarter_seconds_remaining
+:column_national_football_league_play_by_play_quarter_seconds_remaining
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.quarter_seconds_remaining" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.quarter_seconds_remaining" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_half_seconds_remaining
+:column_national_football_league_play_by_play_half_seconds_remaining
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.half_seconds_remaining" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.half_seconds_remaining" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_game_seconds_remaining
+:column_national_football_league_play_by_play_game_seconds_remaining
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.game_seconds_remaining" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.game_seconds_remaining" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_game_half
+:column_national_football_league_play_by_play_game_half
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.game_half" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.game_half" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_quarter_end
+:column_national_football_league_play_by_play_quarter_end
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.quarter_end" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.quarter_end" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive
+:column_national_football_league_play_by_play_drive
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_sp
+:column_national_football_league_play_by_play_sp
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.sp" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.sp" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_qtr
+:column_national_football_league_play_by_play_qtr
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.qtr" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.qtr" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_down
+:column_national_football_league_play_by_play_down
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.down" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.down" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_goal_to_go
+:column_national_football_league_play_by_play_goal_to_go
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.goal_to_go" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.goal_to_go" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_time
+:column_national_football_league_play_by_play_time
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.time" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.time" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_yrdln
+:column_national_football_league_play_by_play_yrdln
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.yrdln" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.yrdln" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_ydstogo
+:column_national_football_league_play_by_play_ydstogo
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.ydstogo" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.ydstogo" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_ydsnet
+:column_national_football_league_play_by_play_ydsnet
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.ydsnet" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.ydsnet" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_desc
+:column_national_football_league_play_by_play_desc
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.desc" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.desc" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_play_type
+:column_national_football_league_play_by_play_play_type
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.play_type" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.play_type" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_yards_gained
+:column_national_football_league_play_by_play_yards_gained
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.yards_gained" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.yards_gained" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_shotgun
+:column_national_football_league_play_by_play_shotgun
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.shotgun" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.shotgun" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_no_huddle
+:column_national_football_league_play_by_play_no_huddle
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.no_huddle" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.no_huddle" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_qb_dropback
+:column_national_football_league_play_by_play_qb_dropback
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.qb_dropback" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.qb_dropback" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_qb_kneel
+:column_national_football_league_play_by_play_qb_kneel
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.qb_kneel" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.qb_kneel" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_qb_spike
+:column_national_football_league_play_by_play_qb_spike
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.qb_spike" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.qb_spike" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_qb_scramble
+:column_national_football_league_play_by_play_qb_scramble
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.qb_scramble" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.qb_scramble" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_pass_length
+:column_national_football_league_play_by_play_pass_length
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.pass_length" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.pass_length" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_pass_location
+:column_national_football_league_play_by_play_pass_location
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.pass_location" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.pass_location" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_air_yards
+:column_national_football_league_play_by_play_air_yards
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.air_yards" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.air_yards" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_yards_after_catch
+:column_national_football_league_play_by_play_yards_after_catch
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.yards_after_catch" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.yards_after_catch" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_run_location
+:column_national_football_league_play_by_play_run_location
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.run_location" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.run_location" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_run_gap
+:column_national_football_league_play_by_play_run_gap
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.run_gap" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.run_gap" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_field_goal_result
+:column_national_football_league_play_by_play_field_goal_result
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.field_goal_result" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.field_goal_result" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_kick_distance
+:column_national_football_league_play_by_play_kick_distance
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.kick_distance" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.kick_distance" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_extra_point_result
+:column_national_football_league_play_by_play_extra_point_result
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.extra_point_result" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.extra_point_result" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_two_point_conv_result
+:column_national_football_league_play_by_play_two_point_conv_result
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.two_point_conv_result" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.two_point_conv_result" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_home_timeouts_remaining
+:column_national_football_league_play_by_play_home_timeouts_remaining
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.home_timeouts_remaining" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.home_timeouts_remaining" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_away_timeouts_remaining
+:column_national_football_league_play_by_play_away_timeouts_remaining
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.away_timeouts_remaining" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.away_timeouts_remaining" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_timeout
+:column_national_football_league_play_by_play_timeout
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.timeout" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.timeout" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_timeout_team
+:column_national_football_league_play_by_play_timeout_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.timeout_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.timeout_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_td_team
+:column_national_football_league_play_by_play_td_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.td_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.td_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_td_player_name
+:column_national_football_league_play_by_play_td_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.td_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.td_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_td_player_id
+:column_national_football_league_play_by_play_td_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.td_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.td_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_posteam_timeouts_remaining
+:column_national_football_league_play_by_play_posteam_timeouts_remaining
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.posteam_timeouts_remaining" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.posteam_timeouts_remaining" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_defteam_timeouts_remaining
+:column_national_football_league_play_by_play_defteam_timeouts_remaining
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.defteam_timeouts_remaining" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.defteam_timeouts_remaining" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_score
+:column_national_football_league_play_by_play_total_home_score
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_score" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_score" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_score
+:column_national_football_league_play_by_play_total_away_score
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_score" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_score" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_posteam_score
+:column_national_football_league_play_by_play_posteam_score
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.posteam_score" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.posteam_score" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_defteam_score
+:column_national_football_league_play_by_play_defteam_score
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.defteam_score" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.defteam_score" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_score_differential
+:column_national_football_league_play_by_play_score_differential
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.score_differential" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.score_differential" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_posteam_score_post
+:column_national_football_league_play_by_play_posteam_score_post
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.posteam_score_post" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.posteam_score_post" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_defteam_score_post
+:column_national_football_league_play_by_play_defteam_score_post
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.defteam_score_post" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.defteam_score_post" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_score_differential_post
+:column_national_football_league_play_by_play_score_differential_post
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.score_differential_post" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.score_differential_post" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_no_score_prob
+:column_national_football_league_play_by_play_no_score_prob
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.no_score_prob" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.no_score_prob" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_opp_fg_prob
+:column_national_football_league_play_by_play_opp_fg_prob
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.opp_fg_prob" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.opp_fg_prob" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_opp_safety_prob
+:column_national_football_league_play_by_play_opp_safety_prob
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.opp_safety_prob" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.opp_safety_prob" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_opp_td_prob
+:column_national_football_league_play_by_play_opp_td_prob
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.opp_td_prob" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.opp_td_prob" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fg_prob
+:column_national_football_league_play_by_play_fg_prob
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fg_prob" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fg_prob" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_safety_prob
+:column_national_football_league_play_by_play_safety_prob
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.safety_prob" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.safety_prob" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_td_prob
+:column_national_football_league_play_by_play_td_prob
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.td_prob" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.td_prob" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_extra_point_prob
+:column_national_football_league_play_by_play_extra_point_prob
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.extra_point_prob" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.extra_point_prob" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_two_point_conversion_prob
+:column_national_football_league_play_by_play_two_point_conversion_prob
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.two_point_conversion_prob" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.two_point_conversion_prob" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_ep
+:column_national_football_league_play_by_play_ep
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.ep" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.ep" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_epa
+:column_national_football_league_play_by_play_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_epa
+:column_national_football_league_play_by_play_total_home_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_epa
+:column_national_football_league_play_by_play_total_away_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_rush_epa
+:column_national_football_league_play_by_play_total_home_rush_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_rush_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_rush_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_rush_epa
+:column_national_football_league_play_by_play_total_away_rush_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_rush_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_rush_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_pass_epa
+:column_national_football_league_play_by_play_total_home_pass_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_pass_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_pass_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_pass_epa
+:column_national_football_league_play_by_play_total_away_pass_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_pass_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_pass_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_air_epa
+:column_national_football_league_play_by_play_air_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.air_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.air_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_yac_epa
+:column_national_football_league_play_by_play_yac_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.yac_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.yac_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_comp_air_epa
+:column_national_football_league_play_by_play_comp_air_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.comp_air_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.comp_air_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_comp_yac_epa
+:column_national_football_league_play_by_play_comp_yac_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.comp_yac_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.comp_yac_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_comp_air_epa
+:column_national_football_league_play_by_play_total_home_comp_air_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_comp_air_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_comp_air_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_comp_air_epa
+:column_national_football_league_play_by_play_total_away_comp_air_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_comp_air_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_comp_air_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_comp_yac_epa
+:column_national_football_league_play_by_play_total_home_comp_yac_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_comp_yac_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_comp_yac_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_comp_yac_epa
+:column_national_football_league_play_by_play_total_away_comp_yac_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_comp_yac_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_comp_yac_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_raw_air_epa
+:column_national_football_league_play_by_play_total_home_raw_air_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_raw_air_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_raw_air_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_raw_air_epa
+:column_national_football_league_play_by_play_total_away_raw_air_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_raw_air_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_raw_air_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_raw_yac_epa
+:column_national_football_league_play_by_play_total_home_raw_yac_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_raw_yac_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_raw_yac_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_raw_yac_epa
+:column_national_football_league_play_by_play_total_away_raw_yac_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_raw_yac_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_raw_yac_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_wp
+:column_national_football_league_play_by_play_wp
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.wp" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.wp" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_def_wp
+:column_national_football_league_play_by_play_def_wp
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.def_wp" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.def_wp" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_home_wp
+:column_national_football_league_play_by_play_home_wp
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.home_wp" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.home_wp" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_away_wp
+:column_national_football_league_play_by_play_away_wp
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.away_wp" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.away_wp" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_wpa
+:column_national_football_league_play_by_play_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_vegas_wpa
+:column_national_football_league_play_by_play_vegas_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.vegas_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.vegas_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_vegas_home_wpa
+:column_national_football_league_play_by_play_vegas_home_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.vegas_home_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.vegas_home_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_home_wp_post
+:column_national_football_league_play_by_play_home_wp_post
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.home_wp_post" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.home_wp_post" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_away_wp_post
+:column_national_football_league_play_by_play_away_wp_post
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.away_wp_post" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.away_wp_post" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_vegas_wp
+:column_national_football_league_play_by_play_vegas_wp
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.vegas_wp" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.vegas_wp" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_vegas_home_wp
+:column_national_football_league_play_by_play_vegas_home_wp
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.vegas_home_wp" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.vegas_home_wp" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_rush_wpa
+:column_national_football_league_play_by_play_total_home_rush_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_rush_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_rush_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_rush_wpa
+:column_national_football_league_play_by_play_total_away_rush_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_rush_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_rush_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_pass_wpa
+:column_national_football_league_play_by_play_total_home_pass_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_pass_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_pass_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_pass_wpa
+:column_national_football_league_play_by_play_total_away_pass_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_pass_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_pass_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_air_wpa
+:column_national_football_league_play_by_play_air_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.air_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.air_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_yac_wpa
+:column_national_football_league_play_by_play_yac_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.yac_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.yac_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_comp_air_wpa
+:column_national_football_league_play_by_play_comp_air_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.comp_air_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.comp_air_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_comp_yac_wpa
+:column_national_football_league_play_by_play_comp_yac_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.comp_yac_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.comp_yac_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_comp_air_wpa
+:column_national_football_league_play_by_play_total_home_comp_air_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_comp_air_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_comp_air_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_comp_air_wpa
+:column_national_football_league_play_by_play_total_away_comp_air_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_comp_air_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_comp_air_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_comp_yac_wpa
+:column_national_football_league_play_by_play_total_home_comp_yac_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_comp_yac_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_comp_yac_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_comp_yac_wpa
+:column_national_football_league_play_by_play_total_away_comp_yac_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_comp_yac_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_comp_yac_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_raw_air_wpa
+:column_national_football_league_play_by_play_total_home_raw_air_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_raw_air_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_raw_air_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_raw_air_wpa
+:column_national_football_league_play_by_play_total_away_raw_air_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_raw_air_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_raw_air_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_home_raw_yac_wpa
+:column_national_football_league_play_by_play_total_home_raw_yac_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_home_raw_yac_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_home_raw_yac_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_away_raw_yac_wpa
+:column_national_football_league_play_by_play_total_away_raw_yac_wpa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_away_raw_yac_wpa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_away_raw_yac_wpa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_punt_blocked
+:column_national_football_league_play_by_play_punt_blocked
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.punt_blocked" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.punt_blocked" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_first_down_rush
+:column_national_football_league_play_by_play_first_down_rush
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.first_down_rush" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.first_down_rush" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_first_down_pass
+:column_national_football_league_play_by_play_first_down_pass
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.first_down_pass" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.first_down_pass" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_first_down_penalty
+:column_national_football_league_play_by_play_first_down_penalty
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.first_down_penalty" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.first_down_penalty" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_third_down_converted
+:column_national_football_league_play_by_play_third_down_converted
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.third_down_converted" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.third_down_converted" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_third_down_failed
+:column_national_football_league_play_by_play_third_down_failed
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.third_down_failed" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.third_down_failed" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fourth_down_converted
+:column_national_football_league_play_by_play_fourth_down_converted
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fourth_down_converted" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fourth_down_converted" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fourth_down_failed
+:column_national_football_league_play_by_play_fourth_down_failed
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fourth_down_failed" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fourth_down_failed" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_incomplete_pass
+:column_national_football_league_play_by_play_incomplete_pass
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.incomplete_pass" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.incomplete_pass" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_touchback
+:column_national_football_league_play_by_play_touchback
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.touchback" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.touchback" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_interception
+:column_national_football_league_play_by_play_interception
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.interception" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.interception" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_punt_inside_twenty
+:column_national_football_league_play_by_play_punt_inside_twenty
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.punt_inside_twenty" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.punt_inside_twenty" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_punt_in_endzone
+:column_national_football_league_play_by_play_punt_in_endzone
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.punt_in_endzone" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.punt_in_endzone" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_punt_out_of_bounds
+:column_national_football_league_play_by_play_punt_out_of_bounds
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.punt_out_of_bounds" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.punt_out_of_bounds" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_punt_downed
+:column_national_football_league_play_by_play_punt_downed
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.punt_downed" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.punt_downed" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_punt_fair_catch
+:column_national_football_league_play_by_play_punt_fair_catch
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.punt_fair_catch" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.punt_fair_catch" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_kickoff_inside_twenty
+:column_national_football_league_play_by_play_kickoff_inside_twenty
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.kickoff_inside_twenty" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.kickoff_inside_twenty" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_kickoff_in_endzone
+:column_national_football_league_play_by_play_kickoff_in_endzone
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.kickoff_in_endzone" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.kickoff_in_endzone" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_kickoff_out_of_bounds
+:column_national_football_league_play_by_play_kickoff_out_of_bounds
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.kickoff_out_of_bounds" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.kickoff_out_of_bounds" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_kickoff_downed
+:column_national_football_league_play_by_play_kickoff_downed
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.kickoff_downed" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.kickoff_downed" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_kickoff_fair_catch
+:column_national_football_league_play_by_play_kickoff_fair_catch
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.kickoff_fair_catch" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.kickoff_fair_catch" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble_forced
+:column_national_football_league_play_by_play_fumble_forced
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble_forced" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble_forced" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble_not_forced
+:column_national_football_league_play_by_play_fumble_not_forced
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble_not_forced" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble_not_forced" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble_out_of_bounds
+:column_national_football_league_play_by_play_fumble_out_of_bounds
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble_out_of_bounds" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble_out_of_bounds" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_solo_tackle
+:column_national_football_league_play_by_play_solo_tackle
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.solo_tackle" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.solo_tackle" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_safety
+:column_national_football_league_play_by_play_safety
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.safety" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.safety" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_penalty
+:column_national_football_league_play_by_play_penalty
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.penalty" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.penalty" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_tackled_for_loss
+:column_national_football_league_play_by_play_tackled_for_loss
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.tackled_for_loss" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.tackled_for_loss" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble_lost
+:column_national_football_league_play_by_play_fumble_lost
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble_lost" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble_lost" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_own_kickoff_recovery
+:column_national_football_league_play_by_play_own_kickoff_recovery
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.own_kickoff_recovery" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.own_kickoff_recovery" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_own_kickoff_recovery_td
+:column_national_football_league_play_by_play_own_kickoff_recovery_td
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.own_kickoff_recovery_td" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.own_kickoff_recovery_td" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_qb_hit
+:column_national_football_league_play_by_play_qb_hit
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.qb_hit" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.qb_hit" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_rush_attempt
+:column_national_football_league_play_by_play_rush_attempt
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.rush_attempt" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.rush_attempt" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_pass_attempt
+:column_national_football_league_play_by_play_pass_attempt
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.pass_attempt" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.pass_attempt" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_sack
+:column_national_football_league_play_by_play_sack
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.sack" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.sack" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_touchdown
+:column_national_football_league_play_by_play_touchdown
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.touchdown" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.touchdown" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_pass_touchdown
+:column_national_football_league_play_by_play_pass_touchdown
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.pass_touchdown" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.pass_touchdown" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_rush_touchdown
+:column_national_football_league_play_by_play_rush_touchdown
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.rush_touchdown" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.rush_touchdown" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_return_touchdown
+:column_national_football_league_play_by_play_return_touchdown
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.return_touchdown" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.return_touchdown" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_extra_point_attempt
+:column_national_football_league_play_by_play_extra_point_attempt
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.extra_point_attempt" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.extra_point_attempt" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_two_point_attempt
+:column_national_football_league_play_by_play_two_point_attempt
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.two_point_attempt" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.two_point_attempt" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_field_goal_attempt
+:column_national_football_league_play_by_play_field_goal_attempt
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.field_goal_attempt" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.field_goal_attempt" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_kickoff_attempt
+:column_national_football_league_play_by_play_kickoff_attempt
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.kickoff_attempt" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.kickoff_attempt" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_punt_attempt
+:column_national_football_league_play_by_play_punt_attempt
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.punt_attempt" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.punt_attempt" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble
+:column_national_football_league_play_by_play_fumble
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_complete_pass
+:column_national_football_league_play_by_play_complete_pass
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.complete_pass" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.complete_pass" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle
+:column_national_football_league_play_by_play_assist_tackle
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_reception
+:column_national_football_league_play_by_play_lateral_reception
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_reception" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_reception" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_rush
+:column_national_football_league_play_by_play_lateral_rush
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_rush" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_rush" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_return
+:column_national_football_league_play_by_play_lateral_return
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_return" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_return" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_recovery
+:column_national_football_league_play_by_play_lateral_recovery
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_recovery" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_recovery" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_passer_player_id
+:column_national_football_league_play_by_play_passer_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.passer_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.passer_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_passer_player_name
+:column_national_football_league_play_by_play_passer_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.passer_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.passer_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_passing_yards
+:column_national_football_league_play_by_play_passing_yards
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.passing_yards" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.passing_yards" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_receiver_player_id
+:column_national_football_league_play_by_play_receiver_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.receiver_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.receiver_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_receiver_player_name
+:column_national_football_league_play_by_play_receiver_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.receiver_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.receiver_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_receiving_yards
+:column_national_football_league_play_by_play_receiving_yards
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.receiving_yards" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.receiving_yards" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_rusher_player_id
+:column_national_football_league_play_by_play_rusher_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.rusher_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.rusher_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_rusher_player_name
+:column_national_football_league_play_by_play_rusher_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.rusher_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.rusher_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_rushing_yards
+:column_national_football_league_play_by_play_rushing_yards
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.rushing_yards" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.rushing_yards" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_receiver_player_id
+:column_national_football_league_play_by_play_lateral_receiver_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_receiver_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_receiver_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_receiver_player_name
+:column_national_football_league_play_by_play_lateral_receiver_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_receiver_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_receiver_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_receiving_yards
+:column_national_football_league_play_by_play_lateral_receiving_yards
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_receiving_yards" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_receiving_yards" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_rusher_player_id
+:column_national_football_league_play_by_play_lateral_rusher_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_rusher_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_rusher_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_rusher_player_name
+:column_national_football_league_play_by_play_lateral_rusher_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_rusher_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_rusher_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_rushing_yards
+:column_national_football_league_play_by_play_lateral_rushing_yards
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_rushing_yards" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_rushing_yards" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_sack_player_id
+:column_national_football_league_play_by_play_lateral_sack_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_sack_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_sack_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_sack_player_name
+:column_national_football_league_play_by_play_lateral_sack_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_sack_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_sack_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_interception_player_id
+:column_national_football_league_play_by_play_interception_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.interception_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.interception_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_interception_player_name
+:column_national_football_league_play_by_play_interception_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.interception_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.interception_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_interception_player_id
+:column_national_football_league_play_by_play_lateral_interception_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_interception_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_interception_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_interception_player_name
+:column_national_football_league_play_by_play_lateral_interception_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_interception_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_interception_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_punt_returner_player_id
+:column_national_football_league_play_by_play_punt_returner_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.punt_returner_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.punt_returner_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_punt_returner_player_name
+:column_national_football_league_play_by_play_punt_returner_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.punt_returner_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.punt_returner_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_punt_returner_player_id
+:column_national_football_league_play_by_play_lateral_punt_returner_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_punt_returner_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_punt_returner_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_punt_returner_player_name
+:column_national_football_league_play_by_play_lateral_punt_returner_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_punt_returner_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_punt_returner_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_kickoff_returner_player_name
+:column_national_football_league_play_by_play_kickoff_returner_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.kickoff_returner_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.kickoff_returner_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_kickoff_returner_player_id
+:column_national_football_league_play_by_play_kickoff_returner_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.kickoff_returner_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.kickoff_returner_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_kickoff_returner_player_id
+:column_national_football_league_play_by_play_lateral_kickoff_returner_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_kickoff_returner_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_kickoff_returner_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_lateral_kickoff_returner_player_name
+:column_national_football_league_play_by_play_lateral_kickoff_returner_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.lateral_kickoff_returner_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.lateral_kickoff_returner_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_punter_player_id
+:column_national_football_league_play_by_play_punter_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.punter_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.punter_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_punter_player_name
+:column_national_football_league_play_by_play_punter_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.punter_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.punter_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_kicker_player_name
+:column_national_football_league_play_by_play_kicker_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.kicker_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.kicker_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_kicker_player_id
+:column_national_football_league_play_by_play_kicker_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.kicker_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.kicker_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_own_kickoff_recovery_player_id
+:column_national_football_league_play_by_play_own_kickoff_recovery_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.own_kickoff_recovery_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.own_kickoff_recovery_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_own_kickoff_recovery_player_name
+:column_national_football_league_play_by_play_own_kickoff_recovery_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.own_kickoff_recovery_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.own_kickoff_recovery_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_blocked_player_id
+:column_national_football_league_play_by_play_blocked_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.blocked_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.blocked_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_blocked_player_name
+:column_national_football_league_play_by_play_blocked_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.blocked_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.blocked_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_tackle_for_loss_1_player_id
+:column_national_football_league_play_by_play_tackle_for_loss_1_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.tackle_for_loss_1_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.tackle_for_loss_1_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_tackle_for_loss_1_player_name
+:column_national_football_league_play_by_play_tackle_for_loss_1_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.tackle_for_loss_1_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.tackle_for_loss_1_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_tackle_for_loss_2_player_id
+:column_national_football_league_play_by_play_tackle_for_loss_2_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.tackle_for_loss_2_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.tackle_for_loss_2_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_tackle_for_loss_2_player_name
+:column_national_football_league_play_by_play_tackle_for_loss_2_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.tackle_for_loss_2_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.tackle_for_loss_2_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_qb_hit_1_player_id
+:column_national_football_league_play_by_play_qb_hit_1_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.qb_hit_1_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.qb_hit_1_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_qb_hit_1_player_name
+:column_national_football_league_play_by_play_qb_hit_1_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.qb_hit_1_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.qb_hit_1_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_qb_hit_2_player_id
+:column_national_football_league_play_by_play_qb_hit_2_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.qb_hit_2_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.qb_hit_2_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_qb_hit_2_player_name
+:column_national_football_league_play_by_play_qb_hit_2_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.qb_hit_2_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.qb_hit_2_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_forced_fumble_player_1_team
+:column_national_football_league_play_by_play_forced_fumble_player_1_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.forced_fumble_player_1_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.forced_fumble_player_1_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_forced_fumble_player_1_player_id
+:column_national_football_league_play_by_play_forced_fumble_player_1_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.forced_fumble_player_1_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.forced_fumble_player_1_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_forced_fumble_player_1_player_name
+:column_national_football_league_play_by_play_forced_fumble_player_1_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.forced_fumble_player_1_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.forced_fumble_player_1_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_forced_fumble_player_2_team
+:column_national_football_league_play_by_play_forced_fumble_player_2_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.forced_fumble_player_2_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.forced_fumble_player_2_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_forced_fumble_player_2_player_id
+:column_national_football_league_play_by_play_forced_fumble_player_2_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.forced_fumble_player_2_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.forced_fumble_player_2_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_forced_fumble_player_2_player_name
+:column_national_football_league_play_by_play_forced_fumble_player_2_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.forced_fumble_player_2_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.forced_fumble_player_2_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_solo_tackle_1_team
+:column_national_football_league_play_by_play_solo_tackle_1_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.solo_tackle_1_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.solo_tackle_1_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_solo_tackle_2_team
+:column_national_football_league_play_by_play_solo_tackle_2_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.solo_tackle_2_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.solo_tackle_2_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_solo_tackle_1_player_id
+:column_national_football_league_play_by_play_solo_tackle_1_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.solo_tackle_1_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.solo_tackle_1_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_solo_tackle_2_player_id
+:column_national_football_league_play_by_play_solo_tackle_2_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.solo_tackle_2_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.solo_tackle_2_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_solo_tackle_1_player_name
+:column_national_football_league_play_by_play_solo_tackle_1_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.solo_tackle_1_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.solo_tackle_1_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_solo_tackle_2_player_name
+:column_national_football_league_play_by_play_solo_tackle_2_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.solo_tackle_2_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.solo_tackle_2_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle_1_player_id
+:column_national_football_league_play_by_play_assist_tackle_1_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle_1_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle_1_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle_1_player_name
+:column_national_football_league_play_by_play_assist_tackle_1_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle_1_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle_1_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle_1_team
+:column_national_football_league_play_by_play_assist_tackle_1_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle_1_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle_1_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle_2_player_id
+:column_national_football_league_play_by_play_assist_tackle_2_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle_2_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle_2_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle_2_player_name
+:column_national_football_league_play_by_play_assist_tackle_2_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle_2_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle_2_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle_2_team
+:column_national_football_league_play_by_play_assist_tackle_2_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle_2_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle_2_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle_3_player_id
+:column_national_football_league_play_by_play_assist_tackle_3_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle_3_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle_3_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle_3_player_name
+:column_national_football_league_play_by_play_assist_tackle_3_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle_3_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle_3_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle_3_team
+:column_national_football_league_play_by_play_assist_tackle_3_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle_3_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle_3_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle_4_player_id
+:column_national_football_league_play_by_play_assist_tackle_4_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle_4_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle_4_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle_4_player_name
+:column_national_football_league_play_by_play_assist_tackle_4_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle_4_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle_4_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_assist_tackle_4_team
+:column_national_football_league_play_by_play_assist_tackle_4_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.assist_tackle_4_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.assist_tackle_4_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_tackle_with_assist
+:column_national_football_league_play_by_play_tackle_with_assist
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.tackle_with_assist" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.tackle_with_assist" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_tackle_with_assist_1_player_id
+:column_national_football_league_play_by_play_tackle_with_assist_1_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.tackle_with_assist_1_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.tackle_with_assist_1_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_tackle_with_assist_1_player_name
+:column_national_football_league_play_by_play_tackle_with_assist_1_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.tackle_with_assist_1_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.tackle_with_assist_1_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_tackle_with_assist_1_team
+:column_national_football_league_play_by_play_tackle_with_assist_1_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.tackle_with_assist_1_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.tackle_with_assist_1_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_tackle_with_assist_2_player_id
+:column_national_football_league_play_by_play_tackle_with_assist_2_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.tackle_with_assist_2_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.tackle_with_assist_2_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_tackle_with_assist_2_player_name
+:column_national_football_league_play_by_play_tackle_with_assist_2_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.tackle_with_assist_2_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.tackle_with_assist_2_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_tackle_with_assist_2_team
+:column_national_football_league_play_by_play_tackle_with_assist_2_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.tackle_with_assist_2_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.tackle_with_assist_2_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_pass_defense_1_player_id
+:column_national_football_league_play_by_play_pass_defense_1_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.pass_defense_1_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.pass_defense_1_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_pass_defense_1_player_name
+:column_national_football_league_play_by_play_pass_defense_1_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.pass_defense_1_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.pass_defense_1_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_pass_defense_2_player_id
+:column_national_football_league_play_by_play_pass_defense_2_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.pass_defense_2_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.pass_defense_2_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_pass_defense_2_player_name
+:column_national_football_league_play_by_play_pass_defense_2_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.pass_defense_2_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.pass_defense_2_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumbled_1_team
+:column_national_football_league_play_by_play_fumbled_1_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumbled_1_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumbled_1_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumbled_1_player_id
+:column_national_football_league_play_by_play_fumbled_1_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumbled_1_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumbled_1_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumbled_1_player_name
+:column_national_football_league_play_by_play_fumbled_1_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumbled_1_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumbled_1_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumbled_2_player_id
+:column_national_football_league_play_by_play_fumbled_2_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumbled_2_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumbled_2_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumbled_2_player_name
+:column_national_football_league_play_by_play_fumbled_2_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumbled_2_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumbled_2_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumbled_2_team
+:column_national_football_league_play_by_play_fumbled_2_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumbled_2_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumbled_2_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble_recovery_1_team
+:column_national_football_league_play_by_play_fumble_recovery_1_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble_recovery_1_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble_recovery_1_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble_recovery_1_yards
+:column_national_football_league_play_by_play_fumble_recovery_1_yards
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble_recovery_1_yards" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble_recovery_1_yards" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble_recovery_1_player_id
+:column_national_football_league_play_by_play_fumble_recovery_1_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble_recovery_1_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble_recovery_1_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble_recovery_1_player_name
+:column_national_football_league_play_by_play_fumble_recovery_1_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble_recovery_1_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble_recovery_1_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble_recovery_2_team
+:column_national_football_league_play_by_play_fumble_recovery_2_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble_recovery_2_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble_recovery_2_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble_recovery_2_yards
+:column_national_football_league_play_by_play_fumble_recovery_2_yards
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble_recovery_2_yards" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble_recovery_2_yards" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble_recovery_2_player_id
+:column_national_football_league_play_by_play_fumble_recovery_2_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble_recovery_2_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble_recovery_2_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fumble_recovery_2_player_name
+:column_national_football_league_play_by_play_fumble_recovery_2_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fumble_recovery_2_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fumble_recovery_2_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_sack_player_id
+:column_national_football_league_play_by_play_sack_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.sack_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.sack_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_sack_player_name
+:column_national_football_league_play_by_play_sack_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.sack_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.sack_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_half_sack_1_player_id
+:column_national_football_league_play_by_play_half_sack_1_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.half_sack_1_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.half_sack_1_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_half_sack_1_player_name
+:column_national_football_league_play_by_play_half_sack_1_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.half_sack_1_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.half_sack_1_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_half_sack_2_player_id
+:column_national_football_league_play_by_play_half_sack_2_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.half_sack_2_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.half_sack_2_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_half_sack_2_player_name
+:column_national_football_league_play_by_play_half_sack_2_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.half_sack_2_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.half_sack_2_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_return_team
+:column_national_football_league_play_by_play_return_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.return_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.return_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_return_yards
+:column_national_football_league_play_by_play_return_yards
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.return_yards" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.return_yards" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_penalty_team
+:column_national_football_league_play_by_play_penalty_team
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.penalty_team" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.penalty_team" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_penalty_player_id
+:column_national_football_league_play_by_play_penalty_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.penalty_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.penalty_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_penalty_player_name
+:column_national_football_league_play_by_play_penalty_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.penalty_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.penalty_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_penalty_yards
+:column_national_football_league_play_by_play_penalty_yards
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.penalty_yards" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.penalty_yards" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_replay_or_challenge
+:column_national_football_league_play_by_play_replay_or_challenge
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.replay_or_challenge" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.replay_or_challenge" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_replay_or_challenge_result
+:column_national_football_league_play_by_play_replay_or_challenge_result
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.replay_or_challenge_result" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.replay_or_challenge_result" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_penalty_type
+:column_national_football_league_play_by_play_penalty_type
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.penalty_type" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.penalty_type" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_defensive_two_point_attempt
+:column_national_football_league_play_by_play_defensive_two_point_attempt
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.defensive_two_point_attempt" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.defensive_two_point_attempt" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_defensive_two_point_conv
+:column_national_football_league_play_by_play_defensive_two_point_conv
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.defensive_two_point_conv" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.defensive_two_point_conv" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_defensive_extra_point_attempt
+:column_national_football_league_play_by_play_defensive_extra_point_attempt
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.defensive_extra_point_attempt" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.defensive_extra_point_attempt" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_defensive_extra_point_conv
+:column_national_football_league_play_by_play_defensive_extra_point_conv
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.defensive_extra_point_conv" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.defensive_extra_point_conv" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_safety_player_name
+:column_national_football_league_play_by_play_safety_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.safety_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.safety_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_safety_player_id
+:column_national_football_league_play_by_play_safety_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.safety_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.safety_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_season
+:column_national_football_league_play_by_play_season
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.season" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.season" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_cp
+:column_national_football_league_play_by_play_cp
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.cp" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.cp" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_cpoe
+:column_national_football_league_play_by_play_cpoe
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.cpoe" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.cpoe" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_series
+:column_national_football_league_play_by_play_series
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.series" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.series" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_series_success
+:column_national_football_league_play_by_play_series_success
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.series_success" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.series_success" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_series_result
+:column_national_football_league_play_by_play_series_result
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.series_result" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.series_result" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_order_sequence
+:column_national_football_league_play_by_play_order_sequence
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.order_sequence" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.order_sequence" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_start_time
+:column_national_football_league_play_by_play_start_time
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.start_time" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.start_time" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_time_of_day
+:column_national_football_league_play_by_play_time_of_day
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.time_of_day" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.time_of_day" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_stadium
+:column_national_football_league_play_by_play_stadium
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.stadium" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.stadium" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_weather
+:column_national_football_league_play_by_play_weather
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.weather" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.weather" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_nfl_api_id
+:column_national_football_league_play_by_play_nfl_api_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.nfl_api_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.nfl_api_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_play_clock
+:column_national_football_league_play_by_play_play_clock
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.play_clock" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.play_clock" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_play_deleted
+:column_national_football_league_play_by_play_play_deleted
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.play_deleted" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.play_deleted" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_play_type_nfl
+:column_national_football_league_play_by_play_play_type_nfl
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.play_type_nfl" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.play_type_nfl" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_special_teams_play
+:column_national_football_league_play_by_play_special_teams_play
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.special_teams_play" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.special_teams_play" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_st_play_type
+:column_national_football_league_play_by_play_st_play_type
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.st_play_type" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.st_play_type" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_end_clock_time
+:column_national_football_league_play_by_play_end_clock_time
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.end_clock_time" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.end_clock_time" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_end_yard_line
+:column_national_football_league_play_by_play_end_yard_line
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.end_yard_line" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.end_yard_line" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fixed_drive
+:column_national_football_league_play_by_play_fixed_drive
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fixed_drive" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fixed_drive" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fixed_drive_result
+:column_national_football_league_play_by_play_fixed_drive_result
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fixed_drive_result" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fixed_drive_result" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_real_start_time
+:column_national_football_league_play_by_play_drive_real_start_time
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_real_start_time" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_real_start_time" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_play_count
+:column_national_football_league_play_by_play_drive_play_count
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_play_count" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_play_count" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_time_of_possession
+:column_national_football_league_play_by_play_drive_time_of_possession
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_time_of_possession" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_time_of_possession" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_first_downs
+:column_national_football_league_play_by_play_drive_first_downs
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_first_downs" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_first_downs" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_inside20
+:column_national_football_league_play_by_play_drive_inside20
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_inside20" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_inside20" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_ended_with_score
+:column_national_football_league_play_by_play_drive_ended_with_score
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_ended_with_score" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_ended_with_score" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_quarter_start
+:column_national_football_league_play_by_play_drive_quarter_start
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_quarter_start" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_quarter_start" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_quarter_end
+:column_national_football_league_play_by_play_drive_quarter_end
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_quarter_end" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_quarter_end" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_yards_penalized
+:column_national_football_league_play_by_play_drive_yards_penalized
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_yards_penalized" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_yards_penalized" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_start_transition
+:column_national_football_league_play_by_play_drive_start_transition
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_start_transition" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_start_transition" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_end_transition
+:column_national_football_league_play_by_play_drive_end_transition
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_end_transition" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_end_transition" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_game_clock_start
+:column_national_football_league_play_by_play_drive_game_clock_start
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_game_clock_start" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_game_clock_start" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_game_clock_end
+:column_national_football_league_play_by_play_drive_game_clock_end
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_game_clock_end" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_game_clock_end" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_start_yard_line
+:column_national_football_league_play_by_play_drive_start_yard_line
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_start_yard_line" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_start_yard_line" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_end_yard_line
+:column_national_football_league_play_by_play_drive_end_yard_line
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_end_yard_line" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_end_yard_line" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_play_id_started
+:column_national_football_league_play_by_play_drive_play_id_started
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_play_id_started" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_play_id_started" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_drive_play_id_ended
+:column_national_football_league_play_by_play_drive_play_id_ended
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.drive_play_id_ended" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.drive_play_id_ended" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_away_score
+:column_national_football_league_play_by_play_away_score
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.away_score" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.away_score" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_home_score
+:column_national_football_league_play_by_play_home_score
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.home_score" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.home_score" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_location
+:column_national_football_league_play_by_play_location
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.location" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.location" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_result
+:column_national_football_league_play_by_play_result
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.result" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.result" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total
+:column_national_football_league_play_by_play_total
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_spread_line
+:column_national_football_league_play_by_play_spread_line
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.spread_line" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.spread_line" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_total_line
+:column_national_football_league_play_by_play_total_line
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.total_line" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.total_line" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_div_game
+:column_national_football_league_play_by_play_div_game
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.div_game" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.div_game" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_roof
+:column_national_football_league_play_by_play_roof
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.roof" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.roof" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_surface
+:column_national_football_league_play_by_play_surface
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.surface" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.surface" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_temp
+:column_national_football_league_play_by_play_temp
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.temp" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.temp" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_wind
+:column_national_football_league_play_by_play_wind
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.wind" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.wind" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_home_coach
+:column_national_football_league_play_by_play_home_coach
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.home_coach" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.home_coach" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_away_coach
+:column_national_football_league_play_by_play_away_coach
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.away_coach" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.away_coach" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_stadium_id
+:column_national_football_league_play_by_play_stadium_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.stadium_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.stadium_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_game_stadium
+:column_national_football_league_play_by_play_game_stadium
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.game_stadium" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.game_stadium" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_aborted_play
+:column_national_football_league_play_by_play_aborted_play
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.aborted_play" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.aborted_play" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_success
+:column_national_football_league_play_by_play_success
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.success" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.success" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_passer
+:column_national_football_league_play_by_play_passer
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.passer" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.passer" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_passer_jersey_number
+:column_national_football_league_play_by_play_passer_jersey_number
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.passer_jersey_number" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.passer_jersey_number" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_rusher
+:column_national_football_league_play_by_play_rusher
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.rusher" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.rusher" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_rusher_jersey_number
+:column_national_football_league_play_by_play_rusher_jersey_number
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.rusher_jersey_number" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.rusher_jersey_number" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_receiver
+:column_national_football_league_play_by_play_receiver
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.receiver" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.receiver" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_receiver_jersey_number
+:column_national_football_league_play_by_play_receiver_jersey_number
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.receiver_jersey_number" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.receiver_jersey_number" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_pass
+:column_national_football_league_play_by_play_pass
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.pass" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.pass" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_rush
+:column_national_football_league_play_by_play_rush
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.rush" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.rush" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_first_down
+:column_national_football_league_play_by_play_first_down
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.first_down" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.first_down" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_special
+:column_national_football_league_play_by_play_special
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.special" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.special" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_play
+:column_national_football_league_play_by_play_play
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.play" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.play" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_passer_id
+:column_national_football_league_play_by_play_passer_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.passer_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.passer_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_rusher_id
+:column_national_football_league_play_by_play_rusher_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.rusher_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.rusher_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_receiver_id
+:column_national_football_league_play_by_play_receiver_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.receiver_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.receiver_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_name
+:column_national_football_league_play_by_play_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_jersey_number
+:column_national_football_league_play_by_play_jersey_number
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.jersey_number" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.jersey_number" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_id
+:column_national_football_league_play_by_play_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fantasy_player_name
+:column_national_football_league_play_by_play_fantasy_player_name
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fantasy_player_name" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fantasy_player_name" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fantasy_player_id
+:column_national_football_league_play_by_play_fantasy_player_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fantasy_player_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fantasy_player_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fantasy
+:column_national_football_league_play_by_play_fantasy
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fantasy" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fantasy" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_fantasy_id
+:column_national_football_league_play_by_play_fantasy_id
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.fantasy_id" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.fantasy_id" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_out_of_bounds
+:column_national_football_league_play_by_play_out_of_bounds
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.out_of_bounds" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.out_of_bounds" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_home_opening_kickoff
+:column_national_football_league_play_by_play_home_opening_kickoff
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.home_opening_kickoff" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.home_opening_kickoff" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_qb_epa
+:column_national_football_league_play_by_play_qb_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.qb_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.qb_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_xyac_epa
+:column_national_football_league_play_by_play_xyac_epa
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.xyac_epa" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.xyac_epa" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_xyac_mean_yardage
+:column_national_football_league_play_by_play_xyac_mean_yardage
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.xyac_mean_yardage" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.xyac_mean_yardage" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_xyac_median_yardage
+:column_national_football_league_play_by_play_xyac_median_yardage
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.xyac_median_yardage" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.xyac_median_yardage" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_xyac_success
+:column_national_football_league_play_by_play_xyac_success
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.xyac_success" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.xyac_success" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_xyac_fd
+:column_national_football_league_play_by_play_xyac_fd
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.xyac_fd" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.xyac_fd" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_xpass
+:column_national_football_league_play_by_play_xpass
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.xpass" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.xpass" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
-:column_nfl_pbp_pass_oe
+:column_national_football_league_play_by_play_pass_oe
     a owl:NamedIndividual, :Column ;
-    rdfs:label "nfl_pbp.pass_oe" ;
-    obo:BFO_0000050 :table_nfl_pbp ;
+    rdfs:label "national_football_league_play_by_play.pass_oe" ;
+    obo:BFO_0000050 :table_national_football_league_play_by_play ;
     :represents cfb:national_football_league_play_by_play_column .
 
 :column_nfl_player_stats_gsis_id

@@ -815,7 +815,7 @@ acceptance criteria.
 
 - **Goals:** C1, G2 · **Personas:** P2 · **Status:** accepted
 - **Links:** issue #162; decisions 0013, 0014, 0016, 0018, 0021, 0022,
-  0034, 0041, 0043, 0045, 0049, 0050, 0053, 0054, 0068, 0069; plan
+  0034, 0041, 0043, 0045, 0049, 0050, 0053, 0054, 0068, 0069, 0070; plan
   `plans/ontology-data-model.md` (step 2 of #162). Criterion 7 is the
   input-path guard F17 relies on.
 - **Why:** the DuckDB asset has grown to 29 data tables and 874 columns

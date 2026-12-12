@@ -1,5 +1,16 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The NFL play-level tables get spelled-out names (feature F26 slice 8,
+  issue [#197](https://github.com/ngiangre/cfb2nfl/issues/197)):
+  `nfl_pbp` is now `national_football_league_play_by_play` and
+  `nfl_participation` is now `national_football_league_participation` —
+  tables and parquet files; columns are unchanged. The F23 source keys stay
+  on the internal targets and functions (`nfl_play_published_names()` maps
+  source key to published name), the old names ship as DuckDB compatibility
+  views for one release, and the weekly NFL splice writes the new names at
+  0 CFBD calls. See
+  [decision 0070](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0070-nfl-play-table-names-spelled-out.md).
+
 - One concept table for every coded value (feature F26 slice 7, issue
   [#196](https://github.com/ngiangre/cfb2nfl/issues/196)):
   `dimension_concept` (bundle-only) holds one row per coded value, keyed

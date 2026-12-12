@@ -22,8 +22,8 @@ dict_parquet <- c(
   play_stats = "play_stats.parquet",
   nfl_draft_picks = "nfl_draft_picks.parquet",
   nfl_player_stats = "nfl_player_stats.parquet",
-  nfl_pbp = "nfl_pbp.parquet",
-  nfl_participation = "nfl_participation.parquet",
+  national_football_league_play_by_play = "national_football_league_play_by_play.parquet",
+  national_football_league_participation = "national_football_league_participation.parquet",
   nfl_snap_counts = "nfl_snap_counts.parquet",
   combine = "combine.parquet",
   outcomes = "outcomes.parquet"

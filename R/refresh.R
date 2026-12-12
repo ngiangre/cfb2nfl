@@ -64,6 +64,29 @@ nfl_play_sources <- c(
 #' @keywords internal
 nfl_play_min_season <- 2022L
 
+#' Published names of the play-level NFL tables
+#'
+#' The two play-level NFL sources keep their F23 source keys (`nfl_pbp`,
+#' `nfl_participation`) in target and function names, but the published
+#' parquet files and DuckDB tables carry the spelled-out names (F26 slice 8,
+#' decision 0070). `nfl_snap_counts` and `nfl_rosters_weekly` keep their
+#' source names as published (`nfl_snap_counts.parquet`, and the weekly
+#' roster through its `fact_membership_week` fact).
+#'
+#' @return A named character vector, source key -> published table name.
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' nfl_play_published_names()
+#' }
+nfl_play_published_names <- function() {
+  c(
+    nfl_pbp = "national_football_league_play_by_play",
+    nfl_participation = "national_football_league_participation"
+  )
+}
+
 #' The season a source's `current` selector refers to
 #'
 #' Also the upper bound of the source's window: nothing later than this season
@@ -419,15 +442,21 @@ splice_nfl_play <- function(raw, clean, source, path) {
 #' # The toy play-by-play and participation, published to a data directory.
 #' dir <- tempfile()
 #' dir.create(dir)
-#' arrow::write_parquet(example_nfl_pbp(), file.path(dir, "nfl_pbp.parquet"))
+#' arrow::write_parquet(
+#'   example_nfl_pbp(),
+#'   file.path(dir, "national_football_league_play_by_play.parquet")
+#' )
 #' arrow::write_parquet(
 #'   example_nfl_participation(),
-#'   file.path(dir, "nfl_participation.parquet")
+#'   file.path(dir, "national_football_league_participation.parquet")
 #' )
 #' nfl_play_row_counts(dir)
 #' }
 nfl_play_row_counts <- function(data_dir = "data") {
   sources <- stats::setNames(nfl_play_sources, nfl_play_sources)
+  sources[names(nfl_play_published_names())] <- unname(
+    nfl_play_published_names()
+  )
   sources[["nfl_rosters_weekly"]] <- "fact_membership_week"
   counts <- lapply(names(sources), function(s) {
     path <- file.path(data_dir, paste0(sources[[s]], ".parquet"))
@@ -1454,7 +1483,23 @@ refresh_nfl_statistic_player_game <- function(path, seasons) {
   }
   old <- arrow::read_parquet(path)
   fresh <- build_statistic_player_game(
-    clean_game_player_stats(NULL),
+    # The college side contributes nothing here; a 0-row tibble with the
+    # cleaned columns (not NULL) keeps the pooled builder's routes total.
+    clean_game_player_stats(tibble::tibble(
+      gameId = integer(),
+      season = integer(),
+      week = integer(),
+      seasonType = character(),
+      team = character(),
+      conference = character(),
+      homeAway = character(),
+      points = integer(),
+      category = character(),
+      statType = character(),
+      playerId = character(),
+      player = character(),
+      stat = character()
+    )),
     clean_nfl_snap_counts(arrow::read_parquet(
       "data/nfl_snap_counts.parquet"
     ))

@@ -514,7 +514,7 @@ nfl_published_seasons <- function(seasons) {
 #' column nflverse ships: EPA, WPA, success, and a GSIS id for each credited
 #' player (`passer_player_id`, `rusher_player_id`, `solo_tackle_1_player_id`,
 #' ...). All columns are kept while the attribution method is open (feature
-#' F23); [clean_nfl_pbp()] conforms them to `inst/dict/nfl_pbp.yml`.
+#' F23); [clean_nfl_pbp()] conforms them to `inst/dict/national_football_league_play_by_play.yml`.
 #'
 #' @param seasons Integer vector of NFL seasons.
 #' @return A tibble, one row per NFL play (key `game_id`, `play_id`) for the

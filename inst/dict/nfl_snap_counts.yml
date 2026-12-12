@@ -5,7 +5,7 @@ key: (game_id, pfr_player_id)
 description: 'Offense, defense and special-teams snaps and shares for every player
   who played, every position included (Pro-Football-Reference). Keyed by pfr_player_id,
   not GSIS: map to gsis_id through the nflverse player crosswalk (nflreadr::load_players,
-  the pipeline''s nfl_players target). game_id joins nfl_pbp.game_id. Coverage starts
+  the pipeline''s nfl_players target). game_id joins national_football_league_play_by_play.game_id. Coverage starts
   in 2022, so careers that began earlier are truncated: use season-grain nfl_rosters
   for whole careers and for longevity. The current season is partial until it ends.'
 columns:

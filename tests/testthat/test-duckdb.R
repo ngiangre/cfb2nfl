@@ -288,3 +288,47 @@ test_that("build_duckdb copies a lazy parquet table without changing it", {
   }
   expect_identical(read(db_lazy), read(db_eager))
 })
+
+test_that("the slice 8 NFL table renames ship compatibility views", {
+  skip_if_not_installed("DBI")
+  skip_if_not_installed("duckdb")
+
+  tables <- list(
+    national_football_league_play_by_play = data.frame(
+      game_id = "2025_01_GB_CHI",
+      play_id = 1L,
+      season = 2025L
+    ),
+    national_football_league_participation = data.frame(
+      nflverse_game_id = "2025_01_GB_CHI",
+      play_id = 1L,
+      season = 2025L
+    ),
+    # ps_change's compatibility view needs its base table to exist.
+    player_season_changes = data.frame(playerId = "1", season = 2015L)
+  )
+  db <- tempfile(fileext = ".duckdb")
+  on.exit(unlink(db), add = TRUE)
+  build_duckdb(tables, db, views = compatibility_views())
+
+  con <- DBI::dbConnect(duckdb::duckdb(), db, read_only = TRUE)
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+
+  views <- DBI::dbGetQuery(
+    con,
+    "SELECT view_name FROM duckdb_views() WHERE NOT internal"
+  )$view_name
+  expect_setequal(
+    views,
+    c("ps_change", "nfl_pbp", "nfl_participation")
+  )
+  # The old names read the same rows and columns, unchanged (F23).
+  old <- DBI::dbGetQuery(con, "SELECT game_id, play_id, season FROM nfl_pbp")
+  expect_identical(names(old), c("game_id", "play_id", "season"))
+  expect_equal(nrow(old), 1L)
+  part <- DBI::dbGetQuery(
+    con,
+    "SELECT nflverse_game_id, play_id, season FROM nfl_participation"
+  )
+  expect_identical(names(part), c("nflverse_game_id", "play_id", "season"))
+})

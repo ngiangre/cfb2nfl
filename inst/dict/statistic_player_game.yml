@@ -6,7 +6,7 @@ description: >
   Game-level player statistics pooling CFBD box scores and NFL snap counts,
   with league separating the two vocabularies. College game context (week,
   teams, points) lives on fact_game/fact_team_game through game_identifier;
-  NFL rows join nfl_pbp through game_identifier. season stays only as the
+  NFL rows join national_football_league_play_by_play through game_identifier. season stays only as the
   operational splice and partition key (on college rows it must equal the
   game's season). Rows carry source identifiers, never
   person_key (decision 0067); resolve people through dimension_identifier.
@@ -20,7 +20,7 @@ columns:
     provenance: derived (build_statistic_player_game)
   - name: game_identifier
     type: string
-    description: "The game id as text: a CFBD game id (joins fact_game) or an nflverse game id (joins nfl_pbp), per league."
+    description: "The game id as text: a CFBD game id (joins fact_game) or an nflverse game id (joins national_football_league_play_by_play), per league."
     provenance: raw (game_player_stats.gameId / nfl_snap_counts.game_id)
   - name: identifier_namespace
     type: string

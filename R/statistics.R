@@ -286,8 +286,12 @@ build_statistic_player_game <- function(game_player_stats, nfl_snap_counts) {
     parts[[stat_type]] <- slice |>
       dplyr::inner_join(lookup, by = "stat", multiple = "all")
   }
-  compound <- dplyr::bind_rows(parts) %||%
-    tibble::tibble(
+  # bind_rows(list()) is a 0-row, 0-col tibble (not NULL), so the empty
+  # fallback must fire on row count: a season with no compound statistics
+  # still needs the columns the pivot below transmutes.
+  compound <- dplyr::bind_rows(parts)
+  if (!nrow(compound)) {
+    compound <- tibble::tibble(
       gameId = integer(),
       playerId = character(),
       category = character(),
@@ -295,6 +299,7 @@ build_statistic_player_game <- function(game_player_stats, nfl_snap_counts) {
       statistic = character(),
       statistic_value = double()
     )
+  }
 
   simple <- gps |>
     dplyr::filter(

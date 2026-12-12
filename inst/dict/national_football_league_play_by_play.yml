@@ -1,4 +1,4 @@
-dataset: nfl_pbp
+dataset: national_football_league_play_by_play
 source: nflverse nflreadr::load_pbp (seasons 2022 to the current NFL season)
 grain: one NFL play (regular season and postseason)
 key: (game_id, play_id)

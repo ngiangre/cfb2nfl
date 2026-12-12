@@ -616,12 +616,12 @@ conform_to_dict <- function(x, dataset) {
 
 #' Clean NFL play-by-play (nflverse)
 #'
-#' Conforms the pull to `inst/dict/nfl_pbp.yml` ([conform_to_dict()]) and keeps
+#' Conforms the pull to `inst/dict/national_football_league_play_by_play.yml` ([conform_to_dict()]) and keeps
 #' one row per `(game_id, play_id)`.
 #'
 #' @param nfl_pbp Raw tibble from [ingest_nfl_pbp()].
 #' @return A tibble, one row per NFL play (unique on `game_id`, `play_id`),
-#'   with the columns and types of `inst/dict/nfl_pbp.yml`.
+#'   with the columns and types of `inst/dict/national_football_league_play_by_play.yml`.
 #' @family clean stage
 #' @export
 #' @examples
@@ -637,7 +637,7 @@ conform_to_dict <- function(x, dataset) {
 #' clean_nfl_pbp(pbp)[c("game_id", "play_id", "rusher_player_id", "epa")]
 #' }
 clean_nfl_pbp <- function(nfl_pbp) {
-  conform_to_dict(nfl_pbp, "nfl_pbp") |>
+  conform_to_dict(nfl_pbp, "national_football_league_play_by_play") |>
     dplyr::distinct(.data$game_id, .data$play_id, .keep_all = TRUE)
 }
 
@@ -645,12 +645,12 @@ clean_nfl_pbp <- function(nfl_pbp) {
 #'
 #' Adds `season` (the first four characters of `nflverse_game_id`, which
 #' nflverse does not ship as a column) so the table splices by season like
-#' the others, then conforms to `inst/dict/nfl_participation.yml`.
+#' the others, then conforms to `inst/dict/national_football_league_participation.yml`.
 #'
 #' @param nfl_participation Raw tibble from [ingest_nfl_participation()].
 #' @return A tibble, one row per NFL play (unique on `nflverse_game_id`,
 #'   `play_id`), with `season` added and the columns and types of
-#'   `inst/dict/nfl_participation.yml`.
+#'   `inst/dict/national_football_league_participation.yml`.
 #' @family clean stage
 #' @export
 #' @examples
@@ -670,7 +670,7 @@ clean_nfl_pbp <- function(nfl_pbp) {
 clean_nfl_participation <- function(nfl_participation) {
   x <- tibble::as_tibble(nfl_participation %||% tibble::tibble())
   x$season <- as.integer(substr(x$nflverse_game_id, 1, 4))
-  conform_to_dict(x, "nfl_participation") |>
+  conform_to_dict(x, "national_football_league_participation") |>
     dplyr::distinct(.data$nflverse_game_id, .data$play_id, .keep_all = TRUE)
 }
 

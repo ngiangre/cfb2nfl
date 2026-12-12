@@ -24,10 +24,13 @@ The weekly roster source is reported through its derived membership fact.
 # The toy play-by-play and participation, published to a data directory.
 dir <- tempfile()
 dir.create(dir)
-arrow::write_parquet(example_nfl_pbp(), file.path(dir, "nfl_pbp.parquet"))
+arrow::write_parquet(
+  example_nfl_pbp(),
+  file.path(dir, "national_football_league_play_by_play.parquet")
+)
 arrow::write_parquet(
   example_nfl_participation(),
-  file.path(dir, "nfl_participation.parquet")
+  file.path(dir, "national_football_league_participation.parquet")
 )
 nfl_play_row_counts(dir)
 }
@@ -39,6 +42,7 @@ Other refresh mode:
 \code{\link[=estimate_refresh_calls]{estimate_refresh_calls()}},
 \code{\link[=game_fact_path]{game_fact_path()}},
 \code{\link[=game_facts_asset]{game_facts_asset()}},
+\code{\link[=nfl_play_published_names]{nfl_play_published_names()}},
 \code{\link{nfl_play_sources}},
 \code{\link[=nfl_refresh_is_full]{nfl_refresh_is_full()}},
 \code{\link[=nfl_refresh_seasons]{nfl_refresh_seasons()}},

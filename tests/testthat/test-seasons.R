@@ -583,7 +583,7 @@ test_that("nfl_play_row_counts counts each published table's seasons", {
   dir <- withr::local_tempdir()
   arrow::write_parquet(
     data.frame(season = c(2025L, 2025L, 2026L)),
-    file.path(dir, "nfl_pbp.parquet")
+    file.path(dir, "national_football_league_play_by_play.parquet")
   )
   arrow::write_parquet(
     data.frame(season = c(2025L, 2026L, 2026L)),
@@ -592,8 +592,60 @@ test_that("nfl_play_row_counts counts each published table's seasons", {
   out <- nfl_play_row_counts(dir)
   expect_identical(
     out$table,
-    c("nfl_pbp", "nfl_pbp", "fact_membership_week", "fact_membership_week")
+    c(
+      "national_football_league_play_by_play",
+      "national_football_league_play_by_play",
+      "fact_membership_week",
+      "fact_membership_week"
+    )
   )
   expect_identical(out$rows, c(2L, 1L, 1L, 2L))
   expect_identical(nrow(nfl_play_row_counts(withr::local_tempdir())), 0L)
+})
+
+test_that("refresh_nfl_statistic_player_game splices the NFL seasons", {
+  skip_if_not_installed("arrow")
+  withr::local_dir(withr::local_tempdir())
+  dir.create("data")
+  # The college side contributes nothing; the snap-count side is the NFL grain.
+  snaps <- data.frame(
+    game_id = c("2025_01_GB_CHI", "2026_01_GB_CHI"),
+    pfr_game_id = c("2025_01_GB_CHI", "2026_01_GB_CHI"),
+    season = c(2025L, 2026L),
+    game_type = "REG",
+    week = 1L,
+    player = "Za'Darius Smith",
+    pfr_player_id = "smithza00",
+    position = "DL",
+    team = "GNB",
+    opponent = "CHI",
+    offense_snaps = 10L,
+    offense_pct = "100%",
+    defense_snaps = 0L,
+    defense_pct = "0%",
+    st_snaps = 0L,
+    st_pct = "0%"
+  )
+  arrow::write_parquet(snaps, "data/nfl_snap_counts.parquet")
+  old <- data.frame(
+    game_identifier = "1",
+    season = 2025L,
+    league = "college_football_data",
+    statistic_category = "passing",
+    statistic = "pass_yards",
+    identifier_namespace = "college_football_data_athlete",
+    identifier_value = "1",
+    statistic_value = 300
+  )
+  arrow::write_parquet(old, "data/statistic_player_game.parquet")
+
+  out <- refresh_nfl_statistic_player_game(
+    "data/statistic_player_game.parquet",
+    2026
+  )
+  expect_setequal(
+    unique(out$league),
+    c("college_football_data", "national_football_league")
+  )
+  expect_true(2026L %in% out$season[out$league == "national_football_league"])
 })
