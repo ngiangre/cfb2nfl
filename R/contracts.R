@@ -6502,3 +6502,84 @@ contract_fact_assessment <- function(
     pointblank::interrogate()
   enforce_contract(agent, "fact_assessment", stop_on_fail)
 }
+
+#' Contract for the concept dimension
+#'
+#' Validates `build_dimension_concept()` output: one row per `(scheme, code)`,
+#' every label present except the single observed-but-undocumented roster
+#' status `E01`, the season statistics' `broader` resolving to a
+#' `statistic_phase` row, and the expected schemes all present.
+#'
+#' @param concepts Output of `build_dimension_concept()`.
+#' @param stop_on_fail Abort on failure? `FALSE` records the result for the
+#'   audit log instead (the `ok_*` target pattern).
+#' @return A pointblank agent.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' concepts <- build_dimension_concept(
+#'   example_target("play_types"),
+#'   example_target("play_stat_types"),
+#'   stat_taxonomy()
+#' )
+#' pointblank::all_passed(contract_dimension_concept(concepts, stop_on_fail = FALSE))
+#' }
+contract_dimension_concept <- function(concepts, stop_on_fail = TRUE) {
+  rlang::check_installed(
+    "pointblank",
+    reason = "to run the concept data contract."
+  )
+  concepts <- dplyr::collect(concepts)
+  agent <- pointblank::create_agent(concepts, label = "dimension_concept") |>
+    pointblank::col_exists(c(
+      "scheme",
+      "code",
+      "notation",
+      "label",
+      "broader",
+      "definition",
+      "source"
+    )) |>
+    pointblank::col_vals_not_null(pointblank::vars(scheme, code, source)) |>
+    pointblank::rows_distinct(pointblank::vars(scheme, code)) |>
+    pointblank::col_vals_in_set(
+      "scheme",
+      c(
+        "college_football_data_play_type",
+        "college_football_data_play_statistic_type",
+        "season_statistic",
+        "statistic_phase",
+        "conference_tier",
+        "position_group",
+        "position_code",
+        "membership_role",
+        "national_football_league_roster_status"
+      )
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        all(x$label[!is.na(x$label)] != "")
+      },
+      label = "labels are non-blank where present"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        unlabeled <- x[is.na(x$label), ]
+        nrow(unlabeled) == 1L &&
+          unlabeled$code == "E01" &&
+          unlabeled$scheme == "national_football_league_roster_status"
+      },
+      label = "the only unlabeled code is the undocumented status E01"
+    ) |>
+    pointblank::specially(
+      fn = function(x) {
+        stats <- x[x$scheme == "season_statistic", ]
+        phases <- x$code[x$scheme == "statistic_phase"]
+        all(stats$broader %in% phases)
+      },
+      label = "season statistics resolve their phase inside the table"
+    ) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "dimension_concept", stop_on_fail)
+}

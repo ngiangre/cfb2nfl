@@ -1148,6 +1148,15 @@ list(
     )
   ),
   tar_target(
+    ok_dimension_concept,
+    pointblank::all_passed(
+      contract_dimension_concept(
+        dimension_concept,
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  tar_target(
     ok_fact_draft_selection,
     pointblank::all_passed(
       contract_fact_draft_selection(
@@ -1321,6 +1330,7 @@ list(
       transfer_links = ok_transfer_links,
       dimension_identifier = ok_dimension_identifier,
       dimension_person = ok_dimension_person,
+      dimension_concept = ok_dimension_concept,
       fact_draft_selection = ok_fact_draft_selection,
       dimension_place = ok_dimension_place,
       dimension_organization = ok_dimension_organization,
@@ -1881,6 +1891,14 @@ list(
     fact_draft_selection,
     build_fact_draft_selection(picks, nfl_draft_picks, dimension_identifier)
   ),
+  # ---- concept dimension (F26 slice 7) ---------------------------------------
+  # One row per coded value; derived in track mode from the published
+  # vocabularies (no new parquet). The three source vocabularies keep their
+  # parquet for one release; slice 10 retires them.
+  tar_target(
+    dimension_concept,
+    build_dimension_concept(play_types, play_stat_types, stat_taxonomy_tbl)
+  ),
   # ---- season, organization and place dimensions (F26 slice 3a) -------------
   tar_target(membership_seasons, min(tiers$season):current_season()),
   # Organization keys must precede the membership facts. Venue and home-place
@@ -2090,6 +2108,7 @@ list(
         nfl_snap_counts = nfl_snap_counts,
         combine = combine,
         stat_taxonomy = stat_taxonomy_tbl,
+        dimension_concept = dimension_concept,
         player_season_changes = player_season_changes,
         person_season = person_season,
         career_summary = career,
@@ -2450,6 +2469,13 @@ list(
         "clean",
         keys = c("category", "statType"),
         contract_passed = ok_stat_taxonomy
+      ),
+      audit_step(
+        dimension_concept,
+        "build_dimension_concept",
+        "link",
+        keys = c("scheme", "code"),
+        contract_passed = ok_dimension_concept
       ),
       # One row per transfer id folded into an NFL id: n_rows_out is the count.
       audit_step(

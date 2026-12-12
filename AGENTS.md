@@ -96,7 +96,8 @@ all of it. Years 2010–2026.
 | `data/fact_play.parquet` | one play (lazy table) | key `play_identifier` (string); `game_identifier` joins `fact_game`; `(game_identifier, offense_side)`/`(game_identifier, defense_side)` join `fact_team_game`; only the operational `season` is duplicated, no copied game context. `play_stats.playId` joins `play_identifier`. ~280 calls for every season (one per played week) |
 | `games`, `plays` (**DuckDB compatibility views only**) | old wide game / old play shape | rebuilt from the three facts for one release (slice 10 removes them); `data/games.parquet` and `data/plays.parquet` are retired as pipeline inputs, nothing reads them (decision 0066) |
 | `data/play_stats.parquet` | **long**: athlete-play-stat | key `(playId, athleteId, statTypeId)`; `athleteId` is the shared athlete namespace (no name guard); `playId` → `fact_play.play_identifier`. Pulled per game: the current season weekly (2026 on), past seasons only when backfilled (2025 and 2024 so far); the rest have no rows yet |
-| `data/play_types.parquet`, `data/play_stat_types.parquet` | one play / play-stat type | key `id`; display dimensions for `fact_play.playTypeId` / `play_stats.statTypeId`. CFBD's `Uncategorized`/`placeholder` types are kept |
+| `data/play_types.parquet`, `data/play_stat_types.parquet` | one play / play-stat type | key `id`; display dimensions for `fact_play.playTypeId` / `play_stats.statTypeId`. CFBD's `Uncategorized`/`placeholder` types are kept. Replaced by `dimension_concept` (slice 7); retired in slice 10 |
+| `dimension_concept` (DuckDB-only) | one coded value | key `(scheme, code)`; every vocabulary the tables key on — play types, play-stat types, season statistics (with `statistic_phase` as `broader`), conference tiers, position groups and raw position codes, membership roles, NFL roster statuses (decision 0069). `play_types`/`play_stat_types`/`stat_taxonomy` keep their published form for one release |
 | `data/statistic_player_play.parquet` | **long**: athlete-play-stat (lazy) | F26 slice 5 (decision 0067): `play_identifier` joins `fact_play`; source ids (`identifier_namespace`/`identifier_value`), never `person_key`; `game_identifier`/`season` are operational splice keys only |
 | `data/statistic_player_game.parquet` | **long**: player-game-stat (lazy) | pools CFBD `game_player_stats` + NFL `nfl_snap_counts` under `league`; compounds split; `_pct` dropped; season is the splice key |
 | `data/statistic_team_game.parquet` | **long**: team-game-stat | compounds split (`thirdDownEff` "3-12" → `third_down_conversions`/`third_down_attempts`); possession time in seconds; `organization_key` from the CFBD team id |
@@ -389,7 +390,7 @@ all of it. Years 2010–2026.
   refresh mode (`refresh.R`), ingest stage (`ingest.R`), clean stage
   (`clean.R`, `conference_tiers.R`, `stat_taxonomy.R`), link stage
   (`link.R`, `combine.R`, `identity.R`, `organizations.R`, `memberships.R`,
-  `game_facts.R`), features stage (`features.R`, `teams.R`,
+  `game_facts.R`, `concepts.R`), features stage (`features.R`, `teams.R`,
   `position_path.R`, `usage.R`, `player_game.R`, `play_involvement.R`,
   `absence.R`, `season_arc.R`, `game_production.R`, `combine_funnel.R`),
   outcomes stage (`outcomes.R`, `career_end.R`, `competing_outcomes.R`),

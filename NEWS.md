@@ -1,5 +1,20 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- One concept table for every coded value (feature F26 slice 7, issue
+  [#196](https://github.com/ngiangre/cfb2nfl/issues/196)):
+  `dimension_concept` (bundle-only) holds one row per coded value, keyed
+  `(scheme, code)` — the CFBD play types and play-stat types, the season
+  statistics with their game phase, the phases themselves, conference tiers,
+  harmonized position groups and their raw source codes, membership roles,
+  and the NFL roster statuses labeled from the nflverse roster-status
+  dictionary (observed-but-undocumented `E01` stays unlabeled rather than
+  guessed). The three vocabulary tables it replaces keep their published
+  form for one release and retire in slice 10. The stat-taxonomy labels are
+  spelled out ("QB hurries" → "Quarterback hurries", "(yds)" → "(yards)");
+  the one card whose figure text changes re-renders with a fresh thumbnail.
+  No CFBD requests changed. See
+  [decision 0069](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0069-one-concept-table-for-every-coded-value.md).
+
 - One assessment table (feature F26 slice 6, issue
   [#195](https://github.com/ngiangre/cfb2nfl/issues/195)):
   `fact_assessment.parquet` pools every evaluator rating or measurement —

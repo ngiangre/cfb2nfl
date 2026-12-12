@@ -29,8 +29,9 @@ dictionaries next to this file, one YAML per table:
 | `statistic_team_season` | **long**: team-season-statistic (games, wins, losses, SRS, SP+), off the coach rows | [`dict/statistic_team_season.yml`](dict/statistic_team_season.yml) |
 | `statistic_player_career` | **long**: NFL career totals melted off the draft-pick row | [`dict/statistic_player_career.yml`](dict/statistic_player_career.yml) |
 | `fact_assessment` | **long**: one evaluator rating or measurement per row, epoch-tagged (decision 0068) | [`dict/fact_assessment.yml`](dict/fact_assessment.yml) |
-| `play_types` | one play type (display dimension) | [`dict/play_types.yml`](dict/play_types.yml) |
-| `play_stat_types` | one play-stat type (display dimension) | [`dict/play_stat_types.yml`](dict/play_stat_types.yml) |
+| `dimension_concept` | one coded value (scheme, code): every vocabulary the tables key on (F26 slice 7) | [`dict/dimension_concept.yml`](dict/dimension_concept.yml) |
+| `play_types` | one play type (display dimension; replaced by `dimension_concept`, retired in slice 10) | [`dict/play_types.yml`](dict/play_types.yml) |
+| `play_stat_types` | one play-stat type (display dimension; replaced by `dimension_concept`, retired in slice 10) | [`dict/play_stat_types.yml`](dict/play_stat_types.yml) |
 | `nfl_draft_picks` | one NFL draft pick | [`dict/nfl_draft_picks.yml`](dict/nfl_draft_picks.yml) |
 | `nfl_rosters` | compatibility view: one player-season on an NFL roster | [`dict/nfl_rosters.yml`](dict/nfl_rosters.yml) |
 | `nfl_player_stats` | one NFL player-season (regular season) | [`dict/nfl_player_stats.yml`](dict/nfl_player_stats.yml) |
@@ -39,7 +40,7 @@ dictionaries next to this file, one YAML per table:
 | `nfl_snap_counts` | one NFL player-game, 2022 on: offense / defense / special-teams snaps | [`dict/nfl_snap_counts.yml`](dict/nfl_snap_counts.yml) |
 | `nfl_rosters_weekly` | compatibility view: one player on one team's roster in one week, 2022 on: status | [`dict/nfl_rosters_weekly.yml`](dict/nfl_rosters_weekly.yml) |
 | `combine` | one NFL Scouting Combine invitee (pre-draft measurables) | [`dict/combine.yml`](dict/combine.yml) |
-| `stat_taxonomy` | one (category, statType) pair | [`dict/stat_taxonomy.yml`](dict/stat_taxonomy.yml) |
+| `stat_taxonomy` | one (category, statType) pair (replaced by `dimension_concept`, retired in slice 10) | [`dict/stat_taxonomy.yml`](dict/stat_taxonomy.yml) |
 | `player_season_changes` | one player-season (stat-line grain) + change features (renamed from `ps_change`; no labels) | [`dict/player_season_changes.yml`](dict/player_season_changes.yml) |
 | `career_summary` | one player's college career | [`dict/career_summary.yml`](dict/career_summary.yml) |
 | `player_game` | one player in one game (stat line + team, opponent, Elo, team games) | [`dict/player_game.yml`](dict/player_game.yml) |
@@ -87,7 +88,16 @@ Every bundle also carries two generated metadata tables:
   out-of-time model frames and "career completed" logic must stop at these
   values.
 
-`stat_taxonomy` is **package data**, not a published parquet: it is hand-authored
+`dimension_concept` (F26 slice 7) is the one **vocabulary table**: a row per
+coded value, keyed `(scheme, code)`, covering the CFBD play types and
+play-stat types, the season statistics (with their phase as `broader`), the
+statistic phases themselves, conference tiers, harmonized position groups
+and their raw source codes, membership roles, and NFL roster statuses
+(labeled from the nflverse roster-status dictionary; observed-but-undocumented
+`E01` stays unlabeled rather than guessed). The three vocabulary tables it
+replaces — `play_types`, `play_stat_types`, `stat_taxonomy` — keep their
+published form for one release and are retired in slice 10. `stat_taxonomy`
+itself is **package data**, not a published parquet: it is hand-authored
 in `inst/extdata/stat_taxonomy.csv`, read via `stat_taxonomy()`, and materialized
 into the DuckDB bundle (so SQL users get phase/labels). It maps each
 `(category, statType)` in the long `player_stats` to a game **phase**
@@ -96,7 +106,8 @@ stats interpretable — a bare `TD` becomes "Passing touchdowns" vs "Defensive
 touchdowns". Keyed at `(category, statType)` grain because a category alone can
 be phase-ambiguous (`fumbles/FUM` is offense, `fumbles/REC` is defense).
 `contract_stat_taxonomy()` enforces coverage of every pair present in
-`player_stats`.
+`player_stats`; `contract_dimension_concept()` enforces the concept table's
+key and label rules.
 
 The dictionaries document the **cleaned** schemas (e.g. `clean_picks` adds
 `playerId`/`drafted`). Published parquet and DuckDB base tables share one

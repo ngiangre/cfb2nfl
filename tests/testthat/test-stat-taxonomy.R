@@ -55,7 +55,7 @@ test_that("label_stats() joins a statistic_* slice on the snake-case names", {
   out <- label_stats(stats)
   expect_equal(
     out$label,
-    c("Passing touchdowns", "Defensive touchdowns", "QB hurries")
+    c("Passing touchdowns", "Defensive touchdowns", "Quarterback hurries")
   )
   expect_equal(nrow(out), nrow(stats))
   # Every taxonomy row has a distinct snake-case key.
