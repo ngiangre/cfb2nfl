@@ -47,7 +47,11 @@ fact <- build_fact_organization_membership(
   org,
   e$conference_tiers,
   e$coaches,
-  tibble::tibble(season = 2022L, team = "Oregon", conference = "Pac-12")
+  tibble::tibble(
+    season = 2022L,
+    recorded_team_name = "Oregon",
+    recorded_conference = "Pac-12"
+  )
 )
 contract_fact_organization_membership(fact, org, 2025L)
 }
@@ -121,6 +125,12 @@ Other contracts:
 \code{\link[=contract_season_coverage]{contract_season_coverage()}},
 \code{\link[=contract_semantic_model]{contract_semantic_model()}},
 \code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}},
+\code{\link[=contract_statistic_player_career]{contract_statistic_player_career()}},
+\code{\link[=contract_statistic_player_game]{contract_statistic_player_game()}},
+\code{\link[=contract_statistic_player_play]{contract_statistic_player_play()}},
+\code{\link[=contract_statistic_player_season]{contract_statistic_player_season()}},
+\code{\link[=contract_statistic_team_game]{contract_statistic_team_game()}},
+\code{\link[=contract_statistic_team_season]{contract_statistic_team_season()}},
 \code{\link[=contract_team_draft]{contract_team_draft()}},
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},

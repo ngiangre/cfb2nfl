@@ -5,7 +5,7 @@
 \title{Explorer player-season table}
 \usage{
 build_explorer_player_seasons(
-  player_stats,
+  statistic_player_season,
   tiers,
   teams,
   player_outcomes,
@@ -14,7 +14,8 @@ build_explorer_player_seasons(
 )
 }
 \arguments{
-\item{player_stats}{Cleaned long player stats.}
+\item{statistic_player_season}{Cleaned \code{statistic_player_season}
+(decision 0067); only the college rows carry recorded team/conference.}
 
 \item{tiers}{Conference tiers.}
 

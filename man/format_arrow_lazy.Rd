@@ -16,7 +16,7 @@ consumer collects it (\code{\link[=collect_cols]{collect_cols()}}).
 }
 \details{
 \itemize{
-\item A parquet \code{FileSystemDataset} (e.g. \code{arrow::open_dataset(plays_file)})
+\item A parquet \code{FileSystemDataset} (e.g. \code{arrow::open_dataset(fact_play_file)})
 is stored as a \strong{reference}: its file paths (relative to the project
 when inside it) and content hashes, a few hundred bytes. The published
 parquet in \verb{data/} is then not copied into \verb{_targets/objects/}. Because
@@ -46,7 +46,7 @@ substr(fmt, 1, 13) # a custom targets format string
 # In _targets.R: store the published plays parquet as a lazy reference.
 plays <- targets::tar_target(
   plays,
-  arrow::open_dataset(plays_file),
+  arrow::open_dataset(fact_play_file),
   format = fmt
 )
 plays$settings$name

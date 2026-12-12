@@ -1310,3 +1310,195 @@ splice_play_stats <- function(raw, play_stat_types, path) {
   pulled <- unique(fresh$gameId)
   dplyr::bind_rows(old[!old$gameId %in% pulled, ], fresh[, names(old)])
 }
+
+# ---- statistic tables (F26 slice 5, decision 0067) -------------------------
+
+#' Fresh player-game statistic rows from whatever raw arrived
+#'
+#' A refresh that pulled no college games (the NFL weekly run) or no snap
+#' counts (a college backfill of a pre-2022 season) still builds the other
+#' side: `NULL` becomes the empty typed table, whose rows contribute nothing.
+#'
+#' @param game_player_stats Cleaned college game box scores, or `NULL`.
+#' @param nfl_snap_counts Cleaned NFL snap counts, or `NULL`.
+#' @return The built `statistic_player_game` rows for both sides.
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Refresh mode only: the raw_* globals exist while the pipeline ingests.
+#' if (exists("raw_game_player_stats")) {
+#'   build_statistic_player_game_fresh(
+#'     clean_game_player_stats(raw_game_player_stats),
+#'     clean_nfl_snap_counts(raw_nfl_snap_counts)
+#'   )
+#' }
+#' }
+build_statistic_player_game_fresh <- function(
+  game_player_stats,
+  nfl_snap_counts
+) {
+  build_statistic_player_game(
+    game_player_stats %||% clean_game_player_stats(NULL),
+    nfl_snap_counts %||% clean_nfl_snap_counts(NULL)
+  )
+}
+
+#' Fresh player-season statistic rows from whatever raw arrived
+#'
+#' The same NULL-tolerant pairing as [build_statistic_player_game_fresh()],
+#' for the season grain: a college backfill leaves the NFL side empty and
+#' vice versa.
+#'
+#' @param player_stats Cleaned college season stats, or `NULL`.
+#' @param nfl_player_stats Cleaned NFL season totals, or `NULL`.
+#' @param organization `dimension_organization`.
+#' @return The built `statistic_player_season` rows for both sides.
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # Refresh mode only: the raw_* globals exist while the pipeline ingests.
+#' if (exists("raw_player_stats")) {
+#'   build_statistic_player_season_fresh(
+#'     clean_player_stats(raw_player_stats),
+#'     clean_nfl_player_stats(raw_nfl_player_stats),
+#'     dimension_organization
+#'   )
+#' }
+#' }
+build_statistic_player_season_fresh <- function(
+  player_stats,
+  nfl_player_stats,
+  organization
+) {
+  build_statistic_player_season(
+    player_stats %||% clean_player_stats(NULL),
+    nfl_player_stats %||% clean_nfl_player_stats(NULL),
+    organization
+  )
+}
+
+#' Splice the player-play statistic table game by game
+#'
+#' The statistic form of [splice_play_stats()] (decision 0045): the pulled
+#' games replace exactly their own rows in the published table (matched on
+#' `game_identifier`, the per-game splice key the table carries) and every
+#' other game is kept as published. A game the pull returned nothing for
+#' keeps its published rows. Before any pull exists, the empty typed table
+#' is written.
+#'
+#' @param raw Raw play stats for the pulled games, or `NULL` (nothing pulled).
+#' @param play_stat_types Cleaned dimension ([clean_play_stat_types()]).
+#' @param path The published parquet.
+#' @return A tibble of the published `statistic_player_play` schema.
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' types <- clean_play_stat_types(example_play_stat_types_raw())
+#' path <- tempfile(fileext = ".parquet")
+#' arrow::write_parquet(splice_statistic_player_play(NULL, types, path), path)
+#' pulled <- unnest_clock(example_play_stats_raw())
+#' first <- splice_statistic_player_play(pulled, types, path)
+#' arrow::write_parquet(first, path)
+#' revised <- dplyr::mutate(pulled, stat = c(14L, 1L))
+#' splice_statistic_player_play(revised, types, path)
+#' }
+splice_statistic_player_play <- function(raw, play_stat_types, path) {
+  old <- if (file.exists(path)) {
+    arrow::read_parquet(path)
+  } else {
+    build_statistic_player_play(clean_play_stats(NULL, play_stat_types))
+  }
+  if (is.null(raw) || !nrow(raw)) {
+    return(old)
+  }
+  fresh <- build_statistic_player_play(clean_play_stats(raw, play_stat_types))
+  if (!setequal(names(fresh), names(old))) {
+    cli::cli_abort(c(
+      "Fresh play statistics do not match the published columns in {.path {path}}.",
+      "i" = "A schema change needs every pulled season re-pulled."
+    ))
+  }
+  pulled <- unique(fresh$game_identifier)
+  dplyr::bind_rows(old[!old$game_identifier %in% pulled, ], fresh[, names(old)])
+}
+
+#' Splice NFL seasons into the published player-game statistic table
+#'
+#' The refresh-nfl path (decision 0049) rebuilds only the NFL assets, so the
+#' mixed `statistic_player_game` gets its NFL rows spliced straight from the
+#' freshly written `nfl_snap_counts.parquet` while the college rows are kept
+#' exactly as published — no CFBD call, no pipeline target. A published file
+#' is required.
+#'
+#' @param path The published `statistic_player_game.parquet`.
+#' @param seasons The NFL seasons to replace.
+#' @return The spliced tibble, invisibly (also written to `path`).
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # The splice rewrites the published parquet, so it needs a full refresh.
+#' if (file.exists("data/statistic_player_game.parquet")) {
+#'   refresh_nfl_statistic_player_game("data/statistic_player_game.parquet", 2026)
+#' }
+#' }
+refresh_nfl_statistic_player_game <- function(path, seasons) {
+  if (!file.exists(path)) {
+    cli::cli_abort(c(
+      "Season splice needs the published {.path {path}} to splice into.",
+      "i" = "Run a full refresh first."
+    ))
+  }
+  old <- arrow::read_parquet(path)
+  fresh <- build_statistic_player_game(
+    clean_game_player_stats(NULL),
+    clean_nfl_snap_counts(arrow::read_parquet(
+      "data/nfl_snap_counts.parquet"
+    ))
+  )
+  fresh <- fresh[fresh$league == "national_football_league", , drop = FALSE]
+  fresh <- fresh[fresh$season %in% seasons, , drop = FALSE]
+  out <- dplyr::bind_rows(
+    old[
+      !(old$league == "national_football_league" & old$season %in% seasons),
+      ,
+      drop = FALSE
+    ],
+    fresh
+  )
+  arrow::write_parquet(out, path)
+  invisible(out)
+}
+
+#' Seasons a mixed-league statistic table's splice covers
+#'
+#' `statistic_player_game` and `statistic_player_season` pool a CFBD source
+#' and an NFL source, so a season-scoped splice must consider both sides'
+#' windows (decision 0067): the union of the college source's selected
+#' seasons and the NFL source's seasons inside the NFL window.
+#'
+#' @param college_source A CFBD source name (see `refresh_source_groups`).
+#' @param nfl_source An NFL source name.
+#' @param spec The seasons selector.
+#' @param date The date the windows are evaluated at.
+#' @return An integer vector of seasons, sorted and unique.
+#' @family refresh mode
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' statistic_refresh_seasons("game_player_stats", "nfl_snap_counts")
+#' }
+statistic_refresh_seasons <- function(
+  college_source,
+  nfl_source,
+  spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
+  date = Sys.Date()
+) {
+  sort(unique(c(
+    refresh_seasons(spec, college_source, date = date),
+    nfl_refresh_seasons(spec, nfl_source, date = date)
+  )))
+}

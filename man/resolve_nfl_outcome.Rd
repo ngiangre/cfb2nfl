@@ -4,7 +4,7 @@
 \alias{resolve_nfl_outcome}
 \title{Resolve a single player's NFL outcome (drafted or undrafted-signed)}
 \usage{
-resolve_nfl_outcome(subject, picks_nfl, nfl_rosters, nfl_player_stats)
+resolve_nfl_outcome(subject, picks_nfl, nfl_rosters, statistic_player_season)
 }
 \arguments{
 \item{subject}{A one-row tibble/list with \code{playerId} (CFBD athlete id,
@@ -17,8 +17,9 @@ name collisions.}
 \item{nfl_rosters}{Cleaned NFL rosters (\code{\link[=clean_nfl_rosters]{clean_nfl_rosters()}}); must carry
 \code{player_name}.}
 
-\item{nfl_player_stats}{Cleaned NFL player-season stats
-(\code{\link[=clean_nfl_player_stats]{clean_nfl_player_stats()}}); used for career games.}
+\item{statistic_player_season}{Long player-season statistics
+(\code{\link[=build_statistic_player_season]{build_statistic_player_season()}}); its NFL rows (\code{gsis_id} is
+\code{identifier_value}) supply career games.}
 }
 \value{
 A one-row tibble: \code{nfl_status}
@@ -49,7 +50,7 @@ treat their longevity as a ">=" outcome (decision 0014).
 \dontrun{
 picks_nfl <- link_nfl_draft(example_picks(), example_nfl_draft_picks())
 rosters <- example_nfl_rosters()
-stats <- example_nfl_player_stats()
+stats <- example_target("statistic_player_season")
 cols <- c("nfl_status", "nfl_match_method", "gsis_id", "draft_overall")
 # Drafted: bridged by draft slot.
 brooks <- tibble::tibble(

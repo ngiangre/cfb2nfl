@@ -1,7 +1,7 @@
 test_that("build_conference_tiers assigns season-aware tiers", {
   ps <- data.frame(
     season = c(2015L, 2015L, 2023L, 2024L, 2012L, 2013L, 2015L),
-    conference = c(
+    recorded_conference = c(
       "SEC", # Power
       "Sun Belt", # G5
       "Pac-12", # Power pre-2024

@@ -210,6 +210,14 @@ utils::globalVariables(c(
   "chain",
   "earlier_entrant",
   "earlier_draft",
+  # pointblank::vars() targets in the statistic-table contracts (F26 slice 5)
+  "game_identifier",
+  "identifier_namespace",
+  "play_identifier",
+  "statistic",
+  "statistic_category",
+  "statistic_type_number",
+  "statistic_value",
   # parity_snapshot()/parity_diff()
   "section",
   "section_a",

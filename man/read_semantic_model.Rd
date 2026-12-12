@@ -17,7 +17,9 @@ A list: \code{classes} (\code{code}, \code{definition}, \code{source}, \code{par
 \code{tables} (\code{name}, \code{class}, \code{source_named}), \code{columns} (\code{table}, \code{name}, \code{property}),
 \code{foreign_keys} (one row per column pair: \code{table}, \code{column},
 \code{references_table}, \code{references_column}, \code{property}, \code{constraint}, the
-key the pair belongs to, and \code{position} within it), \code{prefixes} (a named character vector),
+key the pair belongs to, and \code{position} within it), \code{unreferenced_keys}
+(\code{table}, \code{column}, \code{reason} — keys with no resolvable foreign table),
+\code{prefixes} (a named character vector),
 \code{external_terms} (\code{curie}, \code{label}, \code{kind}, \code{ontology}) and \code{concepts}
 (\code{code}, \code{notation}, \code{scheme}, \code{definition}, \code{source}). The last three are
 empty when the YAML declares none.

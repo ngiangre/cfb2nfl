@@ -152,9 +152,12 @@ list(
   tar_target(
     raw_play_stats_chunk,
     if (refresh_enabled()) {
-      path <- "data/play_stats.parquet"
+      path <- "data/statistic_player_play.parquet"
       published <- if (file.exists(path)) {
-        arrow::read_parquet(path, col_select = "gameId")$gameId
+        arrow::read_parquet(
+          path,
+          col_select = "game_identifier"
+        )$game_identifier
       }
       ids <- play_stats_games_to_pull(
         play_stats_grid,
@@ -476,6 +479,151 @@ list(
     format = "file"
   ),
   tar_target(nfl_snap_counts, arrow::read_parquet(nfl_snap_counts_file)),
+  # The six statistic tables (F26 slice 5, decision 0067): one long table per
+  # bearer and grain, published alongside the legacy tables they are built
+  # from until the legacy files retire (slice 10). Rows carry source
+  # identifiers, never person_key, and the season column is the splice key.
+  tar_target(
+    statistic_player_play_file,
+    parquet_asset(
+      "data/statistic_player_play.parquet",
+      function() {
+        splice_statistic_player_play(
+          raw_play_stats,
+          play_stat_types,
+          "data/statistic_player_play.parquet"
+        )
+      }
+    ),
+    format = "file"
+  ),
+  tar_target(
+    statistic_player_play,
+    arrow::open_dataset(statistic_player_play_file),
+    format = format_arrow_lazy()
+  ),
+  tar_target(
+    statistic_team_game_file,
+    parquet_asset(
+      "data/statistic_team_game.parquet",
+      function() {
+        splice_seasons(
+          build_statistic_team_game(game_team_stats),
+          "data/statistic_team_game.parquet",
+          "season",
+          refresh_seasons(source = "game_team_stats"),
+          full = refresh_is_full(source = "game_team_stats")
+        )
+      }
+    ),
+    format = "file"
+  ),
+  tar_target(
+    statistic_team_game,
+    arrow::read_parquet(statistic_team_game_file)
+  ),
+  tar_target(
+    statistic_player_game_file,
+    parquet_asset(
+      "data/statistic_player_game.parquet",
+      function() {
+        seasons <- statistic_refresh_seasons(
+          "game_player_stats",
+          "nfl_snap_counts"
+        )
+        splice_seasons(
+          build_statistic_player_game_fresh(
+            game_player_stats,
+            nfl_snap_counts
+          ) |>
+            dplyr::filter(.data$season %in% seasons),
+          "data/statistic_player_game.parquet",
+          "season",
+          seasons,
+          full = refresh_is_full(source = "game_player_stats"),
+          within = "league"
+        )
+      }
+    ),
+    format = "file"
+  ),
+  tar_target(
+    statistic_player_game,
+    arrow::open_dataset(statistic_player_game_file),
+    format = format_arrow_lazy()
+  ),
+  # The college half on its own, so the model path never touches an NFL
+  # source in the pipeline graph (decision 0014): build_player_season reads
+  # this, not the pooled published table. Track mode reads the published
+  # file by path, not by target, to keep the NFL edge out of the graph.
+  tar_target(
+    statistic_player_season_college,
+    if (refresh_enabled()) {
+      build_statistic_player_season_college(
+        player_stats,
+        dimension_organization
+      )
+    } else {
+      dplyr::filter(
+        arrow::read_parquet("data/statistic_player_season.parquet"),
+        .data$league == "college_football_data"
+      )
+    }
+  ),
+  tar_target(
+    statistic_player_season_file,
+    parquet_asset(
+      "data/statistic_player_season.parquet",
+      function() {
+        seasons <- statistic_refresh_seasons(
+          "player_stats",
+          "nfl_player_stats"
+        )
+        splice_seasons(
+          build_statistic_player_season_fresh(
+            player_stats,
+            nfl_player_stats,
+            dimension_organization
+          ) |>
+            dplyr::filter(.data$season %in% seasons),
+          "data/statistic_player_season.parquet",
+          "season",
+          seasons,
+          full = refresh_is_full(source = "player_stats"),
+          within = "league"
+        )
+      }
+    ),
+    format = "file"
+  ),
+  tar_target(
+    statistic_player_season,
+    arrow::read_parquet(statistic_player_season_file)
+  ),
+  tar_target(
+    statistic_team_season_file,
+    parquet_asset(
+      "data/statistic_team_season.parquet",
+      function() build_statistic_team_season(fact_membership_season)
+    ),
+    format = "file"
+  ),
+  tar_target(
+    statistic_team_season,
+    arrow::read_parquet(statistic_team_season_file)
+  ),
+  tar_target(
+    statistic_player_career_file,
+    parquet_asset(
+      "data/statistic_player_career.parquet",
+      function() build_statistic_player_career(nfl_draft_picks)
+    ),
+    format = "file"
+  ),
+  tar_target(
+    statistic_player_career,
+    arrow::read_parquet(statistic_player_career_file)
+  ),
   tar_target(
     nfl_rosters_weekly_cleaned,
     if (refresh_enabled()) clean_nfl_rosters_weekly(raw_nfl_rosters_weekly)
@@ -496,7 +644,8 @@ list(
         link_combine(
           clean_combine(raw_combine),
           picks,
-          player_stats,
+          statistic_player_season,
+          fact_membership_season,
           roster,
           nfl_draft_picks,
           reused = reused
@@ -508,7 +657,22 @@ list(
   tar_target(combine, arrow::read_parquet(combine_file)),
   # conference_tiers is derived in either mode (decision 0017); its legacy
   # parquet is retired in favour of fact_organization_membership.
-  tar_target(tiers, build_conference_tiers(player_stats)),
+  # Conference evidence that precedes the organization dimension: the
+  # statistic table resolves teams to organization keys, so feeding it to the
+  # org build would be a cycle; the legacy season sheet carries the same
+  # (season, team, conference) facts as plain names (decision 0067).
+  tar_target(
+    college_conference_evidence,
+    player_stats |>
+      dplyr::transmute(
+        league = "college_football_data",
+        season,
+        recorded_team_name = team,
+        recorded_conference = conference
+      ) |>
+      dplyr::distinct()
+  ),
+  tar_target(tiers, build_conference_tiers(college_conference_evidence)),
   # Stat-phase taxonomy: hand-authored package data (inst/extdata), read via
   # stat_taxonomy(); makes the long player_stats interpretable (phase + labels).
   # Target is suffixed _tbl to avoid colliding with the stat_taxonomy()
@@ -580,7 +744,18 @@ list(
           nfl_rosters_weekly = membership_nfl_roster_weekly(
             fact_membership_week
           )$season,
-          nfl_participation = distinct_values(nfl_participation, "season")
+          nfl_participation = distinct_values(nfl_participation, "season"),
+          statistic_player_play = distinct_values(
+            statistic_player_play,
+            "season"
+          ),
+          statistic_team_game = statistic_team_game$season,
+          statistic_player_game = distinct_values(
+            statistic_player_game,
+            "season"
+          ),
+          statistic_player_season = statistic_player_season$season,
+          statistic_team_season = statistic_team_season$season
         ),
         required = c(
           required_seasons(c(
@@ -699,11 +874,61 @@ list(
     )
   ),
   tar_target(
+    ok_statistic_player_play,
+    pointblank::all_passed(contract_statistic_player_play(
+      statistic_player_play,
+      fact_play,
+      play_stat_types,
+      membership_roster(fact_membership_season, dimension_organization),
+      stop_on_fail = FALSE
+    ))
+  ),
+  tar_target(
+    ok_statistic_player_game,
+    pointblank::all_passed(contract_statistic_player_game(
+      statistic_player_game,
+      fact_game,
+      membership_roster(fact_membership_season, dimension_organization),
+      stop_on_fail = FALSE
+    ))
+  ),
+  tar_target(
+    ok_statistic_team_game,
+    pointblank::all_passed(contract_statistic_team_game(
+      statistic_team_game,
+      fact_game,
+      stop_on_fail = FALSE
+    ))
+  ),
+  tar_target(
+    ok_statistic_player_season,
+    pointblank::all_passed(contract_statistic_player_season(
+      statistic_player_season,
+      membership_roster(fact_membership_season, dimension_organization),
+      stop_on_fail = FALSE
+    ))
+  ),
+  tar_target(
+    ok_statistic_team_season,
+    pointblank::all_passed(contract_statistic_team_season(
+      statistic_team_season,
+      dimension_organization,
+      stop_on_fail = FALSE
+    ))
+  ),
+  tar_target(
+    ok_statistic_player_career,
+    pointblank::all_passed(contract_statistic_player_career(
+      statistic_player_career,
+      stop_on_fail = FALSE
+    ))
+  ),
+  tar_target(
     ok_player_game,
     pointblank::all_passed(
       contract_player_game(
         player_game,
-        game_player_stats,
+        statistic_player_game,
         games_joined,
         stop_on_fail = FALSE
       )
@@ -725,7 +950,7 @@ list(
     pointblank::all_passed(
       contract_conference_tiers(
         tiers,
-        player_stats,
+        statistic_player_season,
         stop_on_fail = FALSE
       )$coverage
     )
@@ -844,7 +1069,7 @@ list(
     ok_stat_taxonomy,
     pointblank::all_passed(
       contract_stat_taxonomy(
-        player_stats,
+        statistic_player_season,
         stat_taxonomy_tbl,
         stop_on_fail = FALSE
       )$coverage
@@ -1034,6 +1259,12 @@ list(
       fact_team_game = ok_fact_team_game,
       fact_play = ok_fact_play,
       play_stats = ok_play_stats,
+      statistic_player_play = ok_statistic_player_play,
+      statistic_player_game = ok_statistic_player_game,
+      statistic_team_game = ok_statistic_team_game,
+      statistic_player_season = ok_statistic_player_season,
+      statistic_team_season = ok_statistic_team_season,
+      statistic_player_career = ok_statistic_player_career,
       tiers = ok_tiers,
       coach_link = ok_coach_link,
       tier_link = ok_tier_link,
@@ -1157,7 +1388,13 @@ list(
   ),
 
   # ---- link -----------------------------------------------------------------
-  tar_target(player_season, build_player_season(player_stats)),
+  tar_target(
+    player_season,
+    build_player_season(
+      statistic_player_season_college,
+      fact_membership_season
+    )
+  ),
   tar_target(
     ps_coach,
     link_coaches(
@@ -1239,7 +1476,15 @@ list(
   # Player x game grain (decision 0035): one row per (playerId, gameId) with a
   # stat line; the shared base for per-game usage and opponent-adjusted
   # performance. Derived like career, not published parquet.
-  tar_target(player_game, build_player_game(game_player_stats, games_joined)),
+  tar_target(
+    player_game,
+    build_player_game(
+      statistic_player_game,
+      games_joined,
+      statistic_player_season,
+      fact_membership_season
+    )
+  ),
   # Playing time (issue #50, decision 0038): games appeared out of team games
   # per player-season-team, from player_game. A pipeline step only, not in the
   # DuckDB (decision 0041): read it with tar_read(player_usage).
@@ -1320,24 +1565,38 @@ list(
   # EPA post uses (R/play_involvement.R).
   tar_target(
     explorer_text_players,
-    {
-      logged_stats <- collect_cols(
-        play_stats,
-        c("gameId", "playId", "athleteId")
-      )
-      logged <- dplyr::filter(
+    build_play_text_players(
+      dplyr::filter(
         collect_play_cols(fact_play, c("id", "gameId", "playText")),
-        .data$gameId %in% logged_stats$gameId
-      )
-      build_play_text_players(
-        logged,
-        logged_stats,
-        build_play_mention_directory(
-          roster_enrolled,
-          dplyr::filter(games_joined, .data$id %in% logged$gameId)
+        .data$gameId %in%
+          distinct_values(statistic_player_play, "game_identifier")
+      ),
+      statistic_player_play,
+      build_play_mention_directory(
+        roster_enrolled,
+        dplyr::filter(
+          games_joined,
+          .data$id %in%
+            distinct_values(statistic_player_play, "game_identifier")
         )
       )
-    }
+    )
+  ),
+  tar_target(
+    athlete_names,
+    dplyr::inner_join(
+      dplyr::filter(
+        collect_cols(
+          dimension_identifier,
+          c("namespace", "identifier_value", "person_key")
+        ),
+        .data$namespace == "college_football_data_athlete"
+      ),
+      collect_cols(dimension_person, c("person_key", "full_name")),
+      by = "person_key"
+    ) |>
+      dplyr::select("identifier_value", "full_name") |>
+      dplyr::distinct()
   ),
   tar_target(
     explorer_plays,
@@ -1345,9 +1604,10 @@ list(
       fact_play,
       games_joined,
       teams,
-      play_stats,
+      statistic_player_play,
       explorer_player_seasons,
-      explorer_text_players
+      explorer_text_players,
+      athlete_names
     ),
     format = format_arrow_lazy()
   ),
@@ -1364,7 +1624,7 @@ list(
     pointblank::all_passed(contract_explorer_text_players(
       explorer_text_players,
       fact_play,
-      play_stats,
+      statistic_player_play,
       stop_on_fail = FALSE
     ))
   ),
@@ -1415,7 +1675,7 @@ list(
   tar_target(
     explorer_player_seasons,
     build_explorer_player_seasons(
-      player_stats,
+      statistic_player_season,
       tiers,
       explorer_teams,
       explorer_player_outcomes,
@@ -1494,7 +1754,8 @@ list(
     ok_explorer_players,
     pointblank::all_passed(contract_explorer_players(
       explorer_player_seasons,
-      player_stats,
+      statistic_player_season,
+      membership_roster(fact_membership_season, dimension_organization),
       explorer_player_files,
       stop_on_fail = FALSE
     ))
@@ -1515,7 +1776,7 @@ list(
       recruiting,
       picks_nfl,
       membership_nfl_roster(fact_membership_season),
-      nfl_player_stats,
+      statistic_player_season,
       nfl_draft_picks,
       roster = roster_enrolled,
       team_season = team_season
@@ -1551,6 +1812,10 @@ list(
         nfl_rosters_weekly = membership_nfl_roster_weekly(fact_membership_week),
         nfl_player_stats = nfl_player_stats,
         nfl_snap_counts = nfl_snap_counts,
+        statistic_player_play = statistic_player_play,
+        statistic_player_game = statistic_player_game,
+        statistic_player_season = statistic_player_season,
+        statistic_player_career = statistic_player_career,
         outcomes = outcomes
       ),
       transfer_links = transfer_links
@@ -1706,7 +1971,7 @@ list(
       dimension_organization,
       tiers,
       membership_coaches(fact_membership_season, dimension_organization),
-      dplyr::distinct(player_stats, season, team, conference)
+      college_conference_evidence
     )
   ),
   tar_target(
@@ -1747,7 +2012,7 @@ list(
           recruiting,
           picks_nfl,
           membership_nfl_roster(fact_membership_season),
-          nfl_player_stats,
+          statistic_player_season,
           nfl_draft_picks,
           roster = roster_enrolled,
           team_season = team_season,
@@ -1778,18 +2043,19 @@ list(
     build_duckdb(
       list(
         picks = picks,
-        player_stats = player_stats,
         recruiting = recruiting,
         fact_game = fact_game,
         fact_team_game = fact_team_game,
         fact_play = fact_play,
-        game_team_stats = game_team_stats,
-        game_player_stats = game_player_stats,
         play_types = play_types,
         play_stat_types = play_stat_types,
-        play_stats = play_stats,
+        statistic_player_play = statistic_player_play,
+        statistic_player_game = statistic_player_game,
+        statistic_team_game = statistic_team_game,
+        statistic_player_season = statistic_player_season,
+        statistic_team_season = statistic_team_season,
+        statistic_player_career = statistic_player_career,
         nfl_draft_picks = nfl_draft_picks,
-        nfl_player_stats = nfl_player_stats,
         nfl_pbp = nfl_pbp,
         nfl_participation = nfl_participation,
         nfl_snap_counts = nfl_snap_counts,
@@ -2039,6 +2305,58 @@ list(
         raw_nfl_player_stats,
         keys = c("gsis_id", "season"),
         contract_passed = ok_nfl_player_stats
+      ),
+      audit_step(
+        statistic_player_play,
+        "build_statistic_player_play",
+        "link",
+        raw_play_stats,
+        keys = c(
+          "play_identifier",
+          "identifier_value",
+          "statistic_type_number"
+        ),
+        contract_passed = ok_statistic_player_play
+      ),
+      audit_step(
+        statistic_player_game,
+        "build_statistic_player_game",
+        "link",
+        raw_game_player_stats,
+        keys = c("league", "game_identifier", "identifier_value", "statistic"),
+        contract_passed = ok_statistic_player_game
+      ),
+      audit_step(
+        statistic_team_game,
+        "build_statistic_team_game",
+        "link",
+        raw_game_team_stats,
+        keys = c("game_identifier", "organization_key", "statistic"),
+        contract_passed = ok_statistic_team_game
+      ),
+      audit_step(
+        statistic_player_season,
+        "build_statistic_player_season",
+        "link",
+        raw_player_stats,
+        keys = c("league", "season", "identifier_value", "statistic"),
+        contract_passed = ok_statistic_player_season
+      ),
+      audit_step(
+        statistic_team_season,
+        "build_statistic_team_season",
+        "link",
+        raw_coaches,
+        keys = c("organization_key", "season", "statistic"),
+        contract_passed = ok_statistic_team_season
+      ),
+      audit_step(
+        statistic_player_career,
+        "build_statistic_player_career",
+        "link",
+        raw_nfl_draft_picks,
+        keys = c("identifier_value", "statistic"),
+        contract_passed = ok_statistic_player_career
       ),
       audit_step(
         nfl_pbp,

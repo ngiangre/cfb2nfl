@@ -24,7 +24,10 @@ audit layer reports any such row inflation.
 }
 \examples{
 \dontrun{
-ps <- build_player_season(example_player_stats())
+ps <- build_player_season(
+  example_target("statistic_player_season"),
+  example_target("fact_membership_season")
+)
 out <- link_coaches(ps, example_coaches())
 # Brooks played for Saban in 2023 and for DeBoer after.
 out[out$playerId == "101", c("season", "team", "coach_name", "wins")]

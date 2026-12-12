@@ -32,6 +32,12 @@ pkgload::load_all(quiet = TRUE)
 
 nfl_paths <- file.path("data", paste0(nfl_play_sources, ".parquet"))
 names(nfl_paths) <- nfl_play_sources
+# The mixed player-game statistic table is spliced from the fresh snap
+# counts below (decision 0067), so it belongs to the NFL asset set.
+nfl_paths <- c(
+  nfl_paths,
+  statistic_player_game = "data/statistic_player_game.parquet"
+)
 nfl_assets <- c(nfl_paths, "data/fact_membership_week.parquet")
 seasons <- lapply(
   stats::setNames(nm = nfl_play_sources),
@@ -101,6 +107,14 @@ targets::tar_invalidate(tidyselect::any_of("fact_membership_week_file"))
 targets::tar_make(
   names = tidyselect::any_of("fact_membership_week_file"),
   shortcut = TRUE
+)
+
+# Splice the NFL rows of the mixed player-game statistic table straight from
+# the freshly written snap counts; the college rows are kept as published and
+# no CFBD call is made (decision 0067).
+refresh_nfl_statistic_player_game(
+  "data/statistic_player_game.parquet",
+  sort(unique(unlist(seasons)))
 )
 
 # Everything downstream in track mode: published parquet only, no API.

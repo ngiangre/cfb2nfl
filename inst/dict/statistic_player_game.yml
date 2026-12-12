@@ -1,0 +1,48 @@
+dataset: statistic_player_game
+source: "derived in-pipeline (build_statistic_player_game from cleaned game_player_stats and nfl_snap_counts; F26 slice 5, decision 0067)"
+grain: "LONG — one row per player-game-statistic"
+key: "league + game_identifier + identifier_value + statistic_category + statistic, unique"
+description: >
+  Game-level player statistics pooling CFBD box scores and NFL snap counts,
+  with league separating the two vocabularies. College game context (week,
+  teams, points) lives on fact_game/fact_team_game through game_identifier;
+  NFL rows join nfl_pbp through game_identifier. season stays only as the
+  operational splice and partition key (on college rows it must equal the
+  game's season). Rows carry source identifiers, never
+  person_key (decision 0067); resolve people through dimension_identifier.
+  The CFBD made/attempted compounds (C/ATT, XP, FG, kicking TOT) split into
+  two single-measure rows; unparseable placeholder values ("--") drop. A
+  lazy table (decision 0053): read it through collect_cols().
+columns:
+  - name: league
+    type: string
+    description: "college_football_data or national_football_league: the vocabulary the statistic name comes from."
+    provenance: derived (build_statistic_player_game)
+  - name: game_identifier
+    type: string
+    description: "The game id as text: a CFBD game id (joins fact_game) or an nflverse game id (joins nfl_pbp), per league."
+    provenance: raw (game_player_stats.gameId / nfl_snap_counts.game_id)
+  - name: identifier_namespace
+    type: string
+    description: "college_football_data_athlete (CFBD rows) or pro_football_reference (NFL snap-count rows)."
+    provenance: derived (build_statistic_player_game)
+  - name: identifier_value
+    type: string
+    description: "The player id as text in the row's namespace; foreign key to dimension_identifier."
+    provenance: raw (game_player_stats.playerId / nfl_snap_counts.pfr_player_id)
+  - name: statistic_category
+    type: string
+    description: "CFBD stat category, snake-cased (passing, rushing, defensive, ...); NA on NFL snap rows."
+    provenance: raw (game_player_stats.category)
+  - name: statistic
+    type: string
+    description: "The statistic name, snake-cased from the statType (or the split measure's name: completions, extra_points_made, offense_snaps, ...)."
+    provenance: raw (game_player_stats.statType / nfl_snap_counts snap columns)
+  - name: statistic_value
+    type: double
+    description: "The recorded value of the statistic."
+    provenance: raw
+  - name: season
+    type: int32
+    description: "Season year, the splice and partition key only; on college rows it equals the game's season (fact_game), on NFL rows it is the snap count's season."
+    provenance: raw (game_player_stats.season / nfl_snap_counts.season)

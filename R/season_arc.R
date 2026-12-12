@@ -1,6 +1,6 @@
 # Season arcs (issue #47, plans/explore-questions.md question 6): one stat per
 # player, one row per season, indexed by the player's career season. Built on
-# the fly from the cleaned player_stats where an investigation needs it, not
+# the fly from the statistic_player_season where an investigation needs it, not
 # bundled into the DuckDB asset (decision 0041).
 
 # The (category, statType) stats carried by the season-arc table. Each is a
@@ -15,50 +15,57 @@ season_arc_stat_map <- tibble::tribble(
 
 #' Season arc for one stat
 #'
-#' Pivots one `(category, statType)` stat of the long `player_stats` into one
+#' Pivots one `(category, statType)` stat of the long `statistic_player_season` into one
 #' row per player-season. A player on two teams in one season (27 player-seasons
 #' in the data, all transfers) is summed across the team rows, so the value is
 #' the season total. `season_index` is the player's career season: `1` for the
-#' first season with any stat line in `player_stats`, counted over all stats so
+#' first season with any stat line in `statistic_player_season`, counted over all stats so
 #' an index means the same season in every arc. The data starts in 2010, so a
 #' player who began earlier has index 1 at his first season in the data.
 #'
-#' @param player_stats Cleaned long player stats ([clean_player_stats()] output;
-#'   key `playerId`, `season`, `team`, `category`, `statType`, `stat`).
-#' @param category,stat_type A `category` and `statType` pair, e.g. `"passing"`
-#'   and `"YDS"`.
+#' @param statistic_player_season Long player-season statistics
+#'   (`statistic_player_season`; college rows are used).
+#' @param category,stat_type A `category` and `statType` pair as CFBD spells
+#'   them, e.g. `"passing"` and `"YDS"`; matched to the table's snake-case
+#'   `statistic_category`/`statistic`, and echoed in the output.
 #'
 #' @return One row per `(playerId, season)` with the stat line, with columns
-#'   `playerId`, `player`, `season`, `season_index`, `team` (the team with the
+#'   `playerId`, `season`, `season_index`, `team` (the team with the
 #'   larger share of the season), `category`, `statType`, `value`.
 #' @family features stage
 #' @export
 #' @examples
 #' \dontrun{
-#' arc <- season_arc(example_player_stats(), "rushing", "YDS")
-#' arc[c("player", "season", "season_index", "team", "value")]
+#' arc <- season_arc(example_target("statistic_player_season"), "rushing", "YDS")
+#' arc[c("playerId", "season", "season_index", "team", "value")]
 #' }
-season_arc <- function(player_stats, category, stat_type) {
-  career_index <- player_stats |>
+season_arc <- function(statistic_player_season, category, stat_type) {
+  stats <- college_player_season(statistic_player_season) |>
+    dplyr::mutate(
+      playerId = .data$identifier_value,
+      team = .data$recorded_team_name
+    )
+  career_index <- stats |>
     dplyr::distinct(.data$playerId, .data$season) |>
     dplyr::group_by(.data$playerId) |>
     dplyr::mutate(season_index = as.integer(dplyr::dense_rank(.data$season))) |>
     dplyr::ungroup()
 
-  per_team <- player_stats |>
+  # Callers name the stat as CFBD spells it ("YDS"); the table spells it out.
+  per_team <- stats |>
     dplyr::filter(
-      .data$category == .env$category,
-      .data$statType == .env$stat_type
+      .data$statistic_category == statistic_name(.env$category),
+      .data$statistic == statistic_name(.env$stat_type),
+      !is.na(.data$statistic_value)
     ) |>
-    dplyr::mutate(value = suppressWarnings(as.numeric(.data$stat))) |>
-    dplyr::filter(!is.na(.data$value)) |>
-    dplyr::group_by(.data$playerId, .data$player, .data$season, .data$team) |>
-    dplyr::summarise(value = sum(.data$value), .groups = "drop")
+    dplyr::summarise(
+      value = sum(.data$statistic_value),
+      .by = c("playerId", "season", "team")
+    )
 
   per_team |>
     dplyr::group_by(.data$playerId, .data$season) |>
     dplyr::summarise(
-      player = .data$player[1],
       team = .data$team[which.max(.data$value)],
       value = sum(.data$value),
       .groups = "drop"
@@ -70,7 +77,6 @@ season_arc <- function(player_stats, category, stat_type) {
     ) |>
     dplyr::select(
       "playerId",
-      "player",
       "season",
       "season_index",
       "team",
@@ -87,7 +93,8 @@ season_arc <- function(player_stats, category, stat_type) {
 #' defined at the top of this file) into one
 #' long table keyed by `(playerId, season, category, statType)`.
 #'
-#' @param player_stats Cleaned long player stats.
+#' @param statistic_player_season Long player-season statistics
+#'   (`statistic_player_season`).
 #' @param stat_map A table with `category` and `statType` columns.
 #' @return A tibble, one row per `(playerId, season, category, statType)` for
 #'   each stat in `stat_map` the player logged: the [season_arc()] rows
@@ -96,12 +103,19 @@ season_arc <- function(player_stats, category, stat_type) {
 #' @export
 #' @examples
 #' \dontrun{
-#' arcs <- build_season_arcs(example_player_stats())
+#' arcs <- build_season_arcs(example_target("statistic_player_season"))
 #' dplyr::count(arcs, category, statType)
 #' }
-build_season_arcs <- function(player_stats, stat_map = season_arc_stat_map) {
+build_season_arcs <- function(
+  statistic_player_season,
+  stat_map = season_arc_stat_map
+) {
   arcs <- lapply(seq_len(nrow(stat_map)), function(i) {
-    season_arc(player_stats, stat_map$category[[i]], stat_map$statType[[i]])
+    season_arc(
+      statistic_player_season,
+      stat_map$category[[i]],
+      stat_map$statType[[i]]
+    )
   })
   dplyr::bind_rows(arcs)
 }

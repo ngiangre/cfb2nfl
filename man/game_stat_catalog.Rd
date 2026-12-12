@@ -8,12 +8,17 @@ game_stat_catalog()
 }
 \value{
 A tibble: \code{category}, \code{stat_type}, \code{stat} (the two pasted, the
-key), reader-facing \code{label}, and bin \code{width}.
+key; CFBD's spelling, kept so the card's keys stay stable), reader-facing
+\code{label}, bin \code{width}, and \code{statistic_category}/\code{statistic}, the same stat
+as \code{statistic_player_game} names it (snake case; the six split
+measures are \code{completions}, \code{attempts}, \code{field_goals_made},
+\code{field_goal_attempts}, \code{extra_points_made}, \code{extra_point_attempts}).
 }
 \description{
-One row per count stat in \code{game_player_stats}. Composite strings are
-listed as their two parts (\verb{passing C/ATT} as completions and attempts,
-\verb{kicking FG} and \code{XP} as made and attempted); averages, longest gains,
+One row per count stat in the college rows of \code{statistic_player_game}.
+The table already splits composite strings into single measures, so
+completions and attempts, and field goals and extra points made and
+attempted, are plain statistics; averages, longest gains,
 percentages and QBR are left out because they are computed from the
 counts. Yards are binned 10 or 25 wide, sacks and tackles for loss (which
 come in halves) 0.5, every other count 1.
@@ -96,6 +101,7 @@ Other card helpers:
 \code{\link[=no_violations]{no_violations()}},
 \code{\link[=observability_by_position]{observability_by_position()}},
 \code{\link[=outcome_ledger]{outcome_ledger()}},
+\code{\link[=play_log_names]{play_log_names()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
 \code{\link[=population_leaves]{population_leaves()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},

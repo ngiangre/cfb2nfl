@@ -40,7 +40,7 @@ register_membership_readers(con)
 # Game lines only from the complete seasons, so the season still being played
 # does not change the band means.
 complete_through <- last_complete_cfb_season()
-pos <- signature_positions(collect(tbl(con, "membership_roster")))
+pos <- signature_positions(collect(tbl(con, "roster")))
 pg <- collect(tbl(con, "player_game")) |>
   filter(season <= complete_through)
 game_values <- signature_game_values(build_game_production(pg), pos)

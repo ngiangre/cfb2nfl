@@ -633,8 +633,8 @@ test_that("contract_dimension_organization checks the game_only flag", {
 stat_rows <- function(team, conference, season) {
   tibble::tibble(
     season = as.integer(season),
-    team = team,
-    conference = conference
+    recorded_team_name = team,
+    recorded_conference = conference
   )
 }
 
@@ -647,7 +647,7 @@ membership_fixture <- function(player_stats, coaches = NULL, tiers = NULL) {
     organization = organization,
     conference_tiers = tiers,
     coaches = coaches %||% e$coaches,
-    player_stats = player_stats
+    statistic_player_season = player_stats
   )
   list(fact = fact, organization = organization)
 }
@@ -698,7 +698,7 @@ test_that("tiers equal conference_tiers for every program-season (Pac-12 collaps
   expect_equal(joined$tier, joined$tier.source)
 })
 
-test_that("player_stats wins a disagreement, and the row says so", {
+test_that("the statistic table wins a disagreement, and the row says so", {
   stats <- stat_rows("Oregon", "Pac-12", 2022:2025)
   # Coaches say Big Ten in 2024-2025, player_stats say Pac-12.
   out <- membership_fixture(stats)$fact

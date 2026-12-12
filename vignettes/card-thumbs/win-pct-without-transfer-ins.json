@@ -1,7 +1,7 @@
 {
   "id": "win-pct-without-transfer-ins",
   "release": "2026-12-07",
-  "code_hash": "811f02edeec7c7fcf80f01c7f011d2d8",
+  "code_hash": "3072a2ca46065ba72214fc556d67deb9",
   "functions": {
     "build_exit_cohort": "840025d8e73ade1e55da9f6788d5d9b1",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",

@@ -1,7 +1,7 @@
 {
   "id": "coach-counting-rules",
   "release": "2026-12-07",
-  "code_hash": "e850956f9d5056bbdff8bb7f50c922c8",
+  "code_hash": "08ca54238eae703acc055199b2c7d8d5",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "coach_draftee_links": "91e35d1a1b5e00c154f0a8c96e6fb94b",

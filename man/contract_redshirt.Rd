@@ -22,7 +22,10 @@ design — see the function docs — so no stronger bound is asserted here.
 }
 \examples{
 \dontrun{
-flagged <- flag_redshirt(example_roster(), example_player_stats())
+flagged <- flag_redshirt(
+  example_roster(),
+  example_target("statistic_player_season")
+)
 pointblank::all_passed(contract_redshirt(flagged, stop_on_fail = FALSE))
 # A season with no redshirt verdict fails.
 pointblank::all_passed(contract_redshirt(
@@ -100,6 +103,12 @@ Other contracts:
 \code{\link[=contract_season_coverage]{contract_season_coverage()}},
 \code{\link[=contract_semantic_model]{contract_semantic_model()}},
 \code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}},
+\code{\link[=contract_statistic_player_career]{contract_statistic_player_career()}},
+\code{\link[=contract_statistic_player_game]{contract_statistic_player_game()}},
+\code{\link[=contract_statistic_player_play]{contract_statistic_player_play()}},
+\code{\link[=contract_statistic_player_season]{contract_statistic_player_season()}},
+\code{\link[=contract_statistic_team_game]{contract_statistic_team_game()}},
+\code{\link[=contract_statistic_team_season]{contract_statistic_team_season()}},
 \code{\link[=contract_team_draft]{contract_team_draft()}},
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},

@@ -47,7 +47,8 @@ funnel_population <- function(outcomes) {
 #' linked <- link_combine(
 #'   example_combine(),
 #'   example_picks(),
-#'   example_player_stats(),
+#'   example_target("statistic_player_season"),
+#'   example_target("fact_membership_season"),
 #'   example_roster(),
 #'   example_nfl_draft_picks(),
 #'   reused = "101"
@@ -91,7 +92,8 @@ combine_funnel_status <- function(combine, outcomes) {
 #' linked <- link_combine(
 #'   example_combine(),
 #'   example_picks(),
-#'   example_player_stats(),
+#'   example_target("statistic_player_season"),
+#'   example_target("fact_membership_season"),
 #'   example_roster(),
 #'   example_nfl_draft_picks(),
 #'   reused = "101"

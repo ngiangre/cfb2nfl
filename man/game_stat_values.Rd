@@ -4,10 +4,16 @@
 \alias{game_stat_values}
 \title{Per-game values of every count stat, from the long box score}
 \usage{
-game_stat_values(gps, through)
+game_stat_values(statistic_player_game, player_game, through)
 }
 \arguments{
-\item{gps}{Long \code{game_player_stats} (a data frame or the lazy dataset).}
+\item{statistic_player_game}{Long player-game statistics
+(\code{statistic_player_game}; a data frame or the lazy dataset). Only college
+rows are read.}
+
+\item{player_game}{Output of \code{\link[=build_player_game]{build_player_game()}}: \code{playerId}, \code{gameId},
+\code{seasonType}, \code{team} and \code{team_conference}. A line whose player-game has
+no resolved team keeps \code{NA} team and conference.}
 
 \item{through}{Last season kept (the last complete one, so the season in
 progress does not change the shapes).}
@@ -17,15 +23,17 @@ A tibble: \code{playerId}, \code{gameId}, \code{season}, \code{team}, \code{conf
 \code{stat} (see \code{\link[=game_stat_catalog]{game_stat_catalog()}}) and numeric \code{value}.
 }
 \description{
-Regular-season rows through \code{through}, composites split into their two
-counts, derived stats dropped, and only recorded, non-zero values kept:
-a recorded zero (a defender with tackles but no pass defended) is not
-drawn, and neither is a game with no line. Negative yards are kept.
+Regular-season college rows through \code{through}, derived stats dropped, and
+only recorded, non-zero values kept: a recorded zero (a defender with
+tackles but no pass defended) is not drawn, and neither is a game with no
+line. Negative yards are kept. The long table carries no team, conference
+or season type, so those come from the player-game table.
 }
 \examples{
 \dontrun{
-gps <- example_target("game_player_stats")
-values <- game_stat_values(gps, through = 2025L)
+gps <- example_target("statistic_player_game")
+pg <- example_target("player_game")
+values <- game_stat_values(gps, pg, through = 2025L)
 values
 }
 }
@@ -101,6 +109,7 @@ Other card helpers:
 \code{\link[=no_violations]{no_violations()}},
 \code{\link[=observability_by_position]{observability_by_position()}},
 \code{\link[=outcome_ledger]{outcome_ledger()}},
+\code{\link[=play_log_names]{play_log_names()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
 \code{\link[=population_leaves]{population_leaves()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},

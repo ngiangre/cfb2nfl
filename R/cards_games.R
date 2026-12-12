@@ -581,6 +581,37 @@ game_drive_arrows <- function(drives, plays, home_team) {
     )
 }
 
+#' Names of the athletes a play-stats log lists
+#'
+#' Reads each athlete's name from `dimension_person` through
+#' `dimension_identifier`, for [game_involvement()] and
+#' [season_involvement()] to fall back on when the roster has no name.
+#'
+#' @param con A DuckDB connection to `cfb2nfl.duckdb`.
+#' @param identifier_value Athlete ids (`statistic_player_play.identifier_value`).
+#' @return One row per athlete id: `playerId` and `log_name`.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' play_log_names(con, "1")
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
+play_log_names <- function(con, identifier_value) {
+  ids <- unique(as.character(identifier_value))
+  names_all <- DBI::dbGetQuery(
+    con,
+    "SELECT di.identifier_value AS playerId, dp.full_name AS log_name
+     FROM dimension_identifier di
+     JOIN dimension_person dp ON dp.person_key = di.person_key
+     WHERE di.namespace = 'college_football_data_athlete'"
+  )
+  names_all |>
+    dplyr::filter(.data$playerId %in% ids) |>
+    dplyr::distinct(.data$playerId, .keep_all = TRUE)
+}
+
 #' Each play's players: the log plus the play text's extra names
 #'
 #' Resolves the play text's `#<jersey> <I.Surname>` mentions against the
@@ -598,7 +629,8 @@ game_drive_arrows <- function(drives, plays, home_team) {
 #' @return A list: `involvement` (one row per player per play, with `player`,
 #'   `jersey`, `position`, `group` (position group), `label` (`"#14 Name, QB"`)
 #'   and `share`), `unresolved` (the number of text mentions that matched no
-#'   roster player) and `log` (the play-stats log rows).
+#'   roster player) and `log` (the play-stats log rows: `play_identifier`, `identifier_value`
+#'   and `statistic`).
 #' @family card helpers
 #' @export
 #' @examples
@@ -616,8 +648,8 @@ game_involvement <- function(con, game_id, season, rated, teams) {
   game_log <- DBI::dbGetQuery(
     con,
     paste0(
-      "SELECT playId, athleteId, athleteName, team, statType ",
-      "FROM play_stats WHERE gameId = ?"
+      "SELECT play_identifier, identifier_value, statistic ",
+      "FROM statistic_player_play WHERE game_identifier = ?"
     ),
     params = list(as.integer(game_id))
   )
@@ -638,12 +670,21 @@ game_involvement <- function(con, game_id, season, rated, teams) {
   )
   mentions <- play_text_mentions(rated) |>
     match_play_mentions(directory)
-  log_names <- dplyr::distinct(
-    game_log,
-    playerId = .data$athleteId,
-    log_name = .data$athleteName
+  log_names <- play_log_names(con, game_log$identifier_value)
+  # The log records no team: a rostered athlete plays for one of the two.
+  athlete_teams <- DBI::dbGetQuery(
+    con,
+    "SELECT DISTINCT playerId, team FROM membership_roster
+     WHERE season = ? AND team IN (?, ?)",
+    params = list(as.integer(season), teams[[1]], teams[[2]])
   )
-  inv <- build_play_involvement(rated, game_log, mentions) |>
+  athlete_teams$gameId <- as.integer(game_id)
+  inv <- build_play_involvement(
+    dplyr::mutate(rated, gameId = as.integer(game_id)),
+    game_log,
+    mentions,
+    athlete_teams
+  ) |>
     dplyr::left_join(
       dplyr::distinct(
         directory,
@@ -757,8 +798,8 @@ season_involvement <- function(con, season) {
   season_log <- DBI::dbGetQuery(
     con,
     paste0(
-      "SELECT playId, athleteId, athleteName, team, statType ",
-      "FROM play_stats WHERE season = ?"
+      "SELECT play_identifier, identifier_value, statistic ",
+      "FROM statistic_player_play WHERE season = ?"
     ),
     params = list(yr)
   )
@@ -803,13 +844,21 @@ season_involvement <- function(con, season) {
   who <- directory |>
     dplyr::distinct(.data$playerId, .data$player, .data$position) |>
     dplyr::distinct(.data$playerId, .keep_all = TRUE)
-  log_names <- dplyr::distinct(
-    season_log,
-    playerId = .data$athleteId,
-    log_name = .data$athleteName
-  ) |>
-    dplyr::distinct(.data$playerId, .keep_all = TRUE)
-  inv <- build_play_involvement(rated, season_log, mentions) |>
+  log_names <- play_log_names(con, season_log$identifier_value)
+  # The log records no team: the roster team that played in the game.
+  # The directory is narrower (it needs a stat line), so read the roster too.
+  athlete_teams <- DBI::dbGetQuery(
+    con,
+    "SELECT DISTINCT g.gameId, r.playerId, r.team
+     FROM membership_roster r
+     JOIN (SELECT id AS gameId, homeTeam AS team FROM games WHERE season = ?
+           UNION ALL
+           SELECT id AS gameId, awayTeam AS team FROM games WHERE season = ?) g
+       ON g.team = r.team
+     WHERE r.season = ?",
+    params = list(yr, yr, yr)
+  )
+  inv <- build_play_involvement(rated, season_log, mentions, athlete_teams) |>
     dplyr::left_join(who, by = "playerId", relationship = "many-to-one") |>
     dplyr::left_join(
       log_names,

@@ -102,13 +102,14 @@ test_that("match_play_mentions leaves unknown and ambiguous mentions NA", {
 test_that("build_play_involvement adds text-only players and splits EPA by side", {
   plays <- involvement_plays()
   m <- play_text_mentions(plays) |> match_play_mentions(involvement_directory())
+  plays$gameId <- 1L
   log <- tibble::tibble(
-    playId = c("1", "2", "2", "2", "2"),
-    athleteId = c("p3", "p14", "p14", "p81", "p81"),
-    team = "A",
-    statType = c("Rush", "Completion", "Touchdown", "Reception", "Target")
+    play_identifier = c("1", "2", "2", "2", "2"),
+    identifier_value = c("p3", "p14", "p14", "p81", "p81"),
+    statistic = c("Rush", "Completion", "Touchdown", "Reception", "Target")
   )
-  inv <- build_play_involvement(plays, log, m)
+  teams <- dplyr::mutate(involvement_directory(), gameId = 1L)
+  inv <- build_play_involvement(plays, log, m, teams)
   # the NA-ppa play is dropped; each (play, player) appears once
   expect_false("3" %in% inv$id)
   expect_equal(anyDuplicated(inv[c("id", "playerId")]), 0L)
@@ -177,8 +178,8 @@ test_that("build_play_text_players adds resolved players the log leaves out", {
   plays <- involvement_plays() |> dplyr::mutate(gameId = 1L)
   dir <- involvement_directory() |> dplyr::mutate(gameId = 1L)
   log <- tibble::tibble(
-    playId = c("1", "2", "2"),
-    athleteId = c("p3", "p14", "p81")
+    play_identifier = c("1", "2", "2"),
+    identifier_value = c("p3", "p14", "p81")
   )
   tp <- build_play_text_players(plays, log, dir)
   # the log already names the ball carriers and the target
@@ -197,12 +198,12 @@ test_that("build_play_text_players adds resolved players the log leaves out", {
 test_that("contract_explorer_text_players passes, and catches repeats of the log", {
   plays <- involvement_plays() |> dplyr::mutate(gameId = 1L)
   dir <- involvement_directory() |> dplyr::mutate(gameId = 1L)
-  log <- tibble::tibble(playId = "1", athleteId = "p3")
+  log <- tibble::tibble(play_identifier = "1", identifier_value = "p3")
   tp <- build_play_text_players(plays, log, dir)
   expect_true(pointblank::all_passed(
     contract_explorer_text_players(tp, plays, log, stop_on_fail = FALSE)
   ))
-  dup_log <- tibble::tibble(playId = "1", athleteId = "b95")
+  dup_log <- tibble::tibble(play_identifier = "1", identifier_value = "b95")
   expect_false(pointblank::all_passed(
     contract_explorer_text_players(tp, plays, dup_log, stop_on_fail = FALSE)
   ))

@@ -3,20 +3,21 @@
 # undrafted-signed outcome, and a provenance block.
 
 fixture <- function() {
-  player_stats <- tibble::tibble(
-    playerId = "P1",
-    player = "Test Passer",
-    position = "QB",
-    conference = c("SEC", "SEC", "Big Sky", "Big Sky"),
+  college_stats <- tibble::tibble(
+    league = "college_football_data",
+    identifier_value = "P1",
+    recorded_conference = c("SEC", "SEC", "Big Sky", "Big Sky"),
     season = c(2015L, 2015L, 2016L, 2016L),
-    team = c("Alpha", "Alpha", "Beta", "Beta"),
-    category = c("passing", "defensive", "passing", "rushing"),
-    statType = c("TD", "TD", "TD", "YDS"),
-    stat = c("20", "1", "8", "150")
+    recorded_team_name = c("Alpha", "Alpha", "Beta", "Beta"),
+    statistic_category = c("passing", "defensive", "passing", "rushing"),
+    statistic = c("td", "td", "td", "yds"),
+    statistic_value = c(20, 1, 8, 150)
   )
   roster <- tibble::tibble(
     playerId = "P1",
     season = c(2015L, 2016L),
+    first_name = "Test",
+    last_name = "Passer",
     team = c("Alpha", "Beta"),
     position = "QB",
     height = 74,
@@ -71,40 +72,47 @@ fixture <- function() {
     college = "Alpha",
     rookie_year = 2017L
   )
-  nfl_player_stats <- tibble::tibble(gsis_id = "g1", games = 10L)
+  statistic_player_season <- dplyr::bind_rows(
+    college_stats,
+    tibble::tibble(
+      league = "national_football_league",
+      identifier_value = "g1",
+      season = 2018L,
+      statistic = "games",
+      statistic_value = 10
+    )
+  )
   list(
-    player_stats = player_stats,
     roster = roster,
     coaches = coaches,
     picks_nfl = picks_nfl,
     recruiting = recruiting,
     nfl_rosters = nfl_rosters,
-    nfl_player_stats = nfl_player_stats
+    statistic_player_season = statistic_player_season
   )
 }
 
 build <- function(f) {
   player_dossier(
     "P1",
-    f$player_stats,
     f$roster,
     f$coaches,
     f$picks_nfl,
     f$recruiting,
     f$nfl_rosters,
-    f$nfl_player_stats
+    f$statistic_player_season
   )
 }
 
 test_that("stats are grouped and labeled by phase (TD disambiguated)", {
   d <- build(fixture())
   pass_td <- d$stats[
-    d$stats$category == "passing" &
-      d$stats$statType == "TD" &
+    d$stats$statistic_category == "passing" &
+      d$stats$statistic == "td" &
       d$stats$season == 2015L,
   ]
   def_td <- d$stats[
-    d$stats$category == "defensive" & d$stats$statType == "TD",
+    d$stats$statistic_category == "defensive" & d$stats$statistic == "td",
   ]
   expect_equal(pass_td$phase, "offense")
   expect_equal(pass_td$label, "Passing touchdowns")
@@ -162,15 +170,14 @@ test_that("career derived tables attach a career & eligibility section", {
   )
   d <- player_dossier(
     "P1",
-    f$player_stats,
     f$roster,
     f$coaches,
     f$picks_nfl,
     f$recruiting,
     f$nfl_rosters,
-    f$nfl_player_stats,
+    f$statistic_player_season,
     career = build_career_summary(f$roster),
-    roster_flags = flag_redshirt(f$roster, f$player_stats)
+    roster_flags = flag_redshirt(f$roster, f$statistic_player_season)
   )
   expect_equal(d$career$seasons, 3L)
   expect_equal(d$career$transfers, 1L)

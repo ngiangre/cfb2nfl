@@ -57,7 +57,7 @@ gp_all <- tbl(con, "game_player_stats") |>
   filter(seasonType == "regular") |>
   select(playerId, season, team, gameId, category, statType, stat) |>
   collect()
-pos_of <- tbl(con, "membership_roster") |>
+pos_of <- tbl(con, "roster") |>
   select(playerId, season, team, position) |>
   distinct() |>
   collect() |>
@@ -89,22 +89,22 @@ covered <- tbl(con, "game_player_stats") |>
 core_all <- gp_all |>
   inner_join(pos_of |> select(-team), by = c("playerId", "season")) |>
   filter(
-    (pos == "QB" & category == "passing" & statType == "C/ATT") |
+    # The statistic tables spell measures in snake case (decision 0067);
+    # passing volume is completions (the first number of CFBD's "C/ATT").
+    (pos == "QB" & category == "passing" & statType == "completions") |
       (pos %in%
         c("RB", "WR", "TE") &
         category %in% c("rushing", "receiving") &
-        statType %in% c("CAR", "REC")) |
+        statType %in% c("car", "rec")) |
       (pos %in%
         c("DL", "LB", "DB") &
         category == "defensive" &
-        statType == "TOT") |
+        statType == "tot") |
       (pos == "ST" &
         category %in% c("kicking", "punting") &
-        statType %in% c("XP", "FG", "NO"))
+        statType %in% c("xpm", "fgm", "no"))
   ) |>
-  mutate(
-    v = if_else(pos == "QB", as.numeric(sub("/.*", "", stat)), as.numeric(stat))
-  )
+  mutate(v = as.numeric(stat))
 season_volume <- core_all |>
   group_by(playerId, season, pos) |>
   summarize(volume = sum(v, na.rm = TRUE), .groups = "drop")
@@ -211,12 +211,13 @@ ids <- subjects$cfb_athlete_id
 ids_sql <- paste(sprintf("'%s'", ids), collapse = ",")
 roster_rows <- dbGetQuery(
   con,
-  sprintf("SELECT * FROM membership_roster WHERE playerId IN (%s)", ids_sql)
+  sprintf("SELECT * FROM roster WHERE playerId IN (%s)", ids_sql)
 )
 stat_seasons <- dbGetQuery(
   con,
   sprintf(
-    "SELECT DISTINCT playerId, season FROM player_stats WHERE playerId IN (%s)",
+    # Statistic seasons key on the source athlete id (decision 0067).
+    "SELECT DISTINCT identifier_value, season FROM statistic_player_season WHERE identifier_value IN (%s)",
     ids_sql
   )
 )
@@ -229,10 +230,16 @@ recruiting_rows <- dbGetQuery(
     ids_sql
   )
 )
+# The roster guard keeps playerId keys; the redshirt flag reads the
+# statistic grain (decision 0067).
+stat_seasons_pid <- dplyr::rename(
+  stat_seasons,
+  playerId = identifier_value
+)
 roster_rows <- drop_pre_enrollment(
   roster_rows,
   recruiting_rows,
-  stat_seasons,
+  stat_seasons_pid,
   reused_ids(roster_rows)
 )
 flags <- flag_redshirt(roster_rows, stat_seasons) |>
@@ -242,7 +249,7 @@ pass_attempts <- tbl(con, "player_stats") |>
   filter(
     playerId %in% !!ids,
     category == "passing",
-    statType == "ATT"
+    statType == "att"
   ) |>
   transmute(playerId, season, attempts = as.numeric(stat)) |>
   collect()

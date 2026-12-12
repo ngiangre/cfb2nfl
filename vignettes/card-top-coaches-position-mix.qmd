@@ -37,7 +37,7 @@ con <- DBI::dbConnect(
 release <- data_release_date()
 register_membership_readers(con)
 picks <- DBI::dbReadTable(con, "picks")
-roster <- DBI::dbReadTable(con, "membership_roster")
+roster <- DBI::dbReadTable(con, "roster")
 coaches <- DBI::dbReadTable(con, "membership_coaches")
 window_label <- "2014 classes on"
 # Last-school rule, 2014 classes on; a draftee counts once per coach.

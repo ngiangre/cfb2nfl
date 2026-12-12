@@ -15,13 +15,11 @@ test_that("the catalog lists count stats once, with positive bin widths", {
 
 gps_fixture <- function() {
   tibble::tibble(
-    gameId = 1L,
-    season = c(rep(2020L, 7), 2026L),
-    seasonType = c(rep("regular", 6), "postseason", "regular"),
-    team = "Alpha",
-    conference = "SEC",
-    playerId = c("q", "q", "q", "d", "r", "k", "q", "q"),
-    category = c(
+    league = "college_football_data",
+    game_identifier = c(rep("1", 8), "2", "3"),
+    identifier_namespace = "college_football_data_athlete",
+    identifier_value = c("q", "q", "q", "d", "r", "k", "q", "q", "q", "q"),
+    statistic_category = c(
       "passing",
       "passing",
       "passing",
@@ -29,15 +27,47 @@ gps_fixture <- function() {
       "rushing",
       "kicking",
       "passing",
+      "passing",
+      "passing",
       "passing"
     ),
-    statType = c("C/ATT", "YDS", "AVG", "PD", "YDS", "FG", "YDS", "YDS"),
-    stat = c("20/31", "250", "8.1", "0", "-4", "0/2", "300", "100")
+    statistic = c(
+      "completions",
+      "attempts",
+      "avg",
+      "pd",
+      "yds",
+      "field_goal_attempts",
+      "field_goals_made",
+      "yds",
+      "yds",
+      "yds"
+    ),
+    statistic_value = c(20, 31, 8.1, 0, -4, 2, 0, 250, 300, 100),
+    season = c(rep(2020L, 9), 2026L)
   )
 }
 
-test_that("values split composites, drop derived stats, zeros and other seasons", {
-  v <- game_stat_values(gps_fixture(), through = 2025L)
+# Game 2 is a postseason game, so only games 1 and 3 can be regular season.
+pg_fixture <- function() {
+  tibble::tibble(
+    playerId = c("q", "d", "r", "k", "q", "q"),
+    gameId = c(1L, 1L, 1L, 1L, 2L, 3L),
+    seasonType = c(
+      "regular",
+      "regular",
+      "regular",
+      "regular",
+      "postseason",
+      "regular"
+    ),
+    team = "Alpha",
+    team_conference = "SEC"
+  )
+}
+
+test_that("values keep split measures, drop derived stats, zeros and other seasons", {
+  v <- game_stat_values(gps_fixture(), pg_fixture(), through = 2025L)
   got <- stats::setNames(v$value, v$stat)
   expect_equal(
     got[order(names(got))],
@@ -51,12 +81,25 @@ test_that("values split composites, drop derived stats, zeros and other seasons"
   )
   # FGM 0 and PD 0 are recorded zeros: not plotted.
   expect_false(any(v$value == 0))
+  expect_equal(unique(v$team), "Alpha")
+  expect_equal(unique(v$conference), "SEC")
 })
 
 test_that("values read a lazy dataset the same as a data frame", {
   expect_equal(
-    game_stat_values(as_lazy(gps_fixture()), through = 2025L),
-    game_stat_values(gps_fixture(), through = 2025L)
+    game_stat_values(as_lazy(gps_fixture()), as_lazy(pg_fixture()), 2025L),
+    game_stat_values(gps_fixture(), pg_fixture(), through = 2025L)
+  )
+})
+
+test_that("catalog names map to the long table's statistics", {
+  cat <- game_stat_catalog()
+  expect_equal(cat$statistic[cat$stat == "passing COMP"], "completions")
+  expect_equal(cat$statistic[cat$stat == "kicking XPA"], "extra_point_attempts")
+  expect_equal(cat$statistic[cat$stat == "defensive QB HUR"], "qb_hur")
+  expect_equal(
+    cat$statistic_category[cat$stat == "kickReturns NO"],
+    "kickreturns"
   )
 })
 

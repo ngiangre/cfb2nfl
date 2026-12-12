@@ -1,7 +1,7 @@
 {
   "id": "combine-invitation-rate",
   "release": "2026-12-07",
-  "code_hash": "229954ed27013056d56fc072e91dd3a6",
+  "code_hash": "bb00d7848a7c85388650929000772f6d",
   "functions": {
     "build_combine_funnel": "5f0467dbcbb90cf835adee49800dcbe9",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",

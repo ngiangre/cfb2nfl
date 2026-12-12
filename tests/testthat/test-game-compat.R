@@ -152,6 +152,7 @@ test_that("the views match the legacy tables with EXCEPT ALL both ways", {
 test_that("the views match the real published parquet with EXCEPT ALL", {
   skip_if_not_installed("DBI")
   skip_if_not_installed("duckdb")
+  skip_without_checkout()
   root <- pkgload::pkg_path()
   games_path <- file.path(root, "data", "games.parquet")
   plays_path <- file.path(root, "data", "plays.parquet")

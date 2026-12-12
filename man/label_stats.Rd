@@ -7,8 +7,9 @@
 label_stats(stats, taxonomy = stat_taxonomy())
 }
 \arguments{
-\item{stats}{A long \code{player_stats}-shaped table with \code{category} and
-\code{statType} columns.}
+\item{stats}{A long \code{statistic_player_season}-shaped table with
+\code{statistic_category} and \code{statistic} columns, or a legacy slice with
+\code{category} and \code{statType}.}
 
 \item{taxonomy}{The taxonomy lookup; defaults to \code{\link[=stat_taxonomy]{stat_taxonomy()}}.}
 }
@@ -16,20 +17,22 @@ label_stats(stats, taxonomy = stat_taxonomy())
 \code{stats} with \code{phase}, \code{label}, and \code{kind} attached. Same row count.
 }
 \description{
-Left-joins \code{\link[=stat_taxonomy]{stat_taxonomy()}} onto a long \code{player_stats} slice on
-\verb{(category, statType)}, attaching \code{phase}, \code{label}, and \code{kind}. The reusable
-"make the stats interpretable" helper used by \code{\link[=player_dossier]{player_dossier()}} and any
-phase-aware figure. Unmatched pairs get \code{NA} phase/label — the pipeline's
+Left-joins \code{\link[=stat_taxonomy]{stat_taxonomy()}} onto a long statistics slice, attaching
+\code{phase}, \code{label}, and \code{kind}. A \verb{statistic_*} slice (with
+\code{statistic_category} and \code{statistic}) joins on those; a legacy slice with
+\code{category} and \code{statType} joins on those. The reusable "make the stats
+interpretable" helper used by \code{\link[=player_dossier]{player_dossier()}} and any phase-aware
+figure. Unmatched pairs get \code{NA} phase/label; the pipeline's
 \code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}} guards against that at the population level.
 }
 \examples{
 \dontrun{
-stats <- example_player_stats()
+stats <- example_target("statistic_player_season")
 label_stats(stats)[c(
-  "player",
+  "identifier_value",
   "season",
-  "category",
-  "statType",
+  "statistic_category",
+  "statistic",
   "phase",
   "label"
 )]

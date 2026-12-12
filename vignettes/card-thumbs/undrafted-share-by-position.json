@@ -1,7 +1,7 @@
 {
   "id": "undrafted-share-by-position",
   "release": "2026-12-07",
-  "code_hash": "d10d26fe9f1daee2b4c8d89b1c68f0ea",
+  "code_hash": "b209b59b772f70c364299f2937fe6fae",
   "functions": {
     "add_position_group": "1da282ac9bc54c33518bf49d6a53a8d8",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",

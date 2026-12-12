@@ -55,8 +55,61 @@ game_player_stats_fixture <- function() {
     )
 }
 
+# The long statistic table the legacy fixture melts into, built by the real
+# builder (no NFL snap rows).
+statistic_game_fixture <- function(stats = game_player_stats_fixture()) {
+  snaps <- tibble::tibble(
+    game_id = character(),
+    pfr_player_id = character(),
+    season = integer(),
+    offense_snaps = double(),
+    defense_snaps = double(),
+    st_snaps = double()
+  )
+  build_statistic_player_game(stats, snaps)
+}
+
+# Where each player played that season: the stat table names Alpha's and
+# Beta's players, the roster names p5 (Delta) and nobody else.
+statistic_season_fixture <- function() {
+  tibble::tibble(
+    league = "college_football_data",
+    season = 2024L,
+    identifier_namespace = "college_football_data_athlete",
+    identifier_value = c("p1", "p2", "p3", "p4"),
+    organization_key = NA_character_,
+    recorded_team_name = c("Alpha", "Alpha", "Alpha", "Beta"),
+    recorded_conference = NA_character_,
+    statistic_category = "rushing",
+    statistic = "car",
+    statistic_value = 1
+  )
+}
+
+membership_fixture <- function() {
+  tibble::tibble(
+    role = "college_player",
+    identifier_value = "p5",
+    season = 2024L,
+    organization_key = NA_character_,
+    team_name = "Delta"
+  )
+}
+
+build_pg <- function(
+  stats = statistic_game_fixture(),
+  games = games_fixture()
+) {
+  build_player_game(
+    stats,
+    games,
+    statistic_season_fixture(),
+    membership_fixture()
+  )
+}
+
 test_that("build_player_game has one row per (playerId, gameId) with a stat line", {
-  pg <- build_player_game(game_player_stats_fixture(), games_fixture())
+  pg <- build_pg()
 
   expect_equal(nrow(pg), 7L)
   expect_false(anyDuplicated(pg[c("playerId", "gameId")]) > 0L)
@@ -67,7 +120,7 @@ test_that("build_player_game has one row per (playerId, gameId) with a stat line
 })
 
 test_that("a player's multiple categories in one game collapse to one row", {
-  pg <- build_player_game(game_player_stats_fixture(), games_fixture())
+  pg <- build_pg()
   row <- pg[pg$playerId == "p1" & pg$gameId == 1L, ]
 
   expect_equal(nrow(row), 1L)
@@ -79,7 +132,7 @@ test_that("a player's multiple categories in one game collapse to one row", {
 })
 
 test_that("sides, opponents and points come from games", {
-  pg <- build_player_game(game_player_stats_fixture(), games_fixture())
+  pg <- build_pg()
   beta <- pg[pg$playerId == "p4", ]
 
   expect_equal(beta$team, "Beta")
@@ -93,7 +146,7 @@ test_that("sides, opponents and points come from games", {
 })
 
 test_that("neutral sites are flagged and keep the listed sides", {
-  pg <- build_player_game(game_player_stats_fixture(), games_fixture())
+  pg <- build_pg()
   neutral <- pg[pg$playerId == "p1" & pg$gameId == 2L, ]
 
   expect_true(neutral$neutral_site)
@@ -106,7 +159,7 @@ test_that("neutral sites are flagged and keep the listed sides", {
 })
 
 test_that("FCS opponents with no Elo stay NA, not dropped", {
-  pg <- build_player_game(game_player_stats_fixture(), games_fixture())
+  pg <- build_pg()
   fcs <- pg[pg$playerId == "p2" & pg$gameId == 3L, ]
   delta <- pg[pg$playerId == "p5", ]
 
@@ -118,7 +171,7 @@ test_that("FCS opponents with no Elo stay NA, not dropped", {
 })
 
 test_that("team_games counts each team's completed games in the season", {
-  pg <- build_player_game(game_player_stats_fixture(), games_fixture())
+  pg <- build_pg()
 
   # Alpha plays games 1, 2 and 3; Beta plays only game 1.
   expect_true(all(pg$team_games[pg$team == "Alpha"] == 3L))
@@ -127,7 +180,7 @@ test_that("team_games counts each team's completed games in the season", {
 })
 
 test_that("passing C/ATT splits into completions and attempts", {
-  pg <- build_player_game(game_player_stats_fixture(), games_fixture())
+  pg <- build_pg()
   g2 <- pg[pg$playerId == "p1" & pg$gameId == 2L, ]
   expect_equal(c(g2$pass_cmp, g2$pass_att), c(15, 20))
 })
@@ -135,15 +188,15 @@ test_that("passing C/ATT splits into completions and attempts", {
 test_that("a stat category absent from the input still gets its column", {
   stats <- game_player_stats_fixture() |>
     dplyr::filter(.data$category != "defensive")
-  pg <- build_player_game(stats, games_fixture())
+  pg <- build_pg(statistic_game_fixture(stats))
 
   expect_true(all(c("tackles", "sacks", "tfl") %in% names(pg)))
   expect_true(all(is.na(pg$tackles)))
 })
 
 test_that("contract_player_game passes on a clean build", {
-  stats <- game_player_stats_fixture()
-  pg <- build_player_game(stats, games_fixture())
+  stats <- statistic_game_fixture()
+  pg <- build_pg()
   agent <- contract_player_game(
     pg,
     stats,
@@ -154,8 +207,8 @@ test_that("contract_player_game passes on a clean build", {
 })
 
 test_that("contract_player_game fails on a dropped row (silent row loss)", {
-  stats <- game_player_stats_fixture()
-  pg <- build_player_game(stats, games_fixture())
+  stats <- statistic_game_fixture()
+  pg <- build_pg()
   agent <- contract_player_game(
     pg[-1, ],
     stats,
@@ -166,8 +219,8 @@ test_that("contract_player_game fails on a dropped row (silent row loss)", {
 })
 
 test_that("contract_player_game fails on a duplicated key", {
-  stats <- game_player_stats_fixture()
-  pg <- build_player_game(stats, games_fixture())
+  stats <- statistic_game_fixture()
+  pg <- build_pg()
   agent <- contract_player_game(
     rbind(pg, pg[1, ]),
     stats,
@@ -178,8 +231,8 @@ test_that("contract_player_game fails on a duplicated key", {
 })
 
 test_that("contract_player_game fails on a gameId missing from games", {
-  stats <- game_player_stats_fixture()
-  pg <- build_player_game(stats, games_fixture())
+  stats <- statistic_game_fixture()
+  pg <- build_pg()
   agent <- contract_player_game(
     pg,
     stats,
@@ -190,8 +243,8 @@ test_that("contract_player_game fails on a gameId missing from games", {
 })
 
 test_that("contract_player_game aborts by default when it fails", {
-  stats <- game_player_stats_fixture()
-  pg <- build_player_game(stats, games_fixture())
+  stats <- statistic_game_fixture()
+  pg <- build_pg()
   expect_error(
     contract_player_game(pg[-1, ], stats, games_fixture()),
     "data contract failed"
@@ -200,16 +253,51 @@ test_that("contract_player_game aborts by default when it fails", {
 
 test_that("build_player_game and its contract take a lazy game_player_stats", {
   skip_if_not_installed("arrow")
-  stats <- game_player_stats_fixture()
+  stats <- statistic_game_fixture()
   lazy <- as_lazy(stats)
-  pg <- build_player_game(stats, games_fixture())
-  expect_identical(build_player_game(lazy, games_fixture()), pg)
+  pg <- build_pg()
+  expect_identical(build_pg(as_lazy(statistic_game_fixture())), pg)
   expect_true(pointblank::all_passed(
     contract_player_game(pg, lazy, games_fixture(), stop_on_fail = FALSE)
   ))
   expect_false(pointblank::all_passed(
     contract_player_game(pg[-1, ], lazy, games_fixture(), stop_on_fail = FALSE)
   ))
+})
+
+test_that("a player-game matching neither side keeps its row with NA team", {
+  stats <- statistic_game_fixture()
+  stray <- stats[stats$identifier_value == "p5", ]
+  stray$identifier_value <- "p9"
+  pg <- build_pg(dplyr::bind_rows(stats, stray))
+  row <- pg[pg$playerId == "p9", ]
+  expect_equal(nrow(row), 1L)
+  expect_true(is.na(row$team) && is.na(row$home_away))
+  expect_equal(nrow(pg), 8L)
+})
+
+test_that("teams resolve on the CFBD team id when the games carry one", {
+  games <- games_fixture() |>
+    dplyr::mutate(
+      homeId = c(1L, 3L, 1L),
+      awayId = c(2L, 1L, 4L)
+    )
+  season <- statistic_season_fixture()
+  season$recorded_team_name <- "Renamed"
+  season$organization_key <- c(
+    "college_program|1",
+    "college_program|1",
+    "college_program|1",
+    "college_program|2"
+  )
+  pg <- build_player_game(
+    statistic_game_fixture(),
+    games,
+    season,
+    membership_fixture()
+  )
+  expect_equal(pg$team[pg$playerId == "p4"], "Beta")
+  expect_equal(pg$home_away[pg$playerId == "p1" & pg$gameId == 2L], "away")
 })
 
 # Two teams' 2020 seasons. Alpha plays a bowl (game 9) with six defenders on

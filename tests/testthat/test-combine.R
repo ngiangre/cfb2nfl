@@ -133,17 +133,45 @@ cfbd <- list(
   )
 )
 cfbd$roster <- dplyr::select(cfbd$player_stats, "playerId", "season", "team")
+# The statistic table replaces player_stats as the season evidence (decision
+# 0067); the membership fact carries the display names the name tier matches.
+cfbd$statistic_player_season <- cfbd$player_stats |>
+  dplyr::transmute(
+    league = "college_football_data",
+    .data$season,
+    identifier_namespace = "college_football_data_athlete",
+    identifier_value = .data$playerId,
+    organization_key = NA_character_,
+    recorded_team_name = .data$team,
+    recorded_conference = NA_character_,
+    statistic_category = NA_character_,
+    statistic = NA_character_,
+    statistic_value = NA_real_
+  )
+cfbd$fact_membership_season <- cfbd$player_stats |>
+  dplyr::transmute(
+    identifier_namespace = "college_football_data_athlete",
+    identifier_value = .data$playerId,
+    organization_key = NA_character_,
+    season = .data$season,
+    role = "college_player",
+    first_name = sub(" .*", "", .data$player),
+    last_name = sub("^[^ ]* ", "", .data$player),
+    player_name = NA_character_
+  )
 
 link <- function(
   combine,
   reused = character(),
   roster = cfbd$roster,
-  player_stats = cfbd$player_stats
+  statistic_player_season = cfbd$statistic_player_season,
+  fact_membership_season = cfbd$fact_membership_season
 ) {
   link_combine(
     combine,
     cfbd$picks,
-    player_stats,
+    statistic_player_season,
+    fact_membership_season,
     roster,
     cfbd$nfl_draft_picks,
     reused = reused
@@ -216,8 +244,20 @@ test_that("a reused id only links near the draft", {
     cmb,
     reused = "1",
     roster = old,
-    player_stats = old |>
-      dplyr::mutate(player = "Joe Burrow")
+    statistic_player_season = old |>
+      dplyr::mutate(
+        league = "college_football_data",
+        identifier_value = .data$playerId,
+        recorded_team_name = .data$team
+      ),
+    fact_membership_season = old |>
+      dplyr::transmute(
+        identifier_value = .data$playerId,
+        season = .data$season,
+        role = "college_player",
+        first_name = "Joe",
+        last_name = "Burrow"
+      )
   )
   expect_equal(out$link_method, "unmatched")
   # With a final season the year before the draft it links.

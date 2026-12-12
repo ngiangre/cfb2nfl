@@ -4,12 +4,13 @@
 \alias{contract_season_arc}
 \title{Data contract for the season-arc table}
 \usage{
-contract_season_arc(season_arc, player_stats, stop_on_fail = TRUE)
+contract_season_arc(season_arc, statistic_player_season, stop_on_fail = TRUE)
 }
 \arguments{
 \item{season_arc}{Output of \code{\link[=build_season_arcs]{build_season_arcs()}}.}
 
-\item{player_stats}{Cleaned long player stats (the input).}
+\item{statistic_player_season}{Cleaned \code{statistic_player_season} (the
+input).}
 
 \item{stop_on_fail}{Abort on failure (default \code{TRUE})?}
 }
@@ -24,7 +25,7 @@ player-season that has a numeric value for each headline stat in
 }
 \examples{
 \dontrun{
-stats <- example_player_stats()
+stats <- example_target("statistic_player_season")
 arcs <- build_season_arcs(stats)
 pointblank::all_passed(contract_season_arc(arcs, stats, stop_on_fail = FALSE))
 # A repeated player-season-stat row breaks the key.
@@ -104,6 +105,12 @@ Other contracts:
 \code{\link[=contract_season_coverage]{contract_season_coverage()}},
 \code{\link[=contract_semantic_model]{contract_semantic_model()}},
 \code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}},
+\code{\link[=contract_statistic_player_career]{contract_statistic_player_career()}},
+\code{\link[=contract_statistic_player_game]{contract_statistic_player_game()}},
+\code{\link[=contract_statistic_player_play]{contract_statistic_player_play()}},
+\code{\link[=contract_statistic_player_season]{contract_statistic_player_season()}},
+\code{\link[=contract_statistic_team_game]{contract_statistic_team_game()}},
+\code{\link[=contract_statistic_team_season]{contract_statistic_team_season()}},
 \code{\link[=contract_team_draft]{contract_team_draft()}},
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},

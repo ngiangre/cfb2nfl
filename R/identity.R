@@ -61,6 +61,13 @@ identifier_columns <- function() {
     nfl_rosters_weekly = c(gsis_id = ns$gsis, pfr_id = ns$pfr),
     nfl_player_stats = c(gsis_id = ns$gsis),
     nfl_snap_counts = c(pfr_player_id = ns$pfr),
+    # The statistic tables carry their own identifier_namespace column, so
+    # identifier_nodes() labels their rows per row; the values here are only
+    # the fallback that keys them into the table list (decision 0067).
+    statistic_player_play = c(identifier_value = ns$athlete),
+    statistic_player_game = c(identifier_value = ns$athlete),
+    statistic_player_season = c(identifier_value = ns$athlete),
+    statistic_player_career = c(identifier_value = ns$gsis),
     outcomes = c(playerId = ns$athlete, gsis_id = ns$gsis)
   )
 }
@@ -100,13 +107,33 @@ identifier_nodes <- function(tables) {
   out <- list()
   for (tbl in intersect(names(tables), names(map))) {
     for (col in names(map[[tbl]])) {
-      vals <- id_text(distinct_values(tables[[tbl]], col))
-      vals <- vals[!is.na(vals) & nzchar(vals)]
-      out[[length(out) + 1L]] <- tibble::tibble(
-        namespace = map[[tbl]][[col]],
-        identifier_value = vals,
-        first_source_table = tbl
-      )
+      # A table that carries its own identifier_namespace column (the
+      # statistic tables, decision 0067) labels each row itself; the map's
+      # namespace is the fallback for tables with a single-namespace column.
+      if (
+        "identifier_namespace" %in%
+          names(collect_cols(tables[[tbl]], "identifier_namespace"))
+      ) {
+        pairs <- collect_cols(
+          tables[[tbl]],
+          c("identifier_namespace", col)
+        )
+        vals <- id_text(pairs[[col]])
+        keep <- !is.na(vals) & nzchar(vals)
+        out[[length(out) + 1L]] <- tibble::tibble(
+          namespace = pairs$identifier_namespace[keep],
+          identifier_value = vals[keep],
+          first_source_table = tbl
+        )
+      } else {
+        vals <- id_text(distinct_values(tables[[tbl]], col))
+        vals <- vals[!is.na(vals) & nzchar(vals)]
+        out[[length(out) + 1L]] <- tibble::tibble(
+          namespace = map[[tbl]][[col]],
+          identifier_value = vals,
+          first_source_table = tbl
+        )
+      }
     }
   }
   dplyr::bind_rows(out) |>

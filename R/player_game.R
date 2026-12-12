@@ -26,22 +26,35 @@ player_game_stat_map <- tibble::tribble(
 #' Build the player x game table
 #'
 #' One row per `(playerId, gameId)` that has at least one stat line in
-#' `game_player_stats`, whatever the category. The player's team, opponent,
-#' side, neutral-site flag, points and pregame Elo come from `games`; the
-#' wide columns are the per-game box-score counts from
+#' `statistic_player_game` (college rows), whatever the category. The
+#' player's team, opponent, side, neutral-site flag, points and pregame Elo
+#' come from `games`; the wide columns are the per-game box-score counts from
 #' `player_game_stat_map`. `team_games` is the team's games played in that
 #' season from [team_record()], so `games appeared / team_games` is a
 #' per-team-season participation rate.
+#'
+#' The long game statistics carry no team, so the player's side of the game is
+#' resolved from the teams he is recorded with that season: the college rows
+#' of `statistic_player_season` first, then the college roster in
+#' `fact_membership_season`. A team matches a game side on the CFBD team id
+#' (`games$homeId`/`awayId`, when present) or the recorded team name. A
+#' player-game that matches neither side keeps its row with `NA` team, side
+#' and everything derived from them.
 #'
 #' A stat column is `NA` when the player had no line in that category in that
 #' game (CFBD lists a category only when the player recorded something in it).
 #' A recorded zero stays `0`. Rows are never dropped for lacking a usage stat:
 #' a kicker or punter who only logged special-teams lines still gets a row.
 #'
-#' @param game_player_stats Cleaned long player-game stats
-#'   ([clean_game_player_stats()]).
-#' @param games Cleaned games ([clean_games()]); every `gameId` must be in
+#' @param statistic_player_game Long player-game statistics
+#'   (`statistic_player_game`); a data frame or lazy Arrow table. Only college
+#'   rows are read.
+#' @param games Cleaned games ([clean_games()]); every game must be in
 #'   `games$id`.
+#' @param statistic_player_season Long player-season statistics
+#'   (`statistic_player_season`), the first evidence for a player's team.
+#' @param fact_membership_season Season membership fact; its
+#'   `college_player` rows are the fallback evidence for a player's team.
 #'
 #' @return One row per `(playerId, gameId)`: identifiers and period
 #'   (`season`, `week`, `seasonType`), `team`, `team_conference`, `opponent`,
@@ -54,7 +67,12 @@ player_game_stat_map <- tibble::tribble(
 #' @export
 #' @examples
 #' \dontrun{
-#' pg <- build_player_game(example_target("game_player_stats"), example_games())
+#' pg <- build_player_game(
+#'   example_target("statistic_player_game"),
+#'   example_games(),
+#'   example_target("statistic_player_season"),
+#'   example_target("fact_membership_season")
+#' )
 #' pg[c(
 #'   "playerId",
 #'   "gameId",
@@ -66,37 +84,126 @@ player_game_stat_map <- tibble::tribble(
 #'   "tackles"
 #' )]
 #' }
-build_player_game <- function(game_player_stats, games) {
-  game_player_stats <- collect_cols(
-    game_player_stats,
+build_player_game <- function(
+  statistic_player_game,
+  games,
+  statistic_player_season,
+  fact_membership_season
+) {
+  long <- collect_cols(
+    statistic_player_game,
     c(
-      "playerId",
-      "gameId",
+      "league",
+      "game_identifier",
+      "identifier_value",
       "season",
-      "week",
-      "seasonType",
-      "team",
-      "homeAway",
-      "category",
-      "statType",
-      "stat"
+      "statistic_category",
+      "statistic",
+      "statistic_value"
     )
   )
-  meta <- game_player_stats |>
-    dplyr::distinct(
+  long <- long[long$league == "college_football_data", ] |>
+    dplyr::mutate(
+      playerId = as.character(.data$identifier_value),
+      gameId = as.integer(.data$game_identifier)
+    )
+  meta <- long |>
+    dplyr::distinct(.data$playerId, .data$gameId, .data$season) |>
+    dplyr::left_join(
+      dplyr::transmute(
+        games,
+        gameId = as.integer(.data$id),
+        .data$week,
+        .data$seasonType
+      ),
+      by = "gameId"
+    )
+
+  # Teams a player is recorded with each season; the stat table outranks the
+  # roster. Both identify a team by key and by recorded name.
+  evidence <- dplyr::bind_rows(
+    college_player_season(statistic_player_season) |>
+      dplyr::transmute(
+        playerId = as.character(.data$identifier_value),
+        .data$season,
+        key = .data$organization_key,
+        name = .data$recorded_team_name,
+        rank = 1L
+      ),
+    collect_cols(
+      fact_membership_season,
+      c("role", "identifier_value", "season", "organization_key", "team_name")
+    ) |>
+      dplyr::filter(.data$role == "college_player") |>
+      dplyr::transmute(
+        playerId = as.character(.data$identifier_value),
+        .data$season,
+        key = .data$organization_key,
+        name = .data$team_name,
+        rank = 2L
+      )
+  )
+  game_keys <- function(id) {
+    if (id %in% names(games)) {
+      paste0("college_program|", games[[id]])
+    } else {
+      rep(NA_character_, nrow(games))
+    }
+  }
+  sides <- dplyr::bind_rows(
+    tibble::tibble(
+      gameId = as.integer(games$id),
+      home_away = "home",
+      key = game_keys("homeId"),
+      name = games$homeTeam
+    ),
+    tibble::tibble(
+      gameId = as.integer(games$id),
+      home_away = "away",
+      key = game_keys("awayId"),
+      name = games$awayTeam
+    )
+  )
+  by_key <- meta |>
+    dplyr::inner_join(
+      dplyr::filter(sides, !is.na(.data$key)),
+      by = "gameId",
+      relationship = "many-to-many"
+    ) |>
+    dplyr::inner_join(
+      dplyr::filter(evidence, !is.na(.data$key)),
+      by = c("playerId", "season", "key"),
+      relationship = "many-to-many",
+      suffix = c("", ".ev")
+    )
+  by_name <- meta |>
+    dplyr::inner_join(
+      dplyr::filter(sides, !is.na(.data$name)),
+      by = "gameId",
+      relationship = "many-to-many"
+    ) |>
+    dplyr::inner_join(
+      dplyr::filter(evidence, !is.na(.data$name)),
+      by = c("playerId", "season", "name"),
+      relationship = "many-to-many",
+      suffix = c("", ".ev")
+    )
+  # A player on both sides of one game is vanishingly rare; the better
+  # evidence (then the home side) decides so the grain stays one row.
+  resolved <- dplyr::bind_rows(by_key, by_name) |>
+    dplyr::arrange(
       .data$playerId,
       .data$gameId,
-      .keep_all = TRUE
+      .data$rank,
+      .data$home_away != "home"
     ) |>
-    dplyr::select(
-      "playerId",
-      "gameId",
-      "season",
-      "week",
-      "seasonType",
-      "team",
-      "homeAway"
-    )
+    dplyr::distinct(.data$playerId, .data$gameId, .keep_all = TRUE) |>
+    dplyr::select("playerId", "gameId", "home_away")
+  meta <- meta |>
+    dplyr::left_join(resolved, by = c("playerId", "gameId"))
+  stopifnot(!anyDuplicated(meta[c("playerId", "gameId")]))
+  meta <- dplyr::mutate(meta, homeAway = .data$home_away) |>
+    dplyr::select(-"home_away")
 
   side <- games |>
     dplyr::transmute(
@@ -117,6 +224,7 @@ build_player_game <- function(game_player_stats, games) {
     dplyr::mutate(
       home_away = .data$homeAway,
       is_home = .data$home_away == "home",
+      team = dplyr::if_else(.data$is_home, .data$homeTeam, .data$awayTeam),
       team_conference = dplyr::if_else(
         .data$is_home,
         .data$homeConference,
@@ -179,17 +287,27 @@ build_player_game <- function(game_player_stats, games) {
   out <- out |>
     dplyr::left_join(team_games, by = c("season", "team"))
 
-  # Wide per-game usage stats: one column per (category, statType) pair.
-  stat_long <- game_player_stats |>
-    dplyr::inner_join(
-      player_game_stat_map,
-      by = c("category", "statType")
+  # Wide per-game usage stats: one column per (category, statistic) pair. The
+  # map names the pairs as CFBD spells them; the table spells them in snake
+  # case, and completions/attempts arrive already split from "C/ATT".
+  stat_map <- player_game_stat_map |>
+    dplyr::transmute(
+      statistic_category = statistic_name(.data$category),
+      statistic = statistic_name(.data$statType),
+      .data$column
     ) |>
+    dplyr::bind_rows(tibble::tibble(
+      statistic_category = "passing",
+      statistic = c("completions", "attempts"),
+      column = c("pass_cmp", "pass_att")
+    ))
+  stat_long <- long |>
+    dplyr::inner_join(stat_map, by = c("statistic_category", "statistic")) |>
     dplyr::transmute(
       .data$playerId,
       .data$gameId,
       .data$column,
-      value = suppressWarnings(as.numeric(.data$stat))
+      value = .data$statistic_value
     ) |>
     dplyr::distinct(
       .data$playerId,
@@ -203,20 +321,8 @@ build_player_game <- function(game_player_stats, games) {
       values_from = "value"
     )
 
-  # "C/ATT" holds completions and attempts in one string, e.g. "14/29".
-  cmp_att <- game_player_stats |>
-    dplyr::filter(.data$category == "passing", .data$statType == "C/ATT") |>
-    dplyr::distinct(.data$playerId, .data$gameId, .keep_all = TRUE) |>
-    dplyr::transmute(
-      .data$playerId,
-      .data$gameId,
-      pass_cmp = suppressWarnings(as.numeric(sub("/.*$", "", .data$stat))),
-      pass_att = suppressWarnings(as.numeric(sub("^.*/", "", .data$stat)))
-    )
-
   out <- out |>
-    dplyr::left_join(stat_long, by = c("playerId", "gameId")) |>
-    dplyr::left_join(cmp_att, by = c("playerId", "gameId"))
+    dplyr::left_join(stat_long, by = c("playerId", "gameId"))
 
   # A category absent from the input entirely still gets its column (all NA)
   # so the schema is stable across refreshes and fixtures.

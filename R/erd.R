@@ -26,6 +26,12 @@ erd_groups <- c(
   nfl_draft_picks = "Draft & NFL",
   nfl_rosters = "Draft & NFL",
   nfl_player_stats = "Draft & NFL",
+  statistic_player_season = "College stats",
+  statistic_player_game = "College stats",
+  statistic_player_play = "College stats",
+  statistic_team_game = "Games",
+  statistic_team_season = "Games",
+  statistic_player_career = "Draft & NFL",
   combine = "Draft & NFL",
   audit_log = "Audit"
 )

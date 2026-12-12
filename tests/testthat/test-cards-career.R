@@ -12,7 +12,6 @@ test_that("signature_positions takes each player's most frequent QB/RB/WR positi
 test_that("signature_season_values keeps only each group's signature yards", {
   sa <- tibble::tibble(
     playerId = c("1", "1", "1", "3"),
-    player = c("A", "A", "A", "C"),
     season = c(2019L, 2020L, 2020L, 2019L),
     season_index = c(1L, 2L, 2L, 1L),
     team = c("T", "T", "T", "U"),

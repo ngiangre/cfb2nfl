@@ -4,13 +4,14 @@
 \alias{contract_conference_tiers}
 \title{Data contract for the season x conference -> tier lookup}
 \usage{
-contract_conference_tiers(tiers, player_stats, stop_on_fail = TRUE)
+contract_conference_tiers(tiers, statistic_player_season, stop_on_fail = TRUE)
 }
 \arguments{
 \item{tiers}{Lookup table with columns \code{season}, \code{conference}, \code{tier},
 \code{tier_label} (the \code{conference_tiers} compatibility view).}
 
-\item{player_stats}{Player-season table with \code{season} and \code{conference}; the
+\item{statistic_player_season}{Player-season table with \code{season} and
+\code{recorded_conference} (college rows); the
 coverage universe the lookup must fully cover.}
 
 \item{stop_on_fail}{If \code{TRUE} (default), raise an error when any check fails.}
@@ -28,7 +29,7 @@ run in the pipeline and fail fast (decision 0003).
 \examples{
 \dontrun{
 tiers <- example_target("tiers")
-stats <- example_player_stats()
+stats <- example_target("statistic_player_season")
 vapply(
   contract_conference_tiers(tiers, stats, stop_on_fail = FALSE),
   pointblank::all_passed,
@@ -111,6 +112,12 @@ Other contracts:
 \code{\link[=contract_season_coverage]{contract_season_coverage()}},
 \code{\link[=contract_semantic_model]{contract_semantic_model()}},
 \code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}},
+\code{\link[=contract_statistic_player_career]{contract_statistic_player_career()}},
+\code{\link[=contract_statistic_player_game]{contract_statistic_player_game()}},
+\code{\link[=contract_statistic_player_play]{contract_statistic_player_play()}},
+\code{\link[=contract_statistic_player_season]{contract_statistic_player_season()}},
+\code{\link[=contract_statistic_team_game]{contract_statistic_team_game()}},
+\code{\link[=contract_statistic_team_season]{contract_statistic_team_season()}},
 \code{\link[=contract_team_draft]{contract_team_draft()}},
 \code{\link[=contract_team_season]{contract_team_season()}},
 \code{\link[=contract_teams]{contract_teams()}},

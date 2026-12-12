@@ -367,7 +367,12 @@ compatibility_views <- function(path = ontology_file("renames.csv")) {
     nfl_rosters = "SELECT identifier_value AS gsis_id, CAST(season AS INTEGER) AS season, player_name, team_code AS nfl_team, position, status_code AS status, CAST(years_experience AS INTEGER) AS years_exp, CAST(height AS DOUBLE) AS height, CAST(weight AS INTEGER) AS weight, college_text AS college, CAST(jersey_number AS INTEGER) AS jersey_number, CAST(rookie_year AS INTEGER) AS rookie_year FROM fact_membership_season WHERE role = 'national_football_league_player'",
     nfl_rosters_weekly = "SELECT CAST(season AS INTEGER) AS season, CAST(week AS INTEGER) AS week, game_type, team_code AS team, identifier_value AS gsis_id, pro_football_reference_identifier AS pfr_id, full_name, position, depth_chart_position, CAST(jersey_number AS INTEGER) AS jersey_number, status_code AS status, status_description AS status_description_abbr, CAST(years_experience AS INTEGER) AS years_exp, CAST(entry_year AS INTEGER) AS entry_year, CAST(rookie_year AS INTEGER) AS rookie_year, draft_club, CAST(draft_number AS INTEGER) AS draft_number FROM fact_membership_week",
     teams = "SELECT o.organization_name AS team, CAST(o.college_football_data_team_number AS INTEGER) AS team_id, o.mascot, o.abbreviation, c.organization_name AS conference, o.classification, o.primary_color AS color, o.alternate_color AS alt_color, o.logo_light, o.logo_dark, p.place_name AS venue, p.city, p.state, p.latitude, p.longitude FROM dimension_organization o LEFT JOIN dimension_organization c ON o.current_conference_organization_key = c.organization_key LEFT JOIN dimension_place p ON o.venue_place_key = p.place_key WHERE o.organization_type = 'college_program' AND NOT o.game_only",
-    conference_tiers = "SELECT DISTINCT CAST(f.season AS INTEGER) AS season, o.organization_name AS conference, CAST(f.tier AS INTEGER) AS tier, CASE f.tier WHEN 1 THEN 'FCS and below' WHEN 2 THEN 'Group of 5' WHEN 3 THEN 'Power' END AS tier_label FROM fact_organization_membership f JOIN dimension_organization o ON f.conference_organization_key = o.organization_key WHERE f.tier IS NOT NULL ORDER BY season, tier DESC, conference"
+    conference_tiers = "SELECT DISTINCT CAST(f.season AS INTEGER) AS season, o.organization_name AS conference, CAST(f.tier AS INTEGER) AS tier, CASE f.tier WHEN 1 THEN 'FCS and below' WHEN 2 THEN 'Group of 5' WHEN 3 THEN 'Power' END AS tier_label FROM fact_organization_membership f JOIN dimension_organization o ON f.conference_organization_key = o.organization_key WHERE f.tier IS NOT NULL ORDER BY season, tier DESC, conference",
+    play_stats = "SELECT CAST(p.game_identifier AS BIGINT) AS \"gameId\", p.season AS \"season\", g.week AS \"week\", t.recorded_team_name AS \"team\", t.recorded_conference AS \"conference\", o.recorded_team_name AS \"opponent\", CASE WHEN t.side = p.offense_side THEN p.offense_score ELSE p.defense_score END AS \"teamScore\", CASE WHEN t.side = p.offense_side THEN p.defense_score ELSE p.offense_score END AS \"opponentScore\", p.drive_source_value AS \"driveId\", CAST(p.play_identifier AS BIGINT) AS \"playId\", p.period AS \"period\", p.clock_minutes AS \"clock_minutes\", p.clock_seconds AS \"clock_seconds\", p.yards_to_goal AS \"yardsToGoal\", p.down AS \"down\", p.distance AS \"distance\", CAST(sp.identifier_value AS BIGINT) AS \"athleteId\", dp.full_name AS \"athleteName\", sp.statistic_type_number AS \"statTypeId\", pst.name AS \"statType\", sp.statistic_value AS \"stat\" FROM statistic_player_play sp JOIN fact_play p ON p.play_identifier = sp.play_identifier LEFT JOIN fact_game g ON g.game_identifier = p.game_identifier LEFT JOIN fact_membership_season m ON m.identifier_value = sp.identifier_value AND m.season = sp.season AND m.role = 'college_player' LEFT JOIN fact_team_game t ON t.game_identifier = p.game_identifier AND t.organization_key = m.organization_key LEFT JOIN fact_team_game o ON o.game_identifier = p.game_identifier AND o.side = CASE WHEN t.side = 'home' THEN 'away' ELSE 'home' END LEFT JOIN play_stat_types pst ON pst.id = sp.statistic_type_number LEFT JOIN dimension_identifier di ON di.namespace = sp.identifier_namespace AND di.identifier_value = sp.identifier_value LEFT JOIN dimension_person dp ON dp.person_key = di.person_key",
+    game_player_stats = "SELECT CAST(sg.game_identifier AS BIGINT) AS \"gameId\", sg.season AS \"season\", g.week AS \"week\", g.season_type AS \"seasonType\", ps.recorded_team_name AS \"team\", ps.recorded_conference AS \"conference\", tg.side AS \"homeAway\", tg.points AS \"points\", sg.statistic_category AS \"category\", sg.statistic AS \"statType\", sg.identifier_value AS \"playerId\", dp.full_name AS \"player\", sg.statistic_value AS \"stat\" FROM statistic_player_game sg JOIN fact_game g ON g.game_identifier = TRY_CAST(sg.game_identifier AS BIGINT) LEFT JOIN (SELECT DISTINCT identifier_value, season, recorded_team_name, recorded_conference FROM statistic_player_season WHERE league = 'college_football_data') ps ON ps.identifier_value = sg.identifier_value AND ps.season = sg.season LEFT JOIN fact_team_game tg ON tg.game_identifier = g.game_identifier AND tg.recorded_team_name = ps.recorded_team_name LEFT JOIN dimension_identifier di ON di.namespace = sg.identifier_namespace AND di.identifier_value = sg.identifier_value LEFT JOIN dimension_person dp ON dp.person_key = di.person_key",
+    game_team_stats = "SELECT CAST(stg.game_identifier AS BIGINT) AS \"gameId\", stg.season AS \"season\", g.week AS \"week\", g.season_type AS \"seasonType\", CAST(o.college_football_data_team_number AS INTEGER) AS \"teamId\", tg.recorded_team_name AS \"team\", tg.recorded_conference AS \"conference\", tg.side AS \"homeAway\", tg.points AS \"points\", stg.statistic_category AS \"category\", stg.statistic_value AS \"stat\" FROM statistic_team_game stg JOIN fact_game g ON g.game_identifier = CAST(stg.game_identifier AS BIGINT) JOIN fact_team_game tg ON tg.game_identifier = g.game_identifier AND tg.organization_key = stg.organization_key LEFT JOIN dimension_organization o ON o.organization_key = stg.organization_key",
+    player_stats = "SELECT sps.season AS \"season\", sps.identifier_value AS \"playerId\", dp.full_name AS \"player\", m.position AS \"position\", sps.recorded_team_name AS \"team\", sps.recorded_conference AS \"conference\", sps.statistic_category AS \"category\", sps.statistic AS \"statType\", sps.statistic_value AS \"stat\" FROM statistic_player_season sps LEFT JOIN (SELECT DISTINCT identifier_value, season, position FROM fact_membership_season WHERE role = 'college_player') m ON m.identifier_value = sps.identifier_value AND m.season = sps.season LEFT JOIN dimension_identifier di ON di.namespace = sps.identifier_namespace AND di.identifier_value = sps.identifier_value LEFT JOIN dimension_person dp ON dp.person_key = di.person_key WHERE sps.league = 'college_football_data'",
+    nfl_player_stats = "SELECT sps.identifier_value AS \"gsis_id\", dp.full_name AS \"player_name\", sps.season AS \"season\", CAST(MAX(CASE WHEN sps.statistic = 'games' THEN sps.statistic_value END) AS INTEGER) AS \"games\", MAX(CASE WHEN sps.statistic = 'pass_completions' THEN sps.statistic_value END) AS \"pass_completions\", MAX(CASE WHEN sps.statistic = 'pass_attempts' THEN sps.statistic_value END) AS \"pass_attempts\", MAX(CASE WHEN sps.statistic = 'pass_yards' THEN sps.statistic_value END) AS \"pass_yards\", MAX(CASE WHEN sps.statistic = 'pass_tds' THEN sps.statistic_value END) AS \"pass_tds\", MAX(CASE WHEN sps.statistic = 'pass_ints' THEN sps.statistic_value END) AS \"pass_ints\", MAX(CASE WHEN sps.statistic = 'rush_atts' THEN sps.statistic_value END) AS \"rush_atts\", MAX(CASE WHEN sps.statistic = 'rush_yards' THEN sps.statistic_value END) AS \"rush_yards\", MAX(CASE WHEN sps.statistic = 'rush_tds' THEN sps.statistic_value END) AS \"rush_tds\", MAX(CASE WHEN sps.statistic = 'targets' THEN sps.statistic_value END) AS \"targets\", MAX(CASE WHEN sps.statistic = 'receptions' THEN sps.statistic_value END) AS \"receptions\", MAX(CASE WHEN sps.statistic = 'rec_yards' THEN sps.statistic_value END) AS \"rec_yards\", MAX(CASE WHEN sps.statistic = 'rec_tds' THEN sps.statistic_value END) AS \"rec_tds\", MAX(CASE WHEN sps.statistic = 'def_solo_tackles' THEN sps.statistic_value END) AS \"def_solo_tackles\", MAX(CASE WHEN sps.statistic = 'def_sacks' THEN sps.statistic_value END) AS \"def_sacks\", MAX(CASE WHEN sps.statistic = 'def_ints' THEN sps.statistic_value END) AS \"def_ints\" FROM statistic_player_season sps LEFT JOIN dimension_identifier di ON di.namespace = sps.identifier_namespace AND di.identifier_value = sps.identifier_value LEFT JOIN dimension_person dp ON dp.person_key = di.person_key WHERE sps.league = 'national_football_league' GROUP BY sps.identifier_value, sps.season, dp.full_name"
   )
   requires <- list(
     games = c("fact_game", "fact_team_game"),
@@ -380,6 +385,41 @@ compatibility_views <- function(path = ontology_file("renames.csv")) {
     conference_tiers = c(
       "fact_organization_membership",
       "dimension_organization"
+    ),
+    play_stats = c(
+      "statistic_player_play",
+      "fact_play",
+      "fact_game",
+      "fact_team_game",
+      "fact_membership_season",
+      "play_stat_types",
+      "dimension_identifier",
+      "dimension_person"
+    ),
+    game_player_stats = c(
+      "statistic_player_game",
+      "statistic_player_season",
+      "fact_game",
+      "fact_team_game",
+      "dimension_identifier",
+      "dimension_person"
+    ),
+    game_team_stats = c(
+      "statistic_team_game",
+      "fact_game",
+      "fact_team_game",
+      "dimension_organization"
+    ),
+    player_stats = c(
+      "statistic_player_season",
+      "fact_membership_season",
+      "dimension_identifier",
+      "dimension_person"
+    ),
+    nfl_player_stats = c(
+      "statistic_player_season",
+      "dimension_identifier",
+      "dimension_person"
     )
   )
   lapply(stats::setNames(nm = markers$old_table), function(old_table) {

@@ -108,7 +108,8 @@ test_that("flag_redshirt marks no-stat seasons that the player returned from", {
     class_year = c(1L, 2L, 3L, 4L, 5L)
   )
   stats <- tibble::tibble(
-    playerId = c("1", "1", "2"),
+    league = "college_football_data",
+    identifier_value = c("1", "1", "2"),
     season = c(2022L, 2023L, 2022L)
   )
   out <- flag_redshirt(roster, stats)
@@ -133,7 +134,7 @@ test_that("flag_redshirt tolerates missing class_year", {
     season = c(2021L, 2022L),
     class_year = c(NA_integer_, 2L)
   )
-  stats <- tibble::tibble(playerId = "1", season = 2022L)
+  stats <- tibble::tibble(identifier_value = "1", season = 2022L)
   out <- flag_redshirt(roster, stats)
   expect_equal(out$redshirt_season[out$season == 2021L], TRUE)
   expect_equal(out$fifth_year_career[1], FALSE)

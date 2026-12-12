@@ -4,17 +4,23 @@
 \alias{build_play_involvement}
 \title{Players involved in each play, with the play's EPA split among them}
 \usage{
-build_play_involvement(plays, play_stats, mentions)
+build_play_involvement(plays, statistic_player_play, mentions, athlete_teams)
 }
 \arguments{
 \item{plays}{Data frame with \code{id}, \code{offense} and \code{ppa} (plays with \code{NA}
 \code{ppa} are dropped).}
 
-\item{play_stats}{Play-stats log rows with \code{playId}, \code{athleteId}, \code{team}
-and \code{statType}.}
+\item{statistic_player_play}{Play-stats log rows
+(\code{statistic_player_play}): \code{play_identifier}, \code{identifier_value} and
+\code{statistic} (the stat type name). The log records no team, so
+\code{athlete_teams} supplies it.}
 
 \item{mentions}{Output of \code{\link[=match_play_mentions]{match_play_mentions()}}; unresolved mentions are
 ignored.}
+
+\item{athlete_teams}{Data frame with \code{gameId}, \code{playerId} and \code{team}: each
+athlete's team in each game (a roster joined to the game's two teams).
+A log row whose athlete has no team in its game is dropped.}
 }
 \value{
 One row per \verb{(id, playerId)}: \code{team}, \code{source} (\code{"Play-stats log"}
@@ -39,7 +45,13 @@ mentions <- play_text_mentions(plays)
 mentions$gameId <- plays$gameId[match(mentions$id, plays$id)]
 directory <- build_play_mention_directory(example_roster(), example_games())
 matched <- match_play_mentions(mentions, directory, by = "gameId")
-inv <- build_play_involvement(plays, example_target("play_stats"), matched)
+teams <- dplyr::distinct(directory, gameId, playerId, team)
+inv <- build_play_involvement(
+  plays,
+  example_target("statistic_player_play"),
+  matched,
+  teams
+)
 inv[c("id", "playerId", "source", "side", "epa_side", "share")]
 }
 }
@@ -65,6 +77,7 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=classify_absence]{classify_absence()}},
 \code{\link[=coach_change_reading]{coach_change_reading()}},
+\code{\link[=college_player_season]{college_player_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=covered_postseason_games]{covered_postseason_games()}},
 \code{\link[=flag_redshirt]{flag_redshirt()}},

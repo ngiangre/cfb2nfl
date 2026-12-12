@@ -4,14 +4,15 @@
 \alias{flag_redshirt}
 \title{Flag approximate redshirt seasons and careers}
 \usage{
-flag_redshirt(roster, player_stats)
+flag_redshirt(roster, statistic_player_season)
 }
 \arguments{
 \item{roster}{Cleaned roster (see \code{\link[=clean_roster]{clean_roster()}}) with \code{playerId},
 \code{season}, \code{class_year}.}
 
-\item{player_stats}{Cleaned long stats (see \code{\link[=clean_player_stats]{clean_player_stats()}}) with
-\code{playerId}, \code{season}.}
+\item{statistic_player_season}{Long player-season statistics
+(\code{statistic_player_season}) with \code{identifier_value}, \code{season} and, when
+present, \code{league}; only college rows count.}
 }
 \value{
 \code{roster} with the same rows (one per player-season) plus
@@ -42,7 +43,10 @@ certified.
 \examples{
 \dontrun{
 # Marcus Lee has no stat line in 2024 but plays on: a redshirt-shaped season.
-flagged <- flag_redshirt(example_roster(), example_player_stats())
+flagged <- flag_redshirt(
+  example_roster(),
+  example_target("statistic_player_season")
+)
 flagged[
   flagged$playerId == "102",
   c("season", "has_stats", "redshirt_season", "redshirt_career")
@@ -72,6 +76,7 @@ Other features stage:
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=classify_absence]{classify_absence()}},
 \code{\link[=coach_change_reading]{coach_change_reading()}},
+\code{\link[=college_player_season]{college_player_season()}},
 \code{\link[=combine_funnel_status]{combine_funnel_status()}},
 \code{\link[=covered_postseason_games]{covered_postseason_games()}},
 \code{\link[=funnel_population]{funnel_population()}},

@@ -8,7 +8,7 @@ build_fact_organization_membership(
   organization,
   conference_tiers,
   coaches,
-  player_stats
+  statistic_player_season
 )
 }
 \arguments{
@@ -18,8 +18,9 @@ build_fact_organization_membership(
 
 \item{coaches}{Cleaned \code{coaches} (\code{school}, \code{conference}, \code{season}).}
 
-\item{player_stats}{Cleaned \code{player_stats} (\code{team}, \code{conference},
-\code{season}); only those columns are read.}
+\item{statistic_player_season}{Cleaned \code{statistic_player_season}
+(\code{recorded_team_name}, \code{recorded_conference}, \code{season}, \code{league}); only
+the college rows and those columns are read.}
 }
 \value{
 A tibble: \code{organization_key}, \code{season},
@@ -34,8 +35,8 @@ columns and the \code{conference_tiers} lookup as the place a program's
 conference lives.
 }
 \details{
-Evidence is \code{player_stats} (team, conference, season) and \code{coaches}
-(school, conference, season). \strong{\code{player_stats} wins a disagreement}, because
+Evidence is \code{statistic_player_season} (team, conference, season) and \code{coaches}
+(school, conference, season). \strong{\code{statistic_player_season} wins a disagreement}, because
 \code{conference_tiers} is derived from it, so tiers stay what they are today;
 \code{coaches} fills program-seasons with no stat line. Each row records
 \code{conference_source} and \code{source_disagreement} (both sources resolved and
@@ -56,7 +57,11 @@ build_fact_organization_membership(
   org,
   e$conference_tiers,
   e$coaches,
-  tibble::tibble(season = 2022L, team = "Oregon", conference = "Pac-12")
+  tibble::tibble(
+    season = 2022L,
+    recorded_team_name = "Oregon",
+    recorded_conference = "Pac-12"
+  )
 )
 }
 }
@@ -70,9 +75,18 @@ Other link:
 \code{\link[=build_fact_membership_week]{build_fact_membership_week()}},
 \code{\link[=build_fact_play]{build_fact_play()}},
 \code{\link[=build_fact_team_game]{build_fact_team_game()}},
+\code{\link[=build_statistic_player_career]{build_statistic_player_career()}},
+\code{\link[=build_statistic_player_game]{build_statistic_player_game()}},
+\code{\link[=build_statistic_player_play]{build_statistic_player_play()}},
+\code{\link[=build_statistic_player_season]{build_statistic_player_season()}},
+\code{\link[=build_statistic_player_season_college]{build_statistic_player_season_college()}},
+\code{\link[=build_statistic_player_season_nfl]{build_statistic_player_season_nfl()}},
+\code{\link[=build_statistic_team_game]{build_statistic_team_game()}},
+\code{\link[=build_statistic_team_season]{build_statistic_team_season()}},
 \code{\link[=build_week_grid]{build_week_grid()}},
 \code{\link[=collect_play_cols]{collect_play_cols()}},
 \code{\link[=college_program_key]{college_program_key()}},
+\code{\link[=compound_lookup]{compound_lookup()}},
 \code{\link[=game_only_programs]{game_only_programs()}},
 \code{\link[=game_week_slots]{game_week_slots()}},
 \code{\link[=games_from_facts]{games_from_facts()}},
@@ -82,9 +96,12 @@ Other link:
 \code{\link[=nfl_season_type]{nfl_season_type()}},
 \code{\link[=organization_coverage]{organization_coverage()}},
 \code{\link[=organization_key_for]{organization_key_for()}},
+\code{\link[=parse_statistic_value]{parse_statistic_value()}},
 \code{\link[=play_games]{play_games()}},
 \code{\link[=register_membership_readers]{register_membership_readers()}},
-\code{\link[=split_school_names]{split_school_names()}}
+\code{\link[=split_compound_statistic]{split_compound_statistic()}},
+\code{\link[=split_school_names]{split_school_names()}},
+\code{\link[=statistic_name]{statistic_name()}}
 }
 \concept{link}
 \keyword{internal}

@@ -37,24 +37,28 @@ register_membership_readers(con)
 # Complete seasons only, so the season being played does not change a shape.
 through <- last_complete_cfb_season()
 # Regular-season box-score lines; recorded zeros and the derived stats
-# (averages, longest, percentages, QBR) stay in the database.
-box_lines <- DBI::dbGetQuery(
-  con,
-  sprintf(
-    "SELECT gameId, season, seasonType, team, conference, playerId,
-            category, statType, stat
-     FROM game_player_stats
-     WHERE seasonType = 'regular' AND season <= %d AND stat <> '0'
-       AND statType NOT IN ('AVG', 'LONG', 'PCT', 'QBR')",
-    through
-  )
+# (averages, longest, percentages, QBR) stay in the database. The statistic
+# table is long (decision 0067) and records no team; the player-game table
+# supplies the season type and each player's team.
+game_values <- game_stat_values(
+  DBI::dbGetQuery(
+    con,
+    "SELECT league, game_identifier, identifier_value, season,
+            statistic_category, statistic, statistic_value
+     FROM statistic_player_game"
+  ),
+  DBI::dbGetQuery(
+    con,
+    "SELECT playerId, gameId, seasonType, team, team_conference
+     FROM player_game"
+  ),
+  through
 )
-game_values <- game_stat_values(box_lines, through)
 # One position per player, season and team, and each conference's tier.
 roster_pos <- DBI::dbGetQuery(
   con,
   "SELECT playerId, season, team, any_value(position) AS position
-   FROM membership_roster GROUP BY ALL"
+   FROM roster GROUP BY ALL"
 )
 tiers <- DBI::dbGetQuery(
   con,
@@ -81,10 +85,11 @@ defense_from <- min(placed$season[startsWith(placed$stat, "defensive")])
 lower_games <- DBI::dbGetQuery(
   con,
   "WITH sides AS (
-     SELECT DISTINCT g.season, g.gameId, coalesce(t.tier, 1) >= 2 AS fbs
-     FROM game_player_stats g
-     LEFT JOIN conference_tiers t USING (season, conference)
-     WHERE g.seasonType = 'regular'
+     SELECT DISTINCT pg.season, pg.gameId, coalesce(t.tier, 1) >= 2 AS fbs
+     FROM player_game pg
+     LEFT JOIN conference_tiers t
+       ON pg.season = t.season AND pg.team_conference = t.conference
+     WHERE pg.seasonType = 'regular'
    )
    SELECT season, avg(CASE WHEN any_fbs THEN 0 ELSE 1 END) AS share_no_fbs
    FROM (SELECT season, gameId, bool_or(fbs) AS any_fbs FROM sides GROUP BY ALL)

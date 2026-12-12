@@ -57,7 +57,7 @@ outcomes <- DBI::dbGetQuery(
           outcome_drafted_next_draft, outcome_national_football_league_entry_next_draft
    FROM outcomes"
 )
-roster <- DBI::dbGetQuery(con, "SELECT playerId, season, position FROM membership_roster")
+roster <- DBI::dbGetQuery(con, "SELECT playerId, season, position FROM roster")
 tiers <- DBI::dbGetQuery(
   con,
   "SELECT season, conference, tier FROM conference_tiers"

@@ -55,15 +55,14 @@ test_that("build_duckdb rebuilds from scratch, dropping stale tables", {
 
 test_that("build_player_season_stats pivots long stats to wide player-season grain", {
   ps <- tibble::tibble(
-    playerId = c("1", "1", "1", "2"),
-    player = c("A", "A", "A", "B"),
+    league = "college_football_data",
+    identifier_value = c("1", "1", "1", "2"),
     season = c(2015L, 2015L, 2015L, 2015L),
-    team = c("Alpha", "Alpha", "Alpha", "Alpha"),
-    conference = c("SEC", "SEC", "SEC", "SEC"),
-    position = c("QB", "QB", "QB", "RB"),
-    category = c("passing", "passing", "rushing", "rushing"),
-    statType = c("COMPLETIONS", "TD", "YDS", "TD"),
-    stat = c("300", "3", "500.5", "8")
+    recorded_team_name = "Alpha",
+    recorded_conference = "SEC",
+    statistic_category = c("passing", "passing", "rushing", "rushing"),
+    statistic = c("completions", "td", "yds", "td"),
+    statistic_value = c(300, 3, 500.5, 8)
   )
   wide <- build_player_season_stats(ps)
   expect_equal(nrow(wide), 2L)
@@ -71,11 +70,9 @@ test_that("build_player_season_stats pivots long stats to wide player-season gra
     names(wide),
     c(
       "playerId",
-      "player",
       "season",
       "team",
       "conference",
-      "position",
       "passing_completions",
       "passing_td",
       "rushing_yds",
@@ -83,14 +80,18 @@ test_that("build_player_season_stats pivots long stats to wide player-season gra
     )
   )
   expect_equal(wide$passing_completions[wide$playerId == "1"], 300)
-  # Duplicate (category, statType) pairs are summed.
-  ps_dup <- ps |> dplyr::add_row(ps[3, ] |> dplyr::mutate(stat = "100"))
+  # Duplicate (category, statistic) pairs are summed.
+  ps_dup <- ps |>
+    dplyr::add_row(ps[3, ] |> dplyr::mutate(statistic_value = 100))
   expect_equal(
     build_player_season_stats(ps_dup)$rushing_yds[1],
     600.5
   )
   # Pairs a player-season never logged are NA.
   expect_true(is.na(wide$passing_completions[wide$playerId == "2"]))
+  # NFL rows of the pooled table are not college stat lines.
+  nfl <- dplyr::mutate(ps[1, ], league = "national_football_league")
+  expect_equal(nrow(build_player_season_stats(dplyr::bind_rows(ps, nfl))), 2L)
 })
 
 test_that("build_duckdb adds _schema_manifest and _meta, plus compatibility views", {

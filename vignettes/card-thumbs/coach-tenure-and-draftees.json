@@ -1,7 +1,7 @@
 {
   "id": "coach-tenure-and-draftees",
   "release": "2026-12-07",
-  "code_hash": "cd3113d395da713d65413accba5203eb",
+  "code_hash": "29a6be43a6fab1a25a0517d14e32c6c6",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "coach_draftee_links": "91e35d1a1b5e00c154f0a8c96e6fb94b",

@@ -44,7 +44,7 @@ subjects <- tibble::tribble(
 # draft status checked against the draft records.
 spine <- build_player_trajectory(
   subjects,
-  roster = tbl(con, "membership_roster"),
+  roster = tbl(con, "roster"),
   nfl_rosters = tbl(con, "membership_nfl_roster"),
   nfl_draft_picks = tbl(con, "nfl_draft_picks")
 )

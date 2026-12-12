@@ -1,7 +1,7 @@
 {
   "id": "coach-change-draft-rate",
   "release": "2026-12-07",
-  "code_hash": "a9e746db7a82d94d2db5e3ce7218324f",
+  "code_hash": "e31d7dd2332fb33680341c1e45ff6ff8",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "coach_change_rates": "0a2b78fa836bd91e893cf23f29140d37",

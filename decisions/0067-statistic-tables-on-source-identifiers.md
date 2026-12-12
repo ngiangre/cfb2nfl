@@ -56,6 +56,44 @@ compatibility view).
   until then statistic names are source-derived text and `statTypeId` stays.
 - Slice 10 removes the six legacy tables' compatibility views.
 
+## Compatibility views, as built
+
+Five legacy names (`play_stats`, `game_player_stats`, `game_team_stats`,
+`player_stats`, `nfl_player_stats`) are one-release DuckDB compatibility
+views rebuilt from the statistic tables (`queries$`/`requires$` in
+`R/duckdb.R`, mapped in `inst/ontology/renames.csv`). Declared losses in the
+views, verified by `test-statistic-compat.R`:
+
+- The statistic tables store snake-cased names (`YDS` → `yds`), so the
+  `category`/`statType` spellings the legacy sheets carried are lower-cased
+  in the views.
+- Split compound measures appear as their own rows where the legacy sheet had
+  one `m/a` row, and possession time is seconds, not `MM:SS`.
+- The play log's `team`/`opponent`/scores come from the athlete's team side
+  (membership fact → `fact_team_game`) and the play's score-at-the-play
+  columns; a player listed on two teams in a season can duplicate a row in
+  the `game_player_stats` view.
+- `nfl_player_stats` re-pivots wide; display names come from
+  `dimension_person`, not the nflverse row.
+- `nfl_snap_counts` keeps its legacy **base table**: its PFR game context
+  (`pfr_game_id`, `game_type`, week, player name, position, team, opponent)
+  exists in no other table, so no faithful view can rebuild it.
+
 ## Outcome / what we learned
 
-_Filled in after the slice ships._
+Shipped as F26 slice 5 (issue #194). The six published `statistic_*`
+parquets carry ~11.7 million rows together; the DuckDB bundle is 567 MB
+with 52 relations, 14 of them the one-release compatibility views
+(`games`, `plays`, `ps_change`, `roster`, `coaches`, `nfl_rosters`,
+`nfl_rosters_weekly`, `teams`, `conference_tiers`, `play_stats`,
+`game_player_stats`, `game_team_stats`, `player_stats`,
+`nfl_player_stats`). Table and column counts shrink at slice 10, when
+the views are retired. Verified losses the views carry (declared above):
+statistic names are snake case, compounds are split into extra rows and
+possession time is in seconds, so legacy queries that filter CFBD codes
+(`ATT`, `C/ATT`, `TOT`, ...) return nothing; the figure cards were
+migrated to the snake names in the same PR, and `renames.csv` documents
+each mapping. The parity snapshot diff against the pre-slice build shows
+only the six new contracts, the six new audit steps, audit rows whose
+builder inputs changed, and re-hashed explorer artifacts — no removed
+facts, no changed published values.

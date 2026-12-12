@@ -8,6 +8,8 @@ description: >
   rushing / receiving / defensive categories; column names match
   nfl_draft_picks' career totals. `games` counts weeks with a recorded stat
   line. Totals for recent seasons are censored.
+  Rebuilt from statistic_player_season by a one-release DuckDB compatibility view (F26 slice 5, decision 0067).
+
 columns:
   - name: gsis_id
     type: string

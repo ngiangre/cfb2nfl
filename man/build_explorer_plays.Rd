@@ -8,9 +8,10 @@ build_explorer_plays(
   plays,
   games,
   teams,
-  play_stats,
+  statistic_player_play,
   player_groups = NULL,
-  text_players = NULL
+  text_players = NULL,
+  athlete_names = NULL
 )
 }
 \arguments{
@@ -21,7 +22,9 @@ build_explorer_plays(
 
 \item{teams}{Cleaned teams.}
 
-\item{play_stats}{Cleaned play stats.}
+\item{statistic_player_play}{Play stats (\code{statistic_player_play}): the
+log's players, read by \code{play_identifier}, \code{identifier_value} and
+\code{statistic}.}
 
 \item{player_groups}{Optional position-group codes per player-season
 (\code{player_id}, \code{season}, \code{pos}, \code{position}, as in
@@ -33,6 +36,10 @@ without one gets no \code{pos} or \code{position}.}
 \code{\link[=build_play_text_players]{build_play_text_players()}}. They follow the log's players in the play's
 array, with their text roles as \code{stat} and \code{text = TRUE} (the log's
 players carry \code{text = FALSE}), so the page can mark them.}
+
+\item{athlete_names}{Optional data frame of \code{identifier_value} and
+\code{full_name} (athlete ids with their \code{dimension_person} names), naming the
+log's players. Without it they carry no name.}
 }
 \value{
 A tibble keyed by \code{play_id}, one row per input play.

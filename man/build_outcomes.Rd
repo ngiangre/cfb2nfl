@@ -10,7 +10,7 @@ build_outcomes(
   recruiting,
   picks_nfl,
   nfl_rosters,
-  nfl_player_stats,
+  statistic_player_season,
   nfl_draft_picks = NULL,
   k = 1L,
   min_years_since_high_school_graduation = 3L,
@@ -34,8 +34,9 @@ backbone; used for the last observed college season).}
 
 \item{nfl_rosters}{Cleaned NFL rosters (see \code{\link[=clean_nfl_rosters]{clean_nfl_rosters()}}).}
 
-\item{nfl_player_stats}{Cleaned NFL player-season stats
-(see \code{\link[=clean_nfl_player_stats]{clean_nfl_player_stats()}}).}
+\item{statistic_player_season}{Long player-season statistics (see
+\code{\link[=build_statistic_player_season]{build_statistic_player_season()}}); the NFL \code{games} rows give games by
+\verb{(gsis_id, season)}.}
 
 \item{nfl_draft_picks}{Optional nflverse draft picks
 (see \code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}}); their \code{gsis_id}s join the CFBD picks'
@@ -124,7 +125,7 @@ outcomes <- build_outcomes(
   example_recruiting(),
   example_target("picks_nfl"),
   example_nfl_rosters(),
-  example_nfl_player_stats(),
+  example_target("statistic_player_season"),
   example_nfl_draft_picks(),
   last_complete_draft = 2026L,
   roster = example_target("roster_enrolled"),

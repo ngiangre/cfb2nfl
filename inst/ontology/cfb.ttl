@@ -338,6 +338,13 @@ cfb:play
     dcterms:source "hand-edited" ;
     rdfs:subClassOf obo:BFO_0000015 .
 
+cfb:play_stat_type
+    a owl:Class ;
+    rdfs:label "play stat type" ;
+    skos:definition "The vocabulary entry a play-statistic row reports, one of the CFBD play-stat types." ;
+    dcterms:source "hand-edited" ;
+    rdfs:subClassOf cfb:concept .
+
 cfb:team_in_game
     a owl:Class ;
     rdfs:label "team in game" ;
@@ -2782,6 +2789,30 @@ cfb:game_identifier
     skos:definition "The CFBD game id, the key of a game." ;
     rdfs:range xsd:integer .
 
+cfb:identifier_namespace
+    a owl:DatatypeProperty ;
+    rdfs:label "identifier namespace" ;
+    skos:definition "The source namespace an identifier value belongs to (decision 0067)." ;
+    rdfs:range xsd:string .
+
+cfb:statistic_type_number
+    a owl:DatatypeProperty ;
+    rdfs:label "statistic type number" ;
+    skos:definition "The CFBD play-stat type id, a key into play_stat_types." ;
+    rdfs:range xsd:integer .
+
+cfb:statistic_value
+    a owl:DatatypeProperty ;
+    rdfs:label "statistic value" ;
+    skos:definition "The numeric value of one statistic (decision 0067)." ;
+    rdfs:range xsd:double .
+
+cfb:statistic_category
+    a owl:DatatypeProperty ;
+    rdfs:label "statistic category" ;
+    skos:definition "The source grouping a statistic belongs to (decision 0067)." ;
+    rdfs:range xsd:string .
+
 cfb:venue_number
     a owl:DatatypeProperty ;
     rdfs:label "venue number" ;
@@ -2809,6 +2840,14 @@ cfb:is_about_play
     skos:definition "The play a play-statistic row counts." ;
     rdfs:domain cfb:statistic ;
     rdfs:range cfb:play ;
+    rdfs:subPropertyOf obo:IAO_0000136 .
+
+cfb:has_type
+    a owl:ObjectProperty ;
+    rdfs:label "has type" ;
+    skos:definition "The play-statistic type the row reports." ;
+    rdfs:domain cfb:statistic ;
+    rdfs:range cfb:play_stat_type ;
     rdfs:subPropertyOf obo:IAO_0000136 .
 
 cfb:game_side
@@ -3147,6 +3186,36 @@ cfb:wall_clock
     a owl:NamedIndividual, :Table ;
     rdfs:label "fact_play" ;
     :describes cfb:play .
+
+:table_statistic_player_play
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "statistic_player_play" ;
+    :describes cfb:statistic .
+
+:table_statistic_player_game
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "statistic_player_game" ;
+    :describes cfb:statistic .
+
+:table_statistic_team_game
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "statistic_team_game" ;
+    :describes cfb:statistic .
+
+:table_statistic_player_season
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "statistic_player_season" ;
+    :describes cfb:statistic .
+
+:table_statistic_team_season
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "statistic_team_season" ;
+    :describes cfb:statistic .
+
+:table_statistic_player_career
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "statistic_player_career" ;
+    :describes cfb:statistic .
 
 :column_audit_log_step
     a owl:NamedIndividual, :Column ;
@@ -9481,6 +9550,256 @@ cfb:wall_clock
     rdfs:label "fact_play.wall_clock" ;
     obo:BFO_0000050 :table_fact_play ;
     :represents cfb:wall_clock .
+
+:column_statistic_player_play_play_identifier
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_play.play_identifier" ;
+    obo:BFO_0000050 :table_statistic_player_play ;
+    :represents cfb:play_identifier ;
+    :referencesColumn :column_fact_play_play_identifier .
+
+:column_statistic_player_play_game_identifier
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_play.game_identifier" ;
+    obo:BFO_0000050 :table_statistic_player_play ;
+    :represents cfb:game_identifier ;
+    :referencesColumn :column_fact_play_game_identifier ;
+    :foreignKey "statistic_player_play(game_identifier, season) -> fact_play(game_identifier, season)" .
+
+:column_statistic_player_play_identifier_namespace
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_play.identifier_namespace" ;
+    obo:BFO_0000050 :table_statistic_player_play ;
+    :represents cfb:identifier_namespace .
+
+:column_statistic_player_play_identifier_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_play.identifier_value" ;
+    obo:BFO_0000050 :table_statistic_player_play ;
+    :represents cfb:identifier_value .
+
+:column_statistic_player_play_statistic_type_number
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_play.statistic_type_number" ;
+    obo:BFO_0000050 :table_statistic_player_play ;
+    :represents cfb:statistic_type_number ;
+    :referencesColumn :column_play_stat_types_id .
+
+:column_statistic_player_play_statistic
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_play.statistic" ;
+    obo:BFO_0000050 :table_statistic_player_play ;
+    :represents cfb:statistic .
+
+:column_statistic_player_play_statistic_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_play.statistic_value" ;
+    obo:BFO_0000050 :table_statistic_player_play ;
+    :represents cfb:statistic_value .
+
+:column_statistic_player_play_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_play.season" ;
+    obo:BFO_0000050 :table_statistic_player_play ;
+    :represents cfb:season ;
+    :referencesColumn :column_fact_play_season ;
+    :foreignKey "statistic_player_play(game_identifier, season) -> fact_play(game_identifier, season)" .
+
+:column_statistic_player_game_league
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_game.league" ;
+    obo:BFO_0000050 :table_statistic_player_game ;
+    :represents cfb:league .
+
+:column_statistic_player_game_game_identifier
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_game.game_identifier" ;
+    obo:BFO_0000050 :table_statistic_player_game ;
+    :represents cfb:game_identifier .
+
+:column_statistic_player_game_identifier_namespace
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_game.identifier_namespace" ;
+    obo:BFO_0000050 :table_statistic_player_game ;
+    :represents cfb:identifier_namespace .
+
+:column_statistic_player_game_identifier_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_game.identifier_value" ;
+    obo:BFO_0000050 :table_statistic_player_game ;
+    :represents cfb:identifier_value .
+
+:column_statistic_player_game_statistic_category
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_game.statistic_category" ;
+    obo:BFO_0000050 :table_statistic_player_game ;
+    :represents cfb:statistic_category .
+
+:column_statistic_player_game_statistic
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_game.statistic" ;
+    obo:BFO_0000050 :table_statistic_player_game ;
+    :represents cfb:statistic .
+
+:column_statistic_player_game_statistic_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_game.statistic_value" ;
+    obo:BFO_0000050 :table_statistic_player_game ;
+    :represents cfb:statistic_value .
+
+:column_statistic_player_game_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_game.season" ;
+    obo:BFO_0000050 :table_statistic_player_game ;
+    :represents cfb:season .
+
+:column_statistic_team_game_game_identifier
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_team_game.game_identifier" ;
+    obo:BFO_0000050 :table_statistic_team_game ;
+    :represents cfb:game_identifier ;
+    :referencesColumn :column_fact_game_game_identifier .
+
+:column_statistic_team_game_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_team_game.season" ;
+    obo:BFO_0000050 :table_statistic_team_game ;
+    :represents cfb:season .
+
+:column_statistic_team_game_organization_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_team_game.organization_key" ;
+    obo:BFO_0000050 :table_statistic_team_game ;
+    :represents cfb:organization_key ;
+    :referencesColumn :column_dimension_organization_organization_key .
+
+:column_statistic_team_game_statistic_category
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_team_game.statistic_category" ;
+    obo:BFO_0000050 :table_statistic_team_game ;
+    :represents cfb:statistic_category .
+
+:column_statistic_team_game_statistic
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_team_game.statistic" ;
+    obo:BFO_0000050 :table_statistic_team_game ;
+    :represents cfb:statistic .
+
+:column_statistic_team_game_statistic_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_team_game.statistic_value" ;
+    obo:BFO_0000050 :table_statistic_team_game ;
+    :represents cfb:statistic_value .
+
+:column_statistic_player_season_league
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_season.league" ;
+    obo:BFO_0000050 :table_statistic_player_season ;
+    :represents cfb:league .
+
+:column_statistic_player_season_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_season.season" ;
+    obo:BFO_0000050 :table_statistic_player_season ;
+    :represents cfb:season .
+
+:column_statistic_player_season_identifier_namespace
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_season.identifier_namespace" ;
+    obo:BFO_0000050 :table_statistic_player_season ;
+    :represents cfb:identifier_namespace .
+
+:column_statistic_player_season_identifier_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_season.identifier_value" ;
+    obo:BFO_0000050 :table_statistic_player_season ;
+    :represents cfb:identifier_value .
+
+:column_statistic_player_season_organization_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_season.organization_key" ;
+    obo:BFO_0000050 :table_statistic_player_season ;
+    :represents cfb:organization_key ;
+    :referencesColumn :column_dimension_organization_organization_key .
+
+:column_statistic_player_season_recorded_team_name
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_season.recorded_team_name" ;
+    obo:BFO_0000050 :table_statistic_player_season ;
+    :represents cfb:recorded_team_name .
+
+:column_statistic_player_season_recorded_conference
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_season.recorded_conference" ;
+    obo:BFO_0000050 :table_statistic_player_season ;
+    :represents cfb:recorded_conference .
+
+:column_statistic_player_season_statistic_category
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_season.statistic_category" ;
+    obo:BFO_0000050 :table_statistic_player_season ;
+    :represents cfb:statistic_category .
+
+:column_statistic_player_season_statistic
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_season.statistic" ;
+    obo:BFO_0000050 :table_statistic_player_season ;
+    :represents cfb:statistic .
+
+:column_statistic_player_season_statistic_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_season.statistic_value" ;
+    obo:BFO_0000050 :table_statistic_player_season ;
+    :represents cfb:statistic_value .
+
+:column_statistic_team_season_organization_key
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_team_season.organization_key" ;
+    obo:BFO_0000050 :table_statistic_team_season ;
+    :represents cfb:organization_key ;
+    :referencesColumn :column_dimension_organization_organization_key .
+
+:column_statistic_team_season_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_team_season.season" ;
+    obo:BFO_0000050 :table_statistic_team_season ;
+    :represents cfb:season .
+
+:column_statistic_team_season_statistic
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_team_season.statistic" ;
+    obo:BFO_0000050 :table_statistic_team_season ;
+    :represents cfb:statistic .
+
+:column_statistic_team_season_statistic_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_team_season.statistic_value" ;
+    obo:BFO_0000050 :table_statistic_team_season ;
+    :represents cfb:statistic_value .
+
+:column_statistic_player_career_identifier_namespace
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_career.identifier_namespace" ;
+    obo:BFO_0000050 :table_statistic_player_career ;
+    :represents cfb:identifier_namespace .
+
+:column_statistic_player_career_identifier_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_career.identifier_value" ;
+    obo:BFO_0000050 :table_statistic_player_career ;
+    :represents cfb:identifier_value .
+
+:column_statistic_player_career_statistic
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_career.statistic" ;
+    obo:BFO_0000050 :table_statistic_player_career ;
+    :represents cfb:statistic .
+
+:column_statistic_player_career_statistic_value
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "statistic_player_career.statistic_value" ;
+    obo:BFO_0000050 :table_statistic_player_career ;
+    :represents cfb:statistic_value .
 
 :scheme_organizations_and_standards
     a owl:NamedIndividual, skos:ConceptScheme ;

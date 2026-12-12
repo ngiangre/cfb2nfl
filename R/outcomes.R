@@ -59,8 +59,9 @@
 #' @param recruiting Cleaned recruiting ratings (see [clean_recruiting()]).
 #' @param picks_nfl CFBD picks bridged to nflverse ([link_nfl_draft()]).
 #' @param nfl_rosters Cleaned NFL rosters (see [clean_nfl_rosters()]).
-#' @param nfl_player_stats Cleaned NFL player-season stats
-#'   (see [clean_nfl_player_stats()]).
+#' @param statistic_player_season Long player-season statistics (see
+#'   [build_statistic_player_season()]); the NFL `games` rows give games by
+#'   `(gsis_id, season)`.
 #' @param nfl_draft_picks Optional nflverse draft picks
 #'   (see [clean_nfl_draft_picks()]); their `gsis_id`s join the CFBD picks'
 #'   as drafted players the undrafted name guard must never link.
@@ -93,7 +94,7 @@
 #'   example_recruiting(),
 #'   example_target("picks_nfl"),
 #'   example_nfl_rosters(),
-#'   example_nfl_player_stats(),
+#'   example_target("statistic_player_season"),
 #'   example_nfl_draft_picks(),
 #'   last_complete_draft = 2026L,
 #'   roster = example_target("roster_enrolled"),
@@ -116,7 +117,7 @@ build_outcomes <- function(
   recruiting,
   picks_nfl,
   nfl_rosters,
-  nfl_player_stats,
+  statistic_player_season,
   nfl_draft_picks = NULL,
   k = 1L,
   min_years_since_high_school_graduation = 3L,
@@ -507,13 +508,18 @@ build_outcomes <- function(
     dplyr::collect() |>
     dplyr::filter(!is.na(.data$gsis_id)) |>
     dplyr::mutate(on_roster = TRUE)
-  games_lookup <- nfl_player_stats |>
-    dplyr::select("gsis_id", "season", "games") |>
+  games_lookup <- statistic_player_season |>
+    dplyr::filter(
+      .data$league == "national_football_league",
+      .data$statistic == "games"
+    ) |>
+    dplyr::select("identifier_value", "season", "statistic_value") |>
     dplyr::collect() |>
+    dplyr::rename(gsis_id = "identifier_value") |>
     dplyr::filter(!is.na(.data$gsis_id)) |>
     dplyr::group_by(.data$gsis_id, .data$season) |>
     dplyr::summarise(
-      entry_games = sum(.data$games, na.rm = TRUE),
+      entry_games = sum(.data$statistic_value, na.rm = TRUE),
       .groups = "drop"
     )
 

@@ -1,14 +1,18 @@
 player_stats_fixture <- function() {
   tibble::tribble(
-    ~season , ~playerId , ~player , ~team , ~category   , ~statType , ~stat ,
-    2020L   , "p1"      , "Pat"   , "A"   , "rushing"   , "YDS"     , "30"  ,
-    2021L   , "p1"      , "Pat"   , "A"   , "passing"   , "YDS"     , "100" ,
-    2021L   , "p1"      , "Pat"   , "B"   , "passing"   , "YDS"     , "50"  ,
-    2021L   , "p1"      , "Pat"   , "B"   , "passing"   , "TD"      , "1"   ,
-    2022L   , "p1"      , "Pat"   , "B"   , "passing"   , "YDS"     , "300" ,
-    2022L   , "p2"      , "Ray"   , "C"   , "defensive" , "TOT"     , "40"  ,
-    2022L   , "p2"      , "Ray"   , "C"   , "defensive" , "SOLO"    , "10"
-  )
+    ~season , ~identifier_value , ~recorded_team_name , ~statistic_category , ~statistic , ~statistic_value ,
+    2020L   , "p1"              , "A"                 , "rushing"           , "yds"      ,               30 ,
+    2021L   , "p1"              , "A"                 , "passing"           , "yds"      ,              100 ,
+    2021L   , "p1"              , "B"                 , "passing"           , "yds"      ,               50 ,
+    2021L   , "p1"              , "B"                 , "passing"           , "td"       ,                1 ,
+    2022L   , "p1"              , "B"                 , "passing"           , "yds"      ,              300 ,
+    2022L   , "p2"              , "C"                 , "defensive"         , "tot"      ,               40 ,
+    2022L   , "p2"              , "C"                 , "defensive"         , "solo"     ,               10
+  ) |>
+    dplyr::mutate(
+      league = "college_football_data",
+      recorded_conference = NA_character_
+    )
 }
 
 test_that("season_arc sums a split season and indexes the career", {

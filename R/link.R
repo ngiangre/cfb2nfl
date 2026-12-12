@@ -9,31 +9,65 @@
 #' (dropping the category/statType/stat columns). This is the grain the
 #' longitudinal change features and the draft outcome attach to.
 #'
-#' @param player_stats Cleaned long stats from [clean_player_stats()].
+#' @param statistic_player_season Cleaned `statistic_player_season`
+#'   (decision 0067); only the college rows build the backbone.
+#' @param fact_membership_season Season membership fact, for the player's
+#'   display name and position (the statistic table carries ids only).
 #'
 #' @return A tibble, one row per `(playerId, season, team)` with `player`,
 #'   `conference` and `position`: the long stats collapsed (far fewer rows than
-#'   `player_stats`).
+#'   `statistic_player_season`).
 #' @seealso [link_coaches()], [link_tiers()] and
 #'   [link_recruiting()], which attach context to it.
 #' @family link stage
 #' @export
 #' @examples
 #' \dontrun{
-#' stats <- example_player_stats() # long: one row per stat
+#' stats <- example_target("statistic_player_season") # long: one row per stat
 #' nrow(stats)
-#' build_player_season(stats)
+#' build_player_season(stats, example_target("fact_membership_season"))
 #' }
-build_player_season <- function(player_stats) {
-  player_stats |>
-    dplyr::distinct(
-      .data$playerId,
+build_player_season <- function(
+  statistic_player_season,
+  fact_membership_season
+) {
+  membership <- fact_membership_season |>
+    dplyr::filter(.data$role == "college_player") |>
+    dplyr::transmute(
+      .data$identifier_value,
+      season = as.integer(.data$season),
+      player = dplyr::na_if(
+        trimws(paste(
+          tidyr::replace_na(.data$first_name, ""),
+          tidyr::replace_na(.data$last_name, "")
+        )),
+        ""
+      ),
+      .data$position
+    ) |>
+    dplyr::distinct()
+  statistic_player_season |>
+    dplyr::filter(.data$league == "college_football_data") |>
+    dplyr::left_join(
+      membership,
+      by = c("identifier_value", "season"),
+      multiple = "all"
+    ) |>
+    # A season without a roster row (a walk-on year CFBD's roster misses)
+    # still has a stat line; the name belongs to the person, so fill it
+    # across seasons rather than blanking that year.
+    dplyr::group_by(.data$identifier_value) |>
+    tidyr::fill("player", .direction = "downup") |>
+    dplyr::ungroup() |>
+    dplyr::transmute(
+      playerId = .data$identifier_value,
       .data$player,
       .data$season,
-      .data$team,
-      .data$conference,
+      team = .data$recorded_team_name,
+      conference = .data$recorded_conference,
       .data$position
-    )
+    ) |>
+    dplyr::distinct()
 }
 
 #' Attach head-coach context to player-seasons
@@ -53,7 +87,10 @@ build_player_season <- function(player_stats) {
 #' @export
 #' @examples
 #' \dontrun{
-#' ps <- build_player_season(example_player_stats())
+#' ps <- build_player_season(
+#'   example_target("statistic_player_season"),
+#'   example_target("fact_membership_season")
+#' )
 #' out <- link_coaches(ps, example_coaches())
 #' # Brooks played for Saban in 2023 and for DeBoer after.
 #' out[out$playerId == "101", c("season", "team", "coach_name", "wins")]
@@ -97,9 +134,12 @@ link_coaches <- function(player_season, coaches) {
 #' @export
 #' @examples
 #' \dontrun{
-#' stats <- example_player_stats()
+#' stats <- example_target("statistic_player_season")
 #' tiers <- build_conference_tiers(stats)
-#' out <- link_tiers(build_player_season(stats), tiers)
+#' out <- link_tiers(
+#'   build_player_season(stats, example_target("fact_membership_season")),
+#'   tiers
+#' )
 #' # Dupree moves from a Group of 5 school to a Power school in 2024.
 #' out[out$playerId == "201", c("season", "team", "conference", "tier_label")]
 #' }
@@ -340,7 +380,10 @@ recruit_link_method <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' ps <- build_player_season(example_player_stats())
+#' ps <- build_player_season(
+#'   example_target("statistic_player_season"),
+#'   example_target("fact_membership_season")
+#' )
 #' out <- link_recruiting(ps, example_recruiting())
 #' # Id 301's recruit is Jordan Hollins, not Drew Hollis: no rating attaches.
 #' dplyr::distinct(out, playerId, player, recruit_matched, hs_stars, hs_rating)
@@ -521,8 +564,9 @@ build_player_trajectory <- function(
 #' @param picks_nfl CFBD picks bridged to nflverse ([link_nfl_draft()]).
 #' @param nfl_rosters Cleaned NFL rosters ([clean_nfl_rosters()]); must carry
 #'   `player_name`.
-#' @param nfl_player_stats Cleaned NFL player-season stats
-#'   ([clean_nfl_player_stats()]); used for career games.
+#' @param statistic_player_season Long player-season statistics
+#'   ([build_statistic_player_season()]); its NFL rows (`gsis_id` is
+#'   `identifier_value`) supply career games.
 #'
 #' @return A one-row tibble: `nfl_status`
 #'   (`drafted`/`undrafted-signed`/`no-NFL-record`), `nfl_match_method`
@@ -536,7 +580,7 @@ build_player_trajectory <- function(
 #' \dontrun{
 #' picks_nfl <- link_nfl_draft(example_picks(), example_nfl_draft_picks())
 #' rosters <- example_nfl_rosters()
-#' stats <- example_nfl_player_stats()
+#' stats <- example_target("statistic_player_season")
 #' cols <- c("nfl_status", "nfl_match_method", "gsis_id", "draft_overall")
 #' # Drafted: bridged by draft slot.
 #' brooks <- tibble::tibble(
@@ -553,7 +597,7 @@ resolve_nfl_outcome <- function(
   subject,
   picks_nfl,
   nfl_rosters,
-  nfl_player_stats
+  statistic_player_season
 ) {
   stopifnot(all(c("playerId", "player") %in% names(subject)))
   pid <- as.character(subject$playerId[[1]])
@@ -593,9 +637,13 @@ resolve_nfl_outcome <- function(
     }
     seas <- rosters$season[rosters$gsis_id == gsis]
     seas <- seas[!is.na(seas)]
-    games <- nfl_player_stats |>
-      dplyr::filter(.data$gsis_id == gsis) |>
-      dplyr::summarise(g = sum(.data$games, na.rm = TRUE)) |>
+    games <- statistic_player_season |>
+      dplyr::filter(
+        .data$league == "national_football_league",
+        .data$statistic == "games",
+        .data$identifier_value == gsis
+      ) |>
+      dplyr::summarise(g = sum(.data$statistic_value, na.rm = TRUE)) |>
       dplyr::collect() |>
       dplyr::pull(.data$g)
     list(

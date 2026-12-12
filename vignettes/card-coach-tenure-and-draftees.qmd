@@ -36,7 +36,7 @@ con <- DBI::dbConnect(
 release <- data_release_date()
 register_membership_readers(con)
 picks <- DBI::dbReadTable(con, "picks")
-roster <- DBI::dbReadTable(con, "membership_roster")
+roster <- DBI::dbReadTable(con, "roster")
 coaches <- DBI::dbReadTable(con, "membership_coaches")
 # Coaches are counted over 2013 to 2025 seasons, and a producer is a coach whose
 # draftee (last-school rule) is in a 2014 or later class.

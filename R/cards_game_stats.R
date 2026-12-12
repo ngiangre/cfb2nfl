@@ -5,15 +5,20 @@
 
 #' Count stats of the box score, with the card's bin widths
 #'
-#' One row per count stat in `game_player_stats`. Composite strings are
-#' listed as their two parts (`passing C/ATT` as completions and attempts,
-#' `kicking FG` and `XP` as made and attempted); averages, longest gains,
+#' One row per count stat in the college rows of `statistic_player_game`.
+#' The table already splits composite strings into single measures, so
+#' completions and attempts, and field goals and extra points made and
+#' attempted, are plain statistics; averages, longest gains,
 #' percentages and QBR are left out because they are computed from the
 #' counts. Yards are binned 10 or 25 wide, sacks and tackles for loss (which
 #' come in halves) 0.5, every other count 1.
 #'
 #' @return A tibble: `category`, `stat_type`, `stat` (the two pasted, the
-#'   key), reader-facing `label`, and bin `width`.
+#'   key; CFBD's spelling, kept so the card's keys stay stable), reader-facing
+#'   `label`, bin `width`, and `statistic_category`/`statistic`, the same stat
+#'   as `statistic_player_game` names it (snake case; the six split
+#'   measures are `completions`, `attempts`, `field_goals_made`,
+#'   `field_goal_attempts`, `extra_points_made`, `extra_point_attempts`).
 #' @family card helpers
 #' @export
 #' @examples
@@ -64,17 +69,42 @@ game_stat_catalog <- function() {
     "kicking"       , "XPA"      , "Kicking: extra points attempted" ,  1     ,
     "kicking"       , "PTS"      , "Kicking: points"                 ,  1
   ) |>
-    dplyr::mutate(stat = paste(.data$category, .data$stat_type), .after = 2)
+    dplyr::mutate(
+      stat = paste(.data$category, .data$stat_type),
+      statistic_category = statistic_name(.data$category),
+      statistic = dplyr::coalesce(
+        unname(split_measure[.data$stat]),
+        statistic_name(.data$stat_type)
+      ),
+      .after = 2
+    )
 }
+
+# Catalog stats the long table names differently from CFBD's abbreviation
+# (the composite strings it split into single measures).
+split_measure <- c(
+  `passing COMP` = "completions",
+  `passing ATT` = "attempts",
+  `kicking FGM` = "field_goals_made",
+  `kicking FGA` = "field_goal_attempts",
+  `kicking XPM` = "extra_points_made",
+  `kicking XPA` = "extra_point_attempts"
+)
 
 #' Per-game values of every count stat, from the long box score
 #'
-#' Regular-season rows through `through`, composites split into their two
-#' counts, derived stats dropped, and only recorded, non-zero values kept:
-#' a recorded zero (a defender with tackles but no pass defended) is not
-#' drawn, and neither is a game with no line. Negative yards are kept.
+#' Regular-season college rows through `through`, derived stats dropped, and
+#' only recorded, non-zero values kept: a recorded zero (a defender with
+#' tackles but no pass defended) is not drawn, and neither is a game with no
+#' line. Negative yards are kept. The long table carries no team, conference
+#' or season type, so those come from the player-game table.
 #'
-#' @param gps Long `game_player_stats` (a data frame or the lazy dataset).
+#' @param statistic_player_game Long player-game statistics
+#'   (`statistic_player_game`; a data frame or the lazy dataset). Only college
+#'   rows are read.
+#' @param player_game Output of [build_player_game()]: `playerId`, `gameId`,
+#'   `seasonType`, `team` and `team_conference`. A line whose player-game has
+#'   no resolved team keeps `NA` team and conference.
 #' @param through Last season kept (the last complete one, so the season in
 #'   progress does not change the shapes).
 #' @return A tibble: `playerId`, `gameId`, `season`, `team`, `conference`,
@@ -83,63 +113,64 @@ game_stat_catalog <- function() {
 #' @export
 #' @examples
 #' \dontrun{
-#' gps <- example_target("game_player_stats")
-#' values <- game_stat_values(gps, through = 2025L)
+#' gps <- example_target("statistic_player_game")
+#' pg <- example_target("player_game")
+#' values <- game_stat_values(gps, pg, through = 2025L)
 #' values
 #' }
-game_stat_values <- function(gps, through) {
+game_stat_values <- function(statistic_player_game, player_game, through) {
   cols <- c(
-    "gameId",
+    "league",
+    "game_identifier",
+    "identifier_value",
     "season",
-    "seasonType",
-    "team",
-    "conference",
-    "playerId",
-    "category",
-    "statType",
-    "stat"
+    "statistic_category",
+    "statistic",
+    "statistic_value"
   )
-  gps <- collect_cols(gps, cols) |>
+  long <- collect_cols(statistic_player_game, cols) |>
     dplyr::select(dplyr::all_of(cols)) |>
-    dplyr::filter(.data$seasonType == "regular", .data$season <= through)
-  parts <- c(`C/ATT` = "COMP|ATT", FG = "FGM|FGA", XP = "XPM|XPA")
-  composite <- gps$statType %in% names(parts)
-  split <- gps[composite, ] |>
-    tidyr::separate_wider_delim(
-      "stat",
-      delim = "/",
-      names = c("first", "second"),
-      too_few = "align_start"
-    ) |>
-    tidyr::pivot_longer(
-      c("first", "second"),
-      names_to = "part",
-      values_to = "stat"
+    dplyr::filter(
+      .data$league == "college_football_data",
+      .data$season <= through,
+      !is.na(.data$statistic_value),
+      .data$statistic_value != 0
     ) |>
     dplyr::mutate(
-      statType = mapply(
-        \(type, part) strsplit(parts[[type]], "|", fixed = TRUE)[[1]][part],
-        .data$statType,
-        match(.data$part, c("first", "second"))
-      )
-    ) |>
-    dplyr::select(dplyr::all_of(cols))
-  dplyr::bind_rows(gps[!composite, ], split) |>
-    dplyr::mutate(value = suppressWarnings(as.numeric(.data$stat))) |>
+      playerId = as.character(.data$identifier_value),
+      gameId = as.integer(.data$game_identifier)
+    )
+  lines <- collect_cols(
+    player_game,
+    c("playerId", "gameId", "seasonType", "team", "team_conference")
+  ) |>
+    dplyr::transmute(
+      playerId = as.character(.data$playerId),
+      gameId = as.integer(.data$gameId),
+      .data$seasonType,
+      .data$team,
+      conference = .data$team_conference
+    )
+  long |>
     dplyr::inner_join(
-      game_stat_catalog() |> dplyr::select("category", "stat_type", "stat"),
-      by = c("category", statType = "stat_type"),
-      suffix = c("_raw", "")
+      game_stat_catalog() |>
+        dplyr::select("stat", "statistic_category", "statistic"),
+      by = c("statistic_category", "statistic")
     ) |>
-    dplyr::filter(!is.na(.data$value), .data$value != 0) |>
-    dplyr::select(
-      "playerId",
-      "gameId",
-      "season",
-      "team",
-      "conference",
-      "stat",
-      "value"
+    dplyr::inner_join(
+      lines,
+      by = c("playerId", "gameId"),
+      relationship = "many-to-one"
+    ) |>
+    dplyr::filter(.data$seasonType == "regular") |>
+    dplyr::transmute(
+      .data$playerId,
+      .data$gameId,
+      .data$season,
+      .data$team,
+      .data$conference,
+      .data$stat,
+      value = .data$statistic_value
     ) |>
     dplyr::arrange(.data$stat, .data$season, .data$gameId, .data$playerId)
 }
@@ -159,8 +190,9 @@ game_stat_values <- function(gps, through) {
 #' @export
 #' @examples
 #' \dontrun{
-#' gps <- example_target("game_player_stats")
-#' values <- game_stat_values(gps, through = 2025L)
+#' gps <- example_target("statistic_player_game")
+#' pg <- example_target("player_game")
+#' values <- game_stat_values(gps, pg, through = 2025L)
 #' game_stat_bins(values)
 #' }
 game_stat_bins <- function(values) {
@@ -192,8 +224,9 @@ game_stat_bins <- function(values) {
 #' @export
 #' @examples
 #' \dontrun{
-#' gps <- example_target("game_player_stats")
-#' values <- game_stat_values(gps, through = 2025L)
+#' gps <- example_target("statistic_player_game")
+#' pg <- example_target("player_game")
+#' values <- game_stat_values(gps, pg, through = 2025L)
 #' binned <- bin_game_stats(values, game_stat_bins(values), .by = "team")
 #' binned
 #' sum(binned$games) == nrow(values) # every value lands in one bin
@@ -312,8 +345,9 @@ game_stat_conference <- function(conference, tier) {
 #' @export
 #' @examples
 #' \dontrun{
-#' gps <- example_target("game_player_stats")
-#' values <- game_stat_values(gps, through = 2025L)
+#' gps <- example_target("statistic_player_game")
+#' pg <- example_target("player_game")
+#' values <- game_stat_values(gps, pg, through = 2025L)
 #' binned <- bin_game_stats(values, game_stat_bins(values), .by = "team")
 #' binned$season <- "All seasons"
 #' binned$panel <- binned$team

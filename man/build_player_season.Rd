@@ -4,15 +4,19 @@
 \alias{build_player_season}
 \title{Build the player-season backbone}
 \usage{
-build_player_season(player_stats)
+build_player_season(statistic_player_season, fact_membership_season)
 }
 \arguments{
-\item{player_stats}{Cleaned long stats from \code{\link[=clean_player_stats]{clean_player_stats()}}.}
+\item{statistic_player_season}{Cleaned \code{statistic_player_season}
+(decision 0067); only the college rows build the backbone.}
+
+\item{fact_membership_season}{Season membership fact, for the player's
+display name and position (the statistic table carries ids only).}
 }
 \value{
 A tibble, one row per \verb{(playerId, season, team)} with \code{player},
 \code{conference} and \code{position}: the long stats collapsed (far fewer rows than
-\code{player_stats}).
+\code{statistic_player_season}).
 }
 \description{
 Collapses the long stats to one identity row per player-season-team
@@ -21,9 +25,9 @@ longitudinal change features and the draft outcome attach to.
 }
 \examples{
 \dontrun{
-stats <- example_player_stats() # long: one row per stat
+stats <- example_target("statistic_player_season") # long: one row per stat
 nrow(stats)
-build_player_season(stats)
+build_player_season(stats, example_target("fact_membership_season"))
 }
 }
 \seealso{

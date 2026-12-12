@@ -22,6 +22,12 @@ dictionaries next to this file, one YAML per table:
 | `game_player_stats` | **long**: player-game-category-statType-stat | [`dict/game_player_stats.yml`](dict/game_player_stats.yml) |
 | `plays` | compatibility view: one play (situation, outcome, PPA, play text), over `fact_play`, `fact_game` and `fact_team_game` | [`dict/plays.yml`](dict/plays.yml) |
 | `play_stats` | **long**: athlete-play-stat (who ran, caught, tackled, ...) | [`dict/play_stats.yml`](dict/play_stats.yml) |
+| `statistic_player_play` | **long**: athlete-play-statistic, no copied play context (decision 0067) | [`dict/statistic_player_play.yml`](dict/statistic_player_play.yml) |
+| `statistic_player_game` | **long**: player-game-statistic, pooling CFBD box scores and NFL snap counts by league | [`dict/statistic_player_game.yml`](dict/statistic_player_game.yml) |
+| `statistic_team_game` | **long**: team-game-statistic, compounds split into single measures | [`dict/statistic_team_game.yml`](dict/statistic_team_game.yml) |
+| `statistic_player_season` | **long**: player-season-statistic, pooling CFBD season stats and NFL season totals by league | [`dict/statistic_player_season.yml`](dict/statistic_player_season.yml) |
+| `statistic_team_season` | **long**: team-season-statistic (games, wins, losses, SRS, SP+), off the coach rows | [`dict/statistic_team_season.yml`](dict/statistic_team_season.yml) |
+| `statistic_player_career` | **long**: NFL career totals melted off the draft-pick row | [`dict/statistic_player_career.yml`](dict/statistic_player_career.yml) |
 | `play_types` | one play type (display dimension) | [`dict/play_types.yml`](dict/play_types.yml) |
 | `play_stat_types` | one play-stat type (display dimension) | [`dict/play_stat_types.yml`](dict/play_stat_types.yml) |
 | `nfl_draft_picks` | one NFL draft pick | [`dict/nfl_draft_picks.yml`](dict/nfl_draft_picks.yml) |
@@ -145,6 +151,35 @@ F26 slice 3b publishes two membership facts as parquet on `data-latest`:
 | `fact_team_game` | one team in one game (`home` or `away`, even at a neutral site) | points, Elo, win probability and the game's recorded name, conference and classification; `game_identifier` joins `fact_game`, `organization_key` joins `dimension_organization`; dict [`dict/fact_team_game.yml`](dict/fact_team_game.yml) |
 | `fact_play` | one play | no copied game context; `game_identifier` joins `fact_game`, and `(game_identifier, offense_side)` and `(game_identifier, defense_side)` each join `fact_team_game(game_identifier, side)`; `play_stats.playId` joins `play_identifier`; dict [`dict/fact_play.yml`](dict/fact_play.yml) |
 
+F26 slice 5 publishes six statistic tables (decision 0067): one long table
+per bearer and grain, replacing the raw statistic tables' role as the
+canonical measures while the legacy files remain published for one release.
+Rows carry **source identifiers** (`identifier_namespace` +
+`identifier_value`), never `person_key` — resolve people through
+`dimension_identifier` — and `season`/`game_identifier` stay only as the
+operational splice keys:
+
+| Table | Grain | Notes |
+|---|---|---|
+| `statistic_player_play` | one athlete-play-statistic (lazy) | `play_identifier` joins `fact_play`; `statistic_type_number` joins `play_stat_types` until slice 7 |
+| `statistic_player_game` | one player-game-statistic (lazy) | `league` separates CFBD box scores (`game_identifier` joins `fact_game`) from NFL snap counts (`game_identifier` joins `nfl_pbp`); compounds split |
+| `statistic_team_game` | one team-game-statistic | `game_identifier` joins `fact_game`, `organization_key` joins `dimension_organization`; `thirdDownEff` "3-12" style compounds split into single measures, possession time becomes seconds |
+| `statistic_player_season` | one player-season-statistic | college rows resolve the season's team to an `organization_key` behind the recorded name; NFL rows record no team |
+| `statistic_team_season` | one team-season-statistic | games, wins, losses, SRS and SP+ moved off the coach rows of `fact_membership_season` |
+| `statistic_player_career` | one player-career-statistic | the nflverse career block melted off `nfl_draft_picks`, keyed on the gsis id |
+
+Five legacy statistic tables (`play_stats`, `game_player_stats`,
+`game_team_stats`, `player_stats`, `nfl_player_stats`) are one-release DuckDB
+compatibility views rebuilt from the statistic tables (decision 0067): the
+play log restores its context from `fact_play` and the athlete's team from the
+membership fact, the game tables restore week/season-type context from
+`fact_game`/`fact_team_game`, and the season sheets re-pivot the long rows
+(`nfl_player_stats` back to its wide shape). The views carry the snake-cased
+statistic names and the split compound measures, not the source spellings;
+`nfl_snap_counts` keeps its base table because its PFR game context
+(`pfr_game_id`, `game_type`, opponent) exists nowhere else. The rename ledger
+maps every old column. Slice 10 retires the legacy names.
+
 The retired `roster`, `coaches`, `nfl_rosters`, `nfl_rosters_weekly`, `teams`,
 `conference_tiers`, `games` and `plays` base tables are compatibility views over these facts and
 dimensions for one release (decision 0066 for `games` and `plays`: the
@@ -227,8 +262,8 @@ without going through `dimension_identifier` silently produces wrong rows.
 <!-- person-namespaces:start -->
 | namespace | id columns (table.column) | notes |
 |---|---|---|
-| college_football_data_athlete | roster.playerId; player_stats.playerId; game_player_stats.playerId; play_stats.athleteId; picks.collegeAthleteId; combine.athlete_id; outcomes.playerId | the canonical player key; join players on it, never on name; ids are recycled across people over long spans (decision 0022) |
-| national_football_league_game_stats_and_info_service | nfl_draft_picks.gsis_id; nfl_rosters.gsis_id; nfl_rosters_weekly.gsis_id; nfl_player_stats.gsis_id; nfl_pbp.passer_player_id; nfl_pbp.rusher_player_id; nfl_pbp.receiver_player_id; nfl_pbp.tackler1_player_id; nfl_pbp.tackler2_player_id; nfl_pbp.tackler3_player_id; nfl_pbp.tackler4_player_id; outcomes.gsis_id | the NFL player key; `outcomes.gsis_id` is attached by draft slot behind a name guard, and by name match for undrafted entrants |
+| college_football_data_athlete | roster.playerId; player_stats.playerId; game_player_stats.playerId; play_stats.athleteId; picks.collegeAthleteId; combine.athlete_id; statistic_player_play.identifier_value; statistic_player_game.identifier_value; statistic_player_season.identifier_value; outcomes.playerId | the canonical player key; join players on it, never on name; ids are recycled across people over long spans (decision 0022). The `statistic_*` tables carry their own `identifier_namespace` column, so each row is labeled by its league (decision 0067) |
+| national_football_league_game_stats_and_info_service | nfl_draft_picks.gsis_id; nfl_rosters.gsis_id; nfl_rosters_weekly.gsis_id; nfl_player_stats.gsis_id; statistic_player_career.identifier_value; nfl_pbp.passer_player_id; nfl_pbp.rusher_player_id; nfl_pbp.receiver_player_id; nfl_pbp.tackler1_player_id; nfl_pbp.tackler2_player_id; nfl_pbp.tackler3_player_id; nfl_pbp.tackler4_player_id; outcomes.gsis_id | the NFL player key; `outcomes.gsis_id` is attached by draft slot behind a name guard, and by name match for undrafted entrants |
 | pro_football_reference | nfl_draft_picks.pfr_player_id; nfl_rosters_weekly.pfr_id; nfl_snap_counts.pfr_player_id; combine.pfr_id | the snap-count grain joins `nfl_rosters_weekly` on `pfr_id` plus `season` and `week` |
 | sports_reference_college_football | nfl_draft_picks.cfb_player_id; combine.cfb_id | a Sports-Reference id, not the CFBD athlete id |
 | college_football_data_national_football_league_athlete | picks.nflAthleteId | CFBD's NFL-side athlete id; shares nothing with nflverse `gsis_id` |

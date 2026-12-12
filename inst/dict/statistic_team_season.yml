@@ -1,0 +1,27 @@
+dataset: statistic_team_season
+source: "derived in-pipeline (build_statistic_team_season from the college_head_coach rows of fact_membership_season; F26 slice 5, decision 0067)"
+grain: "LONG — one row per team-season-statistic"
+key: "organization_key + season + statistic, unique"
+description: >
+  Team-season measures that used to ride the head-coach row: games, wins,
+  losses, the Simple Rating System and SP+ (overall, offense, defense). The
+  measures describe the team, not the coach, so a season with more than one
+  head coach contributes one row per statistic. Coach identity and the
+  coach-role rows stay on fact_membership_season.
+columns:
+  - name: organization_key
+    type: string
+    description: "college_program|<team id>; foreign key to dimension_organization."
+    provenance: raw (fact_membership_season.organization_key)
+  - name: season
+    type: int32
+    description: "Season year; the splice and partition key."
+    provenance: raw (fact_membership_season.season)
+  - name: statistic
+    type: string
+    description: "games, wins, losses, simple_rating_system, sp_plus_overall, sp_plus_offense or sp_plus_defense."
+    provenance: raw (fact_membership_season head_coach_* / simple_rating_system / sp_plus_* columns)
+  - name: statistic_value
+    type: double
+    description: "The recorded value of the measure."
+    provenance: raw

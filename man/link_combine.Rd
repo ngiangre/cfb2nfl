@@ -7,7 +7,8 @@
 link_combine(
   combine,
   picks,
-  player_stats,
+  statistic_player_season,
+  fact_membership_season,
   roster,
   nfl_draft_picks,
   reused = character()
@@ -19,8 +20,12 @@ link_combine(
 \item{picks}{Cleaned CFBD picks (\code{\link[=clean_picks]{clean_picks()}}): \code{year}, \code{round},
 \code{overall}, \code{name}, \code{playerId}, \code{collegeTeam}.}
 
-\item{player_stats}{Cleaned long stats (\code{\link[=clean_player_stats]{clean_player_stats()}}), or any
-table with \code{playerId}, \code{player}, \code{season}, \code{team} (the name source).}
+\item{statistic_player_season}{Cleaned \code{statistic_player_season}
+(decision 0067), or any table with \code{identifier_value}, \code{season},
+\code{recorded_team_name} (the career-season evidence).}
+
+\item{fact_membership_season}{Season membership fact (decision 0065),
+the display-name source for the name+school tier.}
 
 \item{roster}{Cleaned roster (\code{\link[=clean_roster]{clean_roster()}}): \code{playerId}, \code{season},
 \code{team} (career seasons, including no-stat seasons).}
@@ -62,8 +67,8 @@ CFBD reuses athlete ids across people over long spans (decision 0022), so a
 three seasons of the draft. An id links to at most one invitee per combine;
 a \code{name_school} id that collides with another row's link is dropped.
 
-Names come from \code{player_stats} (CFBD \verb{/roster} carries none), so an
-undrafted invitee with no college stat line, typically an offensive
+Names come from the membership fact (CFBD \verb{/roster} carries none), so an
+undrafted invitee with no college record at all, typically an offensive
 lineman, can only be \code{unmatched}.
 }
 \examples{
@@ -71,7 +76,8 @@ lineman, can only be \code{unmatched}.
 out <- link_combine(
   example_combine(),
   picks = example_picks(),
-  player_stats = example_player_stats(),
+  statistic_player_season = example_target("statistic_player_season"),
+  fact_membership_season = example_target("fact_membership_season"),
   roster = example_roster(),
   nfl_draft_picks = example_nfl_draft_picks(),
   reused = "101"
