@@ -61,11 +61,41 @@ answer); the compatibility views that re-created the pre-F26 tables
 
 Bundle before/after (including `_meta`, `_schema_manifest`, `audit_log`):
 40 base tables and 16 views / 1,538 columns / 568,864,768 bytes before;
-34 base tables and 3 views / 894 columns / 566,505,472 bytes after. The
-data tables are the 23-table target schema of the plan plus `player_game`
-(materialized) — the largest cuts are the copied play context (`play_stats`,
-`game_player_stats`, `plays`) and the two 372-column F23 tables losing their
-duplicate old-name views.
+34 base tables and 3 views / 894 columns / 566,505,472 bytes after.
+Criterion 6's counts (base tables and columns only, no views, excluding the
+three meta tables and the two F23 play-level tables): 35 data tables /
+1,115 columns before, **29 data tables / 471 columns after**, against the
+2026-12-03 baseline of 29 data tables / 874 columns — the same table count,
+461 fewer copied columns. The Data page's example queries read the base
+tables and the views with the same fact-to-statistic joins the old wide
+tables saved them.
+
+## Outcome / what we learned
+
+- The three semantic views reproduce the stored tables row for row on the
+  real bundle (`career_summary` 134,934, `team_season` 7,211, `team_draft`
+  26,859), verified before the base tables were dropped. The SQL
+  translation could not preserve two order-dependent behaviours, neither of
+  which differs on real data: duplicate same-year picks keep the lowest
+  round rather than the first row's, and duplicate roster rows tie-break on
+  position.
+- Parity snapshot before/after the rebuild: 1 changed
+  (`vignettes/explorer-data/meta.json`, the explorer's source-label
+  listing, renamed with its tables — the pre-declared change), 0 added,
+  0 removed. All 27 migrated cards re-rendered with byte-identical
+  thumbnails; the five stalefied by the helper changes re-rendered.
+- Contracts: the `contract_gate` target completed green on the rebuilt
+  bundle (`ok_foreign_keys` passes after the three dropped foreign keys);
+  the audit log is unchanged apart from its own rebuild. `outcomes` rows
+  and the card figures are untouched.
+- Call count: the track-mode build makes 0 CFBD calls by construction, and
+  the `refresh-nfl.R 2026` dry run logged **0 CFBD calls** with
+  "Non-NFL parquet unchanged", so the weekly refresh path still runs on the
+  renamed files with the views gone.
+- Full test suite 3,155 pass / 0 fail; `R CMD check` 0/0/0. The two
+  membership round-trip tests, which read the retired `roster`/`coaches`/
+  `nfl_rosters` views from the real bundle, now round-trip through the
+  published facts themselves.
 
 ## Consequences
 

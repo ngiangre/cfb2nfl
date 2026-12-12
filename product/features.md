@@ -813,9 +813,10 @@ acceptance criteria.
 
 ### F26 · An ontology-aligned star-schema data model a researcher can learn and query through a semantic layer
 
-- **Goals:** C1, G2 · **Personas:** P2 · **Status:** accepted
+- **Goals:** C1, G2 · **Personas:** P2 · **Status:** shipped
 - **Links:** issue #162; decisions 0013, 0014, 0016, 0018, 0021, 0022,
-  0034, 0041, 0043, 0045, 0049, 0050, 0053, 0054, 0068, 0069, 0070; plan
+  0034, 0041, 0043, 0045, 0049, 0050, 0053, 0054, 0068, 0069, 0070, 0071;
+  plan
   `plans/ontology-data-model.md` (step 2 of #162). Criterion 7 is the
   input-path guard F17 relies on.
 - **Why:** the DuckDB asset has grown to 29 data tables and 874 columns
@@ -829,7 +830,7 @@ acceptance criteria.
   convention in builder code, not something a reader or a contract can
   check from the data.
 - **Acceptance criteria:**
-  - [ ] A P2 reader can download an American football ontology in Turtle
+  - [x] A P2 reader can download an American football ontology in Turtle
     (`inst/ontology/cfb.ttl`, generated from `inst/ontology/model.yml` and
     linked from the Data page). Every class has
     an `rdfs:subClassOf` chain to a BFO 2020 class and every object
@@ -837,40 +838,50 @@ acceptance criteria.
     reports no unsatisfiable classes; every published table and column maps
     to one of its classes or properties (criterion 11's test). A test fails
     on any of these.
-  - [ ] Every published base table outside `nfl_pbp` and
+  - [x] Every published base table outside `nfl_pbp` and
     `nfl_participation` (the F23 play-level tables, renamed to
     `national_football_league_play_by_play` and
-    `national_football_league_participation` in slice 8; the old names are
-    compatibility views) is a dimension, a fact or a statistic table of one
+    `national_football_league_participation` in slice 8; the old names
+    shipped as compatibility views until slice 10 removed them, decision
+    0071) is a dimension, a fact or a statistic table of one
     grain (`dimension_`, `fact_`, `statistic_` prefixes), and a contract
-    fails on a foreign key that does not resolve to its dimension.
-  - [ ] Every new table, column and concept code is spelled out; each
+    fails on a foreign key that does not resolve to its dimension. The raw
+    cleaned sources stay published as raw inputs (the wide statistic
+    sources, `picks`, `recruiting`, `combine`, `nfl_draft_picks`,
+    `nfl_snap_counts`), outside the star schema by design (decisions 0067
+    and 0071).
+  - [x] Every new table, column and concept code is spelled out; each
     abbreviation survives only as the concept's `skos:notation` with a
     `skos:definition` and `dcterms:source` in `cfb.ttl`. A test splits
     every new name on `_` and fails on a token that is neither in the
     committed word list `inst/ontology/words.txt` nor a sourced concept
     (`sp_plus` and `elo` pass as sourced concepts; the F23 play-level tables'
     source-named columns — `national_football_league_play_by_play` and
-    `national_football_league_participation` since slice 8 — and the
-    compatibility-view names are exempt).
-  - [ ] Each person appears once in `dimension_person` with a
+    `national_football_league_participation` since slice 8 — are exempt; the
+    compatibility-view-name exemption ended with slice 10).
+  - [x] Each person appears once in `dimension_person` with a
     `dimension_identifier` crosswalk over the seven person-identifier
     namespaces (link method and recycled-id flag included; ids that knowingly
     merge people under decision 0022 are flagged and counted), and the "Join
     keys & namespaces" section of `inst/data-model.md` is checked against it.
-  - [ ] A P2 query written against the 2026-12-03 table and column names
-    still runs against the published DuckDB for at least one release after
-    each rename (a test runs the old `data-model.md` example queries), and
+  - [x] A P2 query written against the 2026-12-03 table and column names
+    still ran against the published DuckDB for at least one release after
+    each rename (a test ran the old `data-model.md` example queries), and
     the Data page publishes an old-name to new-name table for every renamed
-    table and column.
-  - [ ] Counting base tables and their columns only (no views), and
+    table and column. Amended at slice 10: the compatibility views were
+    one-release scaffolding, and decision 0071 retires them and replaces
+    the old-name test with the Data page's renames table (backed by
+    `renames.csv`) as the standing map.
+  - [x] Counting base tables and their columns only (no views), and
     excluding `national_football_league_play_by_play` and
     `national_football_league_participation` (F23, renamed in slice 8), the published model has
     fewer tables and fewer columns than on 2026-12-03 once the
     compatibility views are removed; each `data-model.md` example query
     runs in a test against the new DuckDB with no more joins between fact
     and statistic tables than before (dimension lookups not counted); the
-    decision record gives the before/after counts and DuckDB size.
+    decision record gives the before/after counts and DuckDB size. 29 data
+    tables / 471 columns after, against 29 / 874 on 2026-12-03 (decision
+    0071).
   - [x] Model inputs and labels are separate (slice 9, #198, closed). `person_season` is
     `outcomes_backbone()` under a new name (same grain and row count),
     labels come only from `outcomes`, and each feature and label definition
@@ -879,18 +890,21 @@ acceptance criteria.
     combine table, or if a label reads data dated in or before its season;
     person-seasons whose outcome window is still open stay flagged
     right-censored (the existing `outcomes` bookkeeping).
-  - [ ] Each semantic-layer view is built from a tested `R/` function or
+  - [x] Each semantic-layer view is built from a tested `R/` function or
     SQL file, is listed in `data-model.md` with its definition, and has a
     parquet equivalent or a recorded reason it is DuckDB-only; a derived
-    table becomes a view only under decision 0041's promotion rule.
-  - [ ] Every card's computed figure text and tables, every contract
+    table becomes a view only under decision 0041's promotion rule
+    (`semantic_views()`, slice 10, decision 0071).
+  - [x] Every card's computed figure text and tables, every contract
     result, audit row, explorer file and the `outcomes` row count are
     identical before and after each slice (recorded diff), with every
-    touched card's thumbnail re-rendered and its sidecar current.
-  - [ ] A `data-current.yaml` run and `refresh-nfl.R` replace only their
+    touched card's thumbnail re-rendered and its sidecar current (final
+    diff in decision 0071's Outcome: 1 pre-declared change).
+  - [x] A `data-current.yaml` run and `refresh-nfl.R` replace only their
     seasons or games, with the same CFBD call count as before (logged with
-    `CFB2NFL_CALL_LOG`).
-  - [ ] A P2 reader can open a semantic map on the Data page: an
+    `CFB2NFL_CALL_LOG`; final slice-10 evidence: refresh-nfl 2026 dry run
+    0 calls).
+  - [x] A P2 reader can open a semantic map on the Data page: an
     interactive, searchable network of the model's classes, tables and
     relationships. A class node shows its definition and source; a table
     node shows its grain, key and columns (column definitions are read from
@@ -955,6 +969,14 @@ acceptance criteria.
   renamed F23 table names). Parity 0 changed/0 added; refresh-nfl dry run
   0 calls; renamed parquet published on data-latest, old assets removed
   (decision 0070's Outcome).
+  Slice 10 (2026-12-12): task-reviewer on PR #258: delivers after changes
+  (5, all applied: criterion-6 counts restated per the criterion's
+  definition (29 data tables / 471 columns after, against 29 / 874 on
+  2026-12-03), an Outcome section with the parity diff, call-count
+  evidence and test results added to decision 0071, criterion 5 amended to
+  end at slice 10 with the Data page's renames table as the standing map,
+  criteria 2 and 3 reworded for the retired views, and the card's
+  remaining criteria reconciled and ticked — status now shipped).
 - **Tasks:**
 <!-- tasks F26 -->
 - [ ] [#162](https://github.com/ngiangre/cfb2nfl/issues/162) refactor(data): align the data model with a BFO-based American football ontology and consolidate tables (F26)
