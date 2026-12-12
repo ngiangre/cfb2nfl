@@ -28,6 +28,7 @@ dictionaries next to this file, one YAML per table:
 | `statistic_player_season` | **long**: player-season-statistic, pooling CFBD season stats and NFL season totals by league | [`dict/statistic_player_season.yml`](dict/statistic_player_season.yml) |
 | `statistic_team_season` | **long**: team-season-statistic (games, wins, losses, SRS, SP+), off the coach rows | [`dict/statistic_team_season.yml`](dict/statistic_team_season.yml) |
 | `statistic_player_career` | **long**: NFL career totals melted off the draft-pick row | [`dict/statistic_player_career.yml`](dict/statistic_player_career.yml) |
+| `fact_assessment` | **long**: one evaluator rating or measurement per row, epoch-tagged (decision 0068) | [`dict/fact_assessment.yml`](dict/fact_assessment.yml) |
 | `play_types` | one play type (display dimension) | [`dict/play_types.yml`](dict/play_types.yml) |
 | `play_stat_types` | one play-stat type (display dimension) | [`dict/play_stat_types.yml`](dict/play_stat_types.yml) |
 | `nfl_draft_picks` | one NFL draft pick | [`dict/nfl_draft_picks.yml`](dict/nfl_draft_picks.yml) |
@@ -167,6 +168,7 @@ operational splice keys:
 | `statistic_player_season` | one player-season-statistic | college rows resolve the season's team to an `organization_key` behind the recorded name; NFL rows record no team |
 | `statistic_team_season` | one team-season-statistic | games, wins, losses, SRS and SP+ moved off the coach rows of `fact_membership_season` |
 | `statistic_player_career` | one player-career-statistic | the nflverse career block melted off `nfl_draft_picks`, keyed on the gsis id |
+| `fact_assessment` | one assessment (person × evaluator × year × measure) | recruiting ratings by class year, combine measurables and CFBD pre-draft grades melted into one table; `epoch` is `pre_enrollment` or `pre_draft`; the `(identifier_namespace, identifier_value)` pair joins `dimension_identifier`. The three sources stay published raw tables — unmatched combine invitees (no CFBD athlete id, 604 rows) exist only on `combine` |
 
 Five legacy statistic tables (`play_stats`, `game_player_stats`,
 `game_team_stats`, `player_stats`, `nfl_player_stats`) are one-release DuckDB

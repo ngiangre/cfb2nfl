@@ -68,6 +68,10 @@ build_dimension_organization(
 Other link:
 \code{\link[=build_dimension_place]{build_dimension_place()}},
 \code{\link[=build_dimension_season]{build_dimension_season()}},
+\code{\link[=build_fact_assessment]{build_fact_assessment()}},
+\code{\link[=build_fact_assessment_combine]{build_fact_assessment_combine()}},
+\code{\link[=build_fact_assessment_picks]{build_fact_assessment_picks()}},
+\code{\link[=build_fact_assessment_recruiting]{build_fact_assessment_recruiting()}},
 \code{\link[=build_fact_game]{build_fact_game()}},
 \code{\link[=build_fact_membership_season]{build_fact_membership_season()}},
 \code{\link[=build_fact_membership_week]{build_fact_membership_week()}},

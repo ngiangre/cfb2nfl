@@ -1,0 +1,43 @@
+dataset: fact_assessment
+source: "derived in-pipeline (build_fact_assessment from recruiting, combine and picks.preDraft*; F26 slice 6, decision 0068)"
+grain: "LONG — one row per assessed value"
+key: "identifier_namespace + identifier_value + evaluator + assessment_year + measure, unique"
+description: >
+  Every evaluator rating or measurement of a person in one long table:
+  recruiting ratings (industry stars, composite rating, national rank) by
+  high-school class year, Scouting Combine measurables by combine year, and
+  CFBD pre-draft grades and rankings by draft year. Rows carry the source's
+  identifier for the assessed person and an epoch so the
+  in-career/pre-draft boundary is data. The three sources stay published
+  raw tables — recruiting keeps its name-guard inputs and committed_to,
+  combine keeps its PFR/Sports-Reference ids and 604 unmatched invitees,
+  picks keeps the draft slot — so this fact is their assessment-only view.
+columns:
+  - name: identifier_namespace
+    type: string
+    description: "Concept code of the namespace the identifier comes from: college_football_data_recruit for recruiting rows (untrusted, decision 0013), college_football_data_athlete for combine and picks rows."
+    provenance: derived (build_fact_assessment_recruiting/combine/picks)
+  - name: identifier_value
+    type: string
+    description: "The assessed person's source id, exactly as recorded. Never null: a combine invitee with no CFBD athlete id contributes no rows (they stay on the combine source)."
+    provenance: raw (recruiting.playerId, combine.athlete_id, picks.playerId)
+  - name: evaluator
+    type: string
+    description: "Who produced the value: recruiting_industry, nfl_scouting_combine or college_football_data. Source-derived text until slice 7's dimension_concept."
+    provenance: derived
+  - name: assessment_year
+    type: int32
+    description: "The calendar year the assessment is about: the recruiting class year (hs_class), the combine season or the draft year."
+    provenance: raw (recruiting.hs_class, combine.season, picks.year)
+  - name: measure
+    type: string
+    description: "Snake-cased measure name (decision 0067 naming): stars, rating, national_rank, height, weight, forty, bench, vertical, broad_jump, cone, shuttle, pre_draft_ranking, pre_draft_position_ranking or pre_draft_grade."
+    provenance: derived (melted from the source columns)
+  - name: measure_value
+    type: double
+    description: "The recorded value. Units are named by measure: stars are 2-5, rating is the ~0.74-1.0 composite, ranks are integers, forty/cone/shuttle are seconds, heights and jumps are combine-table units."
+    provenance: raw
+  - name: epoch
+    type: string
+    description: "When the assessment is knowable: pre_enrollment for recruiting measures, pre_draft for combine and pre-draft measures. What contract_timing() reads; a feature reading a pre_draft measure fails the gate."
+    provenance: derived

@@ -103,6 +103,7 @@ all of it. Years 2010–2026.
 | `data/statistic_player_season.parquet` | **long**: player-season-stat | pools CFBD `player_stats` + NFL `nfl_player_stats` under `league`; college team resolves to `organization_key` behind `recorded_team_name`/`recorded_conference`; NFL rows record no team |
 | `data/statistic_team_season.parquet` | **long**: team-season-stat | games/wins/losses/SRS/SP+ moved off the coach rows of `fact_membership_season` |
 | `data/statistic_player_career.parquet` | **long**: NFL career-stat | the `nfl_draft_picks` career block melted, keyed on `gsis_id` |
+| `data/fact_assessment.parquet` | **long**: one assessed value per row | recruiting ratings by class year, combine measurables and `picks.preDraft*` grades melted into one table (decision 0068); keyed `(identifier_namespace, identifier_value, evaluator, assessment_year, measure)`; `epoch` (`pre_enrollment`/`pre_draft`) is what `contract_timing()` reads. Unmatched combine invitees (no CFBD athlete id) stay off the fact. The three sources remain published raw tables |
 | `data/combine.parquet` | one NFL Scouting Combine invitee | nflverse; key `(season, player_name, school, pos)`. Measurables + draft slot, linked to the CFBD athlete id as `athlete_id` with `link_method` (`draft_slot`/`name_school`/`unmatched`; decision 0043). **Pre-draft** inputs: keep off the in-career model path |
 | `data/outcomes.parquet` | one roster or stat-line player-season (person-period) | **The modeling dependent variables** (decisions 0032, 0050): `person_id` (a split transfer's NFL id, decision 0057), `has_stat_line`, the row's `team` and season `tier`, `first_roster_season`; eligibility clock (`hs_grad_year`, `draft_eligible`, `eligible_season_index`), `outcome_*` labels (drafted, NFL entry, entry-year success), survival bookkeeping. Contract `contract_outcomes()` |
 
@@ -149,6 +150,17 @@ all of it. Years 2010–2026.
   `nfl_snap_counts` keeps its base table because its PFR game context
   (pfr_game_id, game_type, opponent) exists nowhere else. Pipeline code reads
   the statistic tables directly; slice 10 retires the legacy names.
+
+- **Assessments are one long fact on source ids** (decision 0068):
+  `fact_assessment` (slice 6) melts `recruiting` ratings, `combine`
+  measurables and `picks.preDraft*` into one row per assessed value, keyed
+  `(identifier_namespace, identifier_value, evaluator, assessment_year,
+  measure)` with an `epoch` column (`pre_enrollment`/`pre_draft`) so the
+  in-career/pre-draft boundary is data. Combine invitees with no CFBD
+  athlete id contribute no rows — no identifier, no guessed link — so their
+  assessments exist only on `combine`. The three sources stay published raw
+  tables (the recruit name guard and `committed_to` live nowhere else);
+  their retirement is slice 10's cleanup.
 
 - **Labels live on `outcomes` only.** `link_drafted()` is deleted: no draft
   label rides the player-season chain (`model_table` is label-free). Every
