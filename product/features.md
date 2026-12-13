@@ -979,7 +979,7 @@ acceptance criteria.
   remaining criteria reconciled and ticked — status now shipped).
 - **Tasks:**
 <!-- tasks F26 -->
-- [ ] [#162](https://github.com/ngiangre/cfb2nfl/issues/162) refactor(data): align the data model with a BFO-based American football ontology and consolidate tables (F26)
+- [x] [#162](https://github.com/ngiangre/cfb2nfl/issues/162) refactor(data): align the data model with a BFO-based American football ontology and consolidate tables (F26)
 - [x] [#190](https://github.com/ngiangre/cfb2nfl/issues/190) feat(data): one person and identifier table plus one draft-selection table (F26 slice 1)
 - [x] [#191](https://github.com/ngiangre/cfb2nfl/issues/191) feat(ontology): American football ontology in Turtle aligned with BFO 2020 (F26 slice 2)
 - [x] [#192](https://github.com/ngiangre/cfb2nfl/issues/192) refactor(data): seasons, organizations, places and memberships (F26 slice 3)
@@ -989,7 +989,7 @@ acceptance criteria.
 - [x] [#196](https://github.com/ngiangre/cfb2nfl/issues/196) refactor(data): one concept table for every coded value (F26 slice 7)
 - [x] [#197](https://github.com/ngiangre/cfb2nfl/issues/197) refactor(data): spelled-out names for the NFL play-level tables (F26 slice 8)
 - [x] [#198](https://github.com/ngiangre/cfb2nfl/issues/198) refactor(model): person-season unit, labels out of feature tables, timing contract (F26 slice 9)
-- [ ] [#199](https://github.com/ngiangre/cfb2nfl/issues/199) refactor(data): semantic-layer views and retiring the compatibility views (F26 slice 10)
+- [x] [#199](https://github.com/ngiangre/cfb2nfl/issues/199) refactor(data): semantic-layer views and retiring the compatibility views (F26 slice 10)
 - [x] [PR #201](https://github.com/ngiangre/cfb2nfl/pull/201) docs(product): add F26 ontology-aligned data model card and plan (F26)
 - [x] [PR #237](https://github.com/ngiangre/cfb2nfl/pull/237) docs(product): ship F22, link the F17 forecast issues, renumber F26 slice 1 decision
 - [x] [PR #248](https://github.com/ngiangre/cfb2nfl/pull/248) feat(data): season, organization and place dimensions (F26 slice 3a)
