@@ -134,8 +134,14 @@ the AGENTS.md layer list (collected in Task 11).
   key `(draft_year, round, pick_in_round)` unique; every
   `selectee_person_key` resolves to `dimension_person`; `side_of_ball` in
   the allowed values.
-- [ ] Measure how many of the 115 pass `name_variant()` / `nickname_of()`;
-  if any, file an F22 issue (no fix here).
+- [x] Measure how many of the 115 pass `name_variant()` / `nickname_of()`;
+  if any, file an F22 issue (no fix here). Measured in #243: 103 pass
+  `name_variant()`, 0 pass `nickname_of()` alone, 12 are real disagreements.
+  The fix (issue #243, 2026-12-13) added the shared `name_agrees()` guard in
+  `R/link.R` — `normalize_name()` agreement or a benign `name_variant()` —
+  and `link_nfl_draft()` and `build_fact_draft_selection()` both use it; real
+  data now reports 12 `sources_agree == FALSE` (4,338 TRUE, 8,730 `NA`),
+  and the toy world gained a variant slot (Josh Hines-Allen / Josh Allen).
 - [ ] Record the 1988/1996 gap in `inst/dict/picks.yml` and the new dict.
 
 ## Task 6 (implemented 2026-12-08): Semantic model source (before the foreign-key contract)

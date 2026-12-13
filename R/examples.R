@@ -224,7 +224,7 @@ example_play_stats_raw <- function() {
 #' * `example_teams()`: [clean_teams()], one row per program (3).
 #' * `example_recruiting()`: [clean_recruiting()], one row per recruit id.
 #' * `example_picks()`: [clean_picks()], CFBD draft picks (2: Brooks in 2026,
-#'   and the 1985 draftee who shares his id).
+#'   and the 1985 draftee who shares his id) plus the F26 slice 1 edge picks.
 #' * `example_games()`: [clean_games()], the three toy games (two in 2025, the 2026 opener, LSU at Alabama).
 #' * `example_nfl_draft_picks()`, `example_nfl_rosters()`, `example_nfl_players()`,
 #'   `example_nfl_rosters_weekly()`, `example_nfl_snap_counts()`, `example_nfl_pbp()`,
@@ -701,23 +701,37 @@ example_picks_raw <- function() {
 
 # Pick rows for the F26 slice 1 edge cases. 402 is the NFL id of the split
 # transfer; 501 is the slot whose name guard fails (the slot is Jordan Smyth);
-# 602 is a drafted Jalen Smith, slot 41; 1998 has no CFBD id (pre-2004).
+# 602 is a drafted Jalen Smith, slot 41; 603 is a benign name variant the
+# relaxed guard accepts (#243: Josh Hines-Allen / Josh Allen); 1998 has no
+# CFBD id (pre-2004).
 #' @rdname example_roster_raw
 example_picks_edge_raw <- function() {
   tibble::tibble(
-    collegeAthleteId = c(402L, 501L, 602L, NA_integer_),
-    collegeTeam = c("LSU", "Troy", "Oregon", NA_character_),
-    collegeConference = c("SEC", "Sun Belt", "Pac-12", NA_character_),
-    year = c(2026L, 2026L, 2026L, 1998L),
-    overall = c(150L, 80L, 41L, 1L),
-    round = c(5L, 3L, 2L, 1L),
-    pick = c(6L, 16L, 9L, 1L),
-    name = c("Owen Reyes", "Joe Mahoney", "Jalen Smith", "Pat Hadley"),
-    position = c("Wide Receiver", "Tight End", "Cornerback", "Quarterback"),
-    height = c(74L, 76L, 72L, 75L),
-    weight = c(200L, 240L, 190L, 220L),
-    hometownInfo_city = c("Tyler", "Troy", "Eugene", "Hadley"),
-    hometownInfo_state = c("TX", "AL", "OR", "MA"),
+    collegeAthleteId = c(402L, 501L, 602L, 603L, NA_integer_),
+    collegeTeam = c("LSU", "Troy", "Oregon", "Kentucky", NA_character_),
+    collegeConference = c("SEC", "Sun Belt", "Pac-12", "SEC", NA_character_),
+    year = c(2026L, 2026L, 2026L, 2026L, 1998L),
+    overall = c(150L, 80L, 41L, 81L, 1L),
+    round = c(5L, 3L, 2L, 3L, 1L),
+    pick = c(6L, 16L, 9L, 17L, 1L),
+    name = c(
+      "Owen Reyes",
+      "Joe Mahoney",
+      "Jalen Smith",
+      "Josh Hines-Allen",
+      "Pat Hadley"
+    ),
+    position = c(
+      "Wide Receiver",
+      "Tight End",
+      "Cornerback",
+      "Linebacker",
+      "Quarterback"
+    ),
+    height = c(74L, 76L, 72L, 76L, 75L),
+    weight = c(200L, 240L, 190L, 245L, 220L),
+    hometownInfo_city = c("Tyler", "Troy", "Eugene", "Chickasha", "Hadley"),
+    hometownInfo_state = c("TX", "AL", "OR", "OK", "MA"),
     hometownInfo_country = "USA"
   )
 }
@@ -1153,21 +1167,22 @@ example_nfl_draft_picks_raw <- function() {
 }
 
 # NFL slots for the F26 slice 1 edge cases: 150 is the split transfer's
-# slot, and 80 is the slot whose name guard fails (Jordan Smyth, not Joe
-# Mahoney, drafted there).
+# slot, 80 is the slot whose name guard fails (Jordan Smyth, not Joe
+# Mahoney, drafted there), and 81 is the benign variant (Josh Allen, not
+# Josh Hines-Allen) the relaxed guard accepts (#243).
 #' @rdname example_roster_raw
 example_nfl_draft_picks_edge_raw <- function() {
   tibble::tibble(
     season = 2026L,
-    round = c(5L, 3L),
-    pick = c(150L, 80L),
-    team = c("LV", "NYJ"),
-    gsis_id = c("00-0099402", "00-0099501"),
-    pfr_player_id = c("ReyeOw00", "SmytJo00"),
-    pfr_player_name = c("Owen Reyes", "Jordan Smyth"),
-    position = c("WR", "TE"),
-    side = "O",
-    college = c("LSU", "Michigan"),
+    round = c(5L, 3L, 3L),
+    pick = c(150L, 80L, 81L),
+    team = c("LV", "NYJ", "TEN"),
+    gsis_id = c("00-0099402", "00-0099501", "00-0099603"),
+    pfr_player_id = c("ReyeOw00", "SmytJo00", "AlleJo00"),
+    pfr_player_name = c("Owen Reyes", "Jordan Smyth", "Josh Allen"),
+    position = c("WR", "TE", "LB"),
+    side = c("O", "O", "O"),
+    college = c("LSU", "Michigan", "Kentucky"),
     age = 22L,
     to = 2026L
   )

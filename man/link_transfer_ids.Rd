@@ -90,6 +90,7 @@ Other link stage:
 \code{\link[=link_school_key]{link_school_key()}},
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=membership_role_concepts]{membership_role_concepts()}},
+\code{\link[=name_agrees]{name_agrees()}},
 \code{\link[=name_variant]{name_variant()}},
 \code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},

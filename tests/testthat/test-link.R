@@ -74,3 +74,13 @@ test_that("name_variant(initials = FALSE) needs more than a shared initial", {
   # The default keeps the shared-initial rule the recruiting link relies on.
   expect_true(name_variant("Donovan Smith", "Devon Smith"))
 })
+
+test_that("name_agrees accepts exact names and benign variants, not strangers", {
+  expect_true(name_agrees("Avery Brooks", "Avery Brooks"))
+  expect_true(name_agrees("Josh Hines-Allen", "Josh Allen"))
+  expect_true(name_agrees("Pat Surtain II", "Patrick Surtain"))
+  expect_true(name_agrees("Chris Bispham", "Christopher Bispham"))
+  expect_false(name_agrees("Joe Mahoney", "Jordan Smyth"))
+  expect_false(name_agrees(NA_character_, "Josh Allen"))
+  expect_false(name_agrees("Josh Allen", NA_character_))
+})

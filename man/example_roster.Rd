@@ -67,7 +67,7 @@ example of every downstream step starts from a realistic input):
 \item \code{example_teams()}: \code{\link[=clean_teams]{clean_teams()}}, one row per program (3).
 \item \code{example_recruiting()}: \code{\link[=clean_recruiting]{clean_recruiting()}}, one row per recruit id.
 \item \code{example_picks()}: \code{\link[=clean_picks]{clean_picks()}}, CFBD draft picks (2: Brooks in 2026,
-and the 1985 draftee who shares his id).
+and the 1985 draftee who shares his id) plus the F26 slice 1 edge picks.
 \item \code{example_games()}: \code{\link[=clean_games]{clean_games()}}, the three toy games (two in 2025, the 2026 opener, LSU at Alabama).
 \item \code{example_nfl_draft_picks()}, \code{example_nfl_rosters()}, \code{example_nfl_players()},
 \code{example_nfl_rosters_weekly()}, \code{example_nfl_snap_counts()}, \code{example_nfl_pbp()},

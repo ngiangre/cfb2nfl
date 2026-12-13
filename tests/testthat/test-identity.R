@@ -581,6 +581,17 @@ test_that("a name-guard failure keeps the two people apart", {
   )
 })
 
+test_that("a benign name variant agrees (issue #243)", {
+  x <- fact_table()
+  hines <- row_of_pick(x$fact, 2026, 81)
+  expect_true(hines$sources_agree)
+  expect_equal(
+    hines$selectee_person_key,
+    person_of(x$identifier, athlete, "603")
+  )
+  expect_true(is.na(hines$nflverse_selectee_person_key))
+})
+
 test_that("a pick outside the nflverse window has no source comparison", {
   x <- fact_table()
   hadley <- row_of_pick(x$fact, 1998, 1)
@@ -603,7 +614,7 @@ test_that("side_of_ball is spelled out", {
     "offense"
   )
   slots <- example_nfl_draft_picks()
-  slots$side <- c("O", "D", "S", "O")
+  slots$side <- c("O", "D", "S", "O", "O")
   x2 <- person_table(
     tables = utils::modifyList(
       toy_tables(),

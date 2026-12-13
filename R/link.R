@@ -245,6 +245,30 @@ name_variant <- function(a, b, initials = TRUE) {
   )
 }
 
+#' Do two sources' names agree on one person?
+#'
+#' The draft-slot name guard: exact [normalize_name()] agreement **or** a
+#' benign [name_variant()] (suffix, initial, nickname, hyphenated-surname and
+#' typo differences: "Josh Allen" / "Josh Hines-Allen", "Pat Surtain II" /
+#' "Patrick Surtain II"). Issue #243 measured the 115 slot-joined draft picks
+#' the strict guard rejected: 103 are benign variants, 12 are real
+#' disagreements between the same slot's two sources.
+#'
+#' @param a,b Character vectors of names (recycled).
+#' @return A logical vector, `FALSE` where either name is missing.
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' name_agrees("Josh Hines-Allen", "Josh Allen")
+#' name_agrees("Donovan Smith", "Devon Smith")
+#' }
+name_agrees <- function(a, b) {
+  !is.na(a) &
+    !is.na(b) &
+    (normalize_name(a) == normalize_name(b) | as.logical(name_variant(a, b)))
+}
+
 # Nicknames that are neither a prefix nor a small edit of the given name.
 nickname_pairs <- c(
   mo = "maurice",
@@ -790,7 +814,8 @@ resolve_nfl_outcome <- function(
 #' name-only matching is collision-prone, whereas the slot join matched
 #' 4,350/4,350 recent picks (99.7% carrying a `pfr_player_id`); decision 0014.
 #'
-#' A [normalize_name()] guard (as in [link_recruiting()], decision 0013) nulls
+#' A [name_agrees()] guard — [normalize_name()] agreement or a benign
+#' [name_variant()] (issue #243) — nulls
 #' the attached ids/outcomes whenever the CFBD and PFR names disagree, flagged by
 #' `nfl_matched`; benign suffix/nickname differences (Will Anderson Jr. ↔ Will
 #' Anderson) pass. The nflverse table is unique per slot, so the join is
@@ -832,8 +857,7 @@ link_nfl_draft <- function(picks, nfl_draft_picks) {
   picks |>
     dplyr::left_join(lookup, by = c("year", "round", "overall")) |>
     dplyr::mutate(
-      nfl_matched = !is.na(.data$nfl_name) &
-        normalize_name(.data$name) == normalize_name(.data$nfl_name),
+      nfl_matched = name_agrees(.data$name, .data$nfl_name),
       dplyr::across(
         c("gsis_id", "pfr_player_id"),
         \(x) dplyr::if_else(.data$nfl_matched, x, NA_character_)
