@@ -112,6 +112,8 @@ Findings from the audit that are not in the brainstorm:
 - **115 of the 4,350 slot matches fail the name guard** in
   `link_nfl_draft()`. They are the same selection described by two
   sources whose names disagree, which slice 1 must represent (§6).
+  *(Update, #243: 103 of the 115 were benign name variants; `name_agrees()`
+  now accepts them, leaving 12 real disagreements.)*
 
 Distinct identifiers per namespace across the published tables:
 
@@ -296,7 +298,7 @@ so this table, `inst/dict/picks.yml` and its own dictionary record the gap.
 | `draft_year`, `round`, `pick_in_round`, `overall_pick` | the slot |
 | `selectee_person_key` | the person picked, from the first id present: CFBD athlete, gsis, CFBD NFL athlete (`nflAthleteId`, one per pick), pfr, Sports Reference. Every one of the 13,080 rows resolves |
 | `nflverse_selectee_person_key` | set only when `sources_agree` is FALSE |
-| `sources_agree` | FALSE on the 115 slots where the name guard fails (see below) |
+| `sources_agree` | FALSE on the 12 slots where the name guard still fails (see below; 115 before #243 relaxed the guard to accept benign name variants) |
 | `national_football_league_club` | text until slice 3 |
 | `college_team` | text until slice 3 |
 | `position` | code until slice 7 |
@@ -307,6 +309,9 @@ On the 115 failed slots, the nflverse person is kept as a separate
 `dimension_person` row. The slice 1 issue measures how many of the 115 pass
 `name_variant()` or `nickname_of()`. Any that do are a candidate fix to
 `link_nfl_draft()`, filed as its own F22 issue, not changed in F26.
+*(Update, #243: 103 pass `name_variant()`. The F22 fix relaxed the guard to
+`name_agrees()` in `R/link.R`, used by `link_nfl_draft()` and
+`build_fact_draft_selection()`; 12 slots keep the separate nflverse person.)*
 
 These columns stay in `picks` and `nfl_draft_picks` until their slices:
 pre-draft grades (slice 6), hometown (slice 3) and the NFL career block
@@ -423,7 +428,7 @@ parent, with the slice checklist, and gains `goal:G2`.
   (`R/career_end.R`): document the difference in `inst/dict/outcomes.yml`.
   This is F22's (`Feature: F22`), not F26's.
 - If any of the 115 failed slots pass `name_variant()`, a `link_nfl_draft()`
-  fix (F22), measured in slice 1.
+  fix (F22), measured in slice 1. *(Done: issue #243, `name_agrees()`.)*
 
 Folded into slices: the `stat_taxonomy` labels (slice 7), the label-column
 check (slice 9) and the 1988/1996 gap (slice 1).

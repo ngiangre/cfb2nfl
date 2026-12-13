@@ -1,5 +1,13 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The draft-slot name guard now accepts benign name variants: 103 of the 115
+  slot-matched picks the strict normalized-name guard rejected are suffix,
+  initial, nickname or hyphenated-surname differences (Josh Allen / Josh
+  Hines-Allen, Patrick Surtain II / Pat Surtain). `name_agrees()` in
+  `R/link.R` is the shared guard behind `link_nfl_draft()` and
+  `build_fact_draft_selection()`, leaving 12 real disagreements
+  (feature F22, issue [#243](https://github.com/ngiangre/cfb2nfl/issues/243)).
+
 - The ontology-aligned data model is complete: no compatibility views remain
   in the DuckDB (feature F26 slice 10, issue
   [#199](https://github.com/ngiangre/cfb2nfl/issues/199)). The old names no

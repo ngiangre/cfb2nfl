@@ -35,7 +35,7 @@ columns:
     provenance: derived (build_fact_draft_selection)
   - name: sources_agree
     type: logical
-    description: TRUE when the slot exists and the CFBD and nflverse names agree under the normalized-name guard; FALSE on a guard failure; NA with no nflverse slot (outside 2010-2026).
+    description: TRUE when the slot exists and the CFBD and nflverse names agree under the name guard (normalized-name agreement or a benign name variant, issue 243); FALSE on a guard failure (12 real disagreements); NA with no nflverse slot (outside 2010-2026).
     provenance: derived (build_fact_draft_selection)
   - name: national_football_league_club
     type: string

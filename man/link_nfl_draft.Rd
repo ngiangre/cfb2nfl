@@ -26,7 +26,8 @@ name-only matching is collision-prone, whereas the slot join matched
 4,350/4,350 recent picks (99.7\% carrying a \code{pfr_player_id}); decision 0014.
 }
 \details{
-A \code{\link[=normalize_name]{normalize_name()}} guard (as in \code{\link[=link_recruiting]{link_recruiting()}}, decision 0013) nulls
+A \code{\link[=name_agrees]{name_agrees()}} guard — \code{\link[=normalize_name]{normalize_name()}} agreement or a benign
+\code{\link[=name_variant]{name_variant()}} (issue #243) — nulls
 the attached ids/outcomes whenever the CFBD and PFR names disagree, flagged by
 \code{nfl_matched}; benign suffix/nickname differences (Will Anderson Jr. ↔ Will
 Anderson) pass. The nflverse table is unique per slot, so the join is
@@ -67,6 +68,7 @@ Other link stage:
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=link_transfer_ids]{link_transfer_ids()}},
 \code{\link[=membership_role_concepts]{membership_role_concepts()}},
+\code{\link[=name_agrees]{name_agrees()}},
 \code{\link[=name_variant]{name_variant()}},
 \code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},

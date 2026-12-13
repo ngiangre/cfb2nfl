@@ -760,7 +760,8 @@ build_dimension_person <- function(identifier, tables) {
 #' The draft-selection fact (design doc section 6): every CFBD pick slot with
 #' its selectee resolved through [build_dimension_identifier()] and the CFBD
 #' and nflverse sources compared. `sources_agree` is `TRUE` when the nflverse
-#' slot exists and the two names agree under the [normalize_name()] guard,
+#' slot exists and the two names agree under the [name_agrees()] guard
+#' ([normalize_name()] or a benign [name_variant()], issue #243),
 #' `FALSE` on a guard failure (the slot occupant is not the CFBD pick's
 #' player), and `NA` when the pick has no nflverse slot (outside the 2010+
 #' nflverse window). On a guard failure the nflverse person stays a separate
@@ -838,8 +839,7 @@ build_fact_draft_selection <- function(picks, nfl_draft_picks, identifier) {
       by = c("draft_year", "overall_pick")
     ) |>
     dplyr::mutate(
-      .agree = !is.na(.data$.nfl_name) &
-        normalize_name(.data$.name) == normalize_name(.data$.nfl_name),
+      .agree = name_agrees(.data$.name, .data$.nfl_name),
       sources_agree = dplyr::case_when(
         is.na(.data$.nfl_name) ~ NA,
         .data$.agree ~ TRUE,

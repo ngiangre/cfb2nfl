@@ -25,7 +25,8 @@ A tibble, one row per pick: \code{draft_year}, \code{round}, \code{pick_in_round
 The draft-selection fact (design doc section 6): every CFBD pick slot with
 its selectee resolved through \code{\link[=build_dimension_identifier]{build_dimension_identifier()}} and the CFBD
 and nflverse sources compared. \code{sources_agree} is \code{TRUE} when the nflverse
-slot exists and the two names agree under the \code{\link[=normalize_name]{normalize_name()}} guard,
+slot exists and the two names agree under the \code{\link[=name_agrees]{name_agrees()}} guard
+(\code{\link[=normalize_name]{normalize_name()}} or a benign \code{\link[=name_variant]{name_variant()}}, issue #243),
 \code{FALSE} on a guard failure (the slot occupant is not the CFBD pick's
 player), and \code{NA} when the pick has no nflverse slot (outside the 2010+
 nflverse window). On a guard failure the nflverse person stays a separate
@@ -69,6 +70,7 @@ Other link stage:
 \code{\link[=link_tiers]{link_tiers()}},
 \code{\link[=link_transfer_ids]{link_transfer_ids()}},
 \code{\link[=membership_role_concepts]{membership_role_concepts()}},
+\code{\link[=name_agrees]{name_agrees()}},
 \code{\link[=name_variant]{name_variant()}},
 \code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
