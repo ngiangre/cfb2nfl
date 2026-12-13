@@ -28,7 +28,10 @@ The cleaned \code{coaches} columns, in their original order.
 The cleaned \code{nfl_rosters} columns, in their original order.
 }
 \description{
-Read the legacy roster shape from the membership fact
+\code{register_membership_readers()} also creates session-local TEMP views
+named \code{roster}, \code{coaches} and \code{nfl_rosters} — the retired base-table
+names — so card code can keep querying them without the bundle carrying
+compatibility views (decision 0071).
 }
 \examples{
 \dontrun{

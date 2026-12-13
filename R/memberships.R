@@ -160,11 +160,33 @@ register_membership_readers <- function(con) {
   for (name in names(readers)) {
     duckdb::duckdb_register(con, name, readers[[name]], overwrite = TRUE)
   }
+  # Session-local TEMP aliases so card code can keep querying the retired
+  # base-table names (cf. register_game_readers()); nothing lands in the
+  # bundle (decision 0071).
+  aliases <- c(
+    roster = "membership_roster",
+    coaches = "membership_coaches",
+    nfl_rosters = "membership_nfl_roster"
+  )
+  for (legacy in names(aliases)) {
+    DBI::dbExecute(
+      con,
+      sprintf(
+        "CREATE OR REPLACE TEMP VIEW %s AS SELECT * FROM %s",
+        legacy,
+        aliases[[legacy]]
+      )
+    )
+  }
   invisible(names(readers))
 }
 
 #' Read the legacy roster shape from the membership fact
 #'
+#' `register_membership_readers()` also creates session-local TEMP views
+#' named `roster`, `coaches` and `nfl_rosters` — the retired base-table
+#' names — so card code can keep querying them without the bundle carrying
+#' compatibility views (decision 0071).
 #' @param fact Output of [build_fact_membership_season()].
 #' @param organization Output of [build_dimension_organization()].
 #' @return The cleaned `roster` columns, in their original order.

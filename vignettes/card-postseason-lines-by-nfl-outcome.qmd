@@ -35,6 +35,7 @@ con <- DBI::dbConnect(
 )
 release <- data_release_date()
 register_membership_readers(con)
+register_game_readers(con)
 through <- last_complete_cfb_season()
 player_games <- DBI::dbGetQuery(
   con,

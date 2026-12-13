@@ -1,10 +1,11 @@
 {
   "id": "postseason-lines-by-nfl-outcome",
   "release": "2026-12-07",
-  "code_hash": "04ef7aa181fc81ddc1a1aaae34aea3fa",
+  "code_hash": "bb69e6db0a86ba1942b15ec1fb5dd7ff",
   "functions": {
     "add_position_group": "1da282ac9bc54c33518bf49d6a53a8d8",
     "and_join": "dc55c6fdab7332bc4a191891c4e6c3e5",
+    "app_sys": "a38d6564ed5b338229858d5db890f8bc",
     "build_postseason_lines": "ee8b7dc6f764cdd54ec83ce96e8855d6",
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "card_label_wrap": "13a4cba5d9b892f808cec3c5d4e496a4",
@@ -25,9 +26,12 @@
     "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
     "position_group_levels": "20e3516fb9bf8abbe12f3fd702d9d55f",
     "position_palette": "11141b2b531ab5b7f31d6c196fcc46be",
-    "register_membership_readers": "4ac837bd927c8462615eb406f20d8e84",
+    "register_game_readers": "64461da4654b4bc4d37b0bf1c894c408",
+    "register_membership_readers": "4bf162f944e9e9d2a2df736e1a12a10e",
     "share_difference": "016521bb526109b3df0f3d3aa205ebe8",
     "shrink_odds_ratio": "f8c4d0dab97f7552190ec8effee4fb57",
+    "stat_taxonomy": "cfb0e698b120262a1fe86015d37379f4",
+    "statistic_name": "7bab0d5ba6d6e9e297df9fa0ae239819",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
     "wilson": "65af8ccc8d3f2b6cdd25b54bc520f7d4"

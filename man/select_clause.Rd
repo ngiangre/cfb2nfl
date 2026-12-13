@@ -21,7 +21,7 @@ turns it into an \code{IN (...)} condition.
 }
 \examples{
 \dontrun{
-select_clause('"team"', '["LSU","Avery"]')
+select_clause('"team"', '["LSU","Troy"]')
 }
 }
 \seealso{

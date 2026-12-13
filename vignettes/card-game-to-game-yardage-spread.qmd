@@ -33,6 +33,7 @@ con <- DBI::dbConnect(
 )
 release <- data_release_date()
 register_membership_readers(con)
+register_game_readers(con)
 ```
 
 ```{r}

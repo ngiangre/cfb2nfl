@@ -34,6 +34,7 @@ con <- DBI::dbConnect(
 )
 release <- data_release_date()
 register_membership_readers(con)
+register_game_readers(con)
 # Complete seasons only, so the season being played does not change a shape.
 through <- last_complete_cfb_season()
 # Regular-season box-score lines; recorded zeros and the derived stats

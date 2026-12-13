@@ -34,6 +34,8 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
+register_membership_readers(con)
+register_game_readers(con)
 card_year <- 2026L
 n_top <- 20L
 ```
