@@ -1,5 +1,13 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- `link_transfer_ids()` now folds same-person CFBD athlete ids whose names the
+  strict normalized-name guard rejected: candidates join on surname plus
+  hometown (roster splits) or school (draft splits), pass the `name_agrees()`
+  variant guard, and an exact name match always outranks a variant. 99 more
+  split pairs fold on real data; the identifier contract's `source_split`
+  exception narrows to the persons holding a CFBD non-positive placeholder id
+  (feature F22, issue [#244](https://github.com/ngiangre/cfb2nfl/issues/244)).
+
 - The draft-slot name guard now accepts benign name variants: 103 of the 115
   slot-matched picks the strict normalized-name guard rejected are suffix,
   initial, nickname or hyphenated-surname differences (Josh Allen / Josh

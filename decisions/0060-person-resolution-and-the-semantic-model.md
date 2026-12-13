@@ -79,4 +79,12 @@ refresh splice.
 
 ## Outcome / what we learned
 
-_Filled in later._
+- The name-variant fold landed (#243, #244). #243 gave the sources the shared
+  `name_agrees()` guard; #244 taught `link_transfer_ids()` to fold on a
+  surname + hometown/school candidate join filtered by it, exact name matches
+  outranking variants. The `source_split` exception did not shrink to zero:
+  the persons the fold cannot reach are those holding a CFBD non-positive
+  placeholder id (e.g. Da'Ron Payne's 2015 roster row, `-1000888`, whose
+  early seasons carry no real id and whose outcomes rows already carry the
+  NFL-entry flag). The exception was narrowed to that placeholder shape
+  (2026-12-13); splits of two real ids must be explained by the fold.

@@ -3444,12 +3444,13 @@ contract_dimension_identifier <- function(
       .by = c("person_key", "namespace")
     ) |>
     dplyr::mutate(
-      # A counted exception (decision 0060): two athlete ids of one person
-      # joined only through a name-guarded match outside the transfer fold
-      # (an outcome-side undrafted match or the combine's name-and-school
-      # link) — a CFBD split id link_transfer_ids did not catch, tracked for
-      # a name-variant fold fix.
+      # A counted exception (decisions 0060, #244): an athlete-id split the
+      # transfer fold could not reach because one of the two ids is a CFBD
+      # non-positive placeholder row (its early seasons carry no real id),
+      # joined through a name-guarded match outside the fold. Splits of two
+      # real ids must be explained by the name-variant fold instead.
       source_split = .data$namespace == athlete_ns &
+        any(.data$placeholder) &
         any(
           .data$link_method %in% c("undrafted_name_match", "name_and_school")
         ),

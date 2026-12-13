@@ -312,6 +312,11 @@ On the 115 failed slots, the nflverse person is kept as a separate
 *(Update, #243: 103 pass `name_variant()`. The F22 fix relaxed the guard to
 `name_agrees()` in `R/link.R`, used by `link_nfl_draft()` and
 `build_fact_draft_selection()`; 12 slots keep the separate nflverse person.)*
+*(Update, #244: `link_transfer_ids()` now folds the same-person split ids
+the strict name guard rejected — candidate join on surname + hometown/school,
+`name_agrees()` filter, exact matches outranking variants. The identifier
+contract's `source_split` exception narrowed to the persons the fold cannot
+reach: those holding a CFBD non-positive placeholder id.)*
 
 These columns stay in `picks` and `nfl_draft_picks` until their slices:
 pre-draft grades (slice 6), hometown (slice 3) and the NFL career block
