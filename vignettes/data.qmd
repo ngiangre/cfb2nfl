@@ -54,7 +54,7 @@ edges <- overview$edges |>
     dashes = kind == "maps-to",
     arrows = "to"
   )
-visNetwork(nodes, edges, height = "650px") |>
+visNetwork(nodes, edges, width = "100%", height = "650px") |>
   visOptions(highlightNearest = TRUE) |>
   visPhysics(stabilization = list(iterations = 200)) |>
   visLegend()
