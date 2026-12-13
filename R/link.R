@@ -1083,16 +1083,29 @@ link_transfer_ids <- function(
       nfl = any(.data$national_football_league_entry_event %in% TRUE),
       .by = "playerId"
     ) |>
-    dplyr::mutate(norm = normalize_name(.data$player))
+    dplyr::mutate(
+      norm = normalize_name(.data$player),
+      # The surname buckets the name-variant candidates (#244); the exact
+      # first-name compatibility is name_agrees() on the joined pairs.
+      surname = sub(".* ", "", .data$norm)
+    )
   with_home <- dplyr::inner_join(ids, hometown, by = "playerId")
   candidates <- dplyr::inner_join(
     dplyr::filter(with_home, !.data$nfl),
     dplyr::filter(with_home, .data$nfl),
-    by = c("norm", "hometown"),
+    by = c("surname", "hometown"),
     suffix = c("", "_nfl"),
-    # A shared name and hometown fans out both ways; uniqueness below.
+    # A shared surname and hometown fans out both ways; uniqueness below.
     relationship = "many-to-many"
   ) |>
+    dplyr::filter(name_agrees(.data$player, .data$player_nfl)) |>
+    # An exact name match outranks a variant: fold on a variant only when
+    # no exact candidate exists for the id (#244).
+    dplyr::mutate(
+      .norm_nfl = normalize_name(.data$player_nfl),
+      exact = .data$norm == .data$.norm_nfl
+    ) |>
+    dplyr::filter(.data$exact | !any(.data$exact), .by = "playerId_nfl") |>
     dplyr::transmute(
       .data$playerId,
       linked_id = .data$playerId_nfl,
@@ -1126,6 +1139,8 @@ link_transfer_ids <- function(
       ) |>
       dplyr::transmute(
         linked_id = as.character(.data$collegeAthleteId),
+        surname = sub(".* ", "", normalize_name(.data$name)),
+        name = .data$name,
         norm = normalize_name(.data$name),
         school = school_key(.data$collegeTeam),
         year = as.integer(.data$year),
@@ -1143,15 +1158,20 @@ link_transfer_ids <- function(
       dplyr::transmute(.data$playerId, school = school_key(.data$team)) |>
       dplyr::distinct()
     school_candidates <- ids |>
-      dplyr::select("playerId", "player", "norm", "first", "last") |>
+      dplyr::select("playerId", "player", "surname", "norm", "first", "last") |>
       dplyr::filter(!.data$playerId %in% picks_ids) |>
       dplyr::inner_join(last_school, by = "playerId") |>
       dplyr::left_join(hometown, by = "playerId") |>
       dplyr::inner_join(
         draft,
-        by = c("norm", "school"),
+        by = c("surname", "school"),
         relationship = "many-to-many"
       ) |>
+      dplyr::filter(name_agrees(.data$player, .data$name)) |>
+      # An exact name match outranks a variant (#244), as in the
+      # roster-to-roster branch.
+      dplyr::mutate(exact = .data$norm.x == .data$norm.y) |>
+      dplyr::filter(.data$exact | !any(.data$exact), .by = "linked_id") |>
       dplyr::filter(
         is.na(.data$hometown) |
           is.na(.data$draft_hometown) |

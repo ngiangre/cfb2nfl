@@ -734,16 +734,31 @@ test_that("contract_dimension_identifier accepts the documented exceptions", {
   extra2$conflicting_link <- FALSE
   placeholder <- dplyr::bind_rows(placeholder, extra2)
   expect_true(ok(placeholder))
-  # Two athlete ids joined only by an outcome-side name match: the counted
-  # exception (issue #244), allowed but still one person.
+  # Two real athlete ids joined only by an outcome-side name match are no
+  # longer accepted: the name-variant fold must explain them (#244). Attach
+  # the extra id to a person outside the transfer fold.
   split <- x$identifier
-  extra3 <- split[1, ]
+  extra3 <- split[
+    split$namespace == athlete & split$identifier_value == "501",
+  ][1, ]
   extra3$identifier_value <- "999999"
   extra3$link_method <- "undrafted_name_match"
   extra3$reused_identifier <- FALSE
   extra3$conflicting_link <- FALSE
   split <- dplyr::bind_rows(split, extra3)
-  expect_true(ok(split))
+  expect_false(ok(split))
+  # The same split with a non-positive CFBD placeholder id on the person
+  # stays the counted exception (decision 0060, #244): the fold cannot reach
+  # a placeholder row.
+  phony <- dplyr::bind_rows(
+    split,
+    dplyr::mutate(
+      extra3,
+      identifier_value = "-42",
+      link_method = "native"
+    )
+  )
+  expect_true(ok(phony))
   # But two unrelated athletes the same gsis claims stay conflicted.
   conf <- x$identifier
   conf2 <- conf[conf$namespace == gsis, ][1, ]

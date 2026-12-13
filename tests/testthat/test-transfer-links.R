@@ -262,6 +262,46 @@ test_that("a duplicate record does not take the pick from the real career", {
   expect_equal(nrow(link_transfer_ids(d$outcomes, d$roster, picks = draft)), 1L)
 })
 
+test_that("a variant-name split folds the draft-only id (issue #244)", {
+  d <- williams()
+  # The pick's source spells the first name differently ("Jon" for "Jonah");
+  # the relaxed guard (name_agrees, #243) still folds it.
+  variant <- draft_id(4040726, "Jon Williams", "Alabama", 2019)
+  links <- link_transfer_ids(d$outcomes, d$roster, picks = variant)
+  expect_equal(links$playerId, "110")
+  expect_equal(links$linked_id, "4040726")
+  # A namesake with the same surname and school but a different first name
+  # stays apart.
+  stranger <- draft_id(4040726, "Trevor Williams", "Alabama", 2019)
+  expect_equal(
+    nrow(link_transfer_ids(d$outcomes, d$roster, picks = stranger)),
+    0L
+  )
+})
+
+test_that("a variant-name roster split folds too (issue #244)", {
+  d <- bind_ids(
+    split_id(
+      "130",
+      "Trenton Robinson",
+      2013:2015,
+      FALSE,
+      "Pinson",
+      team = "Troy"
+    ),
+    split_id("131", "Trent Robinson", 2016:2017, TRUE, "Pinson", team = "Troy")
+  )
+  links <- link_transfer_ids(d$outcomes, d$roster)
+  expect_equal(links$playerId, "130")
+  expect_equal(links$linked_id, "131")
+  # Same surname and hometown but names that are not variants: two people.
+  d <- bind_ids(
+    split_id("140", "Darren Waller", 2012:2014, FALSE, "Pinson"),
+    split_id("141", "Ambrose Waller", 2015:2016, TRUE, "Pinson")
+  )
+  expect_equal(nrow(link_transfer_ids(d$outcomes, d$roster)), 0L)
+})
+
 test_that("a same-school split is left alone when the match is ambiguous", {
   d <- williams()
   two <- dplyr::bind_rows(
