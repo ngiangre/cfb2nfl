@@ -39,6 +39,7 @@ Other link stage:
 \code{\link[=link_coaches]{link_coaches()}},
 \code{\link[=link_coaches_picks]{link_coaches_picks()}},
 \code{\link[=link_combine]{link_combine()}},
+\code{\link[=link_declarations]{link_declarations()}},
 \code{\link[=link_nfl_draft]{link_nfl_draft()}},
 \code{\link[=link_recruiting]{link_recruiting()}},
 \code{\link[=link_school_key]{link_school_key()}},

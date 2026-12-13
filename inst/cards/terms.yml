@@ -415,3 +415,6 @@ followed-coach:
 coach-reading:
   label: Season with a coach reading
   definition: "An eligible season that can be read against the head coach: the player's school had a head-coach record in that season and in the player's previous roster season, which may be a season or more earlier (a gap year is kept and compared with that last roster season). A first roster season has no previous season. FCS schools have no head-coach record here, so those seasons are not read. The counts in each card say how many are left out."
+declared-early:
+  label: Declared early
+  definition: "Left college with NFL eligibility remaining to enter a draft, per the league's annual list of players granted special eligibility plus those who had completed their degree. Matched to college data by name and school, so a few names can go unmatched."

@@ -1266,3 +1266,114 @@ link_transfer_ids <- function(
   }
   dplyr::arrange(links, .data$playerId)
 }
+
+#' Link draft early declarations to CFBD athlete ids
+#'
+#' Declaration lists (one row per declared player, from the annual NFL
+#' underclassmen releases; decision 0072) carry only a name, a school and a
+#' draft year, so linking goes through the same guarded name + school
+#' pattern as [link_combine()]'s second tier (decision 0013): the
+#' declaration's name must match a college player's name, the player's
+#' final pre-draft season must be within two years of the draft, the
+#' school must agree with that final season's team via
+#' [link_school_key()], a recycled id must have plausible seasons
+#' (decision 0022), and a row links only when exactly one candidate
+#' survives. Ambiguity is never guessed away: unmatched rows stay
+#' unmatched.
+#'
+#' @param declarations A data frame with `draft_year` (integer), `name` and
+#'   `school` (character); extra columns pass through.
+#' @param rosters A data frame of college player-seasons with `playerId`
+#'   (string CFBD athlete id), `season`, `team` (recorded team name) and
+#'   `player` (display name).
+#' @param reused Player ids flagged by [reused_ids()]; only trusted within
+#'   three seasons of the draft year.
+#' @return `declarations` with `playerId` (NA when unmatched) and
+#'   `link_method` (`name_school` or `unmatched`).
+#' @family link stage
+#' @examples
+#' \dontrun{
+#' # Declaration lists carry only names; the link resolves the athlete id.
+#' link_declarations(
+#'   tibble::tibble(draft_year = 2026, name = "Caleb Downs", school = "Ohio State"),
+#'   rosters
+#' )
+#' }
+link_declarations <- function(declarations, rosters, reused = character()) {
+  if (!nrow(declarations)) {
+    return(
+      declarations |>
+        dplyr::mutate(playerId = character(0), link_method = character(0))
+    )
+  }
+  ros <- rosters |>
+    dplyr::filter(!is.na(.data$playerId)) |>
+    dplyr::transmute(
+      .data$playerId,
+      .data$season,
+      team = .data$team,
+      player = .data$player
+    ) |>
+    dplyr::distinct() |>
+    dplyr::collect()
+  plausible <- function(ids, dy) {
+    near <- ros |>
+      dplyr::filter(.data$playerId %in% ids[ids %in% reused]) |>
+      dplyr::distinct(.data$playerId, .data$season)
+    vapply(
+      seq_along(ids),
+      \(i) {
+        if (is.na(ids[i]) || !ids[i] %in% reused) {
+          return(TRUE)
+        }
+        s <- near$season[near$playerId == ids[i]]
+        any(s >= dy[i] - 3L & s <= dy[i] - 1L)
+      },
+      logical(1)
+    )
+  }
+  name_ids <- ros |>
+    dplyr::mutate(.name = normalize_name(.data$player)) |>
+    dplyr::distinct(.data$playerId, .data$.name)
+  d <- declarations |>
+    dplyr::mutate(
+      .row = dplyr::row_number(),
+      .dy = as.integer(.data$draft_year),
+      .name = normalize_name(.data$name),
+      .school = link_school_key(.data$school)
+    )
+  linked <- d |>
+    dplyr::select(".row", ".dy", ".name", ".school") |>
+    dplyr::inner_join(name_ids, by = ".name", relationship = "many-to-many") |>
+    dplyr::inner_join(
+      dplyr::select(ros, "playerId", "season", "team"),
+      by = "playerId",
+      relationship = "many-to-many"
+    ) |>
+    dplyr::filter(.data$season < .data$.dy) |>
+    dplyr::group_by(.data$.row, .data$playerId, .data$.dy) |>
+    dplyr::summarise(
+      last_pre = max(.data$season),
+      school_ok = any(
+        link_school_key(.data$team)[.data$season == .data$last_pre] ==
+          .data$.school[1]
+      ),
+      .groups = "drop"
+    ) |>
+    dplyr::filter(.data$last_pre >= .data$.dy - 2L, .data$school_ok) |>
+    dplyr::filter(plausible(.data$playerId, .data$.dy)) |>
+    dplyr::group_by(.data$.row) |>
+    dplyr::filter(dplyr::n_distinct(.data$playerId) == 1L) |>
+    dplyr::ungroup() |>
+    dplyr::distinct(.data$.row, playerId = .data$playerId)
+  d |>
+    dplyr::left_join(linked, by = ".row") |>
+    dplyr::mutate(
+      link_method = dplyr::if_else(
+        is.na(.data$playerId),
+        "unmatched",
+        "name_school"
+      )
+    ) |>
+    dplyr::select(-".row", -".dy", -".name", -".school")
+}

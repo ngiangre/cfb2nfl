@@ -1,0 +1,17 @@
+{
+  "id": "declared-early-feasibility",
+  "release": "2026-12-07",
+  "code_hash": "b1267d2ee829475cc6265e50b9d9e83b",
+  "functions": {
+    "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
+    "fmt": "d4c89f195c447af907ba425a860522de",
+    "id_text": "49f88fb303f7c9b59c636232a2833423",
+    "link_declarations": "d071c314ebaf587fe34c839e55f9c156",
+    "link_school_key": "fa04aed31493998607e4b7603456b4ca",
+    "normalize_name": "aa6da7ad0932823bc881cabd08eba079",
+    "pct": "3413c026fc8c907293b2fb1d96080440",
+    "reused_ids": "9edb9f3fcd7af384ad1940946c44171b",
+    "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
+    "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
+  }
+}
