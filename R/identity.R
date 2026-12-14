@@ -324,15 +324,34 @@ identifier_edges <- function(tables, transfer_links = NULL) {
     )
   }
   if (!is.null(outcomes) && "gsis_id" %in% names(outcomes)) {
-    pairs <- outcomes |>
-      dplyr::distinct(.data$playerId, .data$gsis_id)
+    # Toy inputs may carry no draft label; those gsis links are name matches.
+    if ("outcome_drafted_next_draft" %in% names(outcomes)) {
+      outcomes$drafted <- outcomes$outcome_drafted_next_draft %in% TRUE
+    } else {
+      outcomes$drafted <- FALSE
+    }
+    pairs <- dplyr::distinct(
+      outcomes,
+      .data$playerId,
+      .data$gsis_id,
+      .data$drafted
+    )
+    # A drafted player's gsis comes from the draft-slot-resolved pick lookup
+    # (name-guarded in link_nfl_draft and by the outcome builder's own id +
+    # name + team guards), so it carries the draft-slot label; only an
+    # undrafted player's gsis rests on the name match alone.
+    method <- dplyr::if_else(
+      pairs$drafted,
+      "draft_slot",
+      "undrafted_name_match"
+    )
     out$outcomes <- pair_edges(
       ns$athlete,
       pairs$playerId,
       ns$gsis,
       pairs$gsis_id,
-      "undrafted_name_match",
-      "undrafted_name_match",
+      method,
+      method,
       "resolve_nfl_outcome",
       "outcome",
       "outcomes"
@@ -393,7 +412,11 @@ identifier_roots <- function(n, i, j) {
 #' A gsis id matched by name to several CFBD ids that `transfer_links` does not
 #' join gets no edges; the gsis id and each of those CFBD ids are flagged
 #' `conflicting_link` and keep their own people. Recycled CFBD ids are flagged
-#' `reused_identifier` and still merge (decision 0022).
+#' `reused_identifier` and still merge (decision 0022). An outcome edge's
+#' label records how its gsis was resolved: `draft_slot` for a drafted
+#' player's pick lookup, `undrafted_name_match` for the name guard alone.
+#' `strong_bridge` marks a person whose athlete ids stay connected without
+#' any name-only edge (decision 0073).
 #'
 #' @param tables Named list of cleaned published tables (names as in the
 #'   pipeline). Tables not supplied are skipped, so a caller can pass only the
@@ -403,7 +426,7 @@ identifier_roots <- function(n, i, j) {
 #'
 #' @return A tibble: `person_key`, `namespace`, `identifier_value`,
 #'   `link_method`, `link_function`, `reused_identifier`, `conflicting_link`,
-#'   `first_source_table`.
+#'   `first_source_table`, `strong_bridge`.
 #' @family link stage
 #' @keywords internal
 #' @examples
@@ -412,6 +435,7 @@ identifier_roots <- function(n, i, j) {
 #'   out
 #' }
 build_dimension_identifier <- function(tables, transfer_links = NULL) {
+  athlete_ns <- identifier_namespaces[["athlete"]]
   nodes <- identifier_nodes(tables)
   edges <- identifier_edges(tables, transfer_links)
 
@@ -455,6 +479,20 @@ build_dimension_identifier <- function(tables, transfer_links = NULL) {
   added <- edges[edges$added, ]
   root <- identifier_roots(n, index(added$a_key), index(added$b_key))
   nodes$root <- root
+
+  # Strong bridge (decision 0073): a person whose athlete ids stay connected
+  # once the name-only outcome edges are dropped is one person by
+  # source-row evidence (draft slot, combine, same-source rows) even without
+  # a transfer fold. The undrafted name match is the one edge a namesake
+  # could produce, so it never counts as a bridge.
+  strong <- added[
+    !(added$kind == "outcome" & added$la == "undrafted_name_match"),
+  ]
+  nodes$strong_root <- identifier_roots(
+    n,
+    index(strong$a_key),
+    index(strong$b_key)
+  )
 
   # Link method per node: the strongest label on its edges. A conflicting
   # node keeps the labels it claimed.
@@ -526,7 +564,19 @@ build_dimension_identifier <- function(tables, transfer_links = NULL) {
         identifier_namespaces[["athlete"]] &
         .data$identifier_value %in%
           reused_ids(tables$roster, picks = tables$picks)
-    )
+    ) |>
+    dplyr::group_by(.data$person_key) |>
+    dplyr::mutate(
+      # The person's athlete ids hang together on strong edges alone (one
+      # strong component root among more than one athlete id).
+      strong_bridge = .data$namespace == athlete_ns &
+        sum(.data$namespace == athlete_ns) > 1L &
+        dplyr::n_distinct(.data$strong_root[
+          .data$namespace == athlete_ns
+        ]) ==
+          1L
+    ) |>
+    dplyr::ungroup()
 
   nodes |>
     dplyr::select(
@@ -537,7 +587,8 @@ build_dimension_identifier <- function(tables, transfer_links = NULL) {
       "link_function",
       "reused_identifier",
       "conflicting_link",
-      "first_source_table"
+      "first_source_table",
+      "strong_bridge"
     ) |>
     dplyr::arrange(.data$person_key, .data$namespace, .data$identifier_value)
 }

@@ -43,3 +43,7 @@ columns:
     type: string
     description: The first published table the identifier was seen in.
     provenance: derived (build_dimension_identifier)
+  - name: strong_bridge
+    type: logical
+    description: TRUE when the person's athlete ids stay connected after dropping the name-only outcome edges (draft slot, combine and same-source rows alone hold them together), so the merge is source-grounded even without a transfer fold (decision 0073).
+    provenance: derived (build_dimension_identifier)

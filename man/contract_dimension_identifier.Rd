@@ -26,7 +26,10 @@ The interrogated pointblank agent (invisible).
 Validates \code{\link[=build_dimension_identifier]{build_dimension_identifier()}} output. \verb{(namespace, identifier_value)} is unique and every id has a namespace, a link method
 and a source. A person may hold two ids of one namespace only when the
 design doc's rules explain it: a CFBD athlete id in a \code{transfer_links} pair
-(rule 2), or a person that holds a recycled CFBD id (rule 4). A gsis id
+(rule 2), a person that holds a recycled CFBD id (rule 4), or a person
+whose athlete ids stay connected on strong edges alone (\code{strong_bridge},
+decision 0073 — draft slot, combine and same-source rows, never the
+undrafted name match). A gsis id
 matched by name to several CFBD ids is flagged \code{conflicting_link} and
 stands alone (rule 3). Only gsis and CFBD athlete ids may be flagged, and
 only CFBD athlete ids may be recycled.

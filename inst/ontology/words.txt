@@ -233,6 +233,7 @@ selectee
 selection
 service
 shuttle
+strong
 side
 signed
 simple
@@ -296,5 +297,6 @@ measure
 epoch
 scheme
 notation
+bridge
 broader
 definition

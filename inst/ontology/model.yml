@@ -277,6 +277,11 @@ properties:
     kind: datatype
     range: boolean
     definition: "The identifier was claimed for a person the identity rules do not confirm (design doc section 6, rule 3)."
+  - code: strong_bridge
+    domain: identifier
+    kind: datatype
+    range: boolean
+    definition: "The person's athlete ids stay connected once the name-only outcome edges are dropped (draft slot, combine and same-source rows alone hold them together), so the merge is source-grounded even without a transfer fold (decision 0073)."
   - code: first_source_table
     domain: identifier
     kind: datatype
@@ -2074,6 +2079,8 @@ tables:
         property: conflicting_link
       - name: first_source_table
         property: first_source_table
+      - name: strong_bridge
+        property: strong_bridge
   - name: dimension_person
     class: person
     columns:

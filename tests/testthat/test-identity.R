@@ -105,7 +105,8 @@ test_that("the output has the designed columns", {
       "link_function",
       "reused_identifier",
       "conflicting_link",
-      "first_source_table"
+      "first_source_table",
+      "strong_bridge"
     )
   )
   expect_type(out$reused_identifier, "logical")

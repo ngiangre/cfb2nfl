@@ -549,6 +549,13 @@ cfb:conflicting_link
     rdfs:domain cfb:identifier ;
     rdfs:range xsd:boolean .
 
+cfb:strong_bridge
+    a owl:DatatypeProperty ;
+    rdfs:label "strong bridge" ;
+    skos:definition "The person's athlete ids stay connected once the name-only outcome edges are dropped (draft slot, combine and same-source rows alone hold them together), so the merge is source-grounded even without a transfer fold (decision 0073)." ;
+    rdfs:domain cfb:identifier ;
+    rdfs:range xsd:boolean .
+
 cfb:first_source_table
     a owl:DatatypeProperty ;
     rdfs:label "first source table" ;
@@ -3580,6 +3587,12 @@ cfb:wall_clock
     rdfs:label "dimension_identifier.first_source_table" ;
     obo:BFO_0000050 :table_dimension_identifier ;
     :represents cfb:first_source_table .
+
+:column_dimension_identifier_strong_bridge
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "dimension_identifier.strong_bridge" ;
+    obo:BFO_0000050 :table_dimension_identifier ;
+    :represents cfb:strong_bridge .
 
 :column_dimension_person_person_key
     a owl:NamedIndividual, :Column ;
