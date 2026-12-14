@@ -1,5 +1,15 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- `outcomes` gains the `declared_early` label (feature F28, issue
+  [#263](https://github.com/ngiangre/cfb2nfl/issues/263)): 1 on the row whose
+  draft is the player's early declaration, per the committed lists phase 1
+  established (`data-raw/declarations/`, read by the new
+  `read_declarations()` and linked by `link_declarations()`), 0 for an
+  observed non-declarer in a covered draft year, and NA outside 2011-2026
+  and on censored rows — declared for a draft that was withdrawn still
+  counts (decision
+  [0072](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0072-nfl-underclassmen-lists-licensing.md)).
+
 - The early-declaration feasibility work (feature F28, issue
   [#263](https://github.com/ngiangre/cfb2nfl/issues/263)) lands phase 1:
   committed declaration lists for the 2011-2026 drafts

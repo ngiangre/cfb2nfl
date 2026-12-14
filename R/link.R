@@ -1383,3 +1383,37 @@ link_declarations <- function(declarations, rosters, reused = character()) {
     ) |>
     dplyr::select(-".row", -".dy", -".name", -".school")
 }
+
+#' Read the committed early-declaration lists
+#'
+#' Binds the per-draft-year CSVs produced by `data-raw/scrape-declarations.R`
+#' (decision 0072: Wikipedia CC BY-SA lists 2011-2019, official-release facts
+#' 2020-2026) into one tibble. The files are committed, so this reads no
+#' source and costs no API call; each January's new list is appended as
+#' another `<year>.csv`.
+#'
+#' @return A tibble with `name`, `position`, `school`, `declaration_type`,
+#'   `drafted_by`, `draft_pick`, `draft_year`, `source_url`, `source_kind`,
+#'   `official_url`, `retrieved`.
+#' @param path Directory holding the per-draft-year `<year>.csv` files.
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' # The committed lists, ready for link_declarations(). The guard keeps the
+#' # example offline-safe: the CSVs live only in the repo checkout.
+#' if (dir.exists("data-raw/declarations")) {
+#'   declarations <- read_declarations()
+#'   table(declarations$draft_year)
+#' }
+#' }
+read_declarations <- function(path = "data-raw/declarations") {
+  files <- sort(list.files(path, pattern = "[.]csv$", full.names = TRUE))
+  files <- files[!grepl("manifest", basename(files))]
+  if (!length(files)) {
+    cli::cli_abort("No declaration CSVs in {.path {path}}.")
+  }
+  dplyr::bind_rows(lapply(files, \(f) {
+    tibble::as_tibble(utils::read.csv(f))
+  }))
+}

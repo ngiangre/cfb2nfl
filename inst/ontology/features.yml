@@ -174,3 +174,8 @@ labels:
     epoch: label
     window: after_season
     builder: build_outcomes
+  - code: declared_early
+    inputs: [declarations]
+    epoch: label
+    window: after_season
+    builder: build_outcomes

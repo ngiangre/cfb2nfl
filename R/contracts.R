@@ -3673,6 +3673,14 @@ contract_fact_draft_selection <- function(
 #'   the expected grain is every roster player-season too
 #'   ([outcomes_backbone()]), every row must carry a tier, and every pick on a
 #'   population id inside its entry window must have its drafted row.
+#' @param declarations Optional matched early-declaration records
+#'   ([link_declarations()], feature F28). Given, `declared_early` must be
+#'   NA exactly outside the covered draft years, TRUE only on a row whose
+#'   `(playerId, draft_year)` is a matched declaration, and never TRUE on a
+#'   censored row.
+#' @param id_links Optional transfer id links ([link_transfer_ids()]) used to
+#'   build `outcomes`: the declaration keys are folded the same way before
+#'   the TRUE-row check.
 #' @param stop_on_fail Abort on failure? `FALSE` records the result for the
 #'   audit log instead (the `ok_*` target pattern).
 #'
@@ -3703,6 +3711,8 @@ contract_outcomes <- function(
   nfl_draft_picks = NULL,
   roster = NULL,
   career = NULL,
+  declarations = NULL,
+  id_links = NULL,
   stop_on_fail = TRUE
 ) {
   rlang::check_installed("pointblank")
@@ -3935,6 +3945,52 @@ contract_outcomes <- function(
           label = "every pick on a population id has its drafted row"
         )
     }
+  }
+  # declared_early (feature F28, decision 0072): NA exactly outside the
+  # covered draft years (no list exists there), TRUE only on a matched
+  # declaration's row, never TRUE on a censored row.
+  if (!is.null(declarations) && nrow(dplyr::collect(declarations)) > 0) {
+    decl <- dplyr::collect(declarations) |>
+      dplyr::filter(!is.na(.data$playerId)) |>
+      dplyr::mutate(draft_year = as.integer(.data$draft_year))
+    if (!is.null(id_links) && nrow(id_links) > 0) {
+      decl$playerId <- dplyr::coalesce(
+        id_links$linked_id[match(decl$playerId, id_links$playerId)],
+        decl$playerId
+      )
+    }
+    decl_keys <- unique(paste(decl$playerId, decl$draft_year))
+    decl_lo <- min(decl$draft_year)
+    decl_hi <- max(decl$draft_year)
+    # TRUE rows carry the row's own CFBD id; declarations were matched (and
+    # folded) on the person the labels were built on.
+    person_col <- if ("person_identifier" %in% names(outcomes)) {
+      "person_identifier"
+    } else {
+      "playerId"
+    }
+    bogus_declared <- function(x) {
+      tibble::tibble(
+        n = sum(
+          x$declared_early %in%
+            TRUE &
+            !paste(x[[person_col]], x$draft_year) %in% decl_keys
+        )
+      )
+    }
+    agent <- agent |>
+      pointblank::col_vals_expr(rlang::expr(
+        is.na(.data$declared_early) ==
+          (!.data$outcome_observed_next_draft |
+            .data$draft_year < !!decl_lo |
+            .data$draft_year > !!decl_hi)
+      )) |>
+      pointblank::col_vals_equal(
+        pointblank::vars(n),
+        0L,
+        preconditions = bogus_declared,
+        label = "every declared_early row is a matched declaration"
+      )
   }
   agent <- pointblank::interrogate(agent)
   enforce_contract(agent, "outcomes", stop_on_fail)
@@ -5333,6 +5389,7 @@ contract_timing <- function(
   label_allowed_sources <- c(
     "picks_nfl",
     "outcomes",
+    "declarations",
     "combine",
     "nfl_draft_picks",
     "nfl_pbp",
@@ -5354,7 +5411,8 @@ contract_timing <- function(
     dplyr::select(dplyr::any_of(c(
       "outcome_drafted_next_draft",
       "outcome_signed_undrafted_free_agent_next_draft",
-      "outcome_national_football_league_entry_next_draft"
+      "outcome_national_football_league_entry_next_draft",
+      "declared_early"
     ))) |>
     dplyr::summarise(dplyr::across(dplyr::everything(), \(x) sum(!is.na(x))))
 
