@@ -1294,6 +1294,12 @@ link_transfer_ids <- function(
 #' @examples
 #' \dontrun{
 #' # Declaration lists carry only names; the link resolves the athlete id.
+#' rosters <- tibble::tibble(
+#'   playerId = "10",
+#'   season = 2025L,
+#'   team = "Ohio State",
+#'   player = "Caleb Downs"
+#' )
 #' link_declarations(
 #'   tibble::tibble(draft_year = 2026, name = "Caleb Downs", school = "Ohio State"),
 #'   rosters
