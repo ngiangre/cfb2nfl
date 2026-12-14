@@ -456,30 +456,6 @@ acceptance criteria.
 - [x] [PR #218](https://github.com/ngiangre/cfb2nfl/pull/218) docs(cards): card review chunk 8, the combine link gap (F17, F27)
 <!-- /tasks -->
 
-### F28 · Know who declared early for each draft
-
-- **Goals:** G2, C1 · **Personas:** P2 · **Status:** accepted (issue #263:
-  licensing check first, then a feasibility card, then `declared_early` as
-  a column on `outcomes` — no new parquet)
-- **Links:** decisions 0032 (deferred `declared_early`), 0058; issue #263
-- **Why:** the forecast predicts declaring and being picked together
-  because no source lists early declarations. A reliable list would let
-  the after-season forecast separate the two and score how well
-  declaring is predicted.
-- **Acceptance criteria:**
-  - [ ] A feasibility card states whether a public early-entrant list
-    (the NFL's annual accepted list, or a compilation of it) covers each
-    draft from 2011 on, how its players link to athlete ids, and what
-    share links.
-- **Out of scope:** building it into the pipeline before the feasibility
-  card says it is reliable.
-- **Cost:** 0 CFBD calls; a new source needs licensing checked and a
-  decision record.
-- **Tasks:**
-<!-- tasks F28 -->
-- [ ] [#263](https://github.com/ngiangre/cfb2nfl/issues/263) feat(data): early draft declarations - licensing, feasibility card, declared_early on outcomes (F28)
-<!-- /tasks -->
-
 ## G3 · Let fans go from a question to an answer to the next question
 
 ### F13 · Interactive Explorer
@@ -1025,3 +1001,8 @@ acceptance criteria.
   CFBD athlete ids by the guarded name + school link. Phase 2 adds a
   `declared_early` column to `outcomes`, timed by `epoch` in features.yml —
   no new published table (decision 0041).
+- **Tasks:**
+<!-- tasks F28 -->
+- [x] [#263](https://github.com/ngiangre/cfb2nfl/issues/263) feat(data): early draft declarations - licensing, feasibility card, declared_early on outcomes (F28)
+<!-- /tasks -->
+
