@@ -62,6 +62,7 @@ current
 dark
 data
 date
+declared
 defense
 defensive
 delta
@@ -80,6 +81,7 @@ drafted
 drafting
 drive
 dropped
+early
 eligible
 elo
 end

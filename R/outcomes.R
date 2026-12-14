@@ -79,6 +79,14 @@
 #'   decision 0057): each `playerId` is folded into its `linked_id`, so the
 #'   labels, the eligibility clock and the survival bookkeeping are built
 #'   over the person's seasons on both ids.
+#' @param declarations Optional matched early-declaration records
+#'   ([link_declarations()] over the committed lists, decision 0072): one row
+#'   per declared player, with `playerId` (the matched CFBD id; unmatched
+#'   rows carry `NA` and contribute nothing) and `draft_year`. Sets the
+#'   `declared_early` label: TRUE on the row whose `draft_year` is the
+#'   declaration's draft, FALSE on an observed row in a covered draft year,
+#'   NA outside the covered years (no list exists) and on censored rows.
+#'   Without it the column is all NA.
 #'
 #' @return A tibble, one row per `(playerId, season)` in
 #'   [outcomes_backbone()]. Each row keeps its own CFBD `playerId`;
@@ -124,7 +132,8 @@ build_outcomes <- function(
   last_complete_draft = last_complete_nfl_draft(),
   roster = NULL,
   team_season = NULL,
-  id_links = NULL
+  id_links = NULL,
+  declarations = NULL
 ) {
   # ---- backbone: one row per (playerId, season) ------------------------------
   ps_pop <- dplyr::collect(ps_pop)
@@ -162,6 +171,25 @@ build_outcomes <- function(
         .by = "playerId"
       )
   }
+  # Early declarations (decision 0072 / feature F28): matched (person, draft
+  # year) pairs; the folded id is the person the labels are built on.
+  has_decls <- !is.null(declarations) && nrow(dplyr::collect(declarations)) > 0
+  if (has_decls) {
+    declared <- dplyr::collect(declarations) |>
+      dplyr::filter(!is.na(.data$playerId)) |>
+      dplyr::mutate(draft_year = as.integer(.data$draft_year))
+    if (!is.null(id_links) && nrow(id_links) > 0) {
+      declared$playerId <- to_person(declared$playerId)
+    }
+    declared <- dplyr::distinct(declared, .data$playerId, .data$draft_year)
+    decl_lo <- min(declared$draft_year)
+    decl_hi <- max(declared$draft_year)
+  } else {
+    declared <- NULL
+    decl_lo <- NA_integer_
+    decl_hi <- NA_integer_
+  }
+
   backbone <- outcomes_backbone(ps_pop, roster, career)
 
   # A roster-only player has no stat-line name: the roster names him, else a
@@ -299,6 +327,18 @@ build_outcomes <- function(
           dplyr::select("team", "season", "tier", "tier_label"),
         by = c("team", "season")
       )
+  }
+
+  # The declaration draft year rides on the person; rows that are not the
+  # declared draft fall through to FALSE (observed) or NA (censored).
+  if (has_decls) {
+    backbone <- dplyr::left_join(
+      backbone,
+      dplyr::rename(declared, decl_draft_year = "draft_year"),
+      by = "playerId"
+    )
+  } else {
+    backbone$decl_draft_year <- NA_integer_
   }
 
   # ---- drafted labels (decision 0011: one pick per player, draft window) -----
@@ -653,6 +693,19 @@ build_outcomes <- function(
           TRUE |
           .data$outcome_made_roster_entry_year %in% TRUE ~ "roster_table",
         TRUE ~ "none"
+      ),
+      # Declared early for the draft this row's outcome is about (feature F28,
+      # decision 0072). NA outside the covered draft years (no list exists)
+      # and on censored rows, like every other label.
+      declared_early = dplyr::case_when(
+        !.env$has_decls |
+          (!is.na(.env$decl_lo) &
+            (.data$draft_year < .env$decl_lo |
+              .data$draft_year > .env$decl_hi)) ~ NA,
+        .data$decl_draft_year == .data$draft_year &
+          .data$outcome_observed_next_draft ~ TRUE,
+        .data$outcome_observed_next_draft ~ FALSE,
+        TRUE ~ NA
       )
     )
 
@@ -714,7 +767,8 @@ build_outcomes <- function(
         "is_entry_row",
         "first_row_season",
         "last_row_season",
-        "event_year"
+        "event_year",
+        "decl_draft_year"
       ))
     )
 

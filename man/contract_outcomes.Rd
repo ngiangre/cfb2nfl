@@ -11,6 +11,8 @@ contract_outcomes(
   nfl_draft_picks = NULL,
   roster = NULL,
   career = NULL,
+  declarations = NULL,
+  id_links = NULL,
   stop_on_fail = TRUE
 )
 }
@@ -29,6 +31,16 @@ player's draft years.}
 the expected grain is every roster player-season too
 (\code{\link[=outcomes_backbone]{outcomes_backbone()}}), every row must carry a tier, and every pick on a
 population id inside its entry window must have its drafted row.}
+
+\item{declarations}{Optional matched early-declaration records
+(\code{\link[=link_declarations]{link_declarations()}}, feature F28). Given, \code{declared_early} must be
+NA exactly outside the covered draft years, TRUE only on a row whose
+\verb{(playerId, draft_year)} is a matched declaration, and never TRUE on a
+censored row.}
+
+\item{id_links}{Optional transfer id links (\code{\link[=link_transfer_ids]{link_transfer_ids()}}) used to
+build \code{outcomes}: the declaration keys are folded the same way before
+the TRUE-row check.}
 
 \item{stop_on_fail}{Abort on failure? \code{FALSE} records the result for the
 audit log instead (the \verb{ok_*} target pattern).}

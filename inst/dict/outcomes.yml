@@ -223,3 +223,11 @@ columns:
       against five, and is the measure for "used up eligibility". The two
       disagree mainly when a player leaves with eligibility left.
     provenance: derived
+  - name: declared_early
+    type: logical
+    description: >
+      1 if the player declared early for the draft this row's outcome is about (`draft_year`), per the committed early-entrant lists
+      (Wikipedia CC BY-SA 2011-2019; official-release facts 2020-2026, decision 0072), matched to the CFBD id by the guarded
+      name + school link. 0 for an observed non-declarer in a covered draft year; NA outside the covered years (no list exists)
+      and on censored rows. Withdrawn declarations still count: the declaration itself is the label.
+    provenance: derived (data-raw/declarations via link_declarations)

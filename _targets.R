@@ -1118,6 +1118,8 @@ list(
         nfl_draft_picks,
         roster = roster_enrolled,
         career = career,
+        declarations = declarations_linked,
+        id_links = transfer_links,
         stop_on_fail = FALSE
       )
     )
@@ -1471,6 +1473,22 @@ list(
   ),
   # HS recruiting ratings, name-guarded (decision 0013); kept off the model path.
   tar_target(ps_recruit, link_recruiting(player_season, recruiting)),
+  # Early draft declarations (feature F28, decision 0072): the committed
+  # per-draft-year lists (no API calls), linked to CFBD ids by the guarded
+  # name + school rule. A label source only (declared_early on outcomes);
+  # matched rows feed the label, unmatched rows stay off the table.
+  tar_target(declarations, read_declarations()),
+  tar_target(
+    declarations_linked,
+    link_declarations(
+      declarations,
+      dplyr::mutate(
+        roster_enrolled,
+        player = paste(.data$first_name, .data$last_name)
+      ),
+      reused
+    )
+  ),
   # NFL outcomes bridged to CFBD picks by draft slot (decision 0014); an
   # outcome/label source, kept off the model input path. A pipeline step only
   # (decision 0041): read it with tar_read(picks_nfl), it is not in the DuckDB.
@@ -2068,7 +2086,8 @@ list(
           nfl_draft_picks,
           roster = roster_enrolled,
           team_season = team_season,
-          id_links = transfer_links
+          id_links = transfer_links,
+          declarations = declarations_linked
         )
       }
     ),

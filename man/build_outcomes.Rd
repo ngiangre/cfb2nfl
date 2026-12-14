@@ -17,7 +17,8 @@ build_outcomes(
   last_complete_draft = last_complete_nfl_draft(),
   roster = NULL,
   team_season = NULL,
-  id_links = NULL
+  id_links = NULL,
+  declarations = NULL
 )
 }
 \arguments{
@@ -61,6 +62,15 @@ the source of each row's \code{tier}.}
 decision 0057): each \code{playerId} is folded into its \code{linked_id}, so the
 labels, the eligibility clock and the survival bookkeeping are built
 over the person's seasons on both ids.}
+
+\item{declarations}{Optional matched early-declaration records
+(\code{\link[=link_declarations]{link_declarations()}} over the committed lists, decision 0072): one row
+per declared player, with \code{playerId} (the matched CFBD id; unmatched
+rows carry \code{NA} and contribute nothing) and \code{draft_year}. Sets the
+\code{declared_early} label: TRUE on the row whose \code{draft_year} is the
+declaration's draft, FALSE on an observed row in a covered draft year,
+NA outside the covered years (no list exists) and on censored rows.
+Without it the column is all NA.}
 }
 \value{
 A tibble, one row per \verb{(playerId, season)} in

@@ -176,7 +176,13 @@ all of it. Years 2010–2026.
   tables (the recruit name guard and `committed_to` live nowhere else).
 
 - **Labels live on `outcomes` only.** `link_drafted()` is deleted: no draft
-  label rides the player-season chain (`model_table` is label-free). Every
+  label rides the player-season chain (`model_table` is label-free). The
+  `declared_early` label (feature F28, decision 0072) comes from the
+  committed lists in `data-raw/declarations/*.csv` — Wikipedia CC BY-SA
+  2011-2019, official-release facts 2020-2026; regenerate with
+  `Rscript data-raw/scrape-declarations.R <year>` each January and commit the
+  new CSV (linked by `link_declarations()`, read by `read_declarations()`).
+  Every
   `model_table` column must be declared in `inst/ontology/features.yml`
   (epoch `pre_enrollment`/`in_career`, window, input tables) or
   `contract_timing()` fails the gate; labels declare only outcome-side

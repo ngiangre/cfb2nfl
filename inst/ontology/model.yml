@@ -1122,6 +1122,10 @@ properties:
     kind: datatype
     range: string
     definition: "Competing-risks status: drafted / signed_undrafted_free_agent / final_roster_season_without_national_football_league_entry / left_data / continuing / censored. `continuing` and `censored` are right-censored; `left_data` (absent from the next season but not at the roster backbone's last observed season) is informative censoring (transfers, injuries, early departures) to be treated deliberately. `final_roster_season_without_national_football_league_entry` is set on the player's last observed season (`season == last_season`) that is not censored, with no draft and no NFL roster. It does NOT test the eligibility clock, so a player who leaves after two seasons with eligibility left is `final_roster_season_without_national_football_league_entry` here. The career-level `eligibility_exhausted` in `career_end_status()` counts calendar seasons from the first to the last roster season (minus 2020) against five, and is the measure for \"used up eligibility\". The two disagree mainly when a player leaves with eligibility left."
+  - code: declared_early
+    kind: datatype
+    range: boolean
+    definition: "1 if the player declared early for the draft this row's outcome is about, per the committed early-entrant lists (Wikipedia 2011-2019 CC BY-SA; official-release facts 2020-2026, decision 0072) matched by the guarded name + school link. 0 for an observed non-declarer in a covered draft year; NA outside the covered years (2011-2026) and on censored rows. Withdrawn declarations still count: the declaration itself is the label."
   - code: person_season_draft_year
     kind: datatype
     range: integer
@@ -2837,6 +2841,8 @@ tables:
         property: national_football_league_entry_event
       - name: status_end_of_season
         property: status_end_of_season
+      - name: declared_early
+        property: declared_early
   - name: person_season
     class: person_season
     source_named: true

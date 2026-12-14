@@ -1792,6 +1792,12 @@ cfb:status_end_of_season
     skos:definition "Competing-risks status: drafted / signed_undrafted_free_agent / final_roster_season_without_national_football_league_entry / left_data / continuing / censored. `continuing` and `censored` are right-censored; `left_data` (absent from the next season but not at the roster backbone's last observed season) is informative censoring (transfers, injuries, early departures) to be treated deliberately. `final_roster_season_without_national_football_league_entry` is set on the player's last observed season (`season == last_season`) that is not censored, with no draft and no NFL roster. It does NOT test the eligibility clock, so a player who leaves after two seasons with eligibility left is `final_roster_season_without_national_football_league_entry` here. The career-level `eligibility_exhausted` in `career_end_status()` counts calendar seasons from the first to the last roster season (minus 2020) against five, and is the measure for \"used up eligibility\". The two disagree mainly when a player leaves with eligibility left." ;
     rdfs:range xsd:string .
 
+cfb:declared_early
+    a owl:DatatypeProperty ;
+    rdfs:label "declared early" ;
+    skos:definition "1 if the player declared early for the draft this row's outcome is about, per the committed early-entrant lists (Wikipedia 2011-2019 CC BY-SA; official-release facts 2020-2026, decision 0072) matched by the guarded name + school link. 0 for an observed non-declarer in a covered draft year; NA outside the covered years (2011-2026) and on censored rows. Withdrawn declarations still count: the declaration itself is the label." ;
+    rdfs:range xsd:boolean .
+
 cfb:person_season_draft_year
     a owl:DatatypeProperty ;
     rdfs:label "person season draft year" ;
@@ -6937,6 +6943,12 @@ cfb:wall_clock
     rdfs:label "outcomes.status_end_of_season" ;
     obo:BFO_0000050 :table_outcomes ;
     :represents cfb:status_end_of_season .
+
+:column_outcomes_declared_early
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "outcomes.declared_early" ;
+    obo:BFO_0000050 :table_outcomes ;
+    :represents cfb:declared_early .
 
 :column_person_season_person_key
     a owl:NamedIndividual, :Column ;

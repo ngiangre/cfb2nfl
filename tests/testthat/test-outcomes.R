@@ -1120,3 +1120,115 @@ test_that("links that would put one person on two rows in a season abort", {
   d$ps_pop$season[d$ps_pop$playerId == "60"] <- 2021:2023
   expect_error(run_roster(d, id_links = d$id_links))
 })
+
+# declared_early (feature F28, decision 0072) ---------------------------------
+
+test_that("declared_early marks the declaration draft and stays NA outside coverage", {
+  d <- make_inputs()
+  # Ward (id 10) declared for the 2025 draft; an unmatched row contributes
+  # nothing; one declaration outside the population is simply absent.
+  declarations <- ps(
+    name = c("Cam Ward", "Ghost Player", "Kyle Allen"),
+    school = c("Miami", "Nowhere", "Texas A&M"),
+    playerId = c("10", NA, "20"),
+    draft_year = c(2025L, 2025L, 2018L)
+  )
+  out <- build_outcomes(
+    d$ps_pop,
+    d$career,
+    d$recruiting,
+    d$picks_nfl,
+    d$nfl_rosters,
+    d$statistic_player_season,
+    declarations = declarations
+  )
+  # Coverage is the declarations' span 2018-2025. Ward's rows: 2023 (draft
+  # 2024) FALSE, 2024 (draft 2025) TRUE. Kyle Allen: 2017 row (draft 2018) TRUE.
+  ward <- out[out$playerId == "10", ]
+  expect_true(ward$declared_early[ward$season == 2024L])
+  expect_false(ward$declared_early[ward$season == 2023L])
+  allen <- out[out$playerId == "20", ]
+  expect_true(allen$declared_early[allen$season == 2017L])
+  # Ann Ex's row (draft 2021) is in coverage and observed -> FALSE, not NA.
+  ex <- out[out$playerId == "30", ]
+  expect_false(ex$declared_early)
+})
+
+test_that("declared_early is NA without declarations and outside the covered years", {
+  d <- make_inputs()
+  out <- build_outcomes(
+    d$ps_pop,
+    d$career,
+    d$recruiting,
+    d$picks_nfl,
+    d$nfl_rosters,
+    d$statistic_player_season
+  )
+  expect_true(all(is.na(out$declared_early)))
+  # A declaration window that stops short of a row's draft year leaves NA.
+  declarations <- ps(playerId = "10", draft_year = 2025L)
+  late <- d$ps_pop |>
+    dplyr::add_row(playerId = "40", player = "Old Guy", season = 2025L)
+  career2 <- d$career |>
+    dplyr::add_row(
+      playerId = "40",
+      seasons = 1L,
+      first_season = 2025L,
+      last_season = 2025L,
+      teams = 1L,
+      gap_seasons = 0L,
+      transfers = 0L
+    )
+  out2 <- build_outcomes(
+    late,
+    career2,
+    d$recruiting,
+    d$picks_nfl,
+    d$nfl_rosters,
+    d$statistic_player_season,
+    roster = NULL,
+    declarations = declarations
+  )
+  old <- out2[out2$playerId == "40", ]
+  # 2026 draft is outside the covered 2025..2025 window -> NA.
+  expect_true(is.na(old$declared_early))
+})
+
+test_that("the declaration checks pass on the real shape and fail on a bogus row", {
+  d <- make_inputs()
+  declarations <- ps(playerId = c("10", "20"), draft_year = c(2025L, 2018L))
+  out <- build_outcomes(
+    d$ps_pop,
+    d$career,
+    d$recruiting,
+    d$picks_nfl,
+    d$nfl_rosters,
+    d$statistic_player_season,
+    declarations = declarations
+  )
+  expect_true(pointblank::all_passed(contract_outcomes(
+    out,
+    d$ps_pop,
+    d$picks_nfl,
+    declarations = declarations,
+    stop_on_fail = FALSE
+  )))
+  bogus <- out
+  bogus$declared_early[bogus$playerId == "30"] <- TRUE
+  expect_false(pointblank::all_passed(contract_outcomes(
+    bogus,
+    d$ps_pop,
+    d$picks_nfl,
+    declarations = declarations,
+    stop_on_fail = FALSE
+  )))
+  gap <- out
+  gap$declared_early[gap$playerId == "30"] <- NA
+  expect_false(pointblank::all_passed(contract_outcomes(
+    gap,
+    d$ps_pop,
+    d$picks_nfl,
+    declarations = declarations,
+    stop_on_fail = FALSE
+  )))
+})
