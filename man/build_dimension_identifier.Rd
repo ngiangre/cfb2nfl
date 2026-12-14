@@ -17,7 +17,7 @@ tables it needs.}
 \value{
 A tibble: \code{person_key}, \code{namespace}, \code{identifier_value},
 \code{link_method}, \code{link_function}, \code{reused_identifier}, \code{conflicting_link},
-\code{first_source_table}.
+\code{first_source_table}, \code{strong_bridge}.
 }
 \description{
 One row per \verb{(namespace, identifier_value)} across the supplied tables. Ids
@@ -30,7 +30,11 @@ named by its anchor id (CFBD athlete first, then the namespace order in
 A gsis id matched by name to several CFBD ids that \code{transfer_links} does not
 join gets no edges; the gsis id and each of those CFBD ids are flagged
 \code{conflicting_link} and keep their own people. Recycled CFBD ids are flagged
-\code{reused_identifier} and still merge (decision 0022).
+\code{reused_identifier} and still merge (decision 0022). An outcome edge's
+label records how its gsis was resolved: \code{draft_slot} for a drafted
+player's pick lookup, \code{undrafted_name_match} for the name guard alone.
+\code{strong_bridge} marks a person whose athlete ids stay connected without
+any name-only edge (decision 0073).
 }
 \examples{
 \dontrun{

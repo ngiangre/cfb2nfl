@@ -595,13 +595,17 @@ splice_seasons <- function(
       "i" = "Published: {old_n[idx]}; fresh: {new_n[idx]}. The pull is likely truncated; nothing was written."
     ))
   }
+  # Only the refreshed groups may arrive from `fresh`: a builder that
+  # recomputes the full history (e.g. from a spliced published input) must
+  # not re-append every other season (the doubled-table bug the 2026-12-13
+  # refresh exposed on statistic_team_game).
   out <- dplyr::bind_rows(
     old[
       !(old[[season_col]] %in% seasons & old_groups %in% refreshed),
       ,
       drop = FALSE
     ],
-    fresh[, names(old)]
+    fresh[groups(fresh) %in% refreshed, names(old), drop = FALSE]
   )
   if (!is.null(dedupe)) {
     out <- dedupe(out)

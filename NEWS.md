@@ -1,5 +1,17 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Two pipeline fixes from the 2026-12-13 refresh (decision
+  [0073](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0073-strong-identity-bridges-and-splice-guard.md)).
+  `splice_seasons()` now drops fresh rows outside the refreshed seasons, so a
+  builder that recomputes the full history can no longer double the published
+  table (the refresh had appended every non-2026 season of
+  `statistic_team_game` a second time). And the identity contract now accepts
+  a multi-id person whose athlete ids stay connected once the name-only
+  outcome edges are dropped (`strong_bridge`): D.J. James, Justin Brown,
+  Anthony Walker Jr., Maurice Hurst and Jamison-Travis are one person each by
+  draft-slot, combine and same-source evidence, and outcome edges now label a
+  drafted player's gsis `draft_slot` instead of `undrafted_name_match`.
+
 - `outcomes` gains the `declared_early` label (feature F28, issue
   [#263](https://github.com/ngiangre/cfb2nfl/issues/263)): 1 on the row whose
   draft is the player's early declaration, per the committed lists phase 1

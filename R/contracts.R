@@ -3372,7 +3372,10 @@ contract_transfer_links <- function(
 #' identifier_value)` is unique and every id has a namespace, a link method
 #' and a source. A person may hold two ids of one namespace only when the
 #' design doc's rules explain it: a CFBD athlete id in a `transfer_links` pair
-#' (rule 2), or a person that holds a recycled CFBD id (rule 4). A gsis id
+#' (rule 2), a person that holds a recycled CFBD id (rule 4), or a person
+#' whose athlete ids stay connected on strong edges alone (`strong_bridge`,
+#' decision 0073 — draft slot, combine and same-source rows, never the
+#' undrafted name match). A gsis id
 #' matched by name to several CFBD ids is flagged `conflicting_link` and
 #' stands alone (rule 3). Only gsis and CFBD athlete ids may be flagged, and
 #' only CFBD athlete ids may be recycled.
@@ -3462,7 +3465,8 @@ contract_dimension_identifier <- function(
           .data$person_recycled |
           .data$source_variant_person |
           .data$placeholder_person |
-          .data$source_split),
+          .data$source_split |
+          .data$strong_bridge),
       bad_conflict = .data$conflicting_link &
         !.data$namespace %in% c(gsis_ns, athlete_ns),
       conflict_not_alone = .data$conflicting_link &
@@ -3482,7 +3486,8 @@ contract_dimension_identifier <- function(
       "link_function",
       "reused_identifier",
       "conflicting_link",
-      "first_source_table"
+      "first_source_table",
+      "strong_bridge"
     )) |>
     pointblank::col_vals_not_null(pointblank::vars(
       person_key,
@@ -3491,7 +3496,8 @@ contract_dimension_identifier <- function(
       link_method,
       reused_identifier,
       conflicting_link,
-      first_source_table
+      first_source_table,
+      strong_bridge
     )) |>
     pointblank::col_vals_in_set("namespace", unname(identifier_namespaces)) |>
     pointblank::col_vals_in_set("link_method", identifier_methods) |>

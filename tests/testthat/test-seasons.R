@@ -236,6 +236,18 @@ test_that("splice_seasons replaces only the refreshed seasons", {
   expect_equal(sum(out$season == 2024L), 2L)
 })
 
+test_that("splice_seasons drops fresh rows outside the refreshed seasons", {
+  # A builder that recomputes the full history must not re-append the other
+  # seasons (decision 0073: the doubled statistic_team_game).
+  path <- splice_fixture(withr::local_tempdir())
+  fresh <- tibble::tibble(
+    season = c(2024L, 2024L, 2025L, 2025L, 2025L),
+    x = c(1, 2, 30, 40, 50)
+  )
+  out <- splice_seasons(fresh, path, "season", 2025L)
+  expect_equal(sort(out$x), c(1, 2, 30, 40, 50))
+})
+
 test_that("splice_seasons adds a new season and keeps column order", {
   path <- splice_fixture(withr::local_tempdir())
   fresh <- tibble::tibble(x = 9, season = 2026L)
