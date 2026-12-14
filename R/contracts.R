@@ -3954,8 +3954,14 @@ contract_outcomes <- function(
   }
   # declared_early (feature F28, decision 0072): NA exactly outside the
   # covered draft years (no list exists there), TRUE only on a matched
-  # declaration's row, never TRUE on a censored row.
-  if (!is.null(declarations) && nrow(dplyr::collect(declarations)) > 0) {
+  # declaration's row, never TRUE on a censored row. Skipped when the
+  # published table predates the column (a track-mode build racing the
+  # refresh that publishes it).
+  if (
+    !is.null(declarations) &&
+      "declared_early" %in% names(outcomes) &&
+      nrow(dplyr::collect(declarations)) > 0
+  ) {
     decl <- dplyr::collect(declarations) |>
       dplyr::filter(!is.na(.data$playerId)) |>
       dplyr::mutate(draft_year = as.integer(.data$draft_year))
