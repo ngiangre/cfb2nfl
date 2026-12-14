@@ -1,0 +1,229 @@
+---
+title: "Can we know who declared early for each NFL draft?"
+image: card-thumbs/declared-early-feasibility.png
+image-alt: "Stacked bars of the players on each draft's early-declaration list from 2011 to 2026, dark grey where the name and school matched a college player and pale grey where they did not; the dark part makes up most of every bar."
+categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible players", "Figure: Bar chart"]
+status: sketch
+graduated_to: null
+followups:
+  - text: "Turn the matched declarations into a declared-early column on the outcomes table, gated like the other labels."
+    link: "F28"
+  - text: "Condition the drafted forecast's risk set on who was still playing, given who had already declared."
+    link: "Question: NFL entry forecast"
+terms: [declared-early, eligible-season]
+---
+
+```{r}
+#| label: setup
+#| output: false
+#| message: false
+#| warning: false
+# Load the project's functions from the checkout (decision 0042) and read the
+# published data bundle, so this code reproduces the figure (decision 0040).
+root <- Sys.getenv("CFB2NFL_ROOT")
+if (!nzchar(root)) root <- pkgload::pkg_path()
+knitr::opts_knit$set(root.dir = root)
+pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
+library(ggplot2)
+library(ggiraph)
+library(purrr)
+library(tidyr)
+
+con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  file.path(root, "data", "cfb2nfl.duckdb"),
+  read_only = TRUE
+)
+release <- data_release_date()
+match_fill <- "#374151"
+miss_fill <- "#9CA3AF"
+```
+
+```{r}
+#| label: data
+# The committed declaration lists (decision 0072) and the college rosters
+# they are matched against, by guarded name + school (decision 0013).
+decl_files <- list.files(
+  file.path(root, "data-raw", "declarations"),
+  "^[0-9]{4}\\.csv$",
+  full.names = TRUE
+)
+decl <- lapply(decl_files, \(f) read.csv(f, colClasses = "character")) |>
+  purrr::list_rbind() |>
+  dplyr::mutate(draft_year = as.integer(draft_year))
+manifest <- read.csv(
+  file.path(root, "data-raw", "declarations", "manifest.csv"),
+  colClasses = "character"
+)
+rosters <- tbl(con, "fact_membership_season") |>
+  dplyr::filter(.data$role == "college_player") |>
+  dplyr::transmute(
+    playerId = .data$identifier_value,
+    .data$season,
+    team = .data$team_name,
+    player = trimws(paste(
+      dplyr::coalesce(.data$first_name, ""),
+      dplyr::coalesce(.data$last_name, "")
+    ))
+  ) |>
+  dplyr::collect()
+reused <- reused_ids(rosters |> dplyr::select(playerId, season))
+linked <- link_declarations(decl, rosters, reused = reused)
+by_year <- linked |>
+  dplyr::group_by(.data$draft_year) |>
+  dplyr::summarise(
+    listed = dplyr::n(),
+    matched_n = sum(.data$link_method == "name_school"),
+    .groups = "drop"
+  ) |>
+  dplyr::mutate(
+    matched_share = .data$matched_n / .data$listed,
+    unlinked_n = .data$listed - .data$matched_n
+  )
+```
+
+```{r}
+#| label: figure
+# Title and subtitle say what is shown; highlighting carries the takeaway.
+# Use ggiraph's *_interactive geoms with a tooltip so the page can be probed.
+plot_d <- by_year |>
+  dplyr::transmute(
+    .data$draft_year,
+    .data$listed,
+    Matched = .data$matched_n,
+    Unmatched = .data$unlinked_n
+  ) |>
+  tidyr::pivot_longer(
+    c("Matched", "Unmatched"),
+    names_to = "match",
+    values_to = "players"
+  )
+
+p <- ggplot(plot_d, aes(draft_year, players)) +
+  geom_col_interactive(
+    aes(fill = .data$match, tooltip = paste0(
+      .data$draft_year, " ", .data$match, ": ", .data$players
+    ))
+  ) +
+  scale_fill_manual(values = c(Matched = match_fill, Unmatched = miss_fill)) +
+  labs(
+    title = "How much of each draft's early-declaration list matches college data",
+    subtitle = paste(
+      "Players on the published early-declaration list for the",
+      min(by_year$draft_year), "to", max(by_year$draft_year),
+      "drafts; dark where the name and school matched a college player,",
+      fmt(sum(by_year$matched_n)), "of", fmt(sum(by_year$listed)),
+      "matched (", pct(sum(by_year$matched_n) / sum(by_year$listed)), ")"
+    ),
+    x = "Draft year",
+    y = "Declared players",
+    caption = card_caption(
+      release,
+      source = "Wikipedia (CC BY-SA 4.0), NFL releases; matches to CFBD"
+    )
+  ) +
+  theme_card()
+
+card_thumbnail(p, "declared-early-feasibility", release = release)
+card_interactive(p)
+```
+
+```{r}
+#| label: checks
+# The source checks, one row per draft year: the league's own published
+# counts beside what the committed lists hold, the matched names who were
+# drafted in that same draft, and the draft picks who were never on a
+# declaration list (seniors and misses).
+outcomes <- DBI::dbReadTable(con, "outcomes")
+picks_tbl <- DBI::dbGetQuery(
+  con,
+  "SELECT playerId, year FROM picks WHERE year >= 2011"
+)
+matched <- linked |> dplyr::filter(.data$link_method == "name_school")
+picked_years <- dplyr::distinct(picks_tbl, playerId, year)
+
+same_year <- matched |>
+  dplyr::distinct(.data$draft_year, .data$playerId) |>
+  # A recycled athlete id can carry two people (decision 0022): the
+  # same-draft check reads only picks within a year of the declaration.
+  dplyr::left_join(picked_years, by = "playerId", relationship = "many-to-many") |>
+  dplyr::group_by(.data$draft_year) |>
+  dplyr::summarise(
+    matched_names = dplyr::n(),
+    drafted_same = sum(.data$year == .data$draft_year, na.rm = TRUE),
+    .groups = "drop"
+  )
+not_on_list <- picks_tbl |>
+  dplyr::anti_join(
+    dplyr::distinct(matched, .data$playerId, draft = .data$draft_year),
+    by = dplyr::join_by(playerId, year == draft)
+  ) |>
+  dplyr::count(.data$year, name = "picks_not_listed")
+clock <- matched |>
+  dplyr::left_join(
+    rosters |>
+      dplyr::group_by(.data$playerId) |>
+      dplyr::summarise(final_season = max(.data$season), .groups = "drop"),
+    by = "playerId",
+    relationship = "many-to-many"
+  ) |>
+  dplyr::left_join(
+    outcomes |>
+      dplyr::select(playerId, season, eligible_season_index, high_school_graduation_year_imputed),
+    by = dplyr::join_by(playerId, final_season == season)
+  )
+clock_share <- clock |>
+  dplyr::filter(!.data$high_school_graduation_year_imputed) |>
+  dplyr::summarise(
+    known = sum(!is.na(.data$eligible_season_index)),
+    early_clock = mean(.data$eligible_season_index <= 2, na.rm = TRUE)
+  )
+checks <- manifest |>
+  dplyr::transmute(`Draft year` = as.integer(draft_year), `On the lists` = as.integer(n_total)) |>
+  dplyr::left_join(
+    manifest |>
+      dplyr::transmute(
+        `Draft year` = as.integer(draft_year),
+        `League special count` = as.integer(official_n_special),
+        `League degree completers` = as.integer(official_n_degree)
+      ),
+    by = "Draft year"
+  ) |>
+  dplyr::left_join(
+    by_year |> dplyr::transmute(`Draft year` = draft_year, `Matched` = matched_n),
+    by = "Draft year"
+  ) |>
+  dplyr::left_join(
+    same_year |> dplyr::transmute(`Draft year` = draft_year, `Drafted that draft` = drafted_same),
+    by = "Draft year"
+  ) |>
+  dplyr::left_join(
+    not_on_list |> dplyr::transmute(`Draft year` = year, `Draft picks not on the list` = picks_not_listed),
+    by = "Draft year"
+  )
+knitr::kable(
+  checks,
+  col.names = names(checks),
+  caption = paste0(
+    "Source checks per draft year. The league columns are the counts the",
+    " league's own releases published; a dash means no degree count was",
+    " published that year. Draft picks not on the list are seniors, list",
+    " misses and years the lists do not cover. Of the ",
+    fmt(clock_share$known),
+    " matched names whose eligibility clock is read from their recruiting",
+    " record (season 1 is the first season after which they could be",
+    " drafted), ",
+    pct(clock_share$early_clock),
+    " were still on their first or second eligible season when they left"
+  )
+)
+```
+
+```{r}
+#| label: card-footer
+#| echo: false
+#| output: asis
+cat(card_footer())
+DBI::dbDisconnect(con, shutdown = TRUE)
+```

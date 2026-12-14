@@ -458,8 +458,10 @@ acceptance criteria.
 
 ### F28 · Know who declared early for each draft
 
-- **Goals:** G2, C1 · **Personas:** P2 · **Status:** idea
-- **Links:** decisions 0032 (deferred `declared_early`), 0058
+- **Goals:** G2, C1 · **Personas:** P2 · **Status:** accepted (issue #263:
+  licensing check first, then a feasibility card, then `declared_early` as
+  a column on `outcomes` — no new parquet)
+- **Links:** decisions 0032 (deferred `declared_early`), 0058; issue #263
 - **Why:** the forecast predicts declaring and being picked together
   because no source lists early declarations. A reliable list would let
   the after-season forecast separate the two and score how well
@@ -475,6 +477,7 @@ acceptance criteria.
   decision record.
 - **Tasks:**
 <!-- tasks F28 -->
+- [ ] [#263](https://github.com/ngiangre/cfb2nfl/issues/263) feat(data): early draft declarations - licensing, feasibility card, declared_early on outcomes (F28)
 <!-- /tasks -->
 
 ## G3 · Let fans go from a question to an answer to the next question
@@ -645,7 +648,7 @@ acceptance criteria.
 - [x] [PR #223](https://github.com/ngiangre/cfb2nfl/pull/223) docs(outcomes): tell exhausted_undrafted apart from eligibility_exhausted (F22)
 - [x] [PR #227](https://github.com/ngiangre/cfb2nfl/pull/227) fix(check): declare person_id as a global variable
 - [x] [PR #237](https://github.com/ngiangre/cfb2nfl/pull/237) docs(product): ship F22, link the F17 forecast issues, renumber F26 slice 1 decision
-- [ ] [#243](https://github.com/ngiangre/cfb2nfl/issues/243) fix(link): 103 of the 115 draft name-guard failures are benign name variants (F22)
+- [x] [#243](https://github.com/ngiangre/cfb2nfl/issues/243) fix(link): 103 of the 115 draft name-guard failures are benign name variants (F22)
 <!-- /tasks -->
 
 ### F23 · NFL play, snap and roster-status data, 2022 on
@@ -1007,3 +1010,18 @@ acceptance criteria.
 <!-- tasks F03 -->
 - [x] [#46](https://github.com/ngiangre/cfb2nfl/issues/46) feat(pipeline): season-scoped refresh (current season on a schedule, history on demand)
 <!-- /tasks -->
+
+### F28 · Early draft declarations as a label on the outcomes table
+
+- **Goals:** G2, C1 · **Personas:** P1, P2 · **Status:** in progress
+- **Links:** decisions 0072; issue #263
+- **Why:** a player who declares early never reaches the draft-eligible
+  seasons the unconditional forecast's risk set assumes, and the declaration
+  itself is knowable each January. P1 wants the declaration told as part of a
+  player's story; P2 needs P(declare) before any declaration-conditioned
+  revision of the F17 forecast questions.
+- **Shape:** phase 1 is a feasibility card over committed declaration lists
+  (Wikipedia CC BY-SA 2011-2019; official-release facts 2020-2026) matched to
+  CFBD athlete ids by the guarded name + school link. Phase 2 adds a
+  `declared_early` column to `outcomes`, timed by `epoch` in features.yml —
+  no new published table (decision 0041).

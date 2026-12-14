@@ -1,5 +1,16 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The early-declaration feasibility work (feature F28, issue
+  [#263](https://github.com/ngiangre/cfb2nfl/issues/263)) lands phase 1:
+  committed declaration lists for the 2011-2026 drafts
+  (`data-raw/declarations/`, scraped by `data-raw/scrape-declarations.R` from
+  Wikipedia's CC BY-SA 4.0 early-entrant pages and, for 2020-2026, the facts
+  of the league's own releases — decision
+  [0072](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0072-nfl-underclassmen-lists-licensing.md)),
+  a guarded `link_declarations()` name + school linker, and the
+  investigation card asking whether the source is knowable: 88-100% of each
+  draft's declared players match a CFBD athlete id (93.2% on average).
+
 - `link_transfer_ids()` now folds same-person CFBD athlete ids whose names the
   strict normalized-name guard rejected: candidates join on surname plus
   hometown (roster splits) or school (draft splits), pass the `name_agrees()`
