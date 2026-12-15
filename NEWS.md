@@ -1,5 +1,15 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- New figure card `card-declared-early-feasibility` ("Can we know who declared
+  early for each NFL draft?"): every draft pick 2011-2026 placed by
+  early-declaration list membership and seasons after high school, in three
+  panels for the recruiting class matched, imputed from the first roster
+  season, or missing entirely (small-school coverage gaps and international
+  pathway picks). An imputed class counts seasons since the first roster row,
+  so the 1-2 season buckets mark missing early history rather than true early
+  entrants. Supports the `declared_early` label (feature F28, issue
+  [#263](https://github.com/ngiangre/cfb2nfl/issues/263)).
+
 - Two pipeline fixes from the 2026-12-13 refresh (decision
   [0073](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0073-strong-identity-bridges-and-splice-guard.md)).
   `splice_seasons()` now drops fresh rows outside the refreshed seasons, so a

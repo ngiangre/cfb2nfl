@@ -1,8 +1,8 @@
 ---
 title: "Can we know who declared early for each NFL draft?"
 image: card-thumbs/declared-early-feasibility.png
-image-alt: "Stacked bars of the players on each draft's early-declaration list from 2011 to 2026, dark grey where the name and school matched a college player and pale grey where they did not; the dark part makes up most of every bar."
-categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible players", "Figure: Bar chart"]
+image-alt: "Stacked bars of the draft picks from 2011 to 2026 by seasons after high school, green where the player was on the early-declaration list and grey where he was not, in three panels: picks with a matched recruiting class, picks whose class was imputed from the first roster season, and picks with no recruiting-class record at all; each column sums to that panel's picks for the year."
+categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft picks", "Figure: Bar chart"]
 status: sketch
 graduated_to: null
 followups:
@@ -10,6 +10,8 @@ followups:
     link: "F28"
   - text: "Condition the drafted forecast's risk set on who was still playing, given who had already declared."
     link: "Question: NFL entry forecast"
+  - text: "Shrink the no-recruiting-class panel by pulling CFBD's FCS rosters and Division II programs into the roster sweep."
+    link: "F28"
 terms: [declared-early, eligible-season]
 ---
 
@@ -21,7 +23,9 @@ terms: [declared-early, eligible-season]
 # Load the project's functions from the checkout (decision 0042) and read the
 # published data bundle, so this code reproduces the figure (decision 0040).
 root <- Sys.getenv("CFB2NFL_ROOT")
-if (!nzchar(root)) root <- pkgload::pkg_path()
+if (!nzchar(root)) {
+  root <- pkgload::pkg_path()
+}
 knitr::opts_knit$set(root.dir = root)
 pkgload::load_all(root, quiet = TRUE)
 library(dplyr)
@@ -36,26 +40,14 @@ con <- DBI::dbConnect(
   read_only = TRUE
 )
 release <- data_release_date()
-match_fill <- "#374151"
-miss_fill <- "#9CA3AF"
 ```
 
 ```{r}
 #| label: data
 # The committed declaration lists (decision 0072) and the college rosters
 # they are matched against, by guarded name + school (decision 0013).
-decl_files <- list.files(
-  file.path(root, "data-raw", "declarations"),
-  "^[0-9]{4}\\.csv$",
-  full.names = TRUE
-)
-decl <- lapply(decl_files, \(f) read.csv(f, colClasses = "character")) |>
-  purrr::list_rbind() |>
+decl <- read_declarations() |>
   dplyr::mutate(draft_year = as.integer(draft_year))
-manifest <- read.csv(
-  file.path(root, "data-raw", "declarations", "manifest.csv"),
-  colClasses = "character"
-)
 rosters <- tbl(con, "fact_membership_season") |>
   dplyr::filter(.data$role == "college_player") |>
   dplyr::transmute(
@@ -70,154 +62,251 @@ rosters <- tbl(con, "fact_membership_season") |>
   dplyr::collect()
 reused <- reused_ids(rosters |> dplyr::select(playerId, season))
 linked <- link_declarations(decl, rosters, reused = reused)
-by_year <- linked |>
-  dplyr::group_by(.data$draft_year) |>
-  dplyr::summarise(
-    listed = dplyr::n(),
-    matched_n = sum(.data$link_method == "name_school"),
-    .groups = "drop"
-  ) |>
-  dplyr::mutate(
-    matched_share = .data$matched_n / .data$listed,
-    unlinked_n = .data$listed - .data$matched_n
-  )
+matched <- linked |> dplyr::filter(.data$link_method == "name_school")
+# Every pick is a pick: some draft records carry no player id, and a
+# DISTINCT on playerId would collapse those rows and drop their class.
+picked_years <- DBI::dbGetQuery(
+  con,
+  "SELECT year, round, pick, playerId FROM picks WHERE year >= 2011"
+)
 ```
 
 ```{r}
-#| label: figure
-# Title and subtitle say what is shown; highlighting carries the takeaway.
-# Use ggiraph's *_interactive geoms with a tooltip so the page can be probed.
-plot_d <- by_year |>
-  dplyr::transmute(
-    .data$draft_year,
-    .data$listed,
-    Matched = .data$matched_n,
-    Unmatched = .data$unlinked_n
+#| label: clock-data
+# The eligibility clock. The league drafts a player three seasons after he
+# leaves high school, so an early declaration leaves after the third season
+# and a player who stayed through eligibility after the fourth or later.
+# The high school class comes from a name-guarded recruiting match
+# (decision 0013); without it the seasons out of high school are unknown:
+# an imputed first roster season cannot date a junior-college year.
+outcomes <- DBI::dbReadTable(con, "outcomes")
+hs_class <- outcomes |>
+  dplyr::select(
+    playerId,
+    high_school_graduation_year,
+    high_school_graduation_year_imputed
   ) |>
-  tidyr::pivot_longer(
-    c("Matched", "Unmatched"),
-    names_to = "match",
-    values_to = "players"
+  dplyr::filter(!is.na(high_school_graduation_year)) |>
+  dplyr::group_by(playerId) |>
+  # One class per player: the earliest recorded year, and imputed if any
+  # season's row was imputed (the safer label when a player has both).
+  dplyr::summarise(
+    hs_year = min(high_school_graduation_year),
+    hs_imputed = any(high_school_graduation_year_imputed),
+    .groups = "drop"
   )
+clock <- picked_years |>
+  dplyr::left_join(hs_class, by = "playerId") |>
+  dplyr::mutate(seasons_from_hs = year - hs_year) |>
+  dplyr::left_join(
+    dplyr::distinct(matched, playerId, draft_year) |>
+      dplyr::transmute(playerId, year = draft_year, on_list = TRUE),
+    by = c("playerId", "year")
+  ) |>
+  dplyr::mutate(on_list = dplyr::coalesce(on_list, FALSE)) |>
+  dplyr::mutate(
+    facet = dplyr::case_when(
+      is.na(hs_year) ~ "no_record",
+      hs_imputed ~ "imputed",
+      TRUE ~ "matched"
+    ),
+    # With a matched class the clock is seasons after high school. With an
+    # imputed class it degrades to seasons since the first roster row, which
+    # cannot date a junior-college year: a player drafted one or two roster
+    # seasons in is impossible under the three-year rule, so those buckets
+    # mark missing early history, not true early entrants. Picks with no
+    # class record at all have no clock; they form their own segment.
+    bucket = dplyr::case_when(
+      facet == "matched" & seasons_from_hs <= 3 ~ "3 seasons",
+      facet == "matched" & seasons_from_hs == 4 ~ "4 seasons",
+      facet == "matched" ~ "5+ seasons",
+      facet == "no_record" ~ "unknown",
+      seasons_from_hs <= 2 ~ "1-2 seasons",
+      seasons_from_hs == 3 ~ "3 seasons",
+      seasons_from_hs == 4 ~ "4 seasons",
+      seasons_from_hs > 4 ~ "5+ seasons"
+    ),
+    segment = dplyr::case_when(
+      facet == "no_record" ~ "Unknown clock",
+      on_list ~ paste0("Early declaration, ", bucket),
+      TRUE ~ bucket
+    )
+  )
+clock_year <- clock |>
+  dplyr::count(year, facet, segment) |>
+  tidyr::complete(year, facet, segment, fill = list(n = 0)) |>
+  # Within each panel a year's columns sum to that panel's draft picks; the
+  # three panels together sum to the whole draft class.
+  dplyr::group_by(year) |>
+  dplyr::mutate(share = n / sum(n)) |>
+  dplyr::ungroup()
+# No silent loss: every pick since 2011 lands in exactly one segment.
+stopifnot(sum(clock_year$n) == nrow(picked_years))
+```
 
-p <- ggplot(plot_d, aes(draft_year, players)) +
+```{r}
+#| label: figure-clock
+clock_levels <- c(
+  paste(
+    "Early declaration,",
+    c("1-2 seasons", "3 seasons", "4 seasons", "5+ seasons")
+  ),
+  c("1-2 seasons", "3 seasons", "4 seasons", "5+ seasons"),
+  "Unknown clock"
+)
+clock_cols <- c(
+  # On the list: shades of the drafted green, light to dark by seasons out
+  "#CDE9E1",
+  "#74C0AA",
+  "#3EA98C",
+  "#1B9E77",
+  # Not on the list: shades of grey, light to dark by seasons out
+  "#E5E7EB",
+  "#9CA3AF",
+  "#6B7280",
+  "#374151",
+  # Not on the list and the clock is unknown
+  "#111827"
+)
+clock_cols <- stats::setNames(clock_cols, clock_levels)
+# The caption is longer than the figure width, so wrap it onto two lines.
+cap_wrap <- function(x, width = 82) {
+  paste(strwrap(x, width = width), collapse = "\n")
+}
+p_clock <- ggplot(
+  dplyr::mutate(clock_year, segment = factor(segment, clock_levels)),
+  aes(year, n, fill = segment)
+) +
   geom_col_interactive(
-    aes(fill = .data$match, tooltip = paste0(
-      .data$draft_year, " ", .data$match, ": ", .data$players
-    ))
+    aes(
+      tooltip = paste0(
+        year,
+        " ",
+        segment,
+        ": ",
+        n,
+        " (",
+        pct(share),
+        " of the class)"
+      )
+    ),
+    width = 0.9
   ) +
-  scale_fill_manual(values = c(Matched = match_fill, Unmatched = miss_fill)) +
+  facet_wrap(
+    ~ factor(
+      facet,
+      c("matched", "imputed", "no_record"),
+      c(
+        "HS Recruiting class matched",
+        "HS Recruiting class imputed from roster",
+        "No HS recruiting-class record"
+      )
+    ),
+    ncol = 1
+  ) +
+  scale_x_continuous(breaks = seq(2010, 2026, 5)) +
+  scale_y_continuous(breaks = scales::breaks_pretty(3)) +
+  scale_fill_manual(
+    values = clock_cols,
+    breaks = clock_levels,
+    guide = guide_legend(ncol = 2, title = NULL)
+  ) +
   labs(
-    title = "How much of each draft's early-declaration list matches college data",
-    subtitle = paste(
-      "Players on the published early-declaration list for the",
-      min(by_year$draft_year), "to", max(by_year$draft_year),
-      "drafts; dark where the name and school matched a college player,",
-      fmt(sum(by_year$matched_n)), "of", fmt(sum(by_year$listed)),
-      "matched (", pct(sum(by_year$matched_n) / sum(by_year$listed)), ")"
+    title = "Draft picks by list membership and seasons after high school",
+    subtitle = cap_wrap(
+      "Each column sums to that panel's picks for the year and the panels together to the class; an imputed class counts seasons since the first roster row, so a short bar marks missing early history"
     ),
     x = "Draft year",
-    y = "Declared players",
-    caption = card_caption(
-      release,
-      source = "Wikipedia (CC BY-SA 4.0), NFL releases; matches to CFBD"
+    y = "Draft picks",
+    caption = cap_wrap(
+      card_caption(
+        release,
+        source = "Wikipedia (CC BY-SA 4.0), NFL releases; recruiting classes from CFBD"
+      )
     )
   ) +
-  theme_card()
+  theme_card() +
+  theme(
+    legend.position = "bottom"
+  )
 
-card_thumbnail(p, "declared-early-feasibility", release = release)
-card_interactive(p)
+card_thumbnail(
+  p_clock,
+  "declared-early-feasibility",
+  release = release,
+  height = 12
+)
+card_interactive(p_clock, width_svg = 11, height_svg = 12)
 ```
 
 ```{r}
-#| label: checks
-# The source checks, one row per draft year: the league's own published
-# counts beside what the committed lists hold, the matched names who were
-# drafted in that same draft, and the draft picks who were never on a
-# declaration list (seniors and misses).
-outcomes <- DBI::dbReadTable(con, "outcomes")
-picks_tbl <- DBI::dbGetQuery(
-  con,
-  "SELECT playerId, year FROM picks WHERE year >= 2011"
-)
-matched <- linked |> dplyr::filter(.data$link_method == "name_school")
-picked_years <- dplyr::distinct(picks_tbl, playerId, year)
-
-same_year <- matched |>
-  dplyr::distinct(.data$draft_year, .data$playerId) |>
-  # A recycled athlete id can carry two people (decision 0022): the
-  # same-draft check reads only picks within a year of the declaration.
-  dplyr::left_join(picked_years, by = "playerId", relationship = "many-to-many") |>
-  dplyr::group_by(.data$draft_year) |>
-  dplyr::summarise(
-    matched_names = dplyr::n(),
-    drafted_same = sum(.data$year == .data$draft_year, na.rm = TRUE),
-    .groups = "drop"
-  )
-not_on_list <- picks_tbl |>
-  dplyr::anti_join(
-    dplyr::distinct(matched, .data$playerId, draft = .data$draft_year),
-    by = dplyr::join_by(playerId, year == draft)
+#| label: figure-rounds
+# Where in the draft each class's picks landed: within every round, the
+# share of that round's picks whose player was on an early-declaration
+# list. A round's two bars sum to all of that round's picks that year.
+round_rounds <- clock |>
+  dplyr::mutate(
+    round_lab = paste("Round", round),
+    on_list = dplyr::if_else(on_list, "On the list", "Not on the list")
   ) |>
-  dplyr::count(.data$year, name = "picks_not_listed")
-clock <- matched |>
-  dplyr::left_join(
-    rosters |>
-      dplyr::group_by(.data$playerId) |>
-      dplyr::summarise(final_season = max(.data$season), .groups = "drop"),
-    by = "playerId",
-    relationship = "many-to-many"
-  ) |>
-  dplyr::left_join(
-    outcomes |>
-      dplyr::select(playerId, season, eligible_season_index, high_school_graduation_year_imputed),
-    by = dplyr::join_by(playerId, final_season == season)
+  dplyr::count(year, round_lab, on_list) |>
+  tidyr::complete(year, round_lab, on_list, fill = list(n = 0)) |>
+  dplyr::group_by(year, round_lab) |>
+  dplyr::mutate(share = n / sum(n)) |>
+  dplyr::ungroup()
+round_levels <- paste("Round", 1:7)
+# One colour per meaning: the list is green, off the list is grey.
+round_cols <- c("On the list" = "#1B9E77", "Not on the list" = "#9CA3AF")
+p_rounds <- ggplot(
+  dplyr::mutate(
+    round_rounds,
+    round_lab = factor(round_lab, round_levels),
+    on_list = factor(on_list, c("On the list", "Not on the list"))
+  ),
+  aes(year, n, fill = on_list)
+) +
+  geom_col_interactive(
+    aes(
+      tooltip = paste0(
+        year,
+        " ",
+        round_lab,
+        ", ",
+        on_list,
+        ": ",
+        n,
+        " (",
+        pct(share),
+        " of the round)"
+      )
+    ),
+    width = 0.9,
+    position = "fill"
+  ) +
+  facet_wrap(~round_lab, ncol = 1) +
+  scale_x_continuous(breaks = seq(2010, 2026, 5)) +
+  scale_y_continuous(labels = scales::percent, breaks = c(0, 0.5, 1)) +
+  scale_fill_manual(
+    values = round_cols,
+    guide = guide_legend(ncol = 2, title = NULL)
+  ) +
+  labs(
+    title = "Where in the draft the picks landed",
+    subtitle = "Within each round, the share of picks on an early-declaration list",
+    x = "Draft year",
+    y = "Share of the round's picks",
+    caption = cap_wrap(
+      card_caption(
+        release,
+        source = "Wikipedia (CC BY-SA 4.0), NFL releases; recruiting classes from CFBD"
+      )
+    )
+  ) +
+  theme_card() +
+  theme(
+    legend.position = "bottom"
   )
-clock_share <- clock |>
-  dplyr::filter(!.data$high_school_graduation_year_imputed) |>
-  dplyr::summarise(
-    known = sum(!is.na(.data$eligible_season_index)),
-    early_clock = mean(.data$eligible_season_index <= 2, na.rm = TRUE)
-  )
-checks <- manifest |>
-  dplyr::transmute(`Draft year` = as.integer(draft_year), `On the lists` = as.integer(n_total)) |>
-  dplyr::left_join(
-    manifest |>
-      dplyr::transmute(
-        `Draft year` = as.integer(draft_year),
-        `League special count` = as.integer(official_n_special),
-        `League degree completers` = as.integer(official_n_degree)
-      ),
-    by = "Draft year"
-  ) |>
-  dplyr::left_join(
-    by_year |> dplyr::transmute(`Draft year` = draft_year, `Matched` = matched_n),
-    by = "Draft year"
-  ) |>
-  dplyr::left_join(
-    same_year |> dplyr::transmute(`Draft year` = draft_year, `Drafted that draft` = drafted_same),
-    by = "Draft year"
-  ) |>
-  dplyr::left_join(
-    not_on_list |> dplyr::transmute(`Draft year` = year, `Draft picks not on the list` = picks_not_listed),
-    by = "Draft year"
-  )
-knitr::kable(
-  checks,
-  col.names = names(checks),
-  caption = paste0(
-    "Source checks per draft year. The league columns are the counts the",
-    " league's own releases published; a dash means no degree count was",
-    " published that year. Draft picks not on the list are seniors, list",
-    " misses and years the lists do not cover. Of the ",
-    fmt(clock_share$known),
-    " matched names whose eligibility clock is read from their recruiting",
-    " record (season 1 is the first season after which they could be",
-    " drafted), ",
-    pct(clock_share$early_clock),
-    " were still on their first or second eligible season when they left"
-  )
-)
+card_interactive(p_rounds, width_svg = 11, height_svg = 14)
 ```
 
 ```{r}
