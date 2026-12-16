@@ -34,6 +34,7 @@ fit$draft_rate
 }
 \seealso{
 Other model stage:
+\code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},

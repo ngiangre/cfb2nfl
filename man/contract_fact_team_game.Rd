@@ -79,6 +79,7 @@ Other contracts:
 \code{\link[=contract_fact_membership_week]{contract_fact_membership_week()}},
 \code{\link[=contract_fact_organization_membership]{contract_fact_organization_membership()}},
 \code{\link[=contract_fact_play]{contract_fact_play()}},
+\code{\link[=contract_forecast_risk_set]{contract_forecast_risk_set()}},
 \code{\link[=contract_foreign_keys]{contract_foreign_keys()}},
 \code{\link[=contract_game_player_stats]{contract_game_player_stats()}},
 \code{\link[=contract_game_production]{contract_game_production()}},

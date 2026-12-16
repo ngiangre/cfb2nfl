@@ -35,6 +35,10 @@ is present in \code{model_table}.
 \item \strong{Open windows stay censored.} In \code{outcomes}, rows with
 \code{outcome_observed_next_draft = FALSE} carry \code{NA} labels, never a
 fabricated 0.
+\item \strong{Tiers are declared} (F17, issue #229): every feature carries a
+decision 0058 \code{feature_tier} (\code{roster_recruiting_team}, \code{season_stats}
+or \code{play_level}) and a \code{training_classes} of \code{all} or a \code{YYYY:YYYY}
+draft-class range.
 }
 }
 \examples{
@@ -81,6 +85,7 @@ Other contracts:
 \code{\link[=contract_fact_organization_membership]{contract_fact_organization_membership()}},
 \code{\link[=contract_fact_play]{contract_fact_play()}},
 \code{\link[=contract_fact_team_game]{contract_fact_team_game()}},
+\code{\link[=contract_forecast_risk_set]{contract_forecast_risk_set()}},
 \code{\link[=contract_foreign_keys]{contract_foreign_keys()}},
 \code{\link[=contract_game_player_stats]{contract_game_player_stats()}},
 \code{\link[=contract_game_production]{contract_game_production()}},

@@ -366,9 +366,26 @@ test_that("contract_model_table checks the roster grain and the weight range", {
   skip_if_not_installed("pointblank")
   backbone <- tibble::tibble(playerId = c("1", "2"), season = 2020L)
   good <- backbone |>
-    dplyr::mutate(has_stat_line = c(TRUE, FALSE), weight = c(210L, NA))
+    dplyr::mutate(
+      has_stat_line = c(TRUE, FALSE),
+      weight = c(210L, NA),
+      hs_stars = c(4L, NA_integer_),
+      hs_rating = c(0.92, NA),
+      recruiting_status = c("rated", "absent")
+    )
   expect_true(pointblank::all_passed(
     contract_model_table(good, backbone, stop_on_fail = FALSE)
+  ))
+  # An absent recruit cannot carry HS values (the name guard leak).
+  leak <- good
+  leak$hs_stars[2] <- 3L
+  expect_false(pointblank::all_passed(
+    contract_model_table(leak, backbone, stop_on_fail = FALSE)
+  ))
+  bad_status <- good
+  bad_status$recruiting_status[2] <- "unknown"
+  expect_false(pointblank::all_passed(
+    contract_model_table(bad_status, backbone, stop_on_fail = FALSE)
   ))
   expect_false(pointblank::all_passed(
     contract_model_table(good[1, ], backbone, stop_on_fail = FALSE)

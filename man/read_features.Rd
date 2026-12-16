@@ -8,7 +8,9 @@ read_features()
 }
 \value{
 A list with two tibbles, \code{features} and \code{labels}, each with \code{code},
-\code{inputs} (list column), \code{epoch}, \code{window} and \code{builder}.
+\code{inputs} (list column), \code{epoch}, \code{window}, \code{builder} and — for features —
+\code{feature_tier} and \code{training_classes} (the decision 0058 forecast tier
+and the draft classes its training window covers).
 }
 \description{
 \code{inst/ontology/features.yml} (F26 slice 9, decision 0062) declares every

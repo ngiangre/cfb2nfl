@@ -1,5 +1,21 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The forecast ladder's input scaffolding (feature F17, issue
+  [#229](https://github.com/ngiangre/cfb2nfl/issues/229)). The feature ledger
+  `inst/ontology/features.yml` gains `feature_tier` (the decision 0058
+  tiers: `roster_recruiting_team`, `season_stats`, `play_level`) and
+  `training_classes` (the draft classes a tier trains on), checked by
+  `contract_timing()`. `model_table` carries the `roster_recruiting_team`
+  tier — `position_group` from that season's position, and the name-guarded
+  HS recruiting ratings with `recruiting_status` keeping "unrated" a
+  category — and the `season_stats` tier: nine starter statistics as
+  `season_`, `career_` (cumulative through the season, computed so gapped
+  seasons still carry the total) and `previous_` columns plus
+  `stat_seasons`. New `build_forecast_risk_set()` and
+  `contract_forecast_risk_set()` give the ladder its risk set: the
+  draft-eligible, observed player-seasons, with a `left_data` censoring flag
+  for the sensitivity analysis.
+
 - New figure card `card-declared-early-feasibility` ("Can we know who declared
   early for each NFL draft?"): every draft pick 2011-2026 placed by
   early-declaration list membership and seasons after high school, in three

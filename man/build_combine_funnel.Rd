@@ -39,6 +39,7 @@ build_combine_funnel(linked, example_target("outcomes"))
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
 \code{\link[=add_change_features]{add_change_features()}},
+\code{\link[=add_season_stat_features]{add_season_stat_features()}},
 \code{\link[=build_career_summary]{build_career_summary()}},
 \code{\link[=build_exit_cohort]{build_exit_cohort()}},
 \code{\link[=build_game_production]{build_game_production()}},
@@ -74,6 +75,7 @@ Other features stage:
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=roster_transfers]{roster_transfers()}},
 \code{\link[=season_arc]{season_arc()}},
+\code{\link[=season_stat_features]{season_stat_features()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},
 \code{\link[=team_record]{team_record()}},
 \code{\link[=transfer_counts]{transfer_counts()}},

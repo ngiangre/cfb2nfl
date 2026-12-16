@@ -36,6 +36,7 @@ round(cbind(raw = x / n, shrunk = shrink_rate(x, n)), 3)
 }
 \seealso{
 Other model stage:
+\code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
 \code{\link[=fit_draft_model]{fit_draft_model()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
 \code{\link[=share_difference]{share_difference()}},

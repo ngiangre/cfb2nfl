@@ -31,6 +31,7 @@ share_difference(x1 = 30, n1 = 100, x2 = 20, n2 = 100)
 }
 \seealso{
 Other model stage:
+\code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
 \code{\link[=fit_draft_model]{fit_draft_model()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},

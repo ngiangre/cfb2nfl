@@ -642,10 +642,30 @@ contract_model_table <- function(model_table, backbone, stop_on_fail = TRUE) {
     model_table,
     by = c("playerId", "season")
   ))
+  # The roster/recruiting/team tier (F17): the harmonized position group and
+  # the recruiting status with "unrated" as a category, consistent with the
+  # name-guarded link (an unmatched row carries no HS values).
+  consistent <- model_table |>
+    dplyr::transmute(
+      status = .data$recruiting_status,
+      stars_leaked = .data$recruiting_status == "absent" &
+        !is.na(.data$hs_stars)
+    ) |>
+    dplyr::summarise(leaked = sum(.data$stars_leaked))
   agent <- pointblank::create_agent(model_table, label = "model_table") |>
     pointblank::rows_distinct(pointblank::vars(playerId, season)) |>
     pointblank::col_vals_not_null(pointblank::vars(has_stat_line)) |>
     pointblank::col_vals_between("weight", 100, 500, na_pass = TRUE) |>
+    pointblank::col_vals_in_set(
+      "recruiting_status",
+      c(
+        "rated",
+        "unrated",
+        "absent"
+      )
+    ) |>
+    pointblank::col_vals_between("hs_stars", 0, 5, na_pass = TRUE) |>
+    pointblank::col_vals_between("hs_rating", 0, 1, na_pass = TRUE) |>
     pointblank::col_vals_equal(
       pointblank::vars(n),
       nrow(backbone),
@@ -655,6 +675,11 @@ contract_model_table <- function(model_table, backbone, stop_on_fail = TRUE) {
       pointblank::vars(n),
       0L,
       preconditions = function(x) tibble::tibble(n = missing_keys)
+    ) |>
+    pointblank::col_vals_equal(
+      pointblank::vars(n),
+      0L,
+      preconditions = function(x) tibble::tibble(n = consistent$leaked)
     ) |>
     pointblank::interrogate()
   enforce_contract(agent, "model_table", stop_on_fail)
@@ -5340,6 +5365,10 @@ contract_person_season <- function(
 #' 3. **Open windows stay censored.** In `outcomes`, rows with
 #'    `outcome_observed_next_draft = FALSE` carry `NA` labels, never a
 #'    fabricated 0.
+#' 4. **Tiers are declared** (F17, issue #229): every feature carries a
+#'    decision 0058 `feature_tier` (`roster_recruiting_team`, `season_stats`
+#'    or `play_level`) and a `training_classes` of `all` or a `YYYY:YYYY`
+#'    draft-class range.
 #'
 #' @param model_table The feature table ([build_model_table()]).
 #' @param features The feature ledger ([read_features()]).
@@ -5416,6 +5445,20 @@ contract_timing <- function(
     dplyr::filter(!.data$inputs %in% label_allowed_sources) |>
     dplyr::distinct(.data$code)
 
+  # Forecast tiers (F17, issue #229): every feature names one of the decision
+  # 0058 tiers, and its training_classes is `all` or a "YYYY:YYYY" draft-class
+  # range. The play-level tier trains on 2024-2026 (2023 play stats arrive
+  # with #95).
+  feature_tiers <- c("roster_recruiting_team", "season_stats", "play_level")
+  tier_class <- features$features |>
+    dplyr::mutate(
+      class_ok = .data$training_classes == "all" |
+        grepl("^[0-9]{4}:[0-9]{4}$", .data$training_classes)
+    )
+  bad_tier <- tier_class |>
+    dplyr::filter(!.data$feature_tier %in% feature_tiers)
+  bad_classes <- tier_class |> dplyr::filter(!.data$class_ok)
+
   out <- dplyr::collect(outcomes)
   open <- out |>
     dplyr::filter(!.data$outcome_observed_next_draft %in% TRUE)
@@ -5454,6 +5497,21 @@ contract_timing <- function(
     tibble::tibble(
       check = paste("label_input_not_outcome_side:", label_bad_inputs$code),
       ok = rep(FALSE, length(label_bad_inputs$code))
+    ),
+    tibble::tibble(
+      check = paste("feature_tier_unknown:", bad_tier$code),
+      ok = rep(FALSE, length(bad_tier$code))
+    ),
+    tibble::tibble(
+      check = paste(
+        "feature_tier_missing:",
+        tier_class$code[is.na(tier_class$feature_tier)]
+      ),
+      ok = rep(FALSE, sum(is.na(tier_class$feature_tier)))
+    ),
+    tibble::tibble(
+      check = paste("training_classes_invalid:", bad_classes$code),
+      ok = rep(FALSE, length(bad_classes$code))
     ),
     tibble::tibble(
       check = paste(
