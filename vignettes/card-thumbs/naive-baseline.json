@@ -1,7 +1,7 @@
 {
   "id": "naive-baseline",
   "release": "2026-12-07",
-  "code_hash": "c8a268108239dc60bb95681b702ad6f8",
+  "code_hash": "9994127f75207553deed64ef355eb8f7",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
     "fmt": "d4c89f195c447af907ba425a860522de",
