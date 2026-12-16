@@ -1,5 +1,9 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Wrap the three new feature-helper examples (`season_stat_features()`,
+  `play_level_features()`, `play_level_first_season()`) in `\dontrun{}`:
+  a bare example is evaluated at site build, where the package is not
+  installed, and broke the reference render (decision 0055).
 - Fix the site build's contract gate: `add_season_stat_features()` joined the
   `(playerId, season, team)` wide stat table onto the one-row-per-player-season
   model table, duplicating the 28 mid-season transfers and failing the

@@ -715,7 +715,9 @@ build_player_season_stats <- function(statistic_player_season) {
 #' @family features stage
 #' @export
 #' @examples
+#' \dontrun{
 #' season_stat_features()[1:3]
+#' }
 season_stat_features <- function() {
   c(
     "passing_yds",
@@ -827,7 +829,9 @@ add_season_stat_features <- function(model_table, statistic_player_season) {
 #' @family features stage
 #' @export
 #' @examples
+#' \dontrun{
 #' play_level_features()$targets
+#' }
 play_level_features <- function() {
   list(
     plays = list(statistic = NULL, kind = "count"),
@@ -854,7 +858,9 @@ play_level_features <- function() {
 #' @family features stage
 #' @export
 #' @examples
+#' \dontrun{
 #' play_level_first_season()
+#' }
 play_level_first_season <- function() 2024L
 
 #' Add the play-level tier features to the model table
