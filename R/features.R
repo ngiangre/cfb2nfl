@@ -796,3 +796,158 @@ add_season_stat_features <- function(model_table, statistic_player_season) {
     ) |>
     dplyr::ungroup()
 }
+
+#' The play-level feature set
+#'
+#' The starter measures the play-level tier carries (F17): involvement volume
+#' and the count/yardage breakdowns the box scores do not give (targets) or
+#' miss entirely for many defenders (sacks, pass breakups, hurries,
+#' interceptions). Each entry reads one CFBD play statistic, as a row count
+#' (a `count` measure) or the sum of `statistic_value` (a `value` measure,
+#' yards). The list grows deliberately; each entry becomes three
+#' `model_table` columns (`season_play_<measure>`, `career_play_<measure>`,
+#' `previous_play_<measure>`), declared in `inst/ontology/features.yml`.
+#'
+#' @return A named list; the name is the measure, each element carries
+#'   `statistic` (the CFBD play statistic) and `kind` (`count` or `value`).
+#' @family features stage
+#' @export
+#' @examples
+#' play_level_features()$targets
+play_level_features <- function() {
+  list(
+    plays = list(statistic = NULL, kind = "count"),
+    rush_attempts = list(statistic = "Rush", kind = "count"),
+    rush_yds = list(statistic = "Rush", kind = "value"),
+    targets = list(statistic = "Target", kind = "count"),
+    receptions = list(statistic = "Reception", kind = "count"),
+    receiving_yds = list(statistic = "Reception", kind = "value"),
+    sacks = list(statistic = "Sack", kind = "count"),
+    pass_breakups = list(statistic = "Pass Breakup", kind = "count"),
+    qb_hurries = list(statistic = "QB Hurry", kind = "count"),
+    interceptions = list(statistic = "Interception", kind = "count")
+  )
+}
+
+#' The first season with play-level stats
+#'
+#' Play stats are pulled per game (decision 0045) and only 2024 on are
+#' backfilled so far; seasons before this carry `NA` play-level features —
+#' not observed, not zero. Seasons inside coverage with no rows for a
+#' measure are a real 0.
+#'
+#' @return A single integer season.
+#' @family features stage
+#' @export
+#' @examples
+#' play_level_first_season()
+play_level_first_season <- function() 2024L
+
+#' Add the play-level tier features to the model table
+#'
+#' The play-level tier's information set is the career through season *s*
+#' (decision 0058), so each measure ([play_level_features()]) becomes three
+#' columns: `season_play_<measure>` (this season's value, `NA` before
+#' [play_level_first_season()]), `career_play_<measure>` (the cumulative sum
+#' over the covered seasons through *s*) and `previous_play_<measure>` (the
+#' prior covered season's value, `NA` on the first). `play_seasons` counts
+#' the covered seasons through *s*. The tier trains on the 2024-2026 classes
+#' (`training_classes` in `inst/ontology/features.yml`); 2023 arrives with
+#' issue #95, already inside the window.
+#'
+#' The join is by `(playerId, season)` on the CFBD athlete id
+#' (`identifier_value`). Ids CFBD recycles across individuals (decision 0022)
+#' are a known limit at this grain, as they are for the season tier.
+#' Linemen keep these columns too: decision 0058's rule that they carry only
+#' roster, recruiting and team features is a fit-time filter, not a
+#' table-shape one.
+#'
+#' @param model_table The feature table ([build_model_table()]).
+#' @param statistic_player_play Long athlete-play statistics
+#'   (`statistic_player_play`; a lazy Arrow dataset is fine).
+#'
+#' @return `model_table` with the play-level columns appended.
+#' @family features stage
+#' @export
+#' @examples
+#' \dontrun{
+#' mt <- build_model_table(
+#'   example_target("player_season_changes"),
+#'   example_target("ps_pop"),
+#'   example_target("roster_enrolled"),
+#'   example_target("career"),
+#'   example_target("team_season"),
+#'   example_target("ps_recruit")
+#' ) |>
+#'   add_play_level_features(example_target("statistic_player_play"))
+#' mt[mt$playerId == "101", c("season", "season_play_rush_yds")]
+#' }
+add_play_level_features <- function(model_table, statistic_player_play) {
+  specs <- play_level_features()
+  # One aggregate call over the lazy dataset: rows and value sums per
+  # statistic, then the measures are derived on the small collected frame.
+  agg <- statistic_player_play |>
+    dplyr::group_by(.data$identifier_value, .data$season, .data$statistic) |>
+    dplyr::summarise(
+      n = dplyr::n(),
+      value = sum(.data$statistic_value, na.rm = TRUE),
+      .groups = "drop"
+    ) |>
+    dplyr::collect()
+  wide <- agg |>
+    tidyr::pivot_wider(
+      names_from = "statistic",
+      values_from = c("n", "value"),
+      values_fill = 0
+    ) |>
+    dplyr::left_join(
+      agg |>
+        dplyr::group_by(.data$identifier_value, .data$season) |>
+        dplyr::summarise(plays = sum(.data$n), .groups = "drop"),
+      by = c("identifier_value", "season")
+    )
+  season <- wide |>
+    dplyr::transmute(
+      playerId = .data$identifier_value,
+      season = .data$season,
+      plays = dplyr::coalesce(.data$plays, 0),
+      !!!purrr::map(specs[names(specs) != "plays"], \(spec) {
+        if (spec$kind == "count") {
+          dplyr::coalesce(wide[[paste0("n_", spec$statistic)]], 0)
+        } else {
+          dplyr::coalesce(wide[[paste0("value_", spec$statistic)]], 0)
+        }
+      })
+    ) |>
+    dplyr::rename_with(\(x) paste0("season_play_", x), -c("playerId", "season"))
+  first <- play_level_first_season()
+  model_table |>
+    dplyr::left_join(season, by = c("playerId", "season")) |>
+    dplyr::mutate(dplyr::across(
+      dplyr::starts_with("season_play_"),
+      \(x) {
+        dplyr::if_else(
+          .data$season >= first,
+          as.numeric(dplyr::coalesce(x, 0)),
+          NA_real_
+        )
+      }
+    )) |>
+    # The career-so-far views are derived on the model grain, ordered by
+    # season within the player: uncovered seasons contribute 0 and the
+    # lagged view stays NA until the prior season is covered.
+    dplyr::group_by(.data$playerId) |>
+    dplyr::arrange(.data$season, .by_group = TRUE) |>
+    dplyr::mutate(
+      play_seasons = cumsum(.data$season >= first),
+      dplyr::across(
+        dplyr::starts_with("season_play_"),
+        list(
+          career = \(x) cumsum(dplyr::coalesce(x, 0)),
+          previous = \(x) dplyr::lag(x)
+        ),
+        .names = "{.fn}_play_{gsub('^season_play_', '', .col)}"
+      )
+    ) |>
+    dplyr::ungroup()
+}

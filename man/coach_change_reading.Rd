@@ -66,6 +66,7 @@ out[out$playerId == "201", c("season", "team", "route")]
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
 \code{\link[=add_change_features]{add_change_features()}},
+\code{\link[=add_play_level_features]{add_play_level_features()}},
 \code{\link[=add_season_stat_features]{add_season_stat_features()}},
 \code{\link[=build_career_summary]{build_career_summary()}},
 \code{\link[=build_combine_funnel]{build_combine_funnel()}},
@@ -95,6 +96,8 @@ Other features stage:
 \code{\link[=mode_chr]{mode_chr()}},
 \code{\link[=name_surname]{name_surname()}},
 \code{\link[=opponent_elo_band]{opponent_elo_band()}},
+\code{\link[=play_level_features]{play_level_features()}},
+\code{\link[=play_level_first_season]{play_level_first_season()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
 \code{\link[=player_season_universe]{player_season_universe()}},

@@ -383,6 +383,256 @@ features:
     feature_tier: season_stats
     training_classes: all
 
+# Play-level tier (F17, decision 0058): aggregated from statistic_player_play;
+# trains on the 2024-2026 classes (2023 arrives with issue #95).
+  - code: season_play_plays
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: season_play_rush_attempts
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: season_play_rush_yds
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: season_play_targets
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: season_play_receptions
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: season_play_receiving_yds
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: season_play_sacks
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: season_play_pass_breakups
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: season_play_qb_hurries
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: season_play_interceptions
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: career_play_plays
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: career_play_rush_attempts
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: career_play_rush_yds
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: career_play_targets
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: career_play_receptions
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: career_play_receiving_yds
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: career_play_sacks
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: career_play_pass_breakups
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: career_play_qb_hurries
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: career_play_interceptions
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: previous_play_plays
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: previous
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: previous_play_rush_attempts
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: previous
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: previous_play_rush_yds
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: previous
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: previous_play_targets
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: previous
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: previous_play_receptions
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: previous
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: previous_play_receiving_yds
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: previous
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: previous_play_sacks
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: previous
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: previous_play_pass_breakups
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: previous
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: previous_play_qb_hurries
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: previous
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: previous_play_interceptions
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: previous
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
+  - code: play_seasons
+    inputs: [statistic_player_play]
+    epoch: in_career
+    window: season
+    builder: add_play_level_features
+    feature_tier: play_level
+    training_classes: "2024:2026"
+
 labels:
   - code: outcome_drafted_next_draft
     inputs: [picks_nfl]

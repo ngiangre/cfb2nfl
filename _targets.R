@@ -1548,7 +1548,8 @@ list(
       team_season,
       ps_recruit
     ) |>
-      add_season_stat_features(statistic_player_season)
+      add_season_stat_features(statistic_player_season) |>
+      add_play_level_features(statistic_player_play)
   ),
   # Career grain (Explore questions 4/5/12). A DERIVED table: bundled into the
   # DuckDB asset and documented in inst/dict like stat_taxonomy, but not

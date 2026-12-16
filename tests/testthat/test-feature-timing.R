@@ -7,9 +7,14 @@ test_that("read_features carries feature_tier and training_classes for features 
   expect_false(any(c("feature_tier", "training_classes") %in% names(f$labels)))
   expect_setequal(
     unique(f$features$feature_tier),
-    c("roster_recruiting_team", "season_stats")
+    c("roster_recruiting_team", "season_stats", "play_level")
   )
-  expect_true(all(f$features$training_classes == "all"))
+  play <- f$features[f$features$feature_tier == "play_level", ]
+  expect_true(all(play$training_classes == "2024:2026"))
+  expect_true(all(
+    f$features$training_classes[f$features$feature_tier != "play_level"] ==
+      "all"
+  ))
 })
 
 test_that("contract_timing checks the declared tiers and training classes", {
