@@ -26,6 +26,9 @@ naive-baseline:
 base-rate:
   label: Base rate
   definition: "The share of the scored rows that the event actually happened to; a forecast that guesses that share for every row scores its log loss."
+top-n-precision:
+  label: Top-N precision
+  definition: "Of the N eligible seasons a forecast ranks most likely, the share where the event really happened; N here is the class's real number of entrants."
 draft-class:
   label: Draft class
   definition: "The NFL draft held the spring after an eligible season; a season's class is that draft, so one player's seasons fall in several classes."

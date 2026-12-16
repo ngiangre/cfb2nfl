@@ -1,14 +1,14 @@
 ---
-title: "What do the obvious facts already forecast about the next draft?"
+title: "What do the obvious facts already forecast?"
 image: card-thumbs/naive-baseline.png
-image-alt: "Line chart of the naive baseline's out-of-time log loss for the five draft classes from 2022 to 2026, one small panel per forecast rung (drafted, NFL entry, round 1, rounds 2 to 3, rounds 4 to 7, signed as an undrafted free agent), each with the dotted base-rate line of guessing the class's real share; the later classes sit lower than the earlier ones in most panels. A second chart plots the across-folds log loss of the drafted and NFL entry rungs by position group."
-categories: ["Topic: Draft outcomes", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Line chart", "Question: NFL entry forecast", "Question: Drafted forecast", "Question: Draft round", "Question: Undrafted entry forecast"]
+image-alt: "Dumbbell chart of the naive baseline's top-N precision per forecast rung (drafted, NFL entry, signed as an undrafted free agent, and each draft-round stratum), each paired with the precision of guessing the class's real entrant share at random; the obvious facts rank the class's real entrants several times higher than the guess in every rung. A second chart tracks the drafted and NFL entry log loss by draft class, falling in the later classes; a third splits them by position group."
+categories: ["Topic: Draft outcomes", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Scatter plot", "Question: NFL entry forecast", "Question: Drafted forecast", "Question: Draft round", "Question: Undrafted entry forecast"]
 status: sketch
 graduated_to: null
 followups:
   - text: "Beat this bar with the NFL entry model, per position group where the pooled bar is loose."
     link: "F17"
-terms: [draft-class, eligible-season, log-loss, out-of-time, naive-baseline, base-rate]
+terms: [draft-class, eligible-season, log-loss, out-of-time, naive-baseline, top-n-precision]
 ---
 
 ```{r}
@@ -19,9 +19,7 @@ terms: [draft-class, eligible-season, log-loss, out-of-time, naive-baseline, bas
 # Load the project's functions from the checkout (decision 0042) and read the
 # published data bundle, so this code reproduces the figure (decision 0040).
 root <- Sys.getenv("CFB2NFL_ROOT")
-if (!nzchar(root)) {
-  root <- pkgload::pkg_path()
-}
+if (!nzchar(root)) root <- pkgload::pkg_path()
 knitr::opts_knit$set(root.dir = root)
 pkgload::load_all(root, quiet = TRUE)
 library(dplyr)
@@ -52,33 +50,78 @@ rung_labels <- c(
 scores <- tbl(con, "naive_baseline_scores") |>
   dplyr::collect() |>
   dplyr::mutate(rung_label = dplyr::recode(.data$rung, !!!rung_labels))
+across_folds <- scores |>
+  dplyr::filter(.data$scope == "pooled", is.na(.data$draft_class)) |>
+  dplyr::mutate(base_rate = .data$n_events / .data$n_test)
 pooled_folds <- scores |>
   dplyr::filter(.data$scope == "pooled", !is.na(.data$draft_class))
-class_years <- sort(unique(pooled_folds$draft_class))
 ```
 
 ```{r}
 #| label: figure
-# Log loss by fold, one panel per rung. Lower is better; the dotted line is
-# the base rate, guessing the class's real entry share for every row.
-rate_line <- pooled_folds |>
-  dplyr::mutate(
-    base_rate = -(.data$n_events *
-      log(
-        .data$n_events /
-          .data$n_test
-      ) +
-      (.data$n_test - .data$n_events) *
-        log(1 - .data$n_events / .data$n_test)) /
-      .data$n_test
-  )
-p <- ggplot(rate_line, aes(.data$draft_class, .data$log_loss)) +
-  geom_hline(
-    aes(yintercept = .data$base_rate),
-    linetype = "dotted",
-    colour = "grey35"
+# The lead figure: what the fan heuristic is worth. Top-N precision with N
+# the class's real entrants, against the same ranking made at random (the
+# base rate). Highlighting carries the takeaway: the gap, not the level.
+dumbbells <- across_folds |>
+  dplyr::arrange(.data$top_n_precision) |>
+  dplyr::mutate(rung_label = factor(.data$rung_label, levels = .data$rung_label))
+p <- ggplot(dumbbells, aes(.data$top_n_precision, .data$rung_label)) +
+  geom_segment(
+    aes(xend = .data$base_rate, yend = .data$rung_label),
+    colour = "grey70", linewidth = 1
   ) +
-  geom_line(colour = "grey55") +
+  geom_point_interactive(
+    aes(
+      tooltip = paste0(
+        rung_label, ": ", sprintf("%.1f", 100 * top_n_precision),
+        "% of the top ", fmt(top_n), " ranked rows were real entrants"
+      )
+    ),
+    size = 5, colour = "grey25"
+  ) +
+  geom_point_interactive(
+    aes(
+      x = .data$base_rate,
+      tooltip = paste0(
+        rung_label, " base rate: ", sprintf("%.1f", 100 * base_rate),
+        "% of ", fmt(n_test), " eligible seasons were entrants"
+      )
+    ),
+    size = 4.5,
+    shape = 21,
+    fill = "white",
+    colour = "grey35",
+    stroke = 1.6
+  ) +
+  scale_x_continuous(labels = scales::label_percent(accuracy = 1)) +
+  labs(
+    title = "The obvious facts rank a draft class's entrants several times above chance",
+    subtitle = paste(
+      "Top-N precision of the naive baseline (dark), with the same ranking",
+      "made at random (open): of the top N eligible seasons it ranks most",
+      "likely to enter the NFL, the share that really did. N is the class's",
+      "real entrant count, every draft class from",
+      min(pooled_folds$draft_class), "to", max(pooled_folds$draft_class),
+      "pooled."
+    ),
+    x = "Share of the top N that were real entrants",
+    y = NULL,
+    caption = card_caption(release)
+  ) +
+  theme_card()
+
+card_thumbnail(p, "naive-baseline", release = release, width = 10, height = 6)
+card_interactive(p, width_svg = 10, height_svg = 6)
+```
+
+```{r}
+#| label: figure-folds
+# The two broadest rungs, fold by fold: the later classes score better,
+# with more history to fit. Dotted is the same rung's base rate.
+folds <- pooled_folds |>
+  dplyr::filter(.data$rung %in% c("drafted", "national_football_league_entry")) |>
+  dplyr::mutate(base_rate = .data$n_events / .data$n_test)
+p_folds <- ggplot(folds, aes(.data$draft_class, .data$log_loss)) +
   geom_point_interactive(
     aes(
       tooltip = paste0(
@@ -86,22 +129,26 @@ p <- ggplot(rate_line, aes(.data$draft_class, .data$log_loss)) +
         sprintf("%.3f", log_loss), " on ", fmt(n_test), " eligible seasons"
       )
     ),
-    size = 3
+    size = 4, colour = "grey25"
   ) +
-  scale_x_continuous(
-    breaks = class_years[c(1L, (length(class_years) + 1L) %/% 2L, length(class_years))],
-    expand = expansion(mult = c(0.06, 0.1))
+  geom_line(colour = "grey55") +
+  geom_hline(
+    aes(yintercept = .data$base_rate),
+    linetype = "dotted",
+    colour = "grey70"
   ) +
+  facet_wrap(vars(.data$rung_label), scales = "free_y") +
+  scale_x_continuous(breaks = c(2022, 2024, 2026)) +
   scale_y_continuous(
     breaks = scales::breaks_pretty(n = 3),
     labels = scales::label_number(accuracy = 0.001)
   ) +
-  facet_wrap(vars(.data$rung_label), scales = "free_y", nrow = 2) +
   labs(
-    title = "What do the obvious facts already forecast?",
+    title = "The obvious facts sharpen as the history behind them grows",
     subtitle = paste(
-      "The naive baseline's out-of-time log loss by draft class, fitted on",
-      "every earlier class. Dotted: guessing the class's real share."
+      "The naive baseline's log loss by draft class for the drafted and NFL",
+      "entry rungs, fitted on every earlier class. Dotted: guessing the",
+      "class's real share for every row."
     ),
     x = "Draft class",
     y = "Log loss (lower is better)",
@@ -109,8 +156,7 @@ p <- ggplot(rate_line, aes(.data$draft_class, .data$log_loss)) +
   ) +
   theme_card()
 
-card_thumbnail(p, "naive-baseline", release = release, width = 11, height = 6)
-card_interactive(p, width_svg = 12, height_svg = 6)
+card_interactive(p_folds, width_svg = 10, height_svg = 5)
 ```
 
 ```{r}
@@ -131,17 +177,11 @@ p_groups <- ggplot(
   geom_point_interactive(
     aes(
       tooltip = paste0(
-        position_group,
-        ", ",
-        rung_label,
-        ": ",
-        sprintf("%.3f", log_loss),
-        " on ",
-        fmt(n_test),
-        " eligible seasons"
+        position_group, ", ", rung_label, ": ",
+        sprintf("%.3f", log_loss), " on ", fmt(n_test), " eligible seasons"
       )
     ),
-    size = 4
+    size = 4, colour = "grey25"
   ) +
   facet_wrap(vars(.data$rung_label)) +
   labs(
@@ -151,10 +191,7 @@ p_groups <- ggplot(
       "drafted and NFL entry rungs;",
       fmt(nrow(dplyr::distinct(by_group, .data$position_group))),
       "groups, every draft class from",
-      min(pooled_folds$draft_class),
-      "to",
-      max(pooled_folds$draft_class),
-      "pooled."
+      min(pooled_folds$draft_class), "to", max(pooled_folds$draft_class), "pooled."
     ),
     x = "Log loss (lower is better)",
     y = NULL,
