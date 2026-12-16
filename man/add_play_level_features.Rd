@@ -22,9 +22,10 @@ columns: \verb{season_play_<measure>} (this season's value, \code{NA} before
 \code{\link[=play_level_first_season]{play_level_first_season()}}), \verb{career_play_<measure>} (the cumulative sum
 over the covered seasons through \emph{s}) and \verb{previous_play_<measure>} (the
 prior covered season's value, \code{NA} on the first). \code{play_seasons} counts
-the covered seasons through \emph{s}. The tier trains on the 2024-2026 classes
-(\code{training_classes} in \code{inst/ontology/features.yml}); 2023 arrives with
-issue #95, already inside the window.
+the covered seasons through \emph{s}. The tier trains on the 2024-2026 draft
+classes (\code{training_classes} in \code{inst/ontology/features.yml}, decision
+0058): fully trained once the 2023 play stats arrive with issue #95 —
+until then, the first fully trained class is 2025.
 }
 \details{
 The join is by \verb{(playerId, season)} on the CFBD athlete id

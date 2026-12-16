@@ -384,7 +384,8 @@ features:
     training_classes: all
 
 # Play-level tier (F17, decision 0058): aggregated from statistic_player_play;
-# trains on the 2024-2026 classes (2023 arrives with issue #95).
+# trains on the 2024-2026 draft classes — fully trained once the 2023 play
+# stats arrive with issue #95; until then the first fully trained class is 2025.
   - code: season_play_plays
     inputs: [statistic_player_play]
     epoch: in_career

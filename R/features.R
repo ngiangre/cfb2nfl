@@ -851,9 +851,10 @@ play_level_first_season <- function() 2024L
 #' [play_level_first_season()]), `career_play_<measure>` (the cumulative sum
 #' over the covered seasons through *s*) and `previous_play_<measure>` (the
 #' prior covered season's value, `NA` on the first). `play_seasons` counts
-#' the covered seasons through *s*. The tier trains on the 2024-2026 classes
-#' (`training_classes` in `inst/ontology/features.yml`); 2023 arrives with
-#' issue #95, already inside the window.
+#' the covered seasons through *s*. The tier trains on the 2024-2026 draft
+#' classes (`training_classes` in `inst/ontology/features.yml`, decision
+#' 0058): fully trained once the 2023 play stats arrive with issue #95 —
+#' until then, the first fully trained class is 2025.
 #'
 #' The join is by `(playerId, season)` on the CFBD athlete id
 #' (`identifier_value`). Ids CFBD recycles across individuals (decision 0022)
@@ -921,7 +922,10 @@ add_play_level_features <- function(model_table, statistic_player_play) {
     ) |>
     dplyr::rename_with(\(x) paste0("season_play_", x), -c("playerId", "season"))
   first <- play_level_first_season()
-  model_table |>
+  # The season frame is unique per (playerId, season); the join must not
+  # fan the model grain out or collapse it.
+  n_in <- nrow(model_table)
+  out <- model_table |>
     dplyr::left_join(season, by = c("playerId", "season")) |>
     dplyr::mutate(dplyr::across(
       dplyr::starts_with("season_play_"),
@@ -950,4 +954,6 @@ add_play_level_features <- function(model_table, statistic_player_play) {
       )
     ) |>
     dplyr::ungroup()
+  stopifnot(nrow(out) == n_in)
+  out
 }
