@@ -9,6 +9,12 @@
 #   window   the time the definition covers: season (this season), previous
 #            (the prior observed season), after_season (after this season)
 #   builder  the R/ function that builds the column
+#   feature_tier  the decision 0058 forecast tier the column belongs to:
+#            roster_recruiting_team, season_stats or play_level (combine
+#            waits for F27). Checked by contract_timing().
+#   training_classes  the draft classes the tier trains on (decision 0058):
+#            all, or a range "YYYY:YYYY". The play-level tier trains on the
+#            2024-2026 classes (2023 play stats arrive with issue #95).
 #
 # `contract_timing()` checks every `model_table` column against `features`,
 # every label against `labels`, that no label column reaches `model_table`,
@@ -22,86 +28,120 @@ features:
     epoch: in_career
     window: season
     builder: link_coaches
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: coach_name
     inputs: [coaches]
     epoch: in_career
     window: season
     builder: link_coaches
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: coach_conference
     inputs: [coaches]
     epoch: in_career
     window: season
     builder: link_coaches
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: games
     inputs: [coaches]
     epoch: in_career
     window: season
     builder: link_coaches
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: wins
     inputs: [coaches]
     epoch: in_career
     window: season
     builder: link_coaches
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: losses
     inputs: [coaches]
     epoch: in_career
     window: season
     builder: link_coaches
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: simple_rating_system
     inputs: [coaches]
     epoch: in_career
     window: season
     builder: link_coaches
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: sp_plus_overall
     inputs: [coaches]
     epoch: in_career
     window: season
     builder: link_coaches
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: sp_plus_offense
     inputs: [coaches]
     epoch: in_career
     window: season
     builder: link_coaches
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: sp_plus_defense
     inputs: [coaches]
     epoch: in_career
     window: season
     builder: link_coaches
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: previous_team
     inputs: [player_stats, roster]
     epoch: in_career
     window: previous
     builder: add_change_features
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: previous_tier
     inputs: [player_stats, roster]
     epoch: in_career
     window: previous
     builder: add_change_features
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: previous_coach_identifier
     inputs: [player_stats, roster]
     epoch: in_career
     window: previous
     builder: add_change_features
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: transferred
     inputs: [player_stats, roster]
     epoch: in_career
     window: previous
     builder: add_change_features
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: transfer_direction
     inputs: [player_stats, roster]
     epoch: in_career
     window: previous
     builder: add_change_features
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: head_coach_changed
     inputs: [player_stats, roster]
     epoch: in_career
     window: previous
     builder: add_change_features
+    feature_tier: roster_recruiting_team
+    training_classes: all
   - code: followed_coach
     inputs: [player_stats, roster]
     epoch: in_career
     window: previous
     builder: add_change_features
+    feature_tier: roster_recruiting_team
+    training_classes: all
 
 labels:
   - code: outcome_drafted_next_draft

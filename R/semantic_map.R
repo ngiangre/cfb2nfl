@@ -957,7 +957,9 @@ parse_query_joins <- function(queries) {
 #' schema is checked by [contract_timing()] and the dictionary tests.
 #'
 #' @return A list with two tibbles, `features` and `labels`, each with `code`,
-#'   `inputs` (list column), `epoch`, `window` and `builder`.
+#'   `inputs` (list column), `epoch`, `window`, `builder` and — for features —
+#'   `feature_tier` and `training_classes` (the decision 0058 forecast tier
+#'   and the draft classes its training window covers).
 #' @family explorer assets
 #' @export
 #' @examples
@@ -972,16 +974,40 @@ read_features <- function() {
     stop("no feature ledger found; pass `path`", call. = FALSE)
   }
   raw <- yaml::read_yaml(path)
-  to_tibble <- function(rows) {
-    tibble::tibble(
+  to_tibble <- function(rows, tiers = FALSE) {
+    out <- tibble::tibble(
       code = vapply(rows, \(.r) .r$code, character(1)),
       inputs = lapply(rows, \(.r) as.character(unlist(.r$inputs))),
       epoch = vapply(rows, \(.r) .r$epoch, character(1)),
       window = vapply(rows, \(.r) .r$window, character(1)),
       builder = vapply(rows, \(.r) .r$builder, character(1))
     )
+    # Feature-only fields (F17, issue #229): the forecast tier and the draft
+    # classes the tier trains on. Labels carry neither.
+    if (tiers) {
+      out$feature_tier <- vapply(
+        rows,
+        \(.r) if (is.null(.r$feature_tier)) NA_character_ else .r$feature_tier,
+        character(1)
+      )
+      out$training_classes <- vapply(
+        rows,
+        \(.r) {
+          if (is.null(.r$training_classes)) {
+            NA_character_
+          } else {
+            .r$training_classes
+          }
+        },
+        character(1)
+      )
+    }
+    out
   }
-  list(features = to_tibble(raw$features), labels = to_tibble(raw$labels))
+  list(
+    features = to_tibble(raw$features, tiers = TRUE),
+    labels = to_tibble(raw$labels)
+  )
 }
 
 #' Write the semantic model as OWL Turtle
