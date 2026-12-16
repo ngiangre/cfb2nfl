@@ -740,7 +740,10 @@ season_stat_features <- function() {
 #' `previous_<stat>` (the prior stat-line season's value, `NA` on the first).
 #' `stat_seasons` counts the stat-line seasons through *s*, so a model can
 #' separate "no stats" from "few seasons of stats". Built on
-#' [build_player_season_stats()], college rows only.
+#' [build_player_season_stats()], college rows only. That wide table sits at
+#' `(playerId, season, team)` grain, so a mid-season transfer carries two
+#' rows; the join sums the stints into the single player-season (a statistic
+#' neither stint logged stays `NA`).
 #'
 #' @param model_table The feature table ([build_model_table()]).
 #' @param statistic_player_season Long player-season statistics
@@ -766,8 +769,19 @@ add_season_stat_features <- function(model_table, statistic_player_season) {
   stats <- season_stat_features()
   wide <- build_player_season_stats(statistic_player_season)
   present <- intersect(stats, names(wide))
+  # The wide table is at (playerId, season, team) grain, so a mid-season
+  # transfer carries two rows. The model grain is the player-season: sum the
+  # stints, and a statistic neither stint logged stays NA (a season the
+  # player played but never logged the statistic is not a 0).
   season <- wide |>
-    dplyr::select("playerId", "season", dplyr::all_of(present)) |>
+    dplyr::group_by(.data$playerId, .data$season) |>
+    dplyr::summarise(
+      dplyr::across(
+        dplyr::all_of(intersect(stats, names(wide))),
+        \(x) if (all(is.na(x))) NA_real_ else sum(x, na.rm = TRUE)
+      ),
+      .groups = "drop"
+    ) |>
     dplyr::rename_with(\(x) paste0("season_", x), dplyr::all_of(present))
   # The cumulative and lagged views are derived on the model grain, ordered by
   # season within the player: a season without a stat line contributes 0 to
