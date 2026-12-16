@@ -1576,7 +1576,8 @@ example_target_defs <- list(
       example_target("team_season"),
       example_target("ps_recruit")
     ) |>
-      add_season_stat_features(example_target("statistic_player_season"))
+      add_season_stat_features(example_target("statistic_player_season")) |>
+      add_play_level_features(example_target("statistic_player_play"))
   },
   forecast_risk_set = function() {
     build_forecast_risk_set(

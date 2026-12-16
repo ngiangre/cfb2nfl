@@ -424,3 +424,51 @@ test_that("reused_ids() flags a picks id drafted far apart or twice in one year"
   expect_equal(reused_ids(picks = picks), c("5", "6"))
   expect_equal(reused_ids(), character())
 })
+
+test_that("add_play_level_features builds season, career-so-far and lagged columns", {
+  # One player spanning the play-coverage boundary (2023 uncovered, 2024 and
+  # 2025 covered), one player only inside coverage.
+  model_table <- tibble::tibble(
+    playerId = c("1", "1", "1", "2"),
+    season = c(2023L, 2024L, 2025L, 2025L)
+  )
+  spp <- tibble::tibble(
+    play_identifier = c("p1", "p2", "p3", "p4"),
+    identifier_namespace = "college_football_data_athlete",
+    identifier_value = c("1", "1", "1", "2"),
+    season = c(2024L, 2025L, 2025L, 2025L),
+    statistic_type_number = 1:4,
+    statistic = c("Rush", "Rush", "Target", "Rush"),
+    statistic_value = c(5, 7, 1, 3)
+  )
+  out <- add_play_level_features(model_table, spp)
+  # The uncovered 2023 season is NA, not zero.
+  expect_equal(out$season_play_rush_yds, c(NA, 5, 7, 3))
+  expect_equal(out$season_play_rush_attempts, c(NA, 1, 1, 1))
+  expect_equal(out$season_play_targets, c(NA, 0, 1, 0))
+  # Career-so-far sums only the covered seasons.
+  expect_equal(out$career_play_rush_yds, c(0, 5, 12, 3))
+  expect_equal(out$career_play_targets, c(0, 0, 1, 0))
+  expect_equal(out$previous_play_rush_yds, c(NA, NA, 5, NA))
+  expect_equal(out$play_seasons, c(0L, 1L, 2L, 1L))
+  # 10 starters x season / career / previous, plus play_seasons.
+  expect_equal(ncol(out), ncol(model_table) + 31L)
+})
+
+test_that("add_play_level_features accepts a lazy Arrow input", {
+  skip_if_not_installed("arrow")
+  model_table <- tibble::tibble(playerId = "1", season = 2025L)
+  spp <- as_lazy(tibble::tibble(
+    play_identifier = "p1",
+    identifier_namespace = "college_football_data_athlete",
+    identifier_value = "1",
+    season = 2025L,
+    statistic_type_number = 1L,
+    statistic = "Reception",
+    statistic_value = 11
+  ))
+  out <- add_play_level_features(model_table, spp)
+  expect_equal(out$season_play_receiving_yds, 11)
+  expect_equal(out$season_play_receptions, 1)
+  expect_equal(out$season_play_rush_yds, 0)
+})

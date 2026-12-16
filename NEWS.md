@@ -1,5 +1,19 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The forecast's play-level feature tier (feature F17, issue
+  [#229](https://github.com/ngiangre/cfb2nfl/issues/229), decision
+  [0058](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0058-vision-revision-and-forecast-framing.md)). `model_table`
+  gains the `play_level` tier: ten starter measures from the per-play
+  statistics (`statistic_player_play`) — involvement (`play_plays`), the
+  carry/catch volume and yards, and the disruption counts the box scores
+  miss (sacks, pass breakups, hurries, interceptions) — each as
+  `season_play_`, `career_play_` (cumulative through the season) and
+  `previous_play_` columns, plus `play_seasons`. Seasons before the play
+  coverage (2024 on) are `NA`, not zero, and the tier trains on the
+  2024-2026 draft classes (`training_classes` in `features.yml`, decision
+  0058) — fully trained once the 2023 play stats arrive with issue #95;
+  until then the first fully trained class is 2025.
+
 - The forecast ladder's input scaffolding (feature F17, issue
   [#229](https://github.com/ngiangre/cfb2nfl/issues/229)). The feature ledger
   `inst/ontology/features.yml` gains `feature_tier` (the decision 0058
