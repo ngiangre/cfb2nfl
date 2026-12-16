@@ -169,7 +169,23 @@ test_that("build_model_table keys on every roster player-season, one row each", 
     season = c(2019L, 2020L, 2021L, 2020L, 2021L),
     tier = c(2L, 2L, 2L, 3L, 3L)
   )
-  out <- build_model_table(ps_change, ps_pop, roster, career, team_season)
+  ps_recruit <- tibble::tibble(
+    playerId = character(),
+    season = integer(),
+    player = character(),
+    recruit_matched = logical(),
+    hs_stars = integer(),
+    hs_rating = double(),
+    hs_national_rank = integer()
+  )
+  out <- build_model_table(
+    ps_change,
+    ps_pop,
+    roster,
+    career,
+    team_season,
+    ps_recruit
+  )
   expect_equal(nrow(out), nrow(outcomes_backbone(ps_pop, roster, career)))
   expect_false(any(duplicated(out[c("playerId", "season")])))
   lineman <- out[out$playerId == "2", ]
@@ -184,6 +200,52 @@ test_that("build_model_table keys on every roster player-season, one row each", 
     out$transferred[out$playerId == "1" & out$season == 2020L],
     FALSE
   )
+})
+
+test_that("build_model_table adds the roster/recruiting/team tier columns", {
+  ps_pop <- tibble::tibble(
+    playerId = c("1", "2"),
+    player = c("A", "B"),
+    season = c(2020L, 2020L)
+  )
+  ps_change <- ps_pop |>
+    dplyr::mutate(
+      team = c("IU", "OSU"),
+      position = c("QB", "OT"),
+      tier = c(2L, 3L),
+      transferred = FALSE
+    )
+  roster <- ps_pop |>
+    dplyr::mutate(team = c("IU", "OSU"), position = "OT", weight = 300L)
+  roster$position <- c("QB", "OT")
+  career <- build_career_summary(roster)
+  team_season <- dplyr::tibble(
+    team = c("IU", "OSU"),
+    season = 2020L,
+    tier = c(2L, 3L)
+  )
+  ps_recruit <- tibble::tibble(
+    playerId = c("1", "2"),
+    season = 2020L,
+    player = c("A", "B"),
+    recruit_matched = c(TRUE, FALSE),
+    hs_stars = c(NA_integer_, NA_integer_),
+    hs_rating = c(0.9, NA_real_),
+    hs_national_rank = c(120L, NA_integer_)
+  )
+  out <- build_model_table(
+    ps_change,
+    ps_pop,
+    roster,
+    career,
+    team_season,
+    ps_recruit
+  )
+  expect_equal(out$position_group, c("Quarterback", "Offensive line"))
+  # Player 1 matched but carries no stars: "unrated" is a category.
+  expect_equal(out$recruiting_status, c("unrated", "absent"))
+  expect_equal(out$hs_rating, c(0.9, NA_real_))
+  expect_true(all(is.na(out$hs_stars)))
 })
 
 test_that("roster_transfers reads moves between consecutive roster seasons", {

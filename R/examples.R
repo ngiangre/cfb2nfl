@@ -1573,7 +1573,8 @@ example_target_defs <- list(
       example_target("ps_pop"),
       example_target("roster_enrolled"),
       example_target("career"),
-      example_target("team_season")
+      example_target("team_season"),
+      example_target("ps_recruit")
     )
   },
   exits = function() {

@@ -1528,7 +1528,8 @@ list(
       ps_pop,
       roster_enrolled,
       career,
-      team_season
+      team_season,
+      ps_recruit
     )
   ),
   # Career grain (Explore questions 4/5/12). A DERIVED table: bundled into the

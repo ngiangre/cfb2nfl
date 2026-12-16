@@ -546,6 +546,10 @@ coach_change_reading <- function(transfers, coaches) {
 #' with no stat line keeps them `NA` and takes its team, position and tier from
 #' the roster and `team_season`. `has_stat_line` marks the difference, so a
 #' model can treat "no stat line" as a category instead of imputing zeros.
+#' The roster/recruiting/team tier (F17, decision 0058) adds `position_group`
+#' (from that season's position, never the NFL position) and the name-guarded
+#' HS recruiting ratings, with `recruiting_status` carrying "unrated" as a
+#' real category (`rated` / `unrated` / `absent`), never imputed.
 #' Labels are not joined here: they come from `outcomes`, keyed the same way.
 #'
 #' @param player_season_changes Stat-line player-seasons with change features
@@ -554,6 +558,8 @@ coach_change_reading <- function(transfers, coaches) {
 #' @param roster Cleaned roster ([clean_roster()]).
 #' @param career Career summary ([build_career_summary()]).
 #' @param team_season Team-season table with `tier` ([build_team_season()]).
+#' @param ps_recruit Player-seasons with HS recruiting ratings
+#'   ([link_recruiting()]).
 #'
 #' @return A tibble, one row per `(playerId, season)` in [outcomes_backbone()].
 #' @family features stage
@@ -565,7 +571,8 @@ coach_change_reading <- function(transfers, coaches) {
 #'   example_target("ps_pop"),
 #'   example_target("roster_enrolled"),
 #'   example_target("career"),
-#'   example_target("team_season")
+#'   example_target("team_season"),
+#'   example_target("ps_recruit")
 #' )
 #' # Lee's 2024 roster season has no stat line, so its stat features are NA.
 #' mt[mt$playerId == "102", c("season", "has_stat_line", "team", "tier", "weight")]
@@ -575,7 +582,8 @@ build_model_table <- function(
   ps_pop,
   roster,
   career,
-  team_season
+  team_season,
+  ps_recruit
 ) {
   keys <- outcomes_backbone(ps_pop, roster, career)
   stat <- player_season_changes |>
@@ -590,18 +598,40 @@ build_model_table <- function(
       roster_position = "position",
       "weight"
     )
+  # Recruiting ratings are fixed before enrollment (decision 0058's
+  # roster_recruiting_team tier): the name-guarded link, then "unrated" as a
+  # category — a matched recruit the feed never rated is not missing data.
+  rec <- ps_recruit |>
+    dplyr::distinct(.data$playerId, .data$season, .keep_all = TRUE) |>
+    dplyr::select(
+      "playerId",
+      "season",
+      "recruit_matched",
+      "hs_stars",
+      "hs_rating",
+      "hs_national_rank"
+    )
   out <- keys |>
     dplyr::left_join(stat, by = c("playerId", "season")) |>
     dplyr::left_join(ros, by = c("playerId", "season")) |>
     dplyr::mutate(
       team = dplyr::coalesce(.data$team, .data$roster_team),
-      position = dplyr::coalesce(.data$position, .data$roster_position)
+      position = dplyr::coalesce(.data$position, .data$roster_position),
+      position_group = position_group(.data$position)
     ) |>
     dplyr::left_join(
       dplyr::select(team_season, "team", "season", team_tier = "tier"),
       by = c("team", "season")
     ) |>
-    dplyr::mutate(tier = dplyr::coalesce(.data$tier, .data$team_tier)) |>
+    dplyr::left_join(rec, by = c("playerId", "season")) |>
+    dplyr::mutate(
+      tier = dplyr::coalesce(.data$tier, .data$team_tier),
+      recruiting_status = dplyr::case_when(
+        !.data$recruit_matched %in% TRUE ~ "absent",
+        is.na(.data$hs_stars) ~ "unrated",
+        TRUE ~ "rated"
+      )
+    ) |>
     dplyr::select(-"roster_team", -"roster_position", -"team_tier")
   stopifnot(nrow(out) == nrow(keys))
   out

@@ -4,7 +4,14 @@
 \alias{build_model_table}
 \title{Build the model table on the roster population}
 \usage{
-build_model_table(player_season_changes, ps_pop, roster, career, team_season)
+build_model_table(
+  player_season_changes,
+  ps_pop,
+  roster,
+  career,
+  team_season,
+  ps_recruit
+)
 }
 \arguments{
 \item{player_season_changes}{Stat-line player-seasons with change features
@@ -17,6 +24,9 @@ build_model_table(player_season_changes, ps_pop, roster, career, team_season)
 \item{career}{Career summary (\code{\link[=build_career_summary]{build_career_summary()}}).}
 
 \item{team_season}{Team-season table with \code{tier} (\code{\link[=build_team_season]{build_team_season()}}).}
+
+\item{ps_recruit}{Player-seasons with HS recruiting ratings
+(\code{\link[=link_recruiting]{link_recruiting()}}).}
 }
 \value{
 A tibble, one row per \verb{(playerId, season)} in \code{\link[=outcomes_backbone]{outcomes_backbone()}}.
@@ -30,6 +40,10 @@ one row per player-season (the first of a season's head coaches); a season
 with no stat line keeps them \code{NA} and takes its team, position and tier from
 the roster and \code{team_season}. \code{has_stat_line} marks the difference, so a
 model can treat "no stat line" as a category instead of imputing zeros.
+The roster/recruiting/team tier (F17, decision 0058) adds \code{position_group}
+(from that season's position, never the NFL position) and the name-guarded
+HS recruiting ratings, with \code{recruiting_status} carrying "unrated" as a
+real category (\code{rated} / \code{unrated} / \code{absent}), never imputed.
 Labels are not joined here: they come from \code{outcomes}, keyed the same way.
 }
 \examples{
@@ -39,7 +53,8 @@ mt <- build_model_table(
   example_target("ps_pop"),
   example_target("roster_enrolled"),
   example_target("career"),
-  example_target("team_season")
+  example_target("team_season"),
+  example_target("ps_recruit")
 )
 # Lee's 2024 roster season has no stat line, so its stat features are NA.
 mt[mt$playerId == "102", c("season", "has_stat_line", "team", "tier", "weight")]

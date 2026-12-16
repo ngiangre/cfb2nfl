@@ -35,6 +35,10 @@ is present in \code{model_table}.
 \item \strong{Open windows stay censored.} In \code{outcomes}, rows with
 \code{outcome_observed_next_draft = FALSE} carry \code{NA} labels, never a
 fabricated 0.
+\item \strong{Tiers are declared} (F17, issue #229): every feature carries a
+decision 0058 \code{feature_tier} (\code{roster_recruiting_team}, \code{season_stats}
+or \code{play_level}) and a \code{training_classes} of \code{all} or a \code{YYYY:YYYY}
+draft-class range.
 }
 }
 \examples{

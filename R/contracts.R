@@ -642,10 +642,30 @@ contract_model_table <- function(model_table, backbone, stop_on_fail = TRUE) {
     model_table,
     by = c("playerId", "season")
   ))
+  # The roster/recruiting/team tier (F17): the harmonized position group and
+  # the recruiting status with "unrated" as a category, consistent with the
+  # name-guarded link (an unmatched row carries no HS values).
+  consistent <- model_table |>
+    dplyr::transmute(
+      status = .data$recruiting_status,
+      stars_leaked = .data$recruiting_status == "absent" &
+        !is.na(.data$hs_stars)
+    ) |>
+    dplyr::summarise(leaked = sum(.data$stars_leaked))
   agent <- pointblank::create_agent(model_table, label = "model_table") |>
     pointblank::rows_distinct(pointblank::vars(playerId, season)) |>
     pointblank::col_vals_not_null(pointblank::vars(has_stat_line)) |>
     pointblank::col_vals_between("weight", 100, 500, na_pass = TRUE) |>
+    pointblank::col_vals_in_set(
+      "recruiting_status",
+      c(
+        "rated",
+        "unrated",
+        "absent"
+      )
+    ) |>
+    pointblank::col_vals_between("hs_stars", 0, 5, na_pass = TRUE) |>
+    pointblank::col_vals_between("hs_rating", 0, 1, na_pass = TRUE) |>
     pointblank::col_vals_equal(
       pointblank::vars(n),
       nrow(backbone),
@@ -655,6 +675,11 @@ contract_model_table <- function(model_table, backbone, stop_on_fail = TRUE) {
       pointblank::vars(n),
       0L,
       preconditions = function(x) tibble::tibble(n = missing_keys)
+    ) |>
+    pointblank::col_vals_equal(
+      pointblank::vars(n),
+      0L,
+      preconditions = function(x) tibble::tibble(n = consistent$leaked)
     ) |>
     pointblank::interrogate()
   enforce_contract(agent, "model_table", stop_on_fail)

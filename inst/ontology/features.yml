@@ -143,6 +143,49 @@ features:
     feature_tier: roster_recruiting_team
     training_classes: all
 
+  - code: position_group
+    inputs: [roster, player_stats]
+    epoch: in_career
+    window: season
+    builder: build_model_table
+    feature_tier: roster_recruiting_team
+    training_classes: all
+  - code: recruit_matched
+    inputs: [recruiting, roster]
+    epoch: pre_enrollment
+    window: season
+    builder: build_model_table
+    feature_tier: roster_recruiting_team
+    training_classes: all
+  - code: hs_stars
+    inputs: [recruiting, roster]
+    epoch: pre_enrollment
+    window: season
+    builder: build_model_table
+    feature_tier: roster_recruiting_team
+    training_classes: all
+  - code: hs_rating
+    inputs: [recruiting, roster]
+    epoch: pre_enrollment
+    window: season
+    builder: build_model_table
+    feature_tier: roster_recruiting_team
+    training_classes: all
+  - code: hs_national_rank
+    inputs: [recruiting, roster]
+    epoch: pre_enrollment
+    window: season
+    builder: build_model_table
+    feature_tier: roster_recruiting_team
+    training_classes: all
+  - code: recruiting_status
+    inputs: [recruiting, roster]
+    epoch: pre_enrollment
+    window: season
+    builder: build_model_table
+    feature_tier: roster_recruiting_team
+    training_classes: all
+
 labels:
   - code: outcome_drafted_next_draft
     inputs: [picks_nfl]
