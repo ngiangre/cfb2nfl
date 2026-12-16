@@ -7,7 +7,7 @@ test_that("read_features carries feature_tier and training_classes for features 
   expect_false(any(c("feature_tier", "training_classes") %in% names(f$labels)))
   expect_setequal(
     unique(f$features$feature_tier),
-    "roster_recruiting_team"
+    c("roster_recruiting_team", "season_stats")
   )
   expect_true(all(f$features$training_classes == "all"))
 })
