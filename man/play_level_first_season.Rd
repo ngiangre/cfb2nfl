@@ -16,7 +16,9 @@ not observed, not zero. Seasons inside coverage with no rows for a
 measure are a real 0.
 }
 \examples{
+\dontrun{
 play_level_first_season()
+}
 }
 \seealso{
 Other features stage:

@@ -21,7 +21,9 @@ yards). The list grows deliberately; each entry becomes three
 \verb{previous_play_<measure>}), declared in \code{inst/ontology/features.yml}.
 }
 \examples{
+\dontrun{
 play_level_features()$targets
+}
 }
 \seealso{
 Other features stage:

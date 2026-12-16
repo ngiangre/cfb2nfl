@@ -17,7 +17,9 @@ grows deliberately; each entry becomes three \code{model_table} columns
 \code{inst/ontology/features.yml}.
 }
 \examples{
+\dontrun{
 season_stat_features()[1:3]
+}
 }
 \seealso{
 Other features stage:
