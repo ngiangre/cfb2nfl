@@ -41,12 +41,14 @@ dictionaries next to this file, one YAML per table:
 | `outcomes` | one roster or stat-line player-season (person-period labels; decision 0050) | [`dict/outcomes.yml`](dict/outcomes.yml) |
 | `person_season` | the modeling unit: `outcomes` without the labels, plus `person_key` | [`dict/person_season.yml`](dict/person_season.yml) |
 | `audit_log` | one audited pipeline step | [`dict/audit_log.yml`](dict/audit_log.yml) |
+| `naive_baseline_scores` | one rung × draft-class fold × scope score of the naive baseline (decision 0074) | [`dict/naive_baseline_scores.yml`](dict/naive_baseline_scores.yml) |
 
-**Bundle-only tables.** Four tables are **derived in-pipeline** and not
+**Bundle-only tables.** Five tables are **derived in-pipeline** and not
 published as parquet: `player_season_changes` (the link chain plus change
 features; it carries no labels), `person_season` (the modeling unit: the
 outcome backbone plus the eligibility clock, no labels), `player_game` (the
-player × game grain, materialized) and the `audit_log` lineage log. They are
+player × game grain, materialized), `naive_baseline_scores` (the F17
+evaluation bar the rung models must beat) and the `audit_log` lineage log. They are
 built from other cleaned tables, so they are materialized into the DuckDB
 bundle and documented with dictionaries but need no release asset before a
 track-mode build; all carry contracts and audit rows like the cleaned tables.

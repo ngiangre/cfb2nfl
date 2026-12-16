@@ -1,0 +1,174 @@
+---
+title: "What do the obvious facts already forecast about the next draft?"
+image: card-thumbs/naive-baseline.png
+image-alt: "Line chart of the naive baseline's out-of-time log loss for the five draft classes from 2022 to 2026, one small panel per forecast rung (drafted, NFL entry, round 1, rounds 2 to 3, rounds 4 to 7, signed as an undrafted free agent), each with the dotted base-rate line of guessing the class's real share; the later classes sit lower than the earlier ones in most panels. A second chart plots the across-folds log loss of the drafted and NFL entry rungs by position group."
+categories: ["Topic: Draft outcomes", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Line chart", "Question: NFL entry forecast", "Question: Drafted forecast", "Question: Draft round", "Question: Undrafted entry forecast"]
+status: sketch
+graduated_to: null
+followups:
+  - text: "Beat this bar with the NFL entry model, per position group where the pooled bar is loose."
+    link: "F17"
+terms: [draft-class, eligible-season, log-loss, out-of-time, naive-baseline, base-rate]
+---
+
+```{r}
+#| label: setup
+#| output: false
+#| message: false
+#| warning: false
+# Load the project's functions from the checkout (decision 0042) and read the
+# published data bundle, so this code reproduces the figure (decision 0040).
+root <- Sys.getenv("CFB2NFL_ROOT")
+if (!nzchar(root)) {
+  root <- pkgload::pkg_path()
+}
+knitr::opts_knit$set(root.dir = root)
+pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
+library(ggplot2)
+library(ggiraph)
+
+con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  file.path(root, "data", "cfb2nfl.duckdb"),
+  read_only = TRUE
+)
+release <- data_release_date()
+```
+
+```{r}
+#| label: scores
+# The naive baseline's out-of-time scores (decision 0074): one logistic
+# regression per draft class and rung on the fan heuristic, scored on the
+# class's own eligible seasons. The rung names get reader-facing labels.
+rung_labels <- c(
+  drafted = "Drafted",
+  national_football_league_entry = "NFL entry",
+  signed_undrafted_free_agent = "Signed undrafted",
+  draft_round_1 = "Round 1",
+  draft_round_rounds_2_to_3 = "Rounds 2-3",
+  draft_round_rounds_4_to_7 = "Rounds 4-7"
+)
+scores <- tbl(con, "naive_baseline_scores") |>
+  dplyr::collect() |>
+  dplyr::mutate(rung_label = dplyr::recode(.data$rung, !!!rung_labels))
+pooled_folds <- scores |>
+  dplyr::filter(.data$scope == "pooled", !is.na(.data$draft_class))
+class_years <- sort(unique(pooled_folds$draft_class))
+```
+
+```{r}
+#| label: figure
+# Log loss by fold, one panel per rung. Lower is better; the dotted line is
+# the base rate, guessing the class's real entry share for every row.
+rate_line <- pooled_folds |>
+  dplyr::mutate(
+    base_rate = -(.data$n_events *
+      log(
+        .data$n_events /
+          .data$n_test
+      ) +
+      (.data$n_test - .data$n_events) *
+        log(1 - .data$n_events / .data$n_test)) /
+      .data$n_test
+  )
+p <- ggplot(rate_line, aes(.data$draft_class, .data$log_loss)) +
+  geom_hline(
+    aes(yintercept = .data$base_rate),
+    linetype = "dotted",
+    colour = "grey35"
+  ) +
+  geom_line(colour = "grey55") +
+  geom_point_interactive(
+    aes(
+      tooltip = paste0(
+        rung_label, ", ", draft_class, " class: ",
+        sprintf("%.3f", log_loss), " on ", fmt(n_test), " eligible seasons"
+      )
+    ),
+    size = 3
+  ) +
+  scale_x_continuous(
+    breaks = class_years[c(1L, (length(class_years) + 1L) %/% 2L, length(class_years))],
+    expand = expansion(mult = c(0.06, 0.1))
+  ) +
+  scale_y_continuous(
+    breaks = scales::breaks_pretty(n = 3),
+    labels = scales::label_number(accuracy = 0.001)
+  ) +
+  facet_wrap(vars(.data$rung_label), scales = "free_y", nrow = 2) +
+  labs(
+    title = "What do the obvious facts already forecast?",
+    subtitle = paste(
+      "The naive baseline's out-of-time log loss by draft class, fitted on",
+      "every earlier class. Dotted: guessing the class's real share."
+    ),
+    x = "Draft class",
+    y = "Log loss (lower is better)",
+    caption = card_caption(release)
+  ) +
+  theme_card()
+
+card_thumbnail(p, "naive-baseline", release = release, width = 11, height = 6)
+card_interactive(p, width_svg = 12, height_svg = 6)
+```
+
+```{r}
+#| label: figure-groups
+# The same bar, per position group: the across-folds score of each group for
+# the two broadest rungs. A group far from the pooled score is where a rung
+# model has to win (decision 0074 gates the pooled score; this diagnoses it).
+by_group <- scores |>
+  dplyr::filter(
+    .data$scope == "position_group",
+    is.na(.data$draft_class),
+    .data$rung %in% c("drafted", "national_football_league_entry")
+  )
+p_groups <- ggplot(
+  by_group,
+  aes(.data$log_loss, reorder(.data$position_group, .data$log_loss))
+) +
+  geom_point_interactive(
+    aes(
+      tooltip = paste0(
+        position_group,
+        ", ",
+        rung_label,
+        ": ",
+        sprintf("%.3f", log_loss),
+        " on ",
+        fmt(n_test),
+        " eligible seasons"
+      )
+    ),
+    size = 4
+  ) +
+  facet_wrap(vars(.data$rung_label)) +
+  labs(
+    title = "Where the obvious facts sit in each position group",
+    subtitle = paste(
+      "The naive baseline's across-folds log loss by position group for the",
+      "drafted and NFL entry rungs;",
+      fmt(nrow(dplyr::distinct(by_group, .data$position_group))),
+      "groups, every draft class from",
+      min(pooled_folds$draft_class),
+      "to",
+      max(pooled_folds$draft_class),
+      "pooled."
+    ),
+    x = "Log loss (lower is better)",
+    y = NULL,
+    caption = card_caption(release)
+  ) +
+  theme_card()
+
+card_interactive(p_groups, width_svg = 10, height_svg = 5)
+```
+
+```{r}
+#| label: card-footer
+#| echo: false
+#| output: asis
+cat(card_footer())
+DBI::dbDisconnect(con, shutdown = TRUE)
+```

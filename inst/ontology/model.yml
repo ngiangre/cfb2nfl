@@ -236,6 +236,10 @@ classes:
     definition: "One person's membership in one organization (a college program or an NFL club) in one role for one season or one week, recorded under the source's own identifier rather than a person_key."
     source: hand-edited
     parent: generically_dependent_continuant
+  - code: forecast_score
+    definition: "One out-of-time score of a forecast rung on one draft-class fold and scope (decision 0074)."
+    source: hand-edited
+    parent: generically_dependent_continuant
   - code: audit_record
     definition: "A record of one pipeline step: its row counts, key coverage and contract result."
     source: hand-edited
@@ -1575,6 +1579,58 @@ properties:
     kind: datatype
     range: string
     definition: "Reader-facing position group."
+  - code: draft_class
+    kind: datatype
+    range: integer
+    definition: "The draft class a forecast fold scores (Y); NA when the score pools the folds."
+  - code: forecast_rung
+    kind: datatype
+    range: string
+    definition: "The scored rung of the forecast ladder (decision 0058)."
+  - code: fold_train_rows
+    kind: datatype
+    range: integer
+    definition: "Risk-set rows a fold's model trained on (labels settled before the fold's draft class)."
+  - code: fold_test_rows
+    kind: datatype
+    range: integer
+    definition: "Risk-set rows a fold's model scored (the fold's draft class)."
+  - code: fold_events
+    kind: datatype
+    range: integer
+    definition: "True events among a fold's scored rows."
+  - code: forecast_log_loss
+    kind: datatype
+    range: numeric
+    definition: "Mean log loss of a fold's forecast probabilities."
+  - code: calibration_intercept
+    kind: datatype
+    range: numeric
+    definition: "Intercept of the logistic recalibration of a forecast's reliability curve; 0 is perfectly calibrated."
+  - code: calibration_slope
+    kind: datatype
+    range: numeric
+    definition: "Slope of the same logistic recalibration; 1 is perfectly calibrated."
+  - code: top_n
+    kind: datatype
+    range: integer
+    definition: "N of a top-N precision score, the scored rows' real entrants."
+  - code: top_n_precision
+    kind: datatype
+    range: numeric
+    definition: "Share of the top-N rows by probability that are true events."
+  - code: predicted_entrants
+    kind: datatype
+    range: numeric
+    definition: "Sum of a forecast's probabilities over the scored rows."
+  - code: real_entrants
+    kind: datatype
+    range: integer
+    definition: "The scored rows' real entrants."
+  - code: score_scope
+    kind: datatype
+    range: string
+    definition: "Whether a forecast score pools all rows of a fold or scores one position group."
   - code: number_exits
     kind: datatype
     range: integer
@@ -2850,6 +2906,38 @@ tables:
         property: status_end_of_season
       - name: declared_early
         property: declared_early
+  - name: naive_baseline_scores
+    class: forecast_score
+    source_named: true
+    columns:
+      - name: draft_class
+        property: draft_class
+      - name: rung
+        property: forecast_rung
+      - name: n_train
+        property: fold_train_rows
+      - name: n_test
+        property: fold_test_rows
+      - name: n_events
+        property: fold_events
+      - name: log_loss
+        property: forecast_log_loss
+      - name: calibration_intercept
+        property: calibration_intercept
+      - name: calibration_slope
+        property: calibration_slope
+      - name: top_n
+        property: top_n
+      - name: top_n_precision
+        property: top_n_precision
+      - name: predicted_entrants
+        property: predicted_entrants
+      - name: real_entrants
+        property: real_entrants
+      - name: scope
+        property: score_scope
+      - name: position_group
+        property: position_group
   - name: person_season
     class: person_season
     source_named: true

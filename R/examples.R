@@ -1586,6 +1586,13 @@ example_target_defs <- list(
       example_target("outcomes")
     )
   },
+  naive_baseline_scores = function() {
+    build_naive_baseline_scores(
+      example_target("model_table"),
+      example_target("person_season"),
+      example_target("outcomes")
+    )
+  },
   exits = function() {
     outcomes <- example_target("outcomes")
     build_exit_cohort(

@@ -493,6 +493,13 @@ cfb:person_membership
     dcterms:source "hand-edited" ;
     rdfs:subClassOf obo:BFO_0000031 .
 
+cfb:forecast_score
+    a owl:Class ;
+    rdfs:label "forecast score" ;
+    skos:definition "One out-of-time score of a forecast rung on one draft-class fold and scope (decision 0074)." ;
+    dcterms:source "hand-edited" ;
+    rdfs:subClassOf obo:BFO_0000031 .
+
 cfb:audit_record
     a owl:Class ;
     rdfs:label "audit record" ;
@@ -2471,6 +2478,84 @@ cfb:position_group
     skos:definition "Reader-facing position group." ;
     rdfs:range xsd:string .
 
+cfb:draft_class
+    a owl:DatatypeProperty ;
+    rdfs:label "draft class" ;
+    skos:definition "The draft class a forecast fold scores (Y); NA when the score pools the folds." ;
+    rdfs:range xsd:integer .
+
+cfb:forecast_rung
+    a owl:DatatypeProperty ;
+    rdfs:label "forecast rung" ;
+    skos:definition "The scored rung of the forecast ladder (decision 0058)." ;
+    rdfs:range xsd:string .
+
+cfb:fold_train_rows
+    a owl:DatatypeProperty ;
+    rdfs:label "fold train rows" ;
+    skos:definition "Risk-set rows a fold's model trained on (labels settled before the fold's draft class)." ;
+    rdfs:range xsd:integer .
+
+cfb:fold_test_rows
+    a owl:DatatypeProperty ;
+    rdfs:label "fold test rows" ;
+    skos:definition "Risk-set rows a fold's model scored (the fold's draft class)." ;
+    rdfs:range xsd:integer .
+
+cfb:fold_events
+    a owl:DatatypeProperty ;
+    rdfs:label "fold events" ;
+    skos:definition "True events among a fold's scored rows." ;
+    rdfs:range xsd:integer .
+
+cfb:forecast_log_loss
+    a owl:DatatypeProperty ;
+    rdfs:label "forecast log loss" ;
+    skos:definition "Mean log loss of a fold's forecast probabilities." ;
+    rdfs:range xsd:double .
+
+cfb:calibration_intercept
+    a owl:DatatypeProperty ;
+    rdfs:label "calibration intercept" ;
+    skos:definition "Intercept of the logistic recalibration of a forecast's reliability curve; 0 is perfectly calibrated." ;
+    rdfs:range xsd:double .
+
+cfb:calibration_slope
+    a owl:DatatypeProperty ;
+    rdfs:label "calibration slope" ;
+    skos:definition "Slope of the same logistic recalibration; 1 is perfectly calibrated." ;
+    rdfs:range xsd:double .
+
+cfb:top_n
+    a owl:DatatypeProperty ;
+    rdfs:label "top n" ;
+    skos:definition "N of a top-N precision score, the scored rows' real entrants." ;
+    rdfs:range xsd:integer .
+
+cfb:top_n_precision
+    a owl:DatatypeProperty ;
+    rdfs:label "top n precision" ;
+    skos:definition "Share of the top-N rows by probability that are true events." ;
+    rdfs:range xsd:double .
+
+cfb:predicted_entrants
+    a owl:DatatypeProperty ;
+    rdfs:label "predicted entrants" ;
+    skos:definition "Sum of a forecast's probabilities over the scored rows." ;
+    rdfs:range xsd:double .
+
+cfb:real_entrants
+    a owl:DatatypeProperty ;
+    rdfs:label "real entrants" ;
+    skos:definition "The scored rows' real entrants." ;
+    rdfs:range xsd:integer .
+
+cfb:score_scope
+    a owl:DatatypeProperty ;
+    rdfs:label "score scope" ;
+    skos:definition "Whether a forecast score pools all rows of a fold or scores one position group." ;
+    rdfs:range xsd:string .
+
 cfb:number_exits
     a owl:DatatypeProperty ;
     rdfs:label "number exits" ;
@@ -3124,6 +3209,11 @@ cfb:wall_clock
     a owl:NamedIndividual, :Table ;
     rdfs:label "outcomes" ;
     :describes cfb:outcome .
+
+:table_naive_baseline_scores
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "naive_baseline_scores" ;
+    :describes cfb:forecast_score .
 
 :table_person_season
     a owl:NamedIndividual, :Table ;
@@ -6962,6 +7052,90 @@ cfb:wall_clock
     rdfs:label "outcomes.declared_early" ;
     obo:BFO_0000050 :table_outcomes ;
     :represents cfb:declared_early .
+
+:column_naive_baseline_scores_draft_class
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.draft_class" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:draft_class .
+
+:column_naive_baseline_scores_rung
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.rung" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:forecast_rung .
+
+:column_naive_baseline_scores_n_train
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.n_train" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:fold_train_rows .
+
+:column_naive_baseline_scores_n_test
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.n_test" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:fold_test_rows .
+
+:column_naive_baseline_scores_n_events
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.n_events" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:fold_events .
+
+:column_naive_baseline_scores_log_loss
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.log_loss" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:forecast_log_loss .
+
+:column_naive_baseline_scores_calibration_intercept
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.calibration_intercept" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:calibration_intercept .
+
+:column_naive_baseline_scores_calibration_slope
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.calibration_slope" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:calibration_slope .
+
+:column_naive_baseline_scores_top_n
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.top_n" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:top_n .
+
+:column_naive_baseline_scores_top_n_precision
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.top_n_precision" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:top_n_precision .
+
+:column_naive_baseline_scores_predicted_entrants
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.predicted_entrants" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:predicted_entrants .
+
+:column_naive_baseline_scores_real_entrants
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.real_entrants" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:real_entrants .
+
+:column_naive_baseline_scores_scope
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.scope" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:score_scope .
+
+:column_naive_baseline_scores_position_group
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "naive_baseline_scores.position_group" ;
+    obo:BFO_0000050 :table_naive_baseline_scores ;
+    :represents cfb:position_group .
 
 :column_person_season_person_key
     a owl:NamedIndividual, :Column ;

@@ -38,8 +38,18 @@ mean(risk$left_data)
 }
 \seealso{
 Other model stage:
+\code{\link[=build_forecast_folds]{build_forecast_folds()}},
+\code{\link[=build_naive_baseline_scores]{build_naive_baseline_scores()}},
+\code{\link[=empty_score]{empty_score()}},
 \code{\link[=fit_draft_model]{fit_draft_model()}},
+\code{\link[=fit_naive_baseline]{fit_naive_baseline()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
+\code{\link[=fold_scores]{fold_scores()}},
+\code{\link[=forecast_rungs]{forecast_rungs()}},
+\code{\link[=naive_baseline_frame]{naive_baseline_frame()}},
+\code{\link[=predict_naive_baseline]{predict_naive_baseline()}},
+\code{\link[=rung_truth]{rung_truth()}},
+\code{\link[=score_log_loss]{score_log_loss()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}}

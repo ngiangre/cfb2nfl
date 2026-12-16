@@ -283,8 +283,7 @@ build_meta <- function(as_of = Sys.Date()) {
 #' SQL fragments, the shared roster CTEs, and one builder per view.
 #'
 #' @name semantic_sql
-#' @aliases sql_position_group sql_normalize_name sql_roster_ctes
-#'   sql_career_summary sql_team_season_ctes sql_team_season sql_team_draft
+#' @aliases sql_position_group sql_normalize_name sql_roster_ctes sql_career_summary sql_team_season_ctes sql_team_season sql_team_draft
 #' @return A character string of SQL.
 #' @family data assets
 #' @keywords internal

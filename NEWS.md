@@ -1,5 +1,17 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The rolling-origin evaluation and the naive baseline (feature F17, issue
+  [#230](https://github.com/ngiangre/cfb2nfl/issues/230), decision
+  [0074](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0074-naive-baseline-and-pass-rule.md)).
+  One fold per draft class 2022-2026: a class-Y fold trains on the risk-set
+  rows whose labels settled before Y and scores the class's own rows. The
+  naive baseline is a logistic regression per fold and rung on the fan
+  heuristic — position group, recruiting stars with `unrated` a category,
+  conference tier, eligible-season index and the team as a plain categorical —
+  scored with log loss, calibration and top-N precision, pooled and per
+  position group; the draft-round rung is scored one-vs-rest. Its scores are
+  published as `naive_baseline_scores` in the DuckDB bundle, and decision 0074
+  freezes the pass rule the later rung models must meet.
 - Wrap the three new feature-helper examples (`season_stat_features()`,
   `play_level_features()`, `play_level_first_season()`) in `\dontrun{}`:
   a bare example is evaluated at site build, where the package is not

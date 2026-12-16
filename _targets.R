@@ -1358,7 +1358,8 @@ list(
       explorer_combine = ok_explorer_combine,
       explorer_careers = ok_explorer_careers,
       timing = ok_timing,
-      risk_set = ok_risk_set
+      risk_set = ok_risk_set,
+      scores = ok_scores
     ))
   ),
   # ---- link-step contracts (audit-hygiene workstream C) ----------------------
@@ -1447,6 +1448,18 @@ list(
         outcomes,
         stop_on_fail = FALSE
       )
+    )
+  ),
+  # The naive baseline's out-of-time scores (issue #230, decision 0074): the
+  # bar the later rung models must beat, bundled into the DuckDB for the card.
+  tar_target(
+    naive_baseline_scores,
+    build_naive_baseline_scores(model_table, person_season, outcomes)
+  ),
+  tar_target(
+    ok_scores,
+    pointblank::all_passed(
+      contract_forecast_scores(naive_baseline_scores, stop_on_fail = FALSE)
     )
   ),
 
@@ -2153,6 +2166,7 @@ list(
         dimension_concept = dimension_concept,
         player_season_changes = player_season_changes,
         person_season = person_season,
+        naive_baseline_scores = naive_baseline_scores,
         player_game = player_game,
         outcomes = outcomes,
         dimension_identifier = dimension_identifier,
