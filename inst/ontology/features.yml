@@ -186,6 +186,203 @@ features:
     feature_tier: roster_recruiting_team
     training_classes: all
 
+  - code: season_passing_yds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: career_passing_yds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: previous_passing_yds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: previous
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: season_passing_tds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: career_passing_tds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: previous_passing_tds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: previous
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: season_rushing_yds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: career_rushing_yds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: previous_rushing_yds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: previous
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: season_rushing_tds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: career_rushing_tds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: previous_rushing_tds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: previous
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: season_receiving_yds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: career_receiving_yds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: previous_receiving_yds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: previous
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: season_receiving_rec
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: career_receiving_rec
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: previous_receiving_rec
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: previous
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: season_receiving_tds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: career_receiving_tds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: previous_receiving_tds
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: previous
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: season_defensive_tot
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: career_defensive_tot
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: previous_defensive_tot
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: previous
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: season_defensive_sacks
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: career_defensive_sacks
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: previous_defensive_sacks
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: previous
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+  - code: stat_seasons
+    inputs: [statistic_player_season]
+    epoch: in_career
+    window: season
+    builder: add_season_stat_features
+    feature_tier: season_stats
+    training_classes: all
+
 labels:
   - code: outcome_drafted_next_draft
     inputs: [picks_nfl]

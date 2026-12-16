@@ -702,3 +702,97 @@ build_player_season_stats <- function(statistic_player_season) {
       values_fill = NA_real_
     )
 }
+
+#' The season-stat feature set
+#'
+#' The starter statistics the season-stat tier carries (F17): the volume and
+#' scoring measures common to every position group with a stat line. The list
+#' grows deliberately; each entry becomes three `model_table` columns
+#' (`season_<stat>`, `career_<stat>`, `previous_<stat>`), declared in
+#' `inst/ontology/features.yml`.
+#'
+#' @return A character vector of `category_statistic` pairs.
+#' @family features stage
+#' @export
+#' @examples
+#' season_stat_features()[1:3]
+season_stat_features <- function() {
+  c(
+    "passing_yds",
+    "passing_tds",
+    "rushing_yds",
+    "rushing_tds",
+    "receiving_yds",
+    "receiving_rec",
+    "receiving_tds",
+    "defensive_tot",
+    "defensive_sacks"
+  )
+}
+
+#' Add the season-stat tier features to the model table
+#'
+#' The information set is the whole career through season *s* (decision 0058),
+#' so each starter statistic ([season_stat_features()]) becomes three columns:
+#' `season_<stat>` (this season's value, `NA` without a stat line),
+#' `career_<stat>` (the cumulative sum over the player's stat-line seasons
+#' through *s*; a statistic the player never logged contributes 0) and
+#' `previous_<stat>` (the prior stat-line season's value, `NA` on the first).
+#' `stat_seasons` counts the stat-line seasons through *s*, so a model can
+#' separate "no stats" from "few seasons of stats". Built on
+#' [build_player_season_stats()], college rows only.
+#'
+#' @param model_table The feature table ([build_model_table()]).
+#' @param statistic_player_season Long player-season statistics
+#'   (`statistic_player_season`).
+#'
+#' @return `model_table` with the season-stat columns appended.
+#' @family features stage
+#' @export
+#' @examples
+#' \dontrun{
+#' mt <- build_model_table(
+#'   example_target("player_season_changes"),
+#'   example_target("ps_pop"),
+#'   example_target("roster_enrolled"),
+#'   example_target("career"),
+#'   example_target("team_season"),
+#'   example_target("ps_recruit")
+#' ) |>
+#'   add_season_stat_features(example_target("statistic_player_season"))
+#' mt[mt$playerId == "102", c("season", "has_stat_line", "season_rushing_yds")]
+#' }
+add_season_stat_features <- function(model_table, statistic_player_season) {
+  stats <- season_stat_features()
+  wide <- build_player_season_stats(statistic_player_season)
+  present <- intersect(stats, names(wide))
+  season <- wide |>
+    dplyr::select("playerId", "season", dplyr::all_of(present)) |>
+    dplyr::rename_with(\(x) paste0("season_", x), dplyr::all_of(present))
+  # The cumulative and lagged views are derived on the model grain, ordered by
+  # season within the player: a season without a stat line contributes 0 to
+  # the career-so-far total and still stands, knowable at s.
+  model_table |>
+    dplyr::left_join(season, by = c("playerId", "season")) |>
+    dplyr::mutate(dplyr::across(
+      dplyr::starts_with("season_"),
+      \(x) dplyr::if_else(.data$has_stat_line %in% TRUE, x, NA_real_)
+    )) |>
+    dplyr::group_by(.data$playerId) |>
+    dplyr::arrange(.data$season, .by_group = TRUE) |>
+    dplyr::mutate(
+      stat_seasons = cumsum(dplyr::coalesce(
+        .data$has_stat_line %in% TRUE,
+        FALSE
+      )),
+      dplyr::across(
+        dplyr::starts_with("season_"),
+        list(
+          career = \(x) cumsum(dplyr::coalesce(x, 0)),
+          previous = \(x) dplyr::lag(x)
+        ),
+        .names = "{.fn}_{gsub('^season_', '', .col)}"
+      )
+    ) |>
+    dplyr::ungroup()
+}

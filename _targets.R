@@ -1357,7 +1357,8 @@ list(
       explorer_players = ok_explorer_players,
       explorer_combine = ok_explorer_combine,
       explorer_careers = ok_explorer_careers,
-      timing = ok_timing
+      timing = ok_timing,
+      risk_set = ok_risk_set
     ))
   ),
   # ---- link-step contracts (audit-hygiene workstream C) ----------------------
@@ -1430,6 +1431,22 @@ list(
     ok_recruit_link,
     pointblank::all_passed(
       contract_recruit_link(ps_recruit, player_season, stop_on_fail = FALSE)
+    )
+  ),
+  tar_target(
+    forecast_risk_set,
+    build_forecast_risk_set(model_table, person_season, outcomes)
+  ),
+  tar_target(
+    ok_risk_set,
+    pointblank::all_passed(
+      contract_forecast_risk_set(
+        forecast_risk_set,
+        model_table,
+        person_season,
+        outcomes,
+        stop_on_fail = FALSE
+      )
     )
   ),
 
@@ -1530,7 +1547,8 @@ list(
       career,
       team_season,
       ps_recruit
-    )
+    ) |>
+      add_season_stat_features(statistic_player_season)
   ),
   # Career grain (Explore questions 4/5/12). A DERIVED table: bundled into the
   # DuckDB asset and documented in inst/dict like stat_taxonomy, but not

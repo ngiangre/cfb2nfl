@@ -248,6 +248,39 @@ test_that("build_model_table adds the roster/recruiting/team tier columns", {
   expect_true(all(is.na(out$hs_stars)))
 })
 
+test_that("add_season_stat_features builds season, career-so-far and lagged columns", {
+  # Player 1: a 2020 stat season then a 2021 season off every roster stat
+  # (no stat line); player 2: a single 2021 stat season.
+  model_table <- tibble::tibble(
+    playerId = c("1", "1", "2"),
+    season = c(2020L, 2021L, 2021L),
+    has_stat_line = c(TRUE, FALSE, TRUE)
+  )
+  sps <- tibble::tibble(
+    identifier_namespace = "college_football_data_athlete",
+    identifier_value = c("1", "2"),
+    season = c(2020L, 2021L),
+    league = "college_football_data",
+    recorded_team_name = "IU",
+    recorded_conference = "Big Ten",
+    statistic_category = c("rushing", "passing"),
+    statistic = c("yds", "yds"),
+    statistic_value = c(100, 200)
+  )
+  out <- add_season_stat_features(model_table, sps)
+  expect_equal(out$season_rushing_yds, c(100, NA, NA))
+  # The 2021 row without a stat line keeps its career-so-far total.
+  expect_equal(out$career_rushing_yds, c(100, 100, 0))
+  expect_equal(out$career_passing_yds, c(0, 0, 200))
+  # The lag is the prior roster season's value, NA on the first.
+  expect_equal(out$previous_rushing_yds, c(NA, 100, NA))
+  expect_equal(out$previous_passing_yds, c(NA_real_, NA_real_, NA_real_))
+  expect_equal(out$stat_seasons, c(1L, 1L, 1L))
+  # Only statistics the fixture logs appear (2 of the 9 starters), each as
+  # season / career / previous, plus stat_seasons.
+  expect_equal(ncol(out), ncol(model_table) + 7L)
+})
+
 test_that("roster_transfers reads moves between consecutive roster seasons", {
   roster <- tibble::tibble(
     playerId = c("1", "1", "1", "2", "2"),

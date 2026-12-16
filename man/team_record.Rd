@@ -36,6 +36,7 @@ team_record(example_games())[c(
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
 \code{\link[=add_change_features]{add_change_features()}},
+\code{\link[=add_season_stat_features]{add_season_stat_features()}},
 \code{\link[=build_career_summary]{build_career_summary()}},
 \code{\link[=build_combine_funnel]{build_combine_funnel()}},
 \code{\link[=build_exit_cohort]{build_exit_cohort()}},
@@ -72,6 +73,7 @@ Other features stage:
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=roster_transfers]{roster_transfers()}},
 \code{\link[=season_arc]{season_arc()}},
+\code{\link[=season_stat_features]{season_stat_features()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},
 \code{\link[=transfer_counts]{transfer_counts()}},
 \code{\link[=transfer_rate]{transfer_rate()}},
