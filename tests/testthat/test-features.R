@@ -281,6 +281,31 @@ test_that("add_season_stat_features builds season, career-so-far and lagged colu
   expect_equal(ncol(out), ncol(model_table) + 7L)
 })
 
+test_that("add_season_stat_features sums a mid-season transfer's stints", {
+  # The wide stat table is at (playerId, season, team) grain, so a player who
+  # moved mid-season carries two rows. The model table is one row per
+  # player-season: the join must not duplicate it.
+  model_table <- tibble::tibble(
+    playerId = "1",
+    season = 2020L,
+    has_stat_line = TRUE
+  )
+  sps <- tibble::tibble(
+    identifier_namespace = "college_football_data_athlete",
+    identifier_value = "1",
+    season = 2020L,
+    league = "college_football_data",
+    recorded_team_name = c("Southern Miss", "UTSA"),
+    recorded_conference = "CUSA",
+    statistic_category = "rushing",
+    statistic = "yds",
+    statistic_value = c(100, 50)
+  )
+  out <- add_season_stat_features(model_table, sps)
+  expect_equal(nrow(out), 1L)
+  expect_equal(out$season_rushing_yds, 150)
+})
+
 test_that("roster_transfers reads moves between consecutive roster seasons", {
   roster <- tibble::tibble(
     playerId = c("1", "1", "1", "2", "2"),

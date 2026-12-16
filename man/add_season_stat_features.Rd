@@ -24,7 +24,10 @@ through \emph{s}; a statistic the player never logged contributes 0) and
 \verb{previous_<stat>} (the prior stat-line season's value, \code{NA} on the first).
 \code{stat_seasons} counts the stat-line seasons through \emph{s}, so a model can
 separate "no stats" from "few seasons of stats". Built on
-\code{\link[=build_player_season_stats]{build_player_season_stats()}}, college rows only.
+\code{\link[=build_player_season_stats]{build_player_season_stats()}}, college rows only. That wide table sits at
+\verb{(playerId, season, team)} grain, so a mid-season transfer carries two
+rows; the join sums the stints into the single player-season (a statistic
+neither stint logged stays \code{NA}).
 }
 \examples{
 \dontrun{

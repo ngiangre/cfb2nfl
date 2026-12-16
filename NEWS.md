@@ -1,5 +1,10 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Fix the site build's contract gate: `add_season_stat_features()` joined the
+  `(playerId, season, team)` wide stat table onto the one-row-per-player-season
+  model table, duplicating the 28 mid-season transfers and failing the
+  `roster_weight` and `risk_set` contracts. A transferred season's stints are
+  now summed into one player-season.
 - The forecast's play-level feature tier (feature F17, issue
   [#229](https://github.com/ngiangre/cfb2nfl/issues/229), decision
   [0058](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0058-vision-revision-and-forecast-framing.md)). `model_table`
