@@ -19,8 +19,9 @@ The fan-heuristic features of decision 0058 plus the team (user decision
 recruiting status (\code{rated}/\code{unrated}/\code{absent}) as a category, the season's
 conference tier, the eligible-season index and the team as a plain
 categorical. Stars are 0 when no rating exists, so the status factor carries
-the unrated distinction; missing tiers and position groups become explicit
-\code{(unknown)} levels, never silently dropped rows. Tier stays beside team even
+the unrated distinction; missing tiers become an explicit \code{(unknown)} level,
+never silently dropped rows (position-less players never reach the frame —
+the risk set drops them, decision 0074). Tier stays beside team even
 though team nests it: the tier is the reader-facing form of the same fact.
 }
 \examples{

@@ -47,7 +47,10 @@ fit_draft_model <- function(model_table, outcomes) {
 #' row per player-season (the per-season hazard's unit), carried forward from
 #' `model_table` with its features; `left_data` marks the rows whose player
 #' vanished off the roster without an outcome (informative censoring), which
-#' count as no entry but feed the censored sensitivity analysis.
+#' count as no entry but feed the censored sensitivity analysis. Players with
+#' no recorded position are out (user decision 2026-12-16): the forecast does
+#' not predict them, so they leave the risk set entirely rather than entering
+#' it as an `(unknown)` position-group level.
 #'
 #' @param model_table The feature table ([build_model_table()]).
 #' @param person_season The model backbone (`person_season`), for
@@ -78,6 +81,7 @@ build_forecast_risk_set <- function(model_table, person_season, outcomes) {
     dplyr::inner_join(eligible, by = c("playerId", "season")) |>
     dplyr::inner_join(observed, by = c("playerId", "season")) |>
     dplyr::mutate(left_data = .data$status_end_of_season == "left_data") |>
+    dplyr::filter(!is.na(.data$position_group)) |>
     dplyr::select(-"status_end_of_season", -"draft_eligible")
 }
 
@@ -184,8 +188,9 @@ build_forecast_folds <- function(risk_set, outcomes, classes = 2022:2026) {
 #' recruiting status (`rated`/`unrated`/`absent`) as a category, the season's
 #' conference tier, the eligible-season index and the team as a plain
 #' categorical. Stars are 0 when no rating exists, so the status factor carries
-#' the unrated distinction; missing tiers and position groups become explicit
-#' `(unknown)` levels, never silently dropped rows. Tier stays beside team even
+#' the unrated distinction; missing tiers become an explicit `(unknown)` level,
+#' never silently dropped rows (position-less players never reach the frame —
+#' the risk set drops them, decision 0074). Tier stays beside team even
 #' though team nests it: the tier is the reader-facing form of the same fact.
 #'
 #' @param risk_set The scored risk-set rows to encode: the risk set with the
@@ -719,6 +724,13 @@ contract_forecast_risk_set <- function(
     dplyr::inner_join(
       dplyr::collect(outcomes) |>
         dplyr::filter(.data$outcome_observed_next_draft %in% TRUE) |>
+        dplyr::select("playerId", "season"),
+      by = c("playerId", "season")
+    ) |>
+    # The risk set drops players with no recorded position (decision 0074).
+    dplyr::inner_join(
+      dplyr::collect(model_table) |>
+        dplyr::filter(!is.na(.data$position_group)) |>
         dplyr::select("playerId", "season"),
       by = c("playerId", "season")
     ) |>

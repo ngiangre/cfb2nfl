@@ -24,7 +24,10 @@ The rows any forecast rung trains and scores on (decision 0058): the
 row per player-season (the per-season hazard's unit), carried forward from
 \code{model_table} with its features; \code{left_data} marks the rows whose player
 vanished off the roster without an outcome (informative censoring), which
-count as no entry but feed the censored sensitivity analysis.
+count as no entry but feed the censored sensitivity analysis. Players with
+no recorded position are out (user decision 2026-12-16): the forecast does
+not predict them, so they leave the risk set entirely rather than entering
+it as an \code{(unknown)} position-group level.
 }
 \examples{
 \dontrun{

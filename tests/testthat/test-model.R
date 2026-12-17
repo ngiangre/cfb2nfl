@@ -3,27 +3,30 @@
 
 test_that("build_forecast_risk_set keeps observed eligible seasons and flags left_data", {
   model_table <- tibble::tibble(
-    playerId = c("1", "1", "2"),
-    season = c(2023L, 2024L, 2023L)
-  )
-  person_season <- tibble::tibble(
-    playerId = c("1", "1", "2"),
-    season = c(2023L, 2024L, 2023L),
-    draft_eligible = c(TRUE, TRUE, FALSE)
-  )
-  outcomes <- tibble::tibble(
     playerId = c("1", "1", "2", "3"),
     season = c(2023L, 2024L, 2023L, 2023L),
-    outcome_observed_next_draft = c(TRUE, FALSE, TRUE, TRUE),
+    position_group = c("Quarterback", "Quarterback", "Line", NA)
+  )
+  person_season <- tibble::tibble(
+    playerId = c("1", "1", "2", "3"),
+    season = c(2023L, 2024L, 2023L, 2023L),
+    draft_eligible = c(TRUE, TRUE, FALSE, TRUE)
+  )
+  outcomes <- tibble::tibble(
+    playerId = c("1", "1", "2", "3", "4"),
+    season = c(2023L, 2024L, 2023L, 2023L, 2023L),
+    outcome_observed_next_draft = c(TRUE, FALSE, TRUE, TRUE, TRUE),
     status_end_of_season = c(
       "left_data",
       "continuing",
       "drafted",
-      "continuing"
+      "continuing",
+      "drafted"
     )
   )
   risk <- build_forecast_risk_set(model_table, person_season, outcomes)
-  # Player 2 is not eligible, player 1's 2024 outcome is unobserved.
+  # Player 2 is not eligible, player 1's 2024 outcome is unobserved, and
+  # player 3's position is not recorded (decision 0074): all out.
   expect_equal(risk$playerId, "1")
   expect_equal(risk$season, 2023L)
   expect_true(risk$left_data)
@@ -35,7 +38,8 @@ test_that("contract_forecast_risk_set checks the count, keys and flag", {
   skip_if_not_installed("pointblank")
   model_table <- tibble::tibble(
     playerId = c("1", "2"),
-    season = 2023L
+    season = 2023L,
+    position_group = c("Quarterback", NA)
   )
   person_season <- tibble::tibble(
     playerId = c("1", "2"),

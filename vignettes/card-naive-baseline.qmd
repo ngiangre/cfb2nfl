@@ -19,7 +19,9 @@ terms: [draft-class, eligible-season, out-of-time, naive-baseline, top-n-precisi
 # Load the project's functions from the checkout (decision 0042) and read the
 # published data bundle, so this code reproduces the figure (decision 0040).
 root <- Sys.getenv("CFB2NFL_ROOT")
-if (!nzchar(root)) root <- pkgload::pkg_path()
+if (!nzchar(root)) {
+  root <- pkgload::pkg_path()
+}
 knitr::opts_knit$set(root.dir = root)
 pkgload::load_all(root, quiet = TRUE)
 library(dplyr)
@@ -69,7 +71,10 @@ rung_view <- function(rung_key) {
       ),
       class_label = factor(
         .data$class_label,
-        levels = c(sort(unique(.data$draft_class[!is.na(.data$draft_class)])), "All")
+        levels = c(
+          sort(unique(.data$draft_class[!is.na(.data$draft_class)])),
+          "All"
+        )
       )
     )
 }
@@ -85,21 +90,34 @@ p_rank <- ggplot(entry, aes(.data$class_label, .data$top_n_precision)) +
   geom_point_interactive(
     aes(
       tooltip = paste0(
-        class_label, ": ", sprintf("%.1f", 100 * top_n_precision),
-        "% of the top ", fmt(top_n), " ranked rows were real entrants"
+        class_label,
+        ": ",
+        sprintf("%.1f", 100 * top_n_precision),
+        "% of the top ",
+        fmt(top_n),
+        " ranked rows were real entrants"
       )
     ),
-    size = 4.5, colour = "grey25"
+    size = 4.5,
+    colour = "grey25"
   ) +
   geom_point_interactive(
     aes(
       y = .data$base_rate,
       tooltip = paste0(
-        class_label, ": guessing, ", sprintf("%.1f", 100 * base_rate),
-        "% of ", fmt(n_test), " eligible seasons"
+        class_label,
+        ": guessing, ",
+        sprintf("%.1f", 100 * base_rate),
+        "% of ",
+        fmt(n_test),
+        " eligible seasons"
       )
     ),
-    size = 4, shape = 21, fill = "white", colour = "grey35", stroke = 1.5
+    size = 4,
+    shape = 21,
+    fill = "white",
+    colour = "grey35",
+    stroke = 1.5
   ) +
   scale_y_continuous(labels = scales::label_percent(accuracy = 1)) +
   labs(
@@ -111,27 +129,43 @@ p_rank <- ggplot(entry, aes(.data$class_label, .data$top_n_precision)) +
   theme_panels
 p_count <- ggplot(entry, aes(.data$class_label, .data$real_entrants)) +
   geom_segment(
-    aes(xend = .data$class_label, y = .data$real_entrants, yend = .data$predicted_entrants),
-    colour = "grey70", linewidth = 1
+    aes(
+      xend = .data$class_label,
+      y = .data$real_entrants,
+      yend = .data$predicted_entrants
+    ),
+    colour = "grey70",
+    linewidth = 1
   ) +
   geom_point_interactive(
     aes(
       tooltip = paste0(
-        class_label, ": ", fmt(real_entrants), " real entrants among ",
-        fmt(n_test), " eligible seasons"
+        class_label,
+        ": ",
+        fmt(real_entrants),
+        " real entrants among ",
+        fmt(n_test),
+        " eligible seasons"
       )
     ),
-    size = 4.5, colour = "grey25"
+    size = 4.5,
+    colour = "grey25"
   ) +
   geom_point_interactive(
     aes(
       y = .data$predicted_entrants,
       tooltip = paste0(
-        class_label, ": the probabilities add up to ",
-        fmt(predicted_entrants), " expected entrants"
+        class_label,
+        ": the probabilities add up to ",
+        fmt(predicted_entrants),
+        " expected entrants"
       )
     ),
-    size = 4, shape = 21, fill = "white", colour = "grey35", stroke = 1.5
+    size = 4,
+    shape = 21,
+    fill = "white",
+    colour = "grey35",
+    stroke = 1.5
   ) +
   scale_y_continuous(labels = scales::label_comma()) +
   labs(
@@ -142,7 +176,10 @@ p_count <- ggplot(entry, aes(.data$class_label, .data$real_entrants)) +
   ) +
   theme_panels
 p <- (p_rank | p_count) +
-  plot_annotation(caption = card_caption(release), theme = theme_card(base_size = 16))
+  plot_annotation(
+    caption = card_caption(release),
+    theme = theme_card(base_size = 16)
+  )
 
 card_thumbnail(p, "naive-baseline", release = release, width = 11, height = 5.5)
 card_interactive(p, width_svg = 11, height_svg = 5.5)
@@ -152,7 +189,8 @@ card_interactive(p, width_svg = 11, height_svg = 5.5)
 #| label: figure-drafted
 # The drafted rung, the same two panels.
 drafted <- rung_view("drafted")
-p_rank_d <- p_rank %+% drafted +
+p_rank_d <- p_rank %+%
+  drafted +
   labs(subtitle = "Top-N precision (dark) against guessing (open)")
 p_count_d <- p_count %+% drafted
 p_drafted <- (p_rank_d | p_count_d) +
@@ -178,25 +216,39 @@ by_group <- scores |>
   dplyr::mutate(base_rate = .data$n_events / .data$n_test)
 p_groups <- ggplot(
   by_group,
-  aes(.data$top_n_precision, reorder(.data$position_group, .data$top_n_precision))
+  aes(
+    .data$top_n_precision,
+    reorder(.data$position_group, .data$top_n_precision)
+  )
 ) +
   geom_segment(
     aes(xend = .data$base_rate, yend = .data$position_group),
-    colour = "grey70", linewidth = 1
+    colour = "grey70",
+    linewidth = 1
   ) +
   geom_point_interactive(
     aes(
       tooltip = paste0(
-        position_group, ", ", rung_label, ": ",
-        sprintf("%.1f", 100 * top_n_precision), "% of the top ",
-        fmt(top_n), " ranked rows were real entrants"
+        position_group,
+        ", ",
+        rung_label,
+        ": ",
+        sprintf("%.1f", 100 * top_n_precision),
+        "% of the top ",
+        fmt(top_n),
+        " ranked rows were real entrants"
       )
     ),
-    size = 4.5, colour = "grey25"
+    size = 4.5,
+    colour = "grey25"
   ) +
   geom_point(
     aes(x = .data$base_rate),
-    size = 3.5, shape = 21, fill = "white", colour = "grey35", stroke = 1.4
+    size = 3.5,
+    shape = 21,
+    fill = "white",
+    colour = "grey35",
+    stroke = 1.4
   ) +
   facet_wrap(vars(.data$rung_label)) +
   scale_x_continuous(labels = scales::label_percent(accuracy = 1)) +

@@ -33,9 +33,11 @@ level the fold's training data never saw enters prediction with coefficient 0
 tier stays beside the team even though the team nests it: the tier is the
 reader-facing form of the same fact, and dropping it would make the baseline
 harder to explain to the fan it exists for. Stars are 0 when no rating exists,
-so the status factor carries the unrated distinction; missing tiers and
-position groups become explicit `(unknown)` levels, never silently dropped
-rows.
+so the status factor carries the unrated distinction; missing tiers become
+explicit `(unknown)` levels, never silently dropped rows. **Players with no
+recorded position are out** (user decision 2026-12-16): the risk set drops
+them, so no `(unknown)` position-group level exists and the forecast never
+predicts a player whose position was never recorded.
 
 **Rungs scored.** `drafted`, `national_football_league_entry`,
 `signed_undrafted_free_agent` (binary), and the draft-round rung scored
@@ -76,6 +78,9 @@ Per position-group scores are diagnostics on the card, not gates.
 - A model that helps only one position group cannot pass; that is deliberate
   (the forecast is a fan-facing, all-positions claim first).
 - The pass rule is frozen now; loosening it later needs a new decision record.
+- The risk set is not the whole observed eligible population: position-less
+  player-seasons (blank or `?` positions) are excluded, so #231-#236's rung
+  models and their contracts inherit the same scope.
 
 ## Outcome / what we learned
 
