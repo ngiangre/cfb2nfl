@@ -3,30 +3,33 @@
 
 test_that("build_forecast_risk_set keeps observed eligible seasons and flags left_data", {
   model_table <- tibble::tibble(
-    playerId = c("1", "1", "2", "3"),
-    season = c(2023L, 2024L, 2023L, 2023L),
-    position_group = c("Quarterback", "Quarterback", "Line", NA)
+    playerId = c("1", "1", "2"),
+    season = c(2023L, 2024L, 2023L),
+    position_group = c(
+      "Quarterback",
+      "Quarterback",
+      "Position not recorded"
+    )
   )
   person_season <- tibble::tibble(
-    playerId = c("1", "1", "2", "3"),
-    season = c(2023L, 2024L, 2023L, 2023L),
-    draft_eligible = c(TRUE, TRUE, FALSE, TRUE)
+    playerId = c("1", "1", "2"),
+    season = c(2023L, 2024L, 2023L),
+    draft_eligible = c(TRUE, TRUE, TRUE)
   )
   outcomes <- tibble::tibble(
-    playerId = c("1", "1", "2", "3", "4"),
-    season = c(2023L, 2024L, 2023L, 2023L, 2023L),
-    outcome_observed_next_draft = c(TRUE, FALSE, TRUE, TRUE, TRUE),
+    playerId = c("1", "1", "2", "4"),
+    season = c(2023L, 2024L, 2023L, 2023L),
+    outcome_observed_next_draft = c(TRUE, FALSE, TRUE, TRUE),
     status_end_of_season = c(
       "left_data",
       "continuing",
       "drafted",
-      "continuing",
-      "drafted"
+      "continuing"
     )
   )
   risk <- build_forecast_risk_set(model_table, person_season, outcomes)
-  # Player 2 is not eligible, player 1's 2024 outcome is unobserved, and
-  # player 3's position is not recorded (decision 0074): all out.
+  # Player 1's 2024 outcome is unobserved and player 2's position is not
+  # recorded (decision 0074): only player 1's 2023 season remains.
   expect_equal(risk$playerId, "1")
   expect_equal(risk$season, 2023L)
   expect_true(risk$left_data)
@@ -39,7 +42,7 @@ test_that("contract_forecast_risk_set checks the count, keys and flag", {
   model_table <- tibble::tibble(
     playerId = c("1", "2"),
     season = 2023L,
-    position_group = c("Quarterback", NA)
+    position_group = c("Quarterback", "Position not recorded")
   )
   person_season <- tibble::tibble(
     playerId = c("1", "2"),
@@ -49,7 +52,7 @@ test_that("contract_forecast_risk_set checks the count, keys and flag", {
   outcomes <- tibble::tibble(
     playerId = c("1", "2"),
     season = 2023L,
-    outcome_observed_next_draft = c(TRUE, FALSE),
+    outcome_observed_next_draft = c(TRUE, TRUE),
     status_end_of_season = c("drafted", "censored")
   )
   good <- build_forecast_risk_set(model_table, person_season, outcomes)

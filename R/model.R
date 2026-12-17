@@ -81,7 +81,10 @@ build_forecast_risk_set <- function(model_table, person_season, outcomes) {
     dplyr::inner_join(eligible, by = c("playerId", "season")) |>
     dplyr::inner_join(observed, by = c("playerId", "season")) |>
     dplyr::mutate(left_data = .data$status_end_of_season == "left_data") |>
-    dplyr::filter(!is.na(.data$position_group)) |>
+    dplyr::filter(
+      !is.na(.data$position_group),
+      .data$position_group != "Position not recorded"
+    ) |>
     dplyr::select(-"status_end_of_season", -"draft_eligible")
 }
 
@@ -730,7 +733,10 @@ contract_forecast_risk_set <- function(
     # The risk set drops players with no recorded position (decision 0074).
     dplyr::inner_join(
       dplyr::collect(model_table) |>
-        dplyr::filter(!is.na(.data$position_group)) |>
+        dplyr::filter(
+          !is.na(.data$position_group),
+          .data$position_group != "Position not recorded"
+        ) |>
         dplyr::select("playerId", "season"),
       by = c("playerId", "season")
     ) |>
