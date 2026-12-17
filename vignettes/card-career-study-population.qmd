@@ -4,8 +4,8 @@ aliases: [card-roster-player-leaves-by-season.html]
 image: card-thumbs/career-study-population.png
 image-alt: "Flow chart from every player on a college roster down to the draft-eligible players with a recorded position, the study population, with side boxes for players never draft-eligible, players ruled out, and players with no position, and the study population split into its career endings: drafted, signed undrafted, eligibility ended undrafted and still playing, with drafted split again into one box per draft round, round 1 darkest green. A second panel stacks every roster player by final college season, the same paths season by season."
 categories: ["Topic: Draft outcomes", "Topic: Career shape", "Position: All positions", "Population: Draft-eligible players", "Population: College athletes", "Figure: Flow chart", "Question: NFL entry forecast", "Question: Career ends"]
-status: investigation
-graduated_to: null
+status: graduated
+graduated_to: analysis.html#study-population
 terms: [career-eligible-season, final-college-season, never-draft-eligible, study-population, ruled-out, first-eligible-position, career-drafted, draft-round, career-signed-undrafted, eligibility-ended, career-still-playing, awaiting-first-draft, missed-season, seasons-and-players]
 followups:
   - text: "Find the earlier college years of the NFL entrants ruled out, so their clocks start on time."

@@ -107,3 +107,35 @@ test_that("add_position_group joins each season's roster position without adding
     c("Quarterback", "Quarterback", "Offensive line", "Position not recorded")
   )
 })
+
+test_that("the analysis-page population builders return figures on the toy world", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("ggiraph")
+  outcomes <- example_target("outcomes")
+  roster_pos <- example_roster()
+  pop <- population_endings(outcomes, roster_pos)
+  expect_s3_class(pop$endings, "data.frame")
+  expect_true(all(pop$study_pop$group != "Position not recorded"))
+  expect_s3_class(
+    plot_population_flow(
+      pop$endings,
+      pop$never,
+      n_roster = dplyr::n_distinct(outcomes$person_identifier)
+    ),
+    "ggplot"
+  )
+  expect_s3_class(plot_final_seasons(outcomes, roster_pos), "ggplot")
+  expect_s3_class(plot_ending_seasons(pop$endings), "ggplot")
+})
+
+test_that("the analysis-page forecast builders return figures on the toy scores", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("patchwork")
+  scores <- example_target("naive_baseline_scores")
+  expect_equal(unname(forecast_rung_labels()["drafted"]), "Drafted")
+  expect_s3_class(
+    plot_forecast_panels(scores, "national_football_league_entry"),
+    "patchwork"
+  )
+  expect_s3_class(plot_forecast_groups(scores), "ggplot")
+})

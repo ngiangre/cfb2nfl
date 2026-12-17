@@ -1,5 +1,11 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The Analysis page tells one story in sections (decision
+  [0075](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0075-analysis-page-narrative.md)):
+  the study population flow, the season-by-season endings, the seasons the
+  forecast covers, then the naive-baseline predictions. The cards
+  `career-study-population` and `naive-baseline` graduated to it, and their
+  figure builders moved to `R/draft_cards.R`.
 - The rolling-origin evaluation and the naive baseline (feature F17, issue
   [#230](https://github.com/ngiangre/cfb2nfl/issues/230), decision
   [0074](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0074-naive-baseline-and-pass-rule.md)).

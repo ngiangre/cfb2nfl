@@ -7,7 +7,8 @@ vignette: >
 ---
 
 Write-ups and notes. We start by **describing** who gets drafted, then explore
-associations, then build and honestly evaluate forecasts.
+associations, then build and honestly evaluate forecasts. The figures here run
+as one story: the study population, the seasons it covers, then the forecasts.
 
 ## What we know {#what-we-know}
 
@@ -23,13 +24,24 @@ root <- Sys.getenv("CFB2NFL_ROOT")
 if (!nzchar(root)) root <- pkgload::pkg_path()
 knitr::opts_knit$set(root.dir = root)
 pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
 con <- DBI::dbConnect(
   duckdb::duckdb(),
   file.path(root, "data", "cfb2nfl.duckdb"),
   read_only = TRUE
 )
+release <- data_release_date()
+register_membership_readers(con)
 risk <- eligible_risk_set(dplyr::collect(dplyr::tbl(con, "outcomes")))
-DBI::dbDisconnect(con, shutdown = TRUE)
+outcomes <- DBI::dbReadTable(con, "outcomes")
+scores <- dplyr::collect(dplyr::tbl(con, "naive_baseline_scores"))
+# One position and team per player-season (a handful of ids repeat).
+roster_pos <- DBI::dbGetQuery(
+  con,
+  "SELECT playerId, season, any_value(position) AS position,
+          any_value(team) AS team
+   FROM roster GROUP BY playerId, season"
+)
 ```
 
 ### How often eligible seasons end in the NFL {#how-often-eligible-seasons-end-in-the-nfl}
@@ -53,6 +65,142 @@ p <- plot_outcome_ledger(outcome_ledger(risk)) +
 card_interactive(p, height_svg = 5)
 ```
 
+### The study population {#study-population}
+
+The forecast studies the players the flow chart ends at: everyone on a college
+roster, narrowed to the draft-eligible players with a recorded position. From
+the card [How many college players ever get a shot at the
+draft?](card-career-study-population.html), where the terms are defined.
+
+```{r}
+#| label: population-flow
+pop <- population_endings(outcomes, roster_pos)
+p_flow <- plot_population_flow(
+  pop$endings,
+  pop$never,
+  n_roster = dplyr::n_distinct(outcomes$person_identifier),
+  caption = card_caption(release)
+)
+card_interactive(p_flow, height_svg = 9.5)
+```
+
+The same paths, season by season: every roster player by the college season
+his career ended in, and each position group by the eligible season it ended
+in.
+
+```{r}
+#| label: final-seasons
+p_seasons <- plot_final_seasons(
+  outcomes,
+  roster_pos,
+  caption = card_caption(release)
+)
+card_interactive(p_seasons, width_svg = 12, height_svg = 7)
+```
+
+```{r}
+#| label: ending-seasons
+p_when <- plot_ending_seasons(pop$endings, caption = card_caption(release))
+card_interactive(p_when, width_svg = 13, height_svg = 7)
+```
+
+### The seasons we predict {#the-seasons-we-predict}
+
+A forecast is made about particular seasons: an eligible season whose next
+draft has happened is one we can score, and the naive baseline below scores
+the seasons feeding the 2022-2026 draft classes (highlighted). Every later
+figure is out-of-time: a model fitted on classes before the one it predicts.
+
+```{r}
+#| label: predicted-seasons
+by_season <- risk |>
+  count(.data$season, .data$draft_year) |>
+  mutate(
+    predicted = .data$draft_year %in% 2022:2026,
+    tip = sprintf(
+      "%s season, draft %s: %s eligible seasons%s",
+      .data$season,
+      .data$draft_year,
+      fmt(.data$n),
+      if_else(.data$predicted, ", predicted", "")
+    )
+  )
+p_predict <- ggplot2::ggplot(
+  by_season,
+  ggplot2::aes(.data$season, .data$n)
+) +
+  ggiraph::geom_col_interactive(
+    ggplot2::aes(tooltip = .data$tip, fill = .data$predicted),
+    width = 0.8
+  ) +
+  ggplot2::geom_text(
+    ggplot2::aes(label = fmt(.data$n), colour = .data$predicted),
+    angle = 90,
+    hjust = -0.1,
+    size = 3.2
+  ) +
+  ggplot2::scale_fill_manual(
+    values = c(`TRUE` = "grey25", `FALSE` = "#D1D5DB"),
+    guide = "none"
+  ) +
+  ggplot2::scale_colour_manual(
+    values = c(`TRUE` = "grey25", `FALSE` = "grey60"),
+    guide = "none"
+  ) +
+  ggplot2::scale_y_continuous(
+    labels = scales::label_comma(),
+    expand = ggplot2::expansion(mult = c(0, 0.18))
+  ) +
+  ggplot2::labs(
+    title = "The eligible seasons the forecast covers",
+    subtitle = "Dark: the seasons feeding the 2022-2026 draft classes the baseline scores",
+    x = "Season",
+    y = "Eligible seasons",
+    caption = card_caption(release)
+  ) +
+  theme_cfb2nfl()
+card_interactive(p_predict, width_svg = 11, height_svg = 5.5)
+```
+
+### What the obvious facts already forecast {#obvious-facts}
+
+The naive baseline: a logistic regression per draft class and rung on the fan
+heuristic — position group, recruiting stars, conference tier, eligible-season
+index and team — fitted only on classes before the one it predicts, and scored
+on that class (decision 0074). It is the bar every rung model must beat. From
+the card [What do the obvious facts already
+forecast?](card-naive-baseline.html), where the terms are defined.
+
+```{r}
+#| label: forecast-entry
+p_entry <- plot_forecast_panels(
+  scores,
+  "national_football_league_entry",
+  caption = card_caption(release)
+)
+card_interactive(p_entry, width_svg = 11, height_svg = 5.5)
+```
+
+```{r}
+#| label: forecast-drafted
+p_drafted <- plot_forecast_panels(
+  scores,
+  "drafted",
+  title = "The drafted rung, the same two charts",
+  caption = card_caption(release)
+)
+card_interactive(p_drafted, width_svg = 11, height_svg = 5.5)
+```
+
+Per position group, across all classes: a group whose dark dot sits close to
+its open dot is where a rung model has to win.
+
+```{r}
+#| label: forecast-groups
+p_groups <- plot_forecast_groups(scores, caption = card_caption(release))
+card_interactive(p_groups, width_svg = 10, height_svg = 5)
+```
+
 ## Building the foundation first
 
 Before fitting a single model, we built the scaffolding that makes results
@@ -70,3 +218,9 @@ lifting key coverage from ~29% to ~99.5%), and its weight is *static* per player
 
 Those are exactly the silent data issues we never want to discover *after*
 modeling. Next up: describe who gets drafted by position, team, and hometown.
+
+```{r}
+#| label: teardown
+#| include: false
+DBI::dbDisconnect(con, shutdown = TRUE)
+```
