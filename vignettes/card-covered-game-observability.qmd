@@ -3,7 +3,7 @@ title: "Does a full-time player show up in nearly every covered game?"
 aliases: [card-quarterback-game-coverage.html]
 image: card-thumbs/covered-game-observability.png
 image-alt: "Horizontal bar chart of the median share of covered games in which a full-time player recorded a statistic, by position; quarterback, running back, receiver, linebacker and special teams bars are dark and long, near the top of the scale, while the defensive and tight end bars are light grey and shorter. Further charts show the spread of covered games with a statistic, and one tile per season for seven named quarterbacks, dark grey where a season shows a statistic in one covered game or none."
-categories: ["Topic: Career shape", "Position: By position group", "Position: Quarterback", "Population: Stat-line seasons", "Population: Games", "Figure: Bar chart", "Figure: Distribution", "Figure: Heatmap", "Question: NFL entry forecast"]
+categories: ["Topic: Career shape", "Position: By position group", "Position: Quarterback", "Population: Stat-line seasons", "Population: Games", "Figure: Bar chart", "Figure: Distribution", "Figure: Heatmap", "Question: Exit forecast"]
 status: investigation
 graduated_to: null
 terms: [covered-game, full-time-season, position-group, redshirt-shaped-season, player-season]

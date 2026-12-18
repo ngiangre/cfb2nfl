@@ -7,7 +7,7 @@ status: sketch
 graduated_to: null
 followups:
   - text: "An open question the figure raises?"
-    link: "Question: NFL entry forecast"
+    link: "Question: Exit forecast"
 ---
 
 ```{r}

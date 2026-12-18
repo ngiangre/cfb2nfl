@@ -3,7 +3,7 @@ title: "How often does an eligible college season end in the draft or the NFL?"
 aliases: [2026-10-24-outcome-prevalence.html, card-end-of-season-status.html]
 image: card-thumbs/outcome-ledger.png
 image-alt: "Bar chart of the share of draft-eligible college seasons that end drafted, signed as an undrafted free agent, or in NFL entry by either route, each with a confidence interval; the highlighted draft bar is about three in every hundred seasons, and NFL entry by either route about seven. Further charts split the draft by round and every eligible season by how it ended, still playing next season by far the most common."
-categories: ["Topic: Draft outcomes", "Topic: Career shape", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: NFL entry forecast", "Question: Drafted forecast", "Question: Undrafted entry forecast", "Question: Career ends", "Question: Draft round"]
+categories: ["Topic: Draft outcomes", "Topic: Career shape", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Exit forecast", "Question: Draft round"]
 status: graduated
 graduated_to: analysis.html#how-often-eligible-seasons-end-in-the-nfl
 terms: [player-season, eligible-season, known-outcome, drafted, signed-undrafted, nfl-entry, still-playing, exhausted-undrafted, left-the-data, confidence-interval, seasons-and-players]

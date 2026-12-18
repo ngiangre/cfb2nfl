@@ -2,7 +2,7 @@
 title: "Are players drafted less often after their head coach changes?"
 image: card-thumbs/coach-change-draft-rate.png
 image-alt: "Bars for four routes of draft-eligible FBS seasons: drafted in green and NFL entry in dark grey, each with a 95 percent interval. Seasons that stayed with the same head coach show a higher share drafted than seasons that stayed through a new head coach; a line separates the two stayed routes from the two transfer routes, whose intervals are wide because they rest on far fewer seasons."
-categories: ["Topic: Coaches", "Topic: Movement", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Head coach effect", "Question: NFL entry forecast", "Question: Drafted forecast"]
+categories: ["Topic: Coaches", "Topic: Movement", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Head coach effect", "Question: Exit forecast"]
 status: investigation
 graduated_to: null
 terms: [coach-change, followed-coach, coach-reading, eligible-season, drafted, nfl-entry, confidence-interval, head-coach, competition-tier, seasons-and-players]
@@ -10,9 +10,9 @@ followups:
   - text: "Separate the coach from the program: compare the same coach at two schools, or add the program's strength to the comparison."
     link: "Question: Head coach effect"
   - text: "Does a coach change add to the NFL entry forecast on held-out draft classes? That is predictive gain, not a cause."
-    link: "Question: NFL entry forecast"
+    link: "Question: Exit forecast"
   - text: "Does a coach change add to the drafted forecast on held-out draft classes?"
-    link: "Question: Drafted forecast"
+    link: "Question: Exit forecast"
 ---
 
 ```{r}

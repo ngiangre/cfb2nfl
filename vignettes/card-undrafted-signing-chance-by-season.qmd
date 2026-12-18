@@ -2,15 +2,15 @@
 title: "If a player is not drafted, how likely is he to sign undrafted?"
 image: card-thumbs/undrafted-signing-chance-by-season.png
 image-alt: "Stacked percent bar chart, one bar per eligible season number, splitting the draft-eligible college seasons not followed by a pick into signed as an undrafted free agent (purple), eligibility ended undrafted, gone the next season for an unknown reason, and still playing in college (pale greys); each bar is labelled with the purple share of the careers that ended that season, 4 to 16 percent, and the still-playing share is labelled where it is large; the purple share is smallest in the first eligible season, when most of the bar is still playing, and grows as the still-playing share shrinks. A second panel repeats it within each position group."
-categories: ["Topic: Draft outcomes", "Position: All positions", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Career ends", "Question: Signs if career ended undrafted"]
+categories: ["Topic: Draft outcomes", "Position: All positions", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Exit forecast"]
 status: sketch
 graduated_to: null
 terms: [eligible-season-number, known-outcome, drafted, signed-undrafted, exhausted-undrafted, left-the-data, still-playing, position-group]
 followups:
   - text: "Among undrafted players whose college career has ended, which in-career signals separate those who sign from those who do not?"
-    link: "Question: Signs if career ended undrafted"
+    link: "Question: Exit forecast"
   - text: "How much of a career ending does the eligibility clock alone predict?"
-    link: "Question: Career ends"
+    link: "Question: Exit forecast"
 ---
 
 ```{r}

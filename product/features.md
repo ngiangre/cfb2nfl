@@ -357,34 +357,64 @@ acceptance criteria.
 
 ### F17 · Per-position draft forecast (explanatory and predictive)
 
-- **Goals:** G2 · **Personas:** P1, P2 · **Status:** idea
+- **Goals:** G2 · **Personas:** P1, P2 · **Status:** in progress
 - **Links:** VISION §5–§7, decision 0058; `R/model.R` is a placeholder
 - **Why:** the project's big initiative (VISION §1): after each season, how
   likely is a player to enter the NFL, be drafted or sign undrafted, and in
   which round. The 2027 draft is the first milestone (decision 0058).
 - **Acceptance criteria:**
-  - [ ] Each of the six forecast questions in `inst/cards/questions.yml`
-    has its six-part spec (decisions 0058, 0059) and at least one card that
-    justifies it.
-  - [ ] The naive baseline (position, recruiting stars with "unrated" a
-    category, conference tier, eligible-season index) is scored by rolling
-    origin over the 2022–2026 classes: log loss, calibration and top-N
-    precision, each with its fold-to-fold spread.
-  - [ ] The NFL entry model, per position group with a declared training
-    window per feature tier, is scored on the same folds and either beats
-    the baseline or the card says by how much it falls short.
-  - [ ] The drafted, undrafted, career-end and round questions are scored
-    only after the rung above them passes, with the coherence checks
-    (direct vs combined P(UDFA); P(career ends) ≥ P(drafted); P(entry) vs
-    P(drafted) + P(UDFA); decision 0059) reported.
+  - [x] Each forecast question in `inst/cards/questions.yml` has its six-part
+    spec (decisions 0058, 0059, 0076) and cards that justify it: one
+    `Exit forecast` (the five readings merged, decision 0076 item 9) and
+    `Draft round`.
+  - [x] The fan heuristic (position, recruiting stars with "unrated" a
+    category, conference tier, eligible-season index, team) is scored by
+    rolling origin over the 2022–2026 classes: joint log loss, per-state
+    calibration, predicted exits and top-N precision, each with a bootstrap
+    interval (decision 0076).
+  - [x] The registry declares the stage-1 model's terms: a
+    `model_terms:` field on `inst/ontology/features.yml` (e.g.
+    `eligible_season_index:factor`, `hs_rating:eligible_season_index`) that
+    `contract_timing()` gates to in-career-or-earlier features only. No new
+    outcome label: the response is the existing `status_end_of_season`.
+  - [x] The exit model, per position group with a declared training window per
+    feature tier, is scored on the same folds; the page reports where it ranks
+    well (15–28 points above a guess) and where it over-predicts the rare
+    exits.
+  - [x] The exit question is one two-stage model (plan:
+    `plans/two-stage-forecast.md`). Stage 1 predicts, per draft-eligible
+    player-season, the mutually exclusive state at the end of the season
+    (`status_end_of_season`: continuing / drafted / signed undrafted free
+    agent / final roster season without NFL entry / left the data; the
+    row-by-row `status_end_of_season`, not a career-level reclassification)
+    with a discrete-time multinomial model (`nnet::multinom`), `censored`
+    rows dropped; every row keeps its state, no data is dropped for the
+    mixing of early exits and used-up eligibility, and the probabilities sum
+    to one by construction.
+    Stage 2 (draft round and pick given drafted) waits until stage 1 passes.
+  - [x] Stage 1 is a `nnet::multinom` with team as a plain factor (decision
+    0074's feature set), team-free `mgcv` GAM rejected on cost: 535 s against
+    12.9 s on synthetic data of the real shape. The season-varying baseline
+    hazard enters as `eligible_season_index` (factor) and its interaction
+    with recruiting rating as declared model terms.
+  - [x] Every term is interacted with position group (one fit per group), so
+    slopes and intercepts differ by position; thin groups merge into `other`
+    by a declared minimum-count rule, and any state a group never sees is
+    reported rather than silently predicted.
+  - [x] Stage 1 is scored on the rolling-origin folds with multinomial log
+    loss, per-event calibration, predicted against observed exits and top-N
+    precision on the entry ranking, each with a bootstrap interval clustered
+    by person; the row-level probabilities are published so the page derives
+    its threshold curves; the `left_data`-as-state versus dropped sensitivity
+    is reported; the analysis page's rung panels are replaced.
   - [ ] Before the 2027 draft, the after-season forecast for every
     draft-eligible player is frozen as its own release
     (`forecast-2027-after-season`: predictions, training-table snapshot,
     manifest), and a card scores it after the draft.
   - [ ] A fan can look up a named player and see their forecast
     probabilities (Explorer or a card).
-- **Out of scope:** combine data (F27); pick-level prediction; causal
-  claims.
+- **Out of scope:** combine data (F27); pick-level prediction until stage 2
+  (draft round and pick given drafted) is taken up; causal claims.
 - **Cost:** 0 CFBD calls for the models; the play-level tier relies on the
   2023–2024 play-stats backfill (about 1,700 calls per season, spread over
   months, F04).
@@ -411,12 +441,13 @@ acceptance criteria.
 - [ ] [#229](https://github.com/ngiangre/cfb2nfl/issues/229) feat(model): forecast features in model_table, by feature tier and position group (F17)
 - [ ] [#230](https://github.com/ngiangre/cfb2nfl/issues/230) feat(model): rolling-origin evaluation, the naive baseline and the pass rule (F17)
 - [ ] [#231](https://github.com/ngiangre/cfb2nfl/issues/231) feat(model): the NFL entry model per position group, scored against the baseline (F17)
-- [ ] [#232](https://github.com/ngiangre/cfb2nfl/issues/232) feat(model): the drafted rung (F17)
-- [ ] [#233](https://github.com/ngiangre/cfb2nfl/issues/233) feat(model): the undrafted and career-end rungs with coherence checks (F17)
-- [ ] [#234](https://github.com/ngiangre/cfb2nfl/issues/234) feat(model): the draft-round rung given drafted (F17)
+- [ ] [#232](https://github.com/ngiangre/cfb2nfl/issues/232) feat(model): stage-1 exit model: decision, registry, response and fit (F17)
+- [ ] [#233](https://github.com/ngiangre/cfb2nfl/issues/233) feat(model): score the stage-1 exit model and replace the rung panels (F17)
+- [ ] [#234](https://github.com/ngiangre/cfb2nfl/issues/234) feat(model): stage-2 draft round and pick conditional on drafted (F17)
 - [ ] [#235](https://github.com/ngiangre/cfb2nfl/issues/235) feat(release): freeze forecast-2027-after-season before the draft and score it after (F17)
 - [ ] [#236](https://github.com/ngiangre/cfb2nfl/issues/236) feat(explorer): look up a named player's forecast probabilities (F17)
 - [x] [PR #237](https://github.com/ngiangre/cfb2nfl/pull/237) docs(product): ship F22, link the F17 forecast issues, renumber F26 slice 1 decision
+- [x] [PR #268](https://github.com/ngiangre/cfb2nfl/pull/268) feat(model): the forecast input scaffolding (F17, #229)
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one
