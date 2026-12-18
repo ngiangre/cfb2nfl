@@ -39,6 +39,11 @@ fabricated 0.
 decision 0058 \code{feature_tier} (\code{roster_recruiting_team}, \code{season_stats}
 or \code{play_level}) and a \code{training_classes} of \code{all} or a \code{YYYY:YYYY}
 draft-class range.
+\item \strong{Model terms look back too} (decision 0076). Every term the exit model
+enters names its components in \code{model_terms}, and each component is a
+declared feature, a declared model column (the eligibility clock on
+\code{outcomes}) or a context column with an in-career-or-earlier epoch. A
+term over a label fails, so the forecast cannot read its own answer.
 }
 }
 \examples{
@@ -69,6 +74,8 @@ Other contracts:
 \code{\link[=contract_dimension_person]{contract_dimension_person()}},
 \code{\link[=contract_dimension_place]{contract_dimension_place()}},
 \code{\link[=contract_dimension_season]{contract_dimension_season()}},
+\code{\link[=contract_exit_predictions]{contract_exit_predictions()}},
+\code{\link[=contract_exit_scores]{contract_exit_scores()}},
 \code{\link[=contract_explorer_careers]{contract_explorer_careers()}},
 \code{\link[=contract_explorer_combine]{contract_explorer_combine()}},
 \code{\link[=contract_explorer_players]{contract_explorer_players()}},
@@ -86,7 +93,6 @@ Other contracts:
 \code{\link[=contract_fact_play]{contract_fact_play()}},
 \code{\link[=contract_fact_team_game]{contract_fact_team_game()}},
 \code{\link[=contract_forecast_risk_set]{contract_forecast_risk_set()}},
-\code{\link[=contract_forecast_scores]{contract_forecast_scores()}},
 \code{\link[=contract_foreign_keys]{contract_foreign_keys()}},
 \code{\link[=contract_game_player_stats]{contract_game_player_stats()}},
 \code{\link[=contract_game_production]{contract_game_production()}},

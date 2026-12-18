@@ -146,6 +146,7 @@ leaf_palette <- function() {
     ends[c(
       "Signed undrafted",
       "Eligibility ended, undrafted",
+      "Left the data",
       "Still playing"
     )],
     "Position not recorded" = "#E5E7EB",

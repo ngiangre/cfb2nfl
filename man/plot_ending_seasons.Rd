@@ -2,22 +2,27 @@
 % Please edit documentation in R/draft_cards.R
 \name{plot_ending_seasons}
 \alias{plot_ending_seasons}
-\title{Figure: when careers end, ending by ending}
+\title{Figure: when each outcome happens in a college career}
 \usage{
-plot_ending_seasons(endings, caption = NULL)
+plot_ending_seasons(endings, caption = NULL, seasons = 2022:2026)
 }
 \arguments{
 \item{endings}{Labelled career endings (\code{\link[=population_endings]{population_endings()}}).}
 
 \item{caption}{The figure caption.}
+
+\item{seasons}{Final college seasons to break out; earlier seasons count
+only in the All column.}
 }
 \value{
 A ggplot with \code{ggiraph} tooltips.
 }
 \description{
-Players of each position group by the eligible season their career ended
-in, one panel per ending, still playing counted at its last season observed
-(F22).
+One row of panels per position group and one column per final college
+season plus a pooled All column. Each player counts as playing in every
+eligible season he reaches and takes his ending's row in the season it
+happens; the counts are of the position group's players still eligible
+that season, on a log scale to follow them as careers lengthen (F22).
 }
 \examples{
 \dontrun{
@@ -57,12 +62,13 @@ Other card helpers:
 \code{\link[=early_stop_comparison]{early_stop_comparison()}},
 \code{\link[=eligible_risk_set]{eligible_risk_set()}},
 \code{\link[=ending_palette]{ending_palette()}},
+\code{\link[=exit_state_labels]{exit_state_labels()}},
+\code{\link[=exit_state_palette]{exit_state_palette()}},
 \code{\link[=expected_draftees]{expected_draftees()}},
 \code{\link[=feature_ids]{feature_ids()}},
 \code{\link[=figure_text]{figure_text()}},
 \code{\link[=final_endings]{final_endings()}},
 \code{\link[=fit_tier_curves]{fit_tier_curves()}},
-\code{\link[=forecast_rung_labels]{forecast_rung_labels()}},
 \code{\link[=game_bands]{game_bands()}},
 \code{\link[=game_drive_arrows]{game_drive_arrows()}},
 \code{\link[=game_drives]{game_drives()}},
@@ -100,9 +106,11 @@ Other card helpers:
 \code{\link[=observability_by_position]{observability_by_position()}},
 \code{\link[=outcome_ledger]{outcome_ledger()}},
 \code{\link[=play_log_names]{play_log_names()}},
+\code{\link[=plot_exit_breakdown]{plot_exit_breakdown()}},
+\code{\link[=plot_exit_calibration]{plot_exit_calibration()}},
+\code{\link[=plot_exit_predicted_observed]{plot_exit_predicted_observed()}},
+\code{\link[=plot_exit_top_n]{plot_exit_top_n()}},
 \code{\link[=plot_final_seasons]{plot_final_seasons()}},
-\code{\link[=plot_forecast_groups]{plot_forecast_groups()}},
-\code{\link[=plot_forecast_panels]{plot_forecast_panels()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
 \code{\link[=plot_population_flow]{plot_population_flow()}},
 \code{\link[=population_endings]{population_endings()}},

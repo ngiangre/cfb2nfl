@@ -1,0 +1,145 @@
+dataset: exit_model_scores
+source: derived in-pipeline (build_exit_model_scores(model_table, person_season, outcomes); decision 0076)
+grain: one draft-class fold (or the across-classes row) × variant × scope × event
+key: (draft_class, variant, scope, position_group, event)
+description: >
+  The stage-1 exit model's out-of-time scores (F17, decision 0076): one
+  multinomial fit per position group over the five mutually exclusive
+  end-of-season states, fitted on every season whose label settled before the
+  fold's draft class and scored on the class's own eligible seasons. The
+  `full` variant enters the eligible-season clock as a factor and interacts it
+  with the recruiting rating; `additive` is the ablation. Each score row is
+  one event: a state (predicted exits against the real count, and the
+  calibration of its probability), the national_football_league_entry
+  ranking (top-N precision at the real entrant count with its confusion
+  table), or `joint` (the multinomial log loss). Every metric carries a
+  2.5%/97.5% percentile interval from 200 resamples of the scored rows
+  clustered by person, with no refit. The across-classes row (draft_class NA)
+  is the mean of the fold metrics with the counts summed.
+columns:
+  - name: draft_class
+    type: int32
+    description: The draft class the fold forecasts (Y); NA on the across-classes row.
+    provenance: derived (outcomes.draft_year)
+  - name: variant
+    type: string
+    description: >
+      Which model was scored: full (the shipped model) or additive (the
+      season-term ablation, reported as a diagnostic and not a gate).
+    provenance: derived (fit_exit_model())
+  - name: scope
+    type: string
+    description: pooled (every scored row of the fold) or position_group (one group's rows).
+    provenance: derived
+  - name: position_group
+    type: string
+    description: The scored position group; NA on pooled rows.
+    provenance: derived (model_table.position_group)
+  - name: event
+    type: string
+    description: >
+      The scored event: one of the five end-of-season states, the
+      national_football_league_entry ranking (drafted plus signed undrafted),
+      or joint (the whole distribution, which carries the multinomial log
+      loss).
+    provenance: derived (exit_states())
+  - name: n_train
+    type: int32
+    description: Rows the fold's model trained on (labels settled before the class).
+    provenance: derived
+  - name: n_test
+    type: int32
+    description: Rows the fold's model scored (the class's eligible seasons).
+    provenance: derived
+  - name: log_loss
+    type: double
+    description: >
+      The joint row's multinomial log loss, the mean of minus the log
+      probability of the state that happened. Not comparable with the retired
+      per-rung numbers (different question, different scale).
+    provenance: derived (exit_metrics())
+  - name: calibration_intercept
+    type: double
+    description: >
+      Intercept of the logistic recalibration of the state's probability
+      against its 0/1 indicator; above 0 the state happened more often than
+      predicted.
+    provenance: derived
+  - name: calibration_slope
+    type: double
+    description: Slope of the same recalibration; below 1 the probabilities are too spread out.
+    provenance: derived
+  - name: top_n
+    type: int32
+    description: N of the entry ranking's top-N score, the fold's real entrants.
+    provenance: derived
+  - name: top_n_precision
+    type: double
+    description: Share of the top-N entry ranking that really entered the NFL.
+    provenance: derived
+  - name: true_positives
+    type: int32
+    description: Entrants the top-N cut caught.
+    provenance: derived
+  - name: false_positives
+    type: int32
+    description: Rows the cut called entrants that were not.
+    provenance: derived
+  - name: false_negatives
+    type: int32
+    description: Entrants the cut left out.
+    provenance: derived
+  - name: true_negatives
+    type: int32
+    description: Non-entrants the cut correctly left out.
+    provenance: derived
+  - name: predicted_exits
+    type: double
+    description: >
+      The event's probabilities summed over the scored rows: the exits the
+      model expects. The five states add up to `n_test`.
+    provenance: derived
+  - name: real_exits
+    type: int32
+    description: The scored rows that really ended in the event.
+    provenance: derived
+  - name: log_loss_ci_low
+    type: double
+    description: Lower 2.5% end of the log loss's bootstrap interval.
+    provenance: derived (exit_metrics_interval())
+  - name: log_loss_ci_high
+    type: double
+    description: Upper 97.5% end of the same interval.
+    provenance: derived (exit_metrics_interval())
+  - name: calibration_intercept_ci_low
+    type: double
+    description: Lower end of the intercept's bootstrap interval.
+    provenance: derived (exit_metrics_interval())
+  - name: calibration_intercept_ci_high
+    type: double
+    description: Upper end of the intercept's interval.
+    provenance: derived (exit_metrics_interval())
+  - name: calibration_slope_ci_low
+    type: double
+    description: Lower end of the slope's bootstrap interval.
+    provenance: derived (exit_metrics_interval())
+  - name: calibration_slope_ci_high
+    type: double
+    description: Upper end of the slope's interval.
+    provenance: derived (exit_metrics_interval())
+  - name: top_n_precision_ci_low
+    type: double
+    description: Lower end of the top-N precision's bootstrap interval.
+    provenance: derived (exit_metrics_interval())
+  - name: top_n_precision_ci_high
+    type: double
+    description: Upper end of the precision's interval.
+    provenance: derived (exit_metrics_interval())
+  - name: predicted_exits_ci_low
+    type: double
+    description: Lower end of the predicted-exits bootstrap interval.
+    provenance: derived (exit_metrics_interval())
+  - name: predicted_exits_ci_high
+    type: double
+    description: Upper end of the predicted-exits interval.
+    provenance: derived (exit_metrics_interval())

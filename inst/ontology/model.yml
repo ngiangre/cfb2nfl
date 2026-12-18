@@ -237,7 +237,11 @@ classes:
     source: hand-edited
     parent: generically_dependent_continuant
   - code: forecast_score
-    definition: "One out-of-time score of a forecast rung on one draft-class fold and scope (decision 0074)."
+    definition: "One out-of-time score of a forecast on one draft-class fold, scope and event (decision 0076)."
+    source: hand-edited
+    parent: generically_dependent_continuant
+  - code: exit_model_prediction
+    definition: "One scored player-season of the stage-1 exit model: the observed end-of-season state and the predicted probability of each state (decision 0076)."
     source: hand-edited
     parent: generically_dependent_continuant
   - code: audit_record
@@ -1583,10 +1587,6 @@ properties:
     kind: datatype
     range: integer
     definition: "The draft class a forecast fold scores (Y); NA when the score pools the folds."
-  - code: forecast_rung
-    kind: datatype
-    range: string
-    definition: "The scored rung of the forecast ladder (decision 0058)."
   - code: fold_train_rows
     kind: datatype
     range: integer
@@ -1619,18 +1619,58 @@ properties:
     kind: datatype
     range: numeric
     definition: "Share of the top-N rows by probability that are true events."
-  - code: predicted_entrants
-    kind: datatype
-    range: numeric
-    definition: "Sum of a forecast's probabilities over the scored rows."
-  - code: real_entrants
-    kind: datatype
-    range: integer
-    definition: "The scored rows' real entrants."
   - code: score_scope
     kind: datatype
     range: string
     definition: "Whether a forecast score pools all rows of a fold or scores one position group."
+  - code: forecast_variant
+    kind: datatype
+    range: string
+    definition: "Which exit model was scored: full (the season clock as a factor, interacted with the rating) or additive (the season-terms ablation)."
+  - code: forecast_event
+    kind: datatype
+    range: string
+    definition: "The scored event: one end-of-season state, the national_football_league_entry ranking, or joint (the whole state distribution)."
+  - code: exit_state
+    kind: datatype
+    range: string
+    definition: "The state a draft-eligible season ended in (decision 0076): continuing, drafted, signed_undrafted_free_agent, final_roster_season_without_national_football_league_entry or left_data."
+  - code: predicted_exits
+    kind: datatype
+    range: numeric
+    definition: "A state's predicted probabilities summed over the scored rows: the exits the model expects."
+  - code: real_exits
+    kind: datatype
+    range: integer
+    definition: "The scored rows that really ended in the state."
+  - code: interval_low
+    kind: datatype
+    range: numeric
+    definition: "The lower end of a metric's 2.5% bootstrap interval, resampling people rather than rows."
+  - code: interval_high
+    kind: datatype
+    range: numeric
+    definition: "The upper end of the same 97.5% bootstrap interval."
+  - code: state_probability
+    kind: datatype
+    range: numeric
+    definition: "The exit model's predicted probability that one scored player-season ended in the state the column names."
+  - code: true_positives
+    kind: datatype
+    range: integer
+    definition: "Events a forecast's cut called correctly."
+  - code: false_positives
+    kind: datatype
+    range: integer
+    definition: "Non-events a forecast's cut called as events."
+  - code: false_negatives
+    kind: datatype
+    range: integer
+    definition: "Events a forecast's cut left out, the misses."
+  - code: true_negatives
+    kind: datatype
+    range: integer
+    definition: "Non-events a forecast's cut correctly left out."
   - code: number_exits
     kind: datatype
     range: integer
@@ -2906,20 +2946,24 @@ tables:
         property: status_end_of_season
       - name: declared_early
         property: declared_early
-  - name: naive_baseline_scores
+  - name: exit_model_scores
     class: forecast_score
     source_named: true
     columns:
       - name: draft_class
         property: draft_class
-      - name: rung
-        property: forecast_rung
+      - name: variant
+        property: forecast_variant
+      - name: scope
+        property: score_scope
+      - name: position_group
+        property: position_group
+      - name: event
+        property: forecast_event
       - name: n_train
         property: fold_train_rows
       - name: n_test
         property: fold_test_rows
-      - name: n_events
-        property: fold_events
       - name: log_loss
         property: forecast_log_loss
       - name: calibration_intercept
@@ -2930,14 +2974,66 @@ tables:
         property: top_n
       - name: top_n_precision
         property: top_n_precision
-      - name: predicted_entrants
-        property: predicted_entrants
-      - name: real_entrants
-        property: real_entrants
-      - name: scope
-        property: score_scope
+      - name: true_positives
+        property: true_positives
+      - name: false_positives
+        property: false_positives
+      - name: false_negatives
+        property: false_negatives
+      - name: true_negatives
+        property: true_negatives
+      - name: predicted_exits
+        property: predicted_exits
+      - name: real_exits
+        property: real_exits
+      - name: log_loss_ci_low
+        property: interval_low
+      - name: log_loss_ci_high
+        property: interval_high
+      - name: calibration_intercept_ci_low
+        property: interval_low
+      - name: calibration_intercept_ci_high
+        property: interval_high
+      - name: calibration_slope_ci_low
+        property: interval_low
+      - name: calibration_slope_ci_high
+        property: interval_high
+      - name: top_n_precision_ci_low
+        property: interval_low
+      - name: top_n_precision_ci_high
+        property: interval_high
+      - name: predicted_exits_ci_low
+        property: interval_low
+      - name: predicted_exits_ci_high
+        property: interval_high
+  - name: exit_model_predictions
+    class: exit_model_prediction
+    source_named: true
+    columns:
+      - name: playerId
+        property: player_id
+      - name: season
+        property: season
+      - name: person_identifier
+        property: person_identifier
+      - name: draft_class
+        property: draft_class
       - name: position_group
         property: position_group
+      - name: status_end_of_season
+        property: exit_state
+      - name: probability_continuing
+        property: state_probability
+      - name: probability_drafted
+        property: state_probability
+      - name: probability_signed_undrafted_free_agent
+        property: state_probability
+      - name: probability_final_roster_season_without_national_football_league_entry
+        property: state_probability
+      - name: probability_left_data
+        property: state_probability
+      - name: probability_national_football_league_entry
+        property: state_probability
   - name: person_season
     class: person_season
     source_named: true
@@ -3859,6 +3955,11 @@ foreign_keys:
     references_table: dimension_person
     references_column: person_key
   - table: person_season
+    column: person_identifier
+    property: is_about_identifier
+    references_table: dimension_identifier
+    references_column: identifier_value
+  - table: exit_model_predictions
     column: person_identifier
     property: is_about_identifier
     references_table: dimension_identifier

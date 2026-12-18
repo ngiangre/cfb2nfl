@@ -496,7 +496,14 @@ cfb:person_membership
 cfb:forecast_score
     a owl:Class ;
     rdfs:label "forecast score" ;
-    skos:definition "One out-of-time score of a forecast rung on one draft-class fold and scope (decision 0074)." ;
+    skos:definition "One out-of-time score of a forecast on one draft-class fold, scope and event (decision 0076)." ;
+    dcterms:source "hand-edited" ;
+    rdfs:subClassOf obo:BFO_0000031 .
+
+cfb:exit_model_prediction
+    a owl:Class ;
+    rdfs:label "exit model prediction" ;
+    skos:definition "One scored player-season of the stage-1 exit model: the observed end-of-season state and the predicted probability of each state (decision 0076)." ;
     dcterms:source "hand-edited" ;
     rdfs:subClassOf obo:BFO_0000031 .
 
@@ -2484,12 +2491,6 @@ cfb:draft_class
     skos:definition "The draft class a forecast fold scores (Y); NA when the score pools the folds." ;
     rdfs:range xsd:integer .
 
-cfb:forecast_rung
-    a owl:DatatypeProperty ;
-    rdfs:label "forecast rung" ;
-    skos:definition "The scored rung of the forecast ladder (decision 0058)." ;
-    rdfs:range xsd:string .
-
 cfb:fold_train_rows
     a owl:DatatypeProperty ;
     rdfs:label "fold train rows" ;
@@ -2538,23 +2539,83 @@ cfb:top_n_precision
     skos:definition "Share of the top-N rows by probability that are true events." ;
     rdfs:range xsd:double .
 
-cfb:predicted_entrants
-    a owl:DatatypeProperty ;
-    rdfs:label "predicted entrants" ;
-    skos:definition "Sum of a forecast's probabilities over the scored rows." ;
-    rdfs:range xsd:double .
-
-cfb:real_entrants
-    a owl:DatatypeProperty ;
-    rdfs:label "real entrants" ;
-    skos:definition "The scored rows' real entrants." ;
-    rdfs:range xsd:integer .
-
 cfb:score_scope
     a owl:DatatypeProperty ;
     rdfs:label "score scope" ;
     skos:definition "Whether a forecast score pools all rows of a fold or scores one position group." ;
     rdfs:range xsd:string .
+
+cfb:forecast_variant
+    a owl:DatatypeProperty ;
+    rdfs:label "forecast variant" ;
+    skos:definition "Which exit model was scored: full (the season clock as a factor, interacted with the rating) or additive (the season-terms ablation)." ;
+    rdfs:range xsd:string .
+
+cfb:forecast_event
+    a owl:DatatypeProperty ;
+    rdfs:label "forecast event" ;
+    skos:definition "The scored event: one end-of-season state, the national_football_league_entry ranking, or joint (the whole state distribution)." ;
+    rdfs:range xsd:string .
+
+cfb:exit_state
+    a owl:DatatypeProperty ;
+    rdfs:label "exit state" ;
+    skos:definition "The state a draft-eligible season ended in (decision 0076): continuing, drafted, signed_undrafted_free_agent, final_roster_season_without_national_football_league_entry or left_data." ;
+    rdfs:range xsd:string .
+
+cfb:predicted_exits
+    a owl:DatatypeProperty ;
+    rdfs:label "predicted exits" ;
+    skos:definition "A state's predicted probabilities summed over the scored rows: the exits the model expects." ;
+    rdfs:range xsd:double .
+
+cfb:real_exits
+    a owl:DatatypeProperty ;
+    rdfs:label "real exits" ;
+    skos:definition "The scored rows that really ended in the state." ;
+    rdfs:range xsd:integer .
+
+cfb:interval_low
+    a owl:DatatypeProperty ;
+    rdfs:label "interval low" ;
+    skos:definition "The lower end of a metric's 2.5% bootstrap interval, resampling people rather than rows." ;
+    rdfs:range xsd:double .
+
+cfb:interval_high
+    a owl:DatatypeProperty ;
+    rdfs:label "interval high" ;
+    skos:definition "The upper end of the same 97.5% bootstrap interval." ;
+    rdfs:range xsd:double .
+
+cfb:state_probability
+    a owl:DatatypeProperty ;
+    rdfs:label "state probability" ;
+    skos:definition "The exit model's predicted probability that one scored player-season ended in the state the column names." ;
+    rdfs:range xsd:double .
+
+cfb:true_positives
+    a owl:DatatypeProperty ;
+    rdfs:label "true positives" ;
+    skos:definition "Events a forecast's cut called correctly." ;
+    rdfs:range xsd:integer .
+
+cfb:false_positives
+    a owl:DatatypeProperty ;
+    rdfs:label "false positives" ;
+    skos:definition "Non-events a forecast's cut called as events." ;
+    rdfs:range xsd:integer .
+
+cfb:false_negatives
+    a owl:DatatypeProperty ;
+    rdfs:label "false negatives" ;
+    skos:definition "Events a forecast's cut left out, the misses." ;
+    rdfs:range xsd:integer .
+
+cfb:true_negatives
+    a owl:DatatypeProperty ;
+    rdfs:label "true negatives" ;
+    skos:definition "Non-events a forecast's cut correctly left out." ;
+    rdfs:range xsd:integer .
 
 cfb:number_exits
     a owl:DatatypeProperty ;
@@ -3210,10 +3271,15 @@ cfb:wall_clock
     rdfs:label "outcomes" ;
     :describes cfb:outcome .
 
-:table_naive_baseline_scores
+:table_exit_model_scores
     a owl:NamedIndividual, :Table ;
-    rdfs:label "naive_baseline_scores" ;
+    rdfs:label "exit_model_scores" ;
     :describes cfb:forecast_score .
+
+:table_exit_model_predictions
+    a owl:NamedIndividual, :Table ;
+    rdfs:label "exit_model_predictions" ;
+    :describes cfb:exit_model_prediction .
 
 :table_person_season
     a owl:NamedIndividual, :Table ;
@@ -7053,89 +7119,246 @@ cfb:wall_clock
     obo:BFO_0000050 :table_outcomes ;
     :represents cfb:declared_early .
 
-:column_naive_baseline_scores_draft_class
+:column_exit_model_scores_draft_class
     a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.draft_class" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
+    rdfs:label "exit_model_scores.draft_class" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
     :represents cfb:draft_class .
 
-:column_naive_baseline_scores_rung
+:column_exit_model_scores_variant
     a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.rung" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
-    :represents cfb:forecast_rung .
+    rdfs:label "exit_model_scores.variant" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:forecast_variant .
 
-:column_naive_baseline_scores_n_train
+:column_exit_model_scores_scope
     a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.n_train" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
-    :represents cfb:fold_train_rows .
-
-:column_naive_baseline_scores_n_test
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.n_test" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
-    :represents cfb:fold_test_rows .
-
-:column_naive_baseline_scores_n_events
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.n_events" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
-    :represents cfb:fold_events .
-
-:column_naive_baseline_scores_log_loss
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.log_loss" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
-    :represents cfb:forecast_log_loss .
-
-:column_naive_baseline_scores_calibration_intercept
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.calibration_intercept" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
-    :represents cfb:calibration_intercept .
-
-:column_naive_baseline_scores_calibration_slope
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.calibration_slope" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
-    :represents cfb:calibration_slope .
-
-:column_naive_baseline_scores_top_n
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.top_n" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
-    :represents cfb:top_n .
-
-:column_naive_baseline_scores_top_n_precision
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.top_n_precision" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
-    :represents cfb:top_n_precision .
-
-:column_naive_baseline_scores_predicted_entrants
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.predicted_entrants" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
-    :represents cfb:predicted_entrants .
-
-:column_naive_baseline_scores_real_entrants
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.real_entrants" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
-    :represents cfb:real_entrants .
-
-:column_naive_baseline_scores_scope
-    a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.scope" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
+    rdfs:label "exit_model_scores.scope" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
     :represents cfb:score_scope .
 
-:column_naive_baseline_scores_position_group
+:column_exit_model_scores_position_group
     a owl:NamedIndividual, :Column ;
-    rdfs:label "naive_baseline_scores.position_group" ;
-    obo:BFO_0000050 :table_naive_baseline_scores ;
+    rdfs:label "exit_model_scores.position_group" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
     :represents cfb:position_group .
+
+:column_exit_model_scores_event
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.event" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:forecast_event .
+
+:column_exit_model_scores_n_train
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.n_train" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:fold_train_rows .
+
+:column_exit_model_scores_n_test
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.n_test" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:fold_test_rows .
+
+:column_exit_model_scores_log_loss
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.log_loss" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:forecast_log_loss .
+
+:column_exit_model_scores_calibration_intercept
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.calibration_intercept" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:calibration_intercept .
+
+:column_exit_model_scores_calibration_slope
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.calibration_slope" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:calibration_slope .
+
+:column_exit_model_scores_top_n
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.top_n" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:top_n .
+
+:column_exit_model_scores_top_n_precision
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.top_n_precision" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:top_n_precision .
+
+:column_exit_model_scores_true_positives
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.true_positives" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:true_positives .
+
+:column_exit_model_scores_false_positives
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.false_positives" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:false_positives .
+
+:column_exit_model_scores_false_negatives
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.false_negatives" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:false_negatives .
+
+:column_exit_model_scores_true_negatives
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.true_negatives" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:true_negatives .
+
+:column_exit_model_scores_predicted_exits
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.predicted_exits" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:predicted_exits .
+
+:column_exit_model_scores_real_exits
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.real_exits" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:real_exits .
+
+:column_exit_model_scores_log_loss_ci_low
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.log_loss_ci_low" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:interval_low .
+
+:column_exit_model_scores_log_loss_ci_high
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.log_loss_ci_high" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:interval_high .
+
+:column_exit_model_scores_calibration_intercept_ci_low
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.calibration_intercept_ci_low" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:interval_low .
+
+:column_exit_model_scores_calibration_intercept_ci_high
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.calibration_intercept_ci_high" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:interval_high .
+
+:column_exit_model_scores_calibration_slope_ci_low
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.calibration_slope_ci_low" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:interval_low .
+
+:column_exit_model_scores_calibration_slope_ci_high
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.calibration_slope_ci_high" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:interval_high .
+
+:column_exit_model_scores_top_n_precision_ci_low
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.top_n_precision_ci_low" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:interval_low .
+
+:column_exit_model_scores_top_n_precision_ci_high
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.top_n_precision_ci_high" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:interval_high .
+
+:column_exit_model_scores_predicted_exits_ci_low
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.predicted_exits_ci_low" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:interval_low .
+
+:column_exit_model_scores_predicted_exits_ci_high
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_scores.predicted_exits_ci_high" ;
+    obo:BFO_0000050 :table_exit_model_scores ;
+    :represents cfb:interval_high .
+
+:column_exit_model_predictions_playerId
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_predictions.playerId" ;
+    obo:BFO_0000050 :table_exit_model_predictions ;
+    :represents cfb:player_id .
+
+:column_exit_model_predictions_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_predictions.season" ;
+    obo:BFO_0000050 :table_exit_model_predictions ;
+    :represents cfb:season .
+
+:column_exit_model_predictions_person_identifier
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_predictions.person_identifier" ;
+    obo:BFO_0000050 :table_exit_model_predictions ;
+    :represents cfb:person_identifier ;
+    :referencesColumn :column_dimension_identifier_identifier_value .
+
+:column_exit_model_predictions_draft_class
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_predictions.draft_class" ;
+    obo:BFO_0000050 :table_exit_model_predictions ;
+    :represents cfb:draft_class .
+
+:column_exit_model_predictions_position_group
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_predictions.position_group" ;
+    obo:BFO_0000050 :table_exit_model_predictions ;
+    :represents cfb:position_group .
+
+:column_exit_model_predictions_status_end_of_season
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_predictions.status_end_of_season" ;
+    obo:BFO_0000050 :table_exit_model_predictions ;
+    :represents cfb:exit_state .
+
+:column_exit_model_predictions_probability_continuing
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_predictions.probability_continuing" ;
+    obo:BFO_0000050 :table_exit_model_predictions ;
+    :represents cfb:state_probability .
+
+:column_exit_model_predictions_probability_drafted
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_predictions.probability_drafted" ;
+    obo:BFO_0000050 :table_exit_model_predictions ;
+    :represents cfb:state_probability .
+
+:column_exit_model_predictions_probability_signed_undrafted_free_agent
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_predictions.probability_signed_undrafted_free_agent" ;
+    obo:BFO_0000050 :table_exit_model_predictions ;
+    :represents cfb:state_probability .
+
+:column_exit_model_predictions_probability_final_roster_season_without_national_football_league_entry
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_predictions.probability_final_roster_season_without_national_football_league_entry" ;
+    obo:BFO_0000050 :table_exit_model_predictions ;
+    :represents cfb:state_probability .
+
+:column_exit_model_predictions_probability_left_data
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_predictions.probability_left_data" ;
+    obo:BFO_0000050 :table_exit_model_predictions ;
+    :represents cfb:state_probability .
+
+:column_exit_model_predictions_probability_national_football_league_entry
+    a owl:NamedIndividual, :Column ;
+    rdfs:label "exit_model_predictions.probability_national_football_league_entry" ;
+    obo:BFO_0000050 :table_exit_model_predictions ;
+    :represents cfb:state_probability .
 
 :column_person_season_person_key
     a owl:NamedIndividual, :Column ;

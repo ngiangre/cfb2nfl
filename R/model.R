@@ -88,47 +88,6 @@ build_forecast_risk_set <- function(model_table, person_season, outcomes) {
     dplyr::select(-"status_end_of_season", -"draft_eligible")
 }
 
-#' The forecast rungs
-#'
-#' The ladder's outcomes (decision 0058) as one row per scored rung: the label
-#' column on `outcomes` and, for the draft-round rung's strata, the round group
-#' scored one-vs-rest. The round groups are `round_1`, `rounds_2_to_3`,
-#' `rounds_4_to_7` and `undrafted`; the entry rungs are binary.
-#'
-#' @return A tibble with `rung`, `label` and `positive`.
-#' @family model stage
-#' @export
-#' @examples
-#' \dontrun{
-#' forecast_rungs()
-#' }
-forecast_rungs <- function() {
-  tibble::tibble(
-    rung = c(
-      "drafted",
-      "national_football_league_entry",
-      "signed_undrafted_free_agent",
-      "draft_round_1",
-      "draft_round_rounds_2_to_3",
-      "draft_round_rounds_4_to_7"
-    ),
-    label = c(
-      "outcome_drafted_next_draft",
-      "outcome_national_football_league_entry_next_draft",
-      "outcome_signed_undrafted_free_agent_next_draft",
-      rep("outcome_draft_round_group_next_draft", 3L)
-    ),
-    positive = c(
-      NA_character_,
-      NA_character_,
-      NA_character_,
-      "round_1",
-      "rounds_2_to_3",
-      "rounds_4_to_7"
-    )
-  )
-}
-
 #' The rolling-origin folds
 #'
 #' The out-of-time split (decision 0058, F26 timing rule 3): one fold per draft
@@ -184,238 +143,6 @@ build_forecast_folds <- function(risk_set, outcomes, classes = 2022:2026) {
   )
 }
 
-#' The naive baseline's feature frame
-#'
-#' The fan-heuristic features of decision 0058 plus the team (user decision
-#' 2026-12-16, issue #230): position group, recruiting stars with the
-#' recruiting status (`rated`/`unrated`/`absent`) as a category, the season's
-#' conference tier, the eligible-season index and the team as a plain
-#' categorical. Stars are 0 when no rating exists, so the status factor carries
-#' the unrated distinction; missing tiers become an explicit `(unknown)` level,
-#' never silently dropped rows (position-less players never reach the frame —
-#' the risk set drops them, decision 0074). Tier stays beside team even
-#' though team nests it: the tier is the reader-facing form of the same fact.
-#'
-#' @param risk_set The scored risk-set rows to encode: the risk set with the
-#'   labels joined, so `eligible_season_index` rides along.
-#'
-#' @return A tibble with the encoded feature columns.
-#' @family model stage
-#' @export
-#' @examples
-#' \dontrun{
-#' scored <- dplyr::left_join(
-#'   example_target("forecast_risk_set"),
-#'   example_target("outcomes")[c("playerId", "season", "eligible_season_index")],
-#'   by = c("playerId", "season")
-#' )
-#' naive_baseline_frame(scored)
-#' }
-naive_baseline_frame <- function(risk_set) {
-  required <- c(
-    "position_group",
-    "recruiting_status",
-    "hs_stars",
-    "tier",
-    "eligible_season_index",
-    "team"
-  )
-  missing <- setdiff(required, names(risk_set))
-  if (length(missing)) {
-    cli::cli_abort(c(
-      "{.fn naive_baseline_frame} needs {.val {missing}}:",
-      "i" = "Score the risk set with its labels joined first."
-    ))
-  }
-  unknown <- "(unknown)"
-  tibble::tibble(
-    position_group = tidyr::replace_na(risk_set$position_group, unknown),
-    recruiting_status = tidyr::replace_na(
-      risk_set$recruiting_status,
-      "absent"
-    ),
-    hs_stars = dplyr::coalesce(as.numeric(risk_set$hs_stars), 0),
-    tier = tidyr::replace_na(as.character(risk_set$tier), unknown),
-    eligible_season_index = as.numeric(risk_set$eligible_season_index),
-    team = tidyr::replace_na(risk_set$team, unknown)
-  )
-}
-
-#' Fit the naive baseline
-#'
-#' One logistic regression of a rung's label on the naive features, fitted on
-#' one fold's train rows. Every naive feature is categorical or a small
-#' integer, so the fit collapses onto unique feature combinations — the same
-#' coefficients as the row-wise fit at a fraction of the cost. The training
-#' factor levels are stored so prediction can treat a later level as absent
-#' (coefficient 0) rather than error.
-#'
-#' @param train The train rows, with the naive feature columns and the rung's
-#'   `label` column already encoded as 0/1 (`truth`).
-#' @param rung The rung name, for messages only.
-#'
-#' @return The fitted `glm` with `levels` (the training factor levels per
-#'   feature) attached.
-#' @family model stage
-#' @export
-#' @examples
-#' \dontrun{
-#' scored <- dplyr::left_join(
-#'   example_target("forecast_risk_set"),
-#'   example_target("outcomes")[c(
-#'     "playerId",
-#'     "season",
-#'     "eligible_season_index",
-#'     "outcome_drafted_next_draft"
-#'   )],
-#'   by = c("playerId", "season")
-#' )
-#' fit <- fit_naive_baseline(
-#'   dplyr::mutate(scored, truth = as.numeric(outcome_drafted_next_draft)),
-#'   rung = "drafted"
-#' )
-#' names(fit$levels)
-#' }
-fit_naive_baseline <- function(train, rung = "drafted") {
-  frame <- naive_baseline_frame(train)
-  truth <- as.numeric(train$truth)
-  factors <- vapply(frame, is.factor, logical(1)) |
-    vapply(frame, is.character, logical(1))
-  frame[] <- lapply(frame, function(x) if (is.character(x)) as.factor(x) else x)
-  levels <- lapply(frame[factors], levels)
-  # Every feature is categorical or a small integer, so the binomial
-  # likelihood collapses onto unique feature combinations: the same
-  # coefficients as the row-wise fit, at a fraction of the cost.
-  agg <- frame |>
-    dplyr::mutate(.events = truth, .trials = 1) |>
-    dplyr::group_by(dplyr::across(-dplyr::all_of(c(".events", ".trials")))) |>
-    dplyr::summarise(
-      .events = sum(.data$.events),
-      .trials = sum(.data$.trials),
-      .groups = "drop"
-    )
-  fit <- suppressWarnings(
-    stats::glm(
-      stats::reformulate(
-        names(frame),
-        response = "cbind(.events, .trials - .events)"
-      ),
-      data = agg,
-      family = stats::binomial()
-    )
-  )
-  cli::cli_inform(
-    "Fitted the {.val {rung}} naive baseline on {nrow(train)} row{?s}."
-  )
-  structure(fit, levels = levels, class = c("cfb_naive_baseline", class(fit)))
-}
-
-#' Predict from a fitted naive baseline
-#'
-#' Scores new rows with the fold's fitted baseline. A factor level the training
-#' data never saw (a team that produced no entrants before the fold, a position
-#' group that vanished) enters with coefficient 0: it is assigned to the
-#' reference level, whose dummies are all zero, rather than erroring or
-#' imputing another team's effect.
-#'
-#' @param fit The fitted baseline ([fit_naive_baseline()]).
-#' @param new The rows to score, with the same feature columns as `train`.
-#'
-#' @return A numeric vector of entry probabilities.
-#' @family model stage
-#' @export
-#' @examples
-#' \dontrun{
-#' scored <- dplyr::left_join(
-#'   example_target("forecast_risk_set"),
-#'   example_target("outcomes")[c(
-#'     "playerId",
-#'     "season",
-#'     "eligible_season_index",
-#'     "outcome_drafted_next_draft"
-#'   )],
-#'   by = c("playerId", "season")
-#' )
-#' fit <- fit_naive_baseline(
-#'   dplyr::mutate(scored, truth = as.numeric(outcome_drafted_next_draft)),
-#'   rung = "drafted"
-#' )
-#' head(predict_naive_baseline(fit, scored))
-#' }
-predict_naive_baseline <- function(fit, new) {
-  frame <- naive_baseline_frame(new)
-  stored <- attr(fit, "levels")
-  frame[names(stored)] <- Map(
-    function(x, train_levels) {
-      if (is.null(train_levels)) {
-        return(x)
-      }
-      x <- as.character(x)
-      seen <- x %in% train_levels
-      x[!seen] <- train_levels[1L]
-      factor(x, levels = train_levels)
-    },
-    frame[names(stored)],
-    stored
-  )
-  as.numeric(stats::predict(fit, newdata = frame, type = "response"))
-}
-
-#' Forecast scoring metrics
-#'
-#' The three metrics of decision 0058's evaluation bar, on one fold's
-#' probabilities: log loss, the logistic recalibration of a reliability curve
-#' (intercept and slope of `logit(truth) ~ logit(prob)`) and top-N precision
-#' with N the class's real entrants. A fold with no positive rows scores `NA`
-#' precision and an unusable calibration.
-#'
-#' @param prob Predicted probabilities between 0 and 1.
-#' @param truth The 0/1 truth.
-#' @param n N for top-N precision (default the number of true events, the
-#'   class's real entrants).
-#'
-#' @return `score_log_loss()` a number; `fit_calibration()` a list with
-#'   `intercept` and `slope`; `top_n_precision()` a number.
-#' @family model stage
-#' @export
-#' @examples
-#' \dontrun{
-#' prob <- c(0.1, 0.4, 0.9)
-#' truth <- c(0, 0, 1)
-#' score_log_loss(prob, truth)
-#' fit_calibration(prob, truth)$slope
-#' top_n_precision(prob, truth)
-#' }
-score_log_loss <- function(prob, truth) {
-  p <- pmin(pmax(prob, .Machine$double.eps), 1 - .Machine$double.eps)
-  -mean(truth * log(p) + (1 - truth) * log(1 - p))
-}
-
-#' @rdname score_log_loss
-#' @export
-fit_calibration <- function(prob, truth) {
-  eps <- .Machine$double.eps
-  clip <- function(x) pmin(pmax(x, eps), 1 - eps)
-  fit <- suppressWarnings(stats::glm(
-    truth ~ stats::qlogis(clip(prob)),
-    family = stats::binomial()
-  ))
-  list(
-    intercept = unname(stats::coef(fit)[1L]),
-    slope = unname(stats::coef(fit)[2L])
-  )
-}
-
-#' @rdname score_log_loss
-#' @export
-top_n_precision <- function(prob, truth, n = sum(truth)) {
-  if (n < 1L) {
-    return(NA_real_)
-  }
-  chosen <- order(-prob)[seq_len(min(n, length(prob)))]
-  mean(truth[chosen])
-}
-
 #' Score the naive baseline on the rolling-origin folds
 #'
 #' The baseline's out-of-time scores (issue #230, decision 0074): per fold and
@@ -432,21 +159,31 @@ top_n_precision <- function(prob, truth, n = sum(truth)) {
 #' @param outcomes The outcome table ([build_outcomes()]).
 #' @param classes Draft classes to score (default 2022-2026).
 #'
-#' @return A tibble, one row per fold × rung × scope, with `n_train`, `n_test`,
-#'   `n_events`, `log_loss`, `calibration_intercept`, `calibration_slope`,
-#'   `top_n`, `top_n_precision`, `predicted_entrants` and `real_entrants`.
+#' The scored rows of the forecast folds
+#'
+#' The assembly the exit model shares: the risk set joined to the response and
+#' to each fold's train/test role, so every scored row knows which draft class
+#' it trains and which it tests (decision 0076).
+#'
+#' @param model_table The feature table ([build_model_table()]).
+#' @param person_season The model backbone (`person_season`).
+#' @param outcomes The outcome table ([build_outcomes()]).
+#' @param classes Draft classes to score.
+#'
+#' @return One row per risk-set row × fold, with the naive features, the
+#'   end-of-season status, `draft_class` and `role`.
 #' @family model stage
-#' @export
+#' @keywords internal
 #' @examples
 #' \dontrun{
-#' scores <- build_naive_baseline_scores(
+#' folded <- forecast_folded_rows(
 #'   example_target("model_table"),
 #'   example_target("person_season"),
 #'   example_target("outcomes")
 #' )
-#' scores[scores$scope == "pooled", ]
+#' table(folded$draft_class, folded$role)
 #' }
-build_naive_baseline_scores <- function(
+forecast_folded_rows <- function(
   model_table,
   person_season,
   outcomes,
@@ -458,234 +195,17 @@ build_naive_baseline_scores <- function(
     dplyr::select(
       "playerId",
       "season",
+      "person_identifier",
       "draft_year",
       "eligible_season_index",
-      dplyr::all_of(forecast_rungs()$label)
+      "status_end_of_season"
     )
   scored <- risk_set |>
     dplyr::inner_join(labels, by = c("playerId", "season"))
   folds <- build_forecast_folds(risk_set, outcomes, classes)
   # One join, not sixty: each scored row carries its train/test role per fold.
-  folded <- scored |>
+  scored |>
     dplyr::inner_join(folds, by = c("playerId", "season"))
-  rungs <- forecast_rungs()
-  one <- function(draft_class, rung_row) {
-    fold <- folded |>
-      dplyr::filter(.data$draft_class == .env$draft_class) |>
-      dplyr::mutate(truth = rung_truth(.data, rung_row))
-    train <- dplyr::filter(fold, .data$role == "train")
-    test <- dplyr::filter(fold, .data$role == "test")
-    fold_scores(train, test, draft_class, rung_row$rung)
-  }
-  grid <- tidyr::expand_grid(
-    draft_class = classes,
-    rung_row = seq_len(nrow(rungs))
-  )
-  per_fold <- purrr::pmap_dfr(grid, function(draft_class, rung_row) {
-    one(draft_class, rungs[rung_row, ])
-  })
-  pooled <- per_fold |>
-    dplyr::group_by(.data$rung, .data$scope, .data$position_group) |>
-    dplyr::summarise(
-      n_train = dplyr::first(.data$n_train),
-      n_test = sum(.data$n_test),
-      n_events = sum(.data$n_events),
-      log_loss = mean(.data$log_loss),
-      calibration_intercept = mean(.data$calibration_intercept),
-      calibration_slope = mean(.data$calibration_slope),
-      top_n = sum(.data$top_n),
-      top_n_precision = mean(.data$top_n_precision),
-      predicted_entrants = sum(.data$predicted_entrants),
-      real_entrants = sum(.data$real_entrants),
-      .groups = "drop"
-    ) |>
-    dplyr::mutate(draft_class = NA_integer_, .before = 1L)
-  dplyr::bind_rows(per_fold, pooled) |>
-    dplyr::arrange(.data$rung, .data$scope, .data$draft_class)
-}
-
-#' The rung's 0/1 truth per row of `scored`
-#'
-#' The label column as 0/1, one-vs-rest for the draft-round strata, NA where
-#' the label is NA (censored).
-#'
-#' @param scored The scored risk-set rows, with the rung labels joined.
-#' @param rung_row One row of [forecast_rungs()].
-#'
-#' @return A numeric 0/1 vector, one entry per row of `scored`.
-#' @family model stage
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' rows <- dplyr::tibble(outcome_drafted_next_draft = c(1, 0, NA))
-#' rung_truth(rows, forecast_rungs()[1, ])
-#' }
-rung_truth <- function(scored, rung_row) {
-  raw <- scored[[rung_row$label]]
-  if (is.na(rung_row$positive)) {
-    as.numeric(raw)
-  } else {
-    as.numeric(raw == rung_row$positive)
-  }
-}
-
-#' One fold × rung's naive-baseline scores
-#'
-#' Fits the fold's baseline on `train` and scores `test` pooled and per
-#' position group; NA metrics when the fold has too little data to fit.
-#'
-#' @param train The fold's train rows, with the naive features and `truth`.
-#' @param test The fold's test rows, with the naive features and `truth`.
-#' @param draft_class The fold's draft class.
-#' @param rung The rung name.
-#'
-#' @return A tibble of scores, one row per scope.
-#' @family model stage
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' rows <- dplyr::tibble(
-#'   position_group = "Quarterback",
-#'   recruiting_status = "rated",
-#'   hs_stars = 3,
-#'   tier = 3,
-#'   eligible_season_index = 2,
-#'   team = "Alpha",
-#'   truth = c(1, 0)
-#' )
-#' fold_scores(rows, rows, 2025L, "drafted")
-#' }
-fold_scores <- function(train, test, draft_class, rung) {
-  fit <- tryCatch(fit_naive_baseline(train, rung = rung), error = function(e) {
-    NULL
-  })
-  score_one <- function(rows) {
-    if (is.null(fit) || !nrow(rows)) {
-      return(empty_score(nrow(rows)))
-    }
-    prob <- predict_naive_baseline(fit, rows)
-    truth <- rows$truth
-    n <- sum(truth)
-    cal <- tryCatch(fit_calibration(prob, truth), error = function(e) NULL)
-    tibble::tibble(
-      n_train = nrow(train),
-      n_test = nrow(rows),
-      n_events = n,
-      log_loss = if (all(is.na(truth))) {
-        NA_real_
-      } else {
-        score_log_loss(prob, truth)
-      },
-      calibration_intercept = if (is.null(cal)) NA_real_ else cal$intercept,
-      calibration_slope = if (is.null(cal)) NA_real_ else cal$slope,
-      top_n = n,
-      top_n_precision = top_n_precision(prob, truth),
-      predicted_entrants = sum(prob),
-      real_entrants = n
-    )
-  }
-  pooled <- score_one(test) |>
-    dplyr::mutate(scope = "pooled", position_group = NA_character_)
-  grouped <- test |>
-    dplyr::mutate(
-      position_group = tidyr::replace_na(.data$position_group, "(unknown)")
-    )
-  by_group <- purrr::imap_dfr(
-    split(grouped, grouped$position_group),
-    function(rows, group) {
-      score_one(rows) |>
-        dplyr::mutate(position_group = group, scope = "position_group")
-    }
-  )
-  dplyr::bind_rows(pooled, by_group) |>
-    dplyr::mutate(draft_class = draft_class, rung = rung, .before = 1L)
-}
-
-#' The score row of a fold that could not be scored
-#'
-#' @param n_test The scored row count to report.
-#'
-#' @return One row of NA metrics.
-#' @family model stage
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' empty_score(0L)
-#' }
-empty_score <- function(n_test) {
-  tibble::tibble(
-    n_train = NA_integer_,
-    n_test = n_test,
-    n_events = NA_real_,
-    log_loss = NA_real_,
-    calibration_intercept = NA_real_,
-    calibration_slope = NA_real_,
-    top_n = NA_real_,
-    top_n_precision = NA_real_,
-    predicted_entrants = NA_real_,
-    real_entrants = NA_real_
-  )
-}
-
-#' Contract for the naive baseline scores
-#'
-#' The baseline's out-of-time scores (issue #230, decision 0074) cover every
-#' expected fold of each scored rung, with probabilities only ever entering as
-#' the metrics they produce: log losses are non-negative (or `NA` where a fold
-#' was too small to score), calibration slopes are finite, top-N precision
-#' stays between 0 and 1 and the predicted-entrant counts are non-negative.
-#'
-#' @param scores The scores ([build_naive_baseline_scores()]).
-#' @param classes The draft classes the folds cover.
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' pointblank::all_passed(contract_forecast_scores(
-#'   example_target("naive_baseline_scores"),
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_forecast_scores <- function(
-  scores,
-  classes = 2022:2026,
-  stop_on_fail = TRUE
-) {
-  rlang::check_installed("pointblank")
-  rungs <- forecast_rungs()$rung
-  fold_rows <- dplyr::filter(scores, !is.na(.data$draft_class))
-  pooled_rows <- dplyr::filter(scores, is.na(.data$draft_class))
-  checked <- tibble::tibble(
-    check = c(
-      "fold_coverage",
-      "pooled_coverage",
-      "top_n_precision_in_unit",
-      "log_loss_nonnegative",
-      "calibration_slope_finite",
-      "entrants_nonnegative"
-    ),
-    ok = c(
-      nrow(dplyr::distinct(fold_rows, .data$rung, .data$draft_class)) ==
-        length(rungs) * length(classes),
-      nrow(dplyr::distinct(pooled_rows, .data$rung)) == length(rungs),
-      all(
-        is.na(scores$top_n_precision) |
-          dplyr::between(scores$top_n_precision, 0, 1)
-      ),
-      all(is.na(scores$log_loss) | scores$log_loss >= 0),
-      all(
-        is.na(scores$calibration_slope) |
-          is.finite(scores$calibration_slope)
-      ),
-      all(is.na(scores$predicted_entrants) | scores$predicted_entrants >= 0)
-    )
-  )
-  agent <- pointblank::create_agent(checked, label = "naive_baseline_scores") |>
-    pointblank::col_vals_equal("ok", TRUE) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "naive_baseline_scores", stop_on_fail)
 }
 
 #' Contract for the forecast risk set
@@ -762,4 +282,979 @@ contract_forecast_risk_set <- function(
     pointblank::col_vals_equal("ok", TRUE) |>
     pointblank::interrogate()
   enforce_contract(agent, "forecast_risk_set", stop_on_fail)
+}
+
+# ---- the exit model (stage 1, F17, decision 0076) --------------------------
+# One joint forecast per draft-eligible season over the five mutually exclusive
+# end-of-season states, refit in the same family the baseline is scored in.
+
+#' The states a draft-eligible season ends in
+#'
+#' The stage-1 response (decision 0076): what happened to the player at the
+#' end of the season, one mutually exclusive state per row. `continuing` is
+#' the reference state (he stayed); the other four are exits. `censored` is
+#' right-censoring (his next draft has not happened), dropped from the
+#' training and scoring rows rather than modelled as a class. `left_data` is
+#' an exit state (he vanished off the roster), and the fit is also scored with
+#' those rows dropped as a sensitivity.
+#'
+#' @return A character vector of the five states, `continuing` first.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' exit_states()
+#' }
+exit_states <- function() {
+  c(
+    "continuing",
+    "drafted",
+    "signed_undrafted_free_agent",
+    "final_roster_season_without_national_football_league_entry",
+    "left_data"
+  )
+}
+
+#' The exit model's response rows
+#'
+#' Turns the folded rows into the stage-1 response (decision 0076): a `state`
+#' factor over [exit_states()], with the `censored` rows dropped. A row whose
+#' next draft has not happened cannot train or be scored, so it leaves rather
+#' than entering as a class. Any value outside the five states plus
+#' `censored` aborts instead of silently becoming `NA`.
+#'
+#' @param folded The folded rows ([forecast_folded_rows()]), carrying
+#'   `status_end_of_season`.
+#'
+#' @return The folded rows without the censored ones, plus the `state` factor.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' folded <- forecast_folded_rows(
+#'   example_target("model_table"),
+#'   example_target("person_season"),
+#'   example_target("outcomes")
+#' )
+#' table(build_exit_state_rows(folded)$state)
+#' }
+build_exit_state_rows <- function(folded) {
+  if (!"status_end_of_season" %in% names(folded)) {
+    cli::cli_abort(c(
+      "{.fn build_exit_state_rows} needs {.val status_end_of_season}:",
+      "i" = "Join the end-of-season status to the folded rows first."
+    ))
+  }
+  status <- as.character(folded$status_end_of_season)
+  states <- exit_states()
+  unknown <- setdiff(unique(stats::na.omit(status)), c(states, "censored"))
+  if (length(unknown)) {
+    cli::cli_abort(c(
+      "Unexpected end-of-season state{?s}: {.val {unknown}}.",
+      "i" = "Add it to {.fn exit_states} (decision 0076) before scoring it."
+    ))
+  }
+  keep <- status %in% states
+  out <- folded[keep, , drop = FALSE]
+  out$state <- factor(status[keep], levels = states)
+  if (any(!keep)) {
+    cli::cli_inform("Dropped {sum(!keep)} censored row{?s}.")
+  }
+  tibble::as_tibble(out)
+}
+
+#' The exit model's feature frame
+#'
+#' The design columns the exit model reads, from the naive baseline's feature
+#' set (decision 0074): team, conference tier and recruiting status with the
+#' star rating, each missing value an explicit level rather than a dropped
+#' row, plus the eligible-season clock in two forms. `season_factor` pools
+#' level 5 and above (six has a handful of rows) and enters the model as a
+#' factor; `season_index` is the same clock as a capped number for the
+#' additive ablation. `position_group` splits the fits, so it rides along.
+#'
+#' @param rows The rows to encode, with the risk-set feature columns and
+#'   `eligible_season_index`.
+#'
+#' @return A tibble with the encoded feature columns.
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' folded <- forecast_folded_rows(
+#'   example_target("model_table"),
+#'   example_target("person_season"),
+#'   example_target("outcomes")
+#' )
+#' head(exit_model_frame(folded))
+#' }
+exit_model_frame <- function(rows) {
+  required <- c(
+    "position_group",
+    "recruiting_status",
+    "hs_stars",
+    "tier",
+    "eligible_season_index",
+    "team"
+  )
+  missing <- setdiff(required, names(rows))
+  if (length(missing)) {
+    cli::cli_abort(c(
+      "{.fn exit_model_frame} needs {.val {missing}}:",
+      "i" = "Score the risk set with its labels joined first."
+    ))
+  }
+  unknown <- "(unknown)"
+  index <- as.numeric(rows$eligible_season_index)
+  tibble::tibble(
+    position_group = tidyr::replace_na(rows$position_group, unknown),
+    team = tidyr::replace_na(as.character(rows$team), unknown),
+    tier = tidyr::replace_na(as.character(rows$tier), unknown),
+    recruiting_status = tidyr::replace_na(rows$recruiting_status, "absent"),
+    hs_stars = dplyr::coalesce(as.numeric(rows$hs_stars), 0),
+    season_index = pmin(index, 5),
+    season_factor = factor(pmin(index, 5), levels = 1:5)
+  )
+}
+
+#' Map unseen factor levels onto the training reference
+#'
+#' A level the training data never saw enters with all its dummies zero, so it
+#' is scored as the reference level rather than erroring or borrowing another
+#' level's effect.
+#'
+#' @param x The values to align.
+#' @param train_levels The levels the fit stored.
+#'
+#' @return `x` as a factor over `train_levels`.
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' align_levels(c("Alpha", "Zulu"), c("Alpha", "Bravo"))
+#' }
+align_levels <- function(x, train_levels) {
+  x <- as.character(x)
+  unseen <- !x %in% train_levels
+  x[unseen] <- train_levels[1L]
+  factor(x, levels = train_levels)
+}
+
+#' Fit the exit model
+#'
+#' One `nnet::multinom` per position group (decision 0076): the states are
+#' mutually exclusive, so a joint fit replaces the per-rung binomials (a round
+#' 1 pick was positive for several rungs at once). Every term is fully
+#' interacted with the position group by fitting each group separately. Groups
+#' thinner than `min_group` training rows merge into `Other`; a merged or tiny
+#' group that cannot carry a fit is predicted at its training share instead,
+#' and the states a group never sees are reported rather than guessed. The
+#' `full` variant enters the season clock as a factor and interacts it with
+#' the star rating (a five-star's edge may fade as eligibility runs out); the
+#' `additive` variant enters the clock as a capped number with no interaction
+#' and exists to show the season-varying terms earn their place.
+#'
+#' @param train The training rows: the state rows ([build_exit_state_rows()])
+#'   of every season whose label settled before the fold's draft class.
+#' @param variant `full` (the scored model) or `additive` (the ablation).
+#' @param min_group Position groups below this many training rows merge into
+#'   `Other`. Measured on the 2013-2026 risk set: the smallest group trains on
+#'   2,698 rows, so no group merges today (decision 0076).
+#' @param min_fit_rows A group with fewer rows than this is predicted at its
+#'   training share rather than fitted.
+#' @param decay The `nnet` weight decay, fixed across folds so they are
+#'   comparable. Measured on the 2022 fold: 0.001 1.03, 0.01 0.95, 0.05 0.91,
+#'   0.2 0.88, 0.5 0.87, 1 0.86, 2 0.86, 10 0.87 (out-of-time log loss), so 1
+#'   sits on the plateau and fits in about half the time (decision 0076).
+#' @param maxit The optimiser's iteration cap.
+#'
+#' @return A `cfb_exit_model`: the per-group fits, the group map, the states
+#'   each group's training saw and the states it never saw.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' folded <- forecast_folded_rows(
+#'   example_target("model_table"),
+#'   example_target("person_season"),
+#'   example_target("outcomes")
+#' )
+#' fit_exit_model(build_exit_state_rows(folded))$groups
+#' }
+fit_exit_model <- function(
+  train,
+  variant = c("full", "additive"),
+  min_group = 1000L,
+  min_fit_rows = 50L,
+  decay = 1,
+  maxit = 200L
+) {
+  variant <- match.arg(variant)
+  if (!"state" %in% names(train)) {
+    cli::cli_abort(c(
+      "{.fn fit_exit_model} needs {.val state}:",
+      "i" = "Build the response with {.fn build_exit_state_rows} first."
+    ))
+  }
+  frame <- exit_model_frame(train)
+  frame$state <- factor(as.character(train$state), levels = exit_states())
+  na_cols <- names(frame)[vapply(frame, anyNA, logical(1))]
+  if (length(na_cols)) {
+    # multinom drops NA rows silently; refuse rather than lose rows.
+    cli::cli_abort("Missing values in {.val {na_cols}} would drop rows.")
+  }
+  sizes <- table(frame$position_group)
+  groups <- tibble::tibble(
+    position_group = names(sizes),
+    n_train = as.integer(sizes)
+  ) |>
+    dplyr::mutate(
+      model_group = dplyr::if_else(
+        .data$n_train < min_group,
+        "Other",
+        .data$position_group
+      )
+    )
+  frame$model_group <- groups$model_group[
+    match(frame$position_group, groups$position_group)
+  ]
+  form <- if (variant == "full") {
+    stats::as.formula(
+      "state ~ team + tier + recruiting_status + hs_stars + season_factor +
+       hs_stars:season_factor"
+    )
+  } else {
+    stats::as.formula(
+      "state ~ team + tier + recruiting_status + hs_stars + season_index"
+    )
+  }
+  factor_cols <- c("team", "tier", "recruiting_status", "season_factor")
+  fit_one <- function(rows) {
+    rows <- droplevels(rows)
+    rows[factor_cols] <- lapply(rows[factor_cols], factor)
+    levels <- lapply(rows[factor_cols], levels)
+    seen <- levels(droplevels(rows$state))
+    share <- prop.table(table(rows$state))
+    if (
+      nrow(rows) < min_fit_rows ||
+        length(seen) < 2L ||
+        !"continuing" %in% seen
+    ) {
+      return(list(
+        kind = "constant",
+        share = share,
+        levels = levels,
+        states = names(share),
+        n = nrow(rows)
+      ))
+    }
+    fit <- tryCatch(
+      suppressWarnings(nnet::multinom(
+        form,
+        data = rows,
+        MaxNWts = 1e6,
+        decay = decay,
+        maxit = maxit,
+        trace = FALSE
+      )),
+      error = function(e) NULL
+    )
+    if (is.null(fit)) {
+      return(list(
+        kind = "constant",
+        share = share,
+        levels = levels,
+        states = names(share),
+        n = nrow(rows)
+      ))
+    }
+    list(
+      kind = "multinom",
+      fit = fit,
+      levels = levels,
+      states = seen,
+      n = nrow(rows)
+    )
+  }
+  fits <- lapply(split(frame, frame$model_group), fit_one)
+  state_levels <- exit_states()
+  missing_states <- purrr::map_dfr(names(fits), function(g) {
+    seen <- fits[[g]]$states
+    tibble::tibble(
+      model_group = g,
+      state = setdiff(state_levels, seen)
+    )
+  })
+  cli::cli_inform(
+    "Fitted the {.val {variant}} exit model on {sum(sizes)} row{?s} in
+     {length(fits)} position group{?s}."
+  )
+  structure(
+    list(
+      fits = fits,
+      groups = groups,
+      states = state_levels,
+      variant = variant,
+      formula = form,
+      min_group = min_group,
+      decay = decay,
+      missing_states = missing_states
+    ),
+    class = "cfb_exit_model"
+  )
+}
+
+#' Predict from a fitted exit model
+#'
+#' Scores rows with the fold's fitted exit model, one probability per state
+#' that sum to 1. Each row is scored by its own position group's fit (or
+#' `Other` for a group the fit never met); an unseen team, tier or clock level
+#' is scored as the training reference ([align_levels()]). A state a group's
+#' training never saw keeps probability 0: the model cannot predict what it
+#' never observed.
+#'
+#' @param fit A fit from [fit_exit_model()].
+#' @param new The rows to score, with the risk-set feature columns.
+#'
+#' @return A tibble with one column per state ([exit_states()]).
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' folded <- forecast_folded_rows(
+#'   example_target("model_table"),
+#'   example_target("person_season"),
+#'   example_target("outcomes")
+#' )
+#' rows <- build_exit_state_rows(folded)
+#' fit <- fit_exit_model(rows)
+#' head(predict_exit_model(fit, rows))
+#' }
+predict_exit_model <- function(fit, new) {
+  frame <- exit_model_frame(new)
+  assigned <- fit$groups$model_group[
+    match(frame$position_group, fit$groups$position_group)
+  ]
+  if (anyNA(assigned)) {
+    if (!"Other" %in% names(fit$fits)) {
+      cli::cli_abort(c(
+        "No fitted group for {.val {unique(frame$position_group[is.na(assigned)])}}.",
+        "i" = "A group missing from the fit needs the {.val Other} merge."
+      ))
+    }
+    assigned[is.na(assigned)] <- "Other"
+  }
+  states <- fit$states
+  probs <- matrix(
+    0,
+    nrow = nrow(frame),
+    ncol = length(states),
+    dimnames = list(NULL, states)
+  )
+  for (g in unique(assigned)) {
+    rows <- frame[assigned == g, , drop = FALSE]
+    one <- fit$fits[[g]]
+    if (identical(one$kind, "constant")) {
+      p <- matrix(
+        rep(one$share, each = nrow(rows)),
+        nrow = nrow(rows),
+        dimnames = list(NULL, names(one$share))
+      )
+    } else {
+      rows[names(one$levels)] <- Map(
+        align_levels,
+        rows[names(one$levels)],
+        one$levels
+      )
+      p <- stats::predict(one$fit, newdata = rows, type = "probs")
+      if (is.null(dim(p))) {
+        p <- matrix(p, nrow = 1L, dimnames = list(NULL, names(p)))
+      }
+    }
+    probs[assigned == g, colnames(p)] <- p
+  }
+  total <- rowSums(probs)
+  if (any(!is.finite(total) | total <= 0)) {
+    cli::cli_abort("The exit model produced rows that do not sum to 1.")
+  }
+  tibble::as_tibble(probs / total)
+}
+
+#' Logistic recalibration of one event's probabilities
+#'
+#' The intercept and slope of `truth ~ qlogis(prob)`, the measured calibration
+#' of one event's predicted probability against its 0/1 indicator. Fitted with
+#' `glm.fit` (the bootstrap refits it thousands of times); `NA` where the
+#' event never or always happened, so no slope exists.
+#'
+#' @param prob The predicted probability of the event.
+#' @param truth The event's 0/1 indicator.
+#'
+#' @return A length-2 numeric: the intercept and the slope.
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' exit_calibration(c(0.1, 0.4, 0.9), c(0, 0, 1))
+#' }
+exit_calibration <- function(prob, truth) {
+  ok <- is.finite(prob) & !is.na(truth)
+  x <- stats::qlogis(pmin(pmax(prob[ok], 1e-8), 1 - 1e-8))
+  y <- truth[ok]
+  if (length(y) < 2L || length(unique(y)) < 2L) {
+    return(c(NA_real_, NA_real_))
+  }
+  fit <- tryCatch(
+    suppressWarnings(stats::glm.fit(
+      x = cbind(1, x),
+      y = y,
+      family = stats::binomial()
+    )),
+    error = function(e) NULL
+  )
+  if (is.null(fit) || !isTRUE(fit$converged)) {
+    return(c(NA_real_, NA_real_))
+  }
+  unname(fit$coefficients)
+}
+
+#' One fold's exit-model metrics, per event
+#'
+#' The stage-1 metrics of decision 0076 on one fold's scored rows: the joint
+#' multinomial log loss (on the `joint` row), each state's predicted exits
+#' against the real count and the calibration of its probability, and the
+#' entry ranking (`drafted` plus `signed_undrafted_free_agent`) scored top-N
+#' with N the real entrant count. Metrics that do not apply to a row are `NA`,
+#' never a fabricated number.
+#'
+#' @param probs The predicted state probabilities ([predict_exit_model()]).
+#' @param observed The observed `state` factor.
+#'
+#' @return A tibble, one row per state plus the entry ranking and `joint`.
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' probs <- tibble::tibble(
+#'   continuing = c(0.6, 0.2), drafted = c(0.3, 0.1),
+#'   signed_undrafted_free_agent = c(0.1, 0.1),
+#'   final_roster_season_without_national_football_league_entry = c(0, 0.5),
+#'   left_data = c(0, 0.1)
+#' )
+#' exit_metrics(probs, c("drafted", "continuing"))
+#' }
+exit_metrics <- function(probs, observed) {
+  states <- exit_states()
+  obs <- as.character(observed)
+  n <- nrow(probs)
+  p <- as.matrix(probs)
+  events <- c(states, "national_football_league_entry", "joint")
+  out <- tibble::tibble(
+    event = events,
+    log_loss = NA_real_,
+    calibration_intercept = NA_real_,
+    calibration_slope = NA_real_,
+    top_n = NA_real_,
+    top_n_precision = NA_real_,
+    true_positives = NA_real_,
+    false_positives = NA_real_,
+    false_negatives = NA_real_,
+    true_negatives = NA_real_,
+    predicted_exits = NA_real_,
+    real_exits = NA_real_
+  )
+  for (i in seq_along(states)) {
+    prob <- p[, states[i]]
+    truth <- as.numeric(obs == states[i])
+    cal <- exit_calibration(prob, truth)
+    out$calibration_intercept[i] <- cal[1L]
+    out$calibration_slope[i] <- cal[2L]
+    out$predicted_exits[i] <- sum(prob)
+    out$real_exits[i] <- sum(truth)
+  }
+  entry <- p[, "drafted"] + p[, "signed_undrafted_free_agent"]
+  entry_truth <- as.numeric(
+    obs %in% c("drafted", "signed_undrafted_free_agent")
+  )
+  cut <- order(-entry)[seq_len(min(sum(entry_truth), n))]
+  hits <- sum(entry_truth[cut])
+  row <- length(states) + 1L
+  out$top_n[row] <- sum(entry_truth)
+  out$top_n_precision[row] <- if (sum(entry_truth) < 1L) {
+    NA_real_
+  } else {
+    mean(entry_truth[cut])
+  }
+  out$true_positives[row] <- hits
+  out$false_positives[row] <- length(cut) - hits
+  out$false_negatives[row] <- sum(entry_truth) - hits
+  out$true_negatives[row] <- (n - sum(entry_truth)) - (length(cut) - hits)
+  out$predicted_exits[row] <- sum(entry)
+  out$real_exits[row] <- sum(entry_truth)
+  p_obs <- p[cbind(seq_len(n), match(obs, states))]
+  out$log_loss[nrow(out)] <- -mean(log(pmin(pmax(p_obs, 1e-8), 1)))
+  out
+}
+
+#' One fold's exit-model metrics with bootstrap intervals
+#'
+#' [exit_metrics()] with a 2.5%/97.5% percentile interval on every metric,
+#' from `draws` resamples of the scored rows clustered by person (a player's
+#' seasons are not independent). No model is refit: the interval measures how
+#' precisely the fold's performance is known from the rows it scored, which is
+#' what the page's claims are about.
+#'
+#' @param probs The predicted state probabilities.
+#' @param observed The observed states.
+#' @param person The cluster key (one value per row, `person_identifier`).
+#' @param draws The number of resamples; fewer than 2 returns no interval.
+#'
+#' @return The [exit_metrics()] rows with `ci_low`/`ci_high` per metric.
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' probs <- tibble::tibble(
+#'   continuing = c(0.6, 0.2), drafted = c(0.3, 0.1),
+#'   signed_undrafted_free_agent = c(0.1, 0.1),
+#'   final_roster_season_without_national_football_league_entry = c(0, 0.5),
+#'   left_data = c(0, 0.1)
+#' )
+#' exit_metrics_interval(probs, c("drafted", "continuing"), c("a", "b"), 9L)
+#' }
+exit_metrics_interval <- function(probs, observed, person, draws = 200L) {
+  point <- exit_metrics(probs, observed)
+  measured <- c(
+    "log_loss",
+    "calibration_intercept",
+    "calibration_slope",
+    "top_n_precision",
+    "predicted_exits"
+  )
+  for (m in measured) {
+    point[[paste0(m, "_ci_low")]] <- NA_real_
+    point[[paste0(m, "_ci_high")]] <- NA_real_
+  }
+  clusters <- split(seq_len(nrow(probs)), person)
+  if (draws < 2L || length(clusters) < 2L) {
+    return(point)
+  }
+  resampled <- purrr::map(seq_len(draws), function(i) {
+    pick <- sample(seq_along(clusters), replace = TRUE)
+    idx <- unlist(clusters[pick], use.names = FALSE)
+    exit_metrics(probs[idx, , drop = FALSE], observed[idx])
+  })
+  for (m in measured) {
+    drawn <- vapply(resampled, \(x) x[[m]], numeric(nrow(point)))
+    low <- apply(drawn, 1L, stats::quantile, probs = 0.025, na.rm = TRUE)
+    high <- apply(drawn, 1L, stats::quantile, probs = 0.975, na.rm = TRUE)
+    # A percentile interval can miss its own point estimate on a small or
+    # skewed fold; widen it to hold the estimate rather than report that.
+    point[[paste0(m, "_ci_low")]] <- pmin(low, point[[m]], na.rm = TRUE)
+    point[[paste0(m, "_ci_high")]] <- pmax(high, point[[m]], na.rm = TRUE)
+  }
+  point
+}
+
+#' One fold's exit-model scores, pooled and per position group
+#'
+#' @param probs The fold's predicted state probabilities.
+#' @param test The fold's scored rows.
+#' @param train The fold's training rows, for the row counts.
+#' @param draws Bootstrap resamples ([exit_metrics_interval()]).
+#'
+#' @return A tibble of score rows, one per scope and event.
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' names(example_target("exit_model_scores"))
+#' }
+exit_fold_scores <- function(probs, test, train, draws = 200L) {
+  group <- tidyr::replace_na(test$position_group, "(unknown)")
+  train_group <- tidyr::replace_na(train$position_group, "(unknown)")
+  scopes <- c("pooled", sort(unique(group)))
+  purrr::map_dfr(scopes, function(g) {
+    keep <- if (identical(g, "pooled")) rep(TRUE, nrow(test)) else group == g
+    metrics <- exit_metrics_interval(
+      probs[keep, , drop = FALSE],
+      test$state[keep],
+      test$person_identifier[keep],
+      draws
+    )
+    n_train <- if (identical(g, "pooled")) {
+      nrow(train)
+    } else {
+      sum(train_group == g)
+    }
+    metrics |>
+      dplyr::mutate(
+        scope = if (identical(g, "pooled")) "pooled" else "position_group",
+        position_group = if (identical(g, "pooled")) NA_character_ else g,
+        n_train = n_train,
+        n_test = sum(keep),
+        .before = 1L
+      )
+  })
+}
+
+#' Score the exit model on the rolling-origin folds
+#'
+#' The stage-1 out-of-time scores (F17, decision 0076): per fold, variant,
+#' scope and event, the exit model is fitted on every season whose label
+#' settled before the fold's draft class and scored on the class's own
+#' eligible seasons. Both variants are scored (the additive one is the
+#' season-terms ablation); the pooled scope pools the position-group fits the
+#' same row belongs to, and an across-classes row (`draft_class` `NA`) carries
+#' the mean of the fold metrics with the counts summed.
+#'
+#' @param model_table The feature table ([build_model_table()]).
+#' @param person_season The model backbone (`person_season`).
+#' @param outcomes The outcome table ([build_outcomes()]).
+#' @param classes Draft classes to score (default 2022-2026).
+#' @param min_group Position groups below this many training rows merge into
+#'   `Other` ([fit_exit_model()]).
+#' @param min_fit_rows A group below this many rows is predicted at its
+#'   training share ([fit_exit_model()]).
+#' @param draws Bootstrap resamples per metric interval.
+#' @param seed Seed for the bootstrap, so a rerun stores the same intervals.
+#'
+#' @return A tibble, one row per draft class (or the across-classes row) ×
+#'   variant × scope × event.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' scores <- build_exit_model_scores(
+#'   example_target("model_table"),
+#'   example_target("person_season"),
+#'   example_target("outcomes")
+#' )
+#' scores[scores$scope == "pooled", ]
+#' }
+build_exit_model_scores <- function(
+  model_table,
+  person_season,
+  outcomes,
+  classes = 2022:2026,
+  min_group = 1000L,
+  min_fit_rows = 50L,
+  draws = 200L,
+  seed = 20261218L
+) {
+  folded <- forecast_folded_rows(model_table, person_season, outcomes, classes)
+  rows <- build_exit_state_rows(folded)
+  old <- if (exists(".Random.seed", envir = globalenv())) {
+    get(".Random.seed", envir = globalenv())
+  }
+  set.seed(seed)
+  on.exit(
+    if (is.null(old)) {
+      rm(".Random.seed", envir = globalenv())
+    } else {
+      assign(".Random.seed", old, envir = globalenv())
+    },
+    add = TRUE
+  )
+  per_fold <- purrr::map_dfr(classes, function(draft_class) {
+    fold <- dplyr::filter(rows, .data$draft_class == .env$draft_class)
+    train <- dplyr::filter(fold, .data$role == "train")
+    test <- dplyr::filter(fold, .data$role == "test")
+    if (!nrow(train) || !nrow(test)) {
+      return(NULL)
+    }
+    purrr::map_dfr(c("full", "additive"), function(variant) {
+      fit <- fit_exit_model(
+        train,
+        variant = variant,
+        min_group = min_group,
+        min_fit_rows = min_fit_rows
+      )
+      probs <- predict_exit_model(fit, test)
+      exit_fold_scores(probs, test, train, draws) |>
+        dplyr::mutate(
+          draft_class = draft_class,
+          variant = variant,
+          .before = 1L
+        )
+    })
+  })
+  mean_or_na <- function(x) {
+    if (all(is.na(x))) NA_real_ else mean(x, na.rm = TRUE)
+  }
+  sum_or_na <- function(x) {
+    if (all(is.na(x))) NA_real_ else sum(x, na.rm = TRUE)
+  }
+  across <- per_fold |>
+    dplyr::group_by(
+      .data$variant,
+      .data$scope,
+      .data$position_group,
+      .data$event
+    ) |>
+    dplyr::summarise(
+      dplyr::across(
+        dplyr::all_of(c(
+          "log_loss",
+          "calibration_intercept",
+          "calibration_slope",
+          "top_n_precision",
+          "predicted_exits",
+          "real_exits"
+        )),
+        mean_or_na
+      ),
+      dplyr::across(dplyr::ends_with("_ci_low"), mean_or_na),
+      dplyr::across(dplyr::ends_with("_ci_high"), mean_or_na),
+      top_n = sum_or_na(.data$top_n),
+      true_positives = sum_or_na(.data$true_positives),
+      false_positives = sum_or_na(.data$false_positives),
+      false_negatives = sum_or_na(.data$false_negatives),
+      true_negatives = sum_or_na(.data$true_negatives),
+      n_train = dplyr::first(.data$n_train),
+      n_test = sum(.data$n_test),
+      .groups = "drop"
+    ) |>
+    dplyr::mutate(draft_class = NA_integer_, .before = 1L)
+  dplyr::bind_rows(per_fold, across) |>
+    dplyr::arrange(
+      .data$variant,
+      .data$scope,
+      .data$position_group,
+      .data$draft_class,
+      .data$event
+    )
+}
+
+#' The exit model's row-level predictions
+#'
+#' The scored test-fold rows of the shipped (`full`) exit model, one row per
+#' player-season and draft class, carrying the observed state and the
+#' probability of every state plus the combined NFL-entry probability. The
+#' page derives its threshold curves and finer-grain views from these rows
+#' rather than from a stored curve table (decision 0076); the censored rows of
+#' an unfinished class are not published.
+#'
+#' @param model_table The feature table ([build_model_table()]).
+#' @param person_season The model backbone (`person_season`).
+#' @param outcomes The outcome table ([build_outcomes()]).
+#' @param classes Draft classes to score (default 2022-2026).
+#' @param min_group Position groups below this many training rows merge into
+#'   `Other` ([fit_exit_model()]).
+#' @param min_fit_rows A group below this many rows is predicted at its
+#'   training share ([fit_exit_model()]).
+#'
+#' @return A tibble, one row per `(playerId, season, draft_class)`.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' preds <- build_exit_model_predictions(
+#'   example_target("model_table"),
+#'   example_target("person_season"),
+#'   example_target("outcomes")
+#' )
+#' preds[1, c("playerId", "draft_class", "probability_drafted")]
+#' }
+build_exit_model_predictions <- function(
+  model_table,
+  person_season,
+  outcomes,
+  classes = 2022:2026,
+  min_group = 1000L,
+  min_fit_rows = 50L
+) {
+  folded <- forecast_folded_rows(model_table, person_season, outcomes, classes)
+  rows <- build_exit_state_rows(folded)
+  purrr::map_dfr(classes, function(draft_class) {
+    fold <- dplyr::filter(rows, .data$draft_class == .env$draft_class)
+    train <- dplyr::filter(fold, .data$role == "train")
+    test <- dplyr::filter(fold, .data$role == "test")
+    if (!nrow(train) || !nrow(test)) {
+      return(NULL)
+    }
+    fit <- fit_exit_model(
+      train,
+      variant = "full",
+      min_group = min_group,
+      min_fit_rows = min_fit_rows
+    )
+    probs <- predict_exit_model(fit, test)
+    names(probs) <- paste0("probability_", names(probs))
+    probs$probability_national_football_league_entry <-
+      probs$probability_drafted + probs$probability_signed_undrafted_free_agent
+    tibble::tibble(
+      playerId = test$playerId,
+      season = as.integer(test$season),
+      person_identifier = test$person_identifier,
+      draft_class = as.integer(draft_class),
+      position_group = test$position_group,
+      status_end_of_season = as.character(test$state)
+    ) |>
+      dplyr::bind_cols(probs)
+  })
+}
+
+#' Contract for the exit model scores
+#'
+#' The stage-1 scores (decision 0076) cover every scored fold of both variants
+#' and of the across-classes row, for every state plus the entry ranking and
+#' the joint row. Intervals bracket their estimate, log losses are
+#' non-negative, precisions stay between 0 and 1, the exits are non-negative,
+#' and each scope's five state probabilities add up to the rows it scored.
+#'
+#' @param scores The scores ([build_exit_model_scores()]).
+#' @param classes The draft classes the folds cover.
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' pointblank::all_passed(contract_exit_scores(
+#'   example_target("exit_model_scores"),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_exit_scores <- function(
+  scores,
+  classes = 2022:2026,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  events <- c(exit_states(), "national_football_league_entry", "joint")
+  variants <- c("full", "additive")
+  fold_rows <- dplyr::filter(scores, !is.na(.data$draft_class))
+  across_rows <- dplyr::filter(scores, is.na(.data$draft_class))
+  expected <- length(classes) * length(variants) * length(events)
+  # The state probabilities add up to the rows scored, which only holds per
+  # fold: the across-classes row reports means and sums, not one class's size.
+  state_rows <- scores |>
+    dplyr::filter(.data$event %in% exit_states(), !is.na(.data$draft_class))
+  blocked <- function(est, low, high) {
+    ok <- !is.na(est) & !is.na(low) & !is.na(high)
+    all(low[ok] <= est[ok] & est[ok] <= high[ok])
+  }
+  exit_sums <- state_rows |>
+    dplyr::group_by(
+      .data$draft_class,
+      .data$variant,
+      .data$scope,
+      .data$position_group
+    ) |>
+    dplyr::summarise(
+      exits = sum(.data$predicted_exits),
+      n = dplyr::first(.data$n_test),
+      .groups = "drop"
+    )
+  checked <- tibble::tibble(
+    check = c(
+      "fold_coverage",
+      "across_coverage",
+      "intervals_bracket_log_loss",
+      "intervals_bracket_precision",
+      "intervals_bracket_exits",
+      "log_loss_nonnegative",
+      "precision_in_unit",
+      "exits_nonnegative",
+      "states_sum_to_class"
+    ),
+    ok = c(
+      nrow(dplyr::distinct(
+        fold_rows,
+        .data$draft_class,
+        .data$variant,
+        .data$event
+      )) ==
+        expected,
+      nrow(dplyr::distinct(across_rows, .data$variant, .data$event)) ==
+        length(variants) * length(events),
+      blocked(
+        scores$log_loss,
+        scores$log_loss_ci_low,
+        scores$log_loss_ci_high
+      ),
+      blocked(
+        scores$top_n_precision,
+        scores$top_n_precision_ci_low,
+        scores$top_n_precision_ci_high
+      ),
+      blocked(
+        scores$predicted_exits,
+        scores$predicted_exits_ci_low,
+        scores$predicted_exits_ci_high
+      ),
+      all(is.na(scores$log_loss) | scores$log_loss >= 0),
+      all(
+        is.na(scores$top_n_precision) |
+          dplyr::between(scores$top_n_precision, 0, 1)
+      ),
+      all(is.na(scores$predicted_exits) | scores$predicted_exits >= 0),
+      all(abs(exit_sums$exits - exit_sums$n) < 1e-6)
+    )
+  )
+  agent <- pointblank::create_agent(checked, label = "exit_model_scores") |>
+    pointblank::col_vals_equal("ok", TRUE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "exit_model_scores", stop_on_fail)
+}
+
+#' Contract for the exit model predictions
+#'
+#' The published row-level probabilities (decision 0076) are a distribution
+#' per scored row: every probability is a number between 0 and 1, the five
+#' states plus the entry probability are non-missing, the five states sum to
+#' 1, one row exists per `(playerId, season, draft_class)`, every scored class
+#' has rows and the observed state is one of the five (the censored rows of an
+#' unfinished class are never published).
+#'
+#' @param predictions The predictions ([build_exit_model_predictions()]).
+#' @param classes The draft classes the folds cover.
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' pointblank::all_passed(contract_exit_predictions(
+#'   example_target("exit_model_predictions"),
+#'   stop_on_fail = FALSE
+#' ))
+#' }
+contract_exit_predictions <- function(
+  predictions,
+  classes = 2022:2026,
+  stop_on_fail = TRUE
+) {
+  rlang::check_installed("pointblank")
+  states <- exit_states()
+  columns <- paste0("probability_", states)
+  probability <- as.matrix(predictions[columns])
+  checked <- tibble::tibble(
+    check = c(
+      "columns_present",
+      "probabilities_in_unit",
+      "no_missing_probabilities",
+      "states_sum_to_one",
+      "keys_unique",
+      "fold_coverage",
+      "observed_state_in_set"
+    ),
+    ok = c(
+      all(columns %in% names(predictions)),
+      all(probability >= 0 & probability <= 1, na.rm = TRUE),
+      !anyNA(probability),
+      all(abs(rowSums(probability) - 1) < 1e-6),
+      !anyDuplicated(predictions[c("playerId", "season", "draft_class")]),
+      setequal(unique(predictions$draft_class), classes),
+      all(predictions$status_end_of_season %in% states)
+    )
+  )
+  agent <- pointblank::create_agent(
+    checked,
+    label = "exit_model_predictions"
+  ) |>
+    pointblank::col_vals_equal("ok", TRUE) |>
+    pointblank::interrogate()
+  enforce_contract(agent, "exit_model_predictions", stop_on_fail)
 }

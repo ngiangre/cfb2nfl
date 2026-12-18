@@ -409,7 +409,10 @@ plot_population_flow <- function(endings, never, n_roster, caption = NULL) {
       lineheight = 1
     ) +
     ggplot2::geom_label(
-      data = flow_end,
+      data = dplyr::filter(
+        flow_end,
+        !.data$state %in% c("drafted", "signed_undrafted_free_agent")
+      ),
       ggplot2::aes(
         x,
         end_y + h,
@@ -422,6 +425,27 @@ plot_population_flow <- function(endings, never, n_roster, caption = NULL) {
       fontface = "bold",
       lineheight = 1
     ) +
+    # The two entry routes are what the rest of the page uses downstream,
+    # so they get a heavier border than the other endings.
+    ggplot2::geom_label(
+      data = dplyr::filter(
+        flow_end,
+        .data$state %in% c("drafted", "signed_undrafted_free_agent")
+      ),
+      ggplot2::aes(
+        x,
+        end_y + h,
+        label = box,
+        fill = label,
+        colour = text_colour
+      ),
+      vjust = 1,
+      size = 4.8,
+      fontface = "bold",
+      lineheight = 1,
+      border.colour = "#111827",
+      linewidth = 1.4
+    ) +
     ggplot2::scale_fill_manual(
       values = c(state_fill, round_fill),
       guide = "none"
@@ -432,10 +456,10 @@ plot_population_flow <- function(endings, never, n_roster, caption = NULL) {
       limits = c(round_y - 1.6, max(flow_main$y) + 0.6)
     ) +
     ggplot2::labs(
-      title = "From every roster player to the study population",
+      title = "Analysis population",
       subtitle = paste(
-        "Each box is a count of players and its percent of the box above it;",
-        "drafted splits by round"
+        "Each box counts players at each stage;",
+        "from all data to the analysis population"
       ),
       caption = caption
     ) +
@@ -457,6 +481,8 @@ plot_population_flow <- function(endings, never, n_roster, caption = NULL) {
 #' @param roster_pos One position (and team) per player-season, for the
 #'   season-by-season roster counts behind the caption's coverage note.
 #' @param caption The figure caption.
+#' @param seasons Final college seasons to break out; earlier seasons count
+#'   only in the All bar.
 #'
 #' @return A ggplot with `ggiraph` tooltips.
 #' @family card helpers
@@ -465,98 +491,44 @@ plot_population_flow <- function(endings, never, n_roster, caption = NULL) {
 #' \dontrun{
 #' plot_final_seasons(example_target("outcomes"), example_roster())
 #' }
-plot_final_seasons <- function(outcomes, roster_pos, caption = NULL) {
+plot_final_seasons <- function(
+  outcomes,
+  roster_pos,
+  caption = NULL,
+  seasons = 2022:2026
+) {
   rlang::check_installed(c("ggplot2", "ggiraph"))
   leaves <- population_leaves(outcomes, roster_pos)
   leaf_fill <- leaf_palette()
   leaf_fill <- leaf_fill[names(leaf_fill) %in% levels(droplevels(leaves$leaf))]
-  seasons <- sort(unique(leaves$final_season))
-  all_x <- max(seasons) + 3
-  # The data's first seasons hold players whose earlier seasons it never saw,
-  # so few of them could reach an eligible season in it.
-  early <- leaves |>
-    dplyr::summarise(
-      set_aside = mean(.data$leaf %in% c("Never draft-eligible", "Ruled out")),
+  # Horizontal bars: the All bar at the top carries every player in the study
+  # window, so its leaf counts match the flow diagram's boxes; the season bars
+  # below break the same leaves by the player's final college season.
+  counts <- dplyr::bind_rows(
+    dplyr::count(
+      dplyr::filter(leaves, .data$final_season %in% seasons),
+      .data$final_season,
+      .data$leaf
+    ),
+    dplyr::count(leaves, .data$leaf) |>
+      dplyr::mutate(final_season = NA_integer_)
+  ) |>
+    dplyr::mutate(
+      share = .data$n / sum(.data$n),
+      total = sum(.data$n),
       .by = "final_season"
     ) |>
-    dplyr::arrange(.data$final_season) |>
-    dplyr::filter(dplyr::cumall(.data$set_aside > 0.9)) |>
-    dplyr::pull(.data$final_season)
-  # Seasons in which the data adds a quarter or more players over the season
-  # before: new programs and deeper rosters bring many one-season players.
-  coverage_jumps <- roster_pos |>
-    dplyr::count(.data$season) |>
-    dplyr::arrange(.data$season) |>
-    dplyr::filter(.data$n / dplyr::lag(.data$n) >= 1.25) |>
-    dplyr::pull(.data$season)
-  current <- max(seasons)
-  # Share of each leaf in each final season, plus one bar for every season.
-  leaf_shares <- function(d, by = NULL) {
-    dplyr::bind_rows(
-      dplyr::count(d, dplyr::across(dplyr::all_of(by)), final_season, leaf),
-      dplyr::count(d, dplyr::across(dplyr::all_of(by)), leaf) |>
-        dplyr::mutate(final_season = NA_integer_)
-    ) |>
-      dplyr::mutate(
-        share = .data$n / sum(.data$n),
-        total = sum(.data$n),
-        .by = dplyr::all_of(c(by, "final_season"))
-      ) |>
-      dplyr::mutate(
-        x = dplyr::coalesce(.data$final_season, all_x),
-        when = dplyr::if_else(
-          is.na(.data$final_season),
-          "All seasons",
-          paste("Final college season", .data$final_season)
-        )
+    dplyr::mutate(
+      when = dplyr::if_else(
+        is.na(.data$final_season),
+        "All",
+        as.character(.data$final_season)
       )
-  }
-  # Only the two palest leaves are outlined: an outline on every segment
-  # would hide the thin draft-round slivers. group = leaf keeps the stack in
-  # palette order (the tooltip would otherwise set the groups).
-  leaf_bars <- function(d) {
-    ggplot2::ggplot(d, ggplot2::aes(x, 100 * .data$share, fill = .data$leaf)) +
-      ggiraph::geom_col_interactive(
-        ggplot2::aes(
-          tooltip = .data$tooltip,
-          data_id = .data$leaf,
-          group = .data$leaf,
-          colour = .data$leaf %in% c("Still playing", "Position not recorded")
-        ),
-        width = 0.85,
-        linewidth = 0.3,
-        position = ggplot2::position_stack(reverse = TRUE)
-      ) +
-      ggplot2::scale_colour_manual(
-        values = c(`TRUE` = "#9CA3AF", `FALSE` = NA),
-        guide = "none"
-      ) +
-      ggplot2::scale_fill_manual(
-        values = leaf_fill,
-        breaks = names(leaf_fill),
-        drop = TRUE
-      ) +
-      ggplot2::scale_x_continuous(
-        breaks = c(seq(min(seasons), max(seasons), by = 4), all_x),
-        labels = c(seq(min(seasons), max(seasons), by = 4), "All"),
-        expand = ggplot2::expansion(add = 0.6)
-      ) +
-      ggplot2::scale_y_continuous(
-        labels = \(y) paste0(y, "%"),
-        expand = ggplot2::expansion(mult = c(0, 0.01))
-      ) +
-      ggplot2::guides(
-        fill = ggplot2::guide_legend(
-          ncol = 1,
-          reverse = TRUE,
-          override.aes = list(colour = "#9CA3AF")
-        )
-      )
-  }
-  overall <- leaf_shares(leaves) |>
+    )
+  counts <- counts |>
     dplyr::mutate(
       tooltip = sprintf(
-        "%s, %s: %s players, %s of the %s",
+        "%s, %s: %s players, %s of the %s in the bar",
         .data$when,
         tolower(.data$leaf),
         fmt(.data$n),
@@ -564,10 +536,68 @@ plot_final_seasons <- function(outcomes, roster_pos, caption = NULL) {
         fmt(.data$total)
       )
     )
-  drafted_all <- sum(overall$share[
-    is.na(overall$final_season) & grepl("^Drafted", overall$leaf)
-  ])
-  leaf_bars(overall) +
+  # Only the two palest leaves are outlined: an outline on every segment
+  # would hide the thin draft-round slivers. group = leaf keeps the stack in
+  # palette order (the tooltip would otherwise set the groups).
+  bars <- ggplot2::ggplot(
+    counts,
+    ggplot2::aes(100 * .data$share, .data$when, fill = .data$leaf)
+  ) +
+    ggiraph::geom_col_interactive(
+      ggplot2::aes(
+        tooltip = .data$tooltip,
+        data_id = .data$leaf,
+        group = .data$leaf,
+        colour = .data$leaf %in% c("Still playing", "Position not recorded")
+      ),
+      width = 0.85,
+      linewidth = 0.3,
+      position = ggplot2::position_stack(reverse = TRUE)
+    ) +
+    ggplot2::scale_colour_manual(
+      values = c(`TRUE` = "#9CA3AF", `FALSE` = NA),
+      guide = "none"
+    ) +
+    ggplot2::scale_fill_manual(
+      values = leaf_fill,
+      breaks = names(leaf_fill),
+      drop = TRUE
+    ) +
+    ggplot2::scale_y_discrete(
+      limits = c(as.character(sort(seasons)), "All"),
+      expand = ggplot2::expansion(add = 0.6)
+    ) +
+    ggplot2::scale_x_continuous(
+      labels = \(x) paste0(x, "%"),
+      expand = ggplot2::expansion(mult = c(0, 0.01))
+    ) +
+    ggplot2::guides(
+      fill = ggplot2::guide_legend(
+        ncol = 1,
+        reverse = TRUE,
+        override.aes = list(colour = "#9CA3AF")
+      )
+    )
+  drafted_all <- sum(
+    counts$share[
+      is.na(counts$final_season) & grepl("^Drafted", counts$leaf)
+    ]
+  )
+  # Players whose final college season precedes the shown range appear only in
+  # the All bar.
+  before <- dplyr::filter(leaves, !.data$final_season %in% seasons)
+  caption_notes <- c(
+    caption,
+    if (nrow(before) > 0) {
+      paste0(
+        fmt(nrow(before)),
+        " players whose final college season precedes ",
+        min(seasons),
+        " count only in the All bar."
+      )
+    }
+  )
+  bars +
     ggplot2::labs(
       title = "Every college roster player, by how the path ended",
       subtitle = paste0(
@@ -575,26 +605,11 @@ plot_final_seasons <- function(outcomes, roster_pos, caption = NULL) {
         pct(drafted_all),
         " of all roster players were drafted, darker green for an earlier round"
       ),
-      x = "Final college season",
-      y = "Share of players",
+      x = "Share of players",
+      y = "Final college season",
       fill = NULL,
       caption = paste(
-        c(
-          caption,
-          paste0(
-            "Final season ",
-            paste(early, collapse = " or "),
-            ": too few seasons in the data to become eligible;"
-          ),
-          paste0(
-            current,
-            ", under way: never draft-eligible here is mostly not eligible yet;"
-          ),
-          paste0(
-            and_join(coverage_jumps),
-            ": a quarter or more players in the data than the season before."
-          )
-        ),
+        caption_notes[!is.na(caption_notes) & caption_notes != ""],
         collapse = " "
       )
     ) +
@@ -602,14 +617,18 @@ plot_final_seasons <- function(outcomes, roster_pos, caption = NULL) {
     ggplot2::theme(legend.position = "right")
 }
 
-#' Figure: when careers end, ending by ending
+#' Figure: when each outcome happens in a college career
 #'
-#' Players of each position group by the eligible season their career ended
-#' in, one panel per ending, still playing counted at its last season observed
-#' (F22).
+#' One row of panels per position group and one column per final college
+#' season plus a pooled All column. Each player counts as playing in every
+#' eligible season he reaches and takes his ending's row in the season it
+#' happens; the counts are of the position group's players still eligible
+#' that season, on a log scale to follow them as careers lengthen (F22).
 #'
 #' @param endings Labelled career endings ([population_endings()]).
 #' @param caption The figure caption.
+#' @param seasons Final college seasons to break out; earlier seasons count
+#'   only in the All column.
 #'
 #' @return A ggplot with `ggiraph` tooltips.
 #' @family card helpers
@@ -619,139 +638,658 @@ plot_final_seasons <- function(outcomes, roster_pos, caption = NULL) {
 #' pop <- population_endings(example_target("outcomes"), example_roster())
 #' plot_ending_seasons(pop$endings)
 #' }
-plot_ending_seasons <- function(endings, caption = NULL) {
+plot_ending_seasons <- function(endings, caption = NULL, seasons = 2022:2026) {
   rlang::check_installed(c("ggplot2", "ggiraph"))
-  study_pop <- dplyr::filter(endings, .data$group != "Position not recorded")
-  state_fill <- ending_palette()
   state_lab <- c(ending_labels(), playing = "Still playing")
-  season_counts <- study_pop |>
+  state_fill <- ending_palette()
+  d <- dplyr::filter(endings, .data$group != "Position not recorded") |>
     dplyr::mutate(
+      # Drop the unused level: complete() expands every factor level, and an
+      # empty group would plot an all-zero line with its own tooltips.
       group = droplevels(.data$group),
-      state = dplyr::if_else(
-        .data$ending == "censored",
-        "playing",
-        .data$ending
+      # Players whose final season is outside the shown range pool into All.
+      when = dplyr::if_else(
+        .data$final_season %in% seasons,
+        as.character(.data$final_season),
+        NA_character_
       )
-    ) |>
-    dplyr::count(.data$group, .data$state, .data$time) |>
+    )
+  # A requested season no ending falls in (the window's last season precedes
+  # the next draft) renders as an empty column, so drop it.
+  seasons <- sort(intersect(seasons, unique(d$final_season)))
+  # Person-period rows: one per player per eligible season at risk.
+  pp <- d |>
+    dplyr::filter(.data$time > 0) |>
+    dplyr::mutate(season_index = purrr::map(.data$time, seq_len)) |>
+    tidyr::unnest("season_index") |>
+    dplyr::mutate(
+      end_time = .data$time,
+      time = .data$season_index,
+      state = dplyr::if_else(
+        .data$time == .data$end_time & .data$ending != "censored",
+        .data$ending,
+        "playing"
+      ),
+      outcome = factor(state_lab[.data$state], names(state_fill))
+    )
+  counts <- dplyr::bind_rows(
+    dplyr::count(
+      dplyr::filter(pp, !is.na(.data$when)),
+      .data$group,
+      .data$outcome,
+      .data$state,
+      .data$when,
+      .data$time
+    ),
+    dplyr::count(pp, .data$group, .data$outcome, .data$state, .data$time) |>
+      dplyr::mutate(when = "All")
+  ) |>
     tidyr::complete(
       .data$group,
-      .data$state,
-      time = 0:max(endings$time),
+      # nesting(), not a bare cross: state is 1:1 with outcome, and crossing
+      # them would plant four bogus zero rows in every panel's line.
+      tidyr::nesting(outcome, state),
+      .data$when,
+      time = 1:max(pp$time),
       fill = list(n = 0L)
     ) |>
-    dplyr::filter(.data$state == "playing" | .data$time > 0) |>
+    dplyr::filter(sum(.data$n) > 0, .by = "state") |>
+    dplyr::mutate(risk = sum(.data$n), .by = c("when", "group", "time")) |>
     dplyr::mutate(
-      label = factor(state_lab[.data$state], names(state_fill)),
-      share = .data$n / sum(.data$n),
-      .by = "group"
-    ) |>
-    dplyr::filter(sum(.data$n) > 0, .by = "state")
-  season_counts |>
-    dplyr::mutate(
-      tooltip = sprintf(
-        "%s, eligible season %d: %s %s (%s of the group)",
-        .data$group,
-        .data$time,
-        fmt(.data$n),
-        dplyr::if_else(
-          .data$state == "playing",
-          dplyr::if_else(
-            .data$time == 0,
-            "still playing, awaiting their first draft",
-            "still playing, counted through this season"
-          ),
-          tolower(.data$label)
+      # A position x season cell nobody reaches has no risk set: NA, so the
+      # line ends there instead of pretending counts of zero. Zero counts are
+      # NA too: log scales cannot place them.
+      count = dplyr::if_else(.data$n > 0, .data$n, NA_real_),
+      share = dplyr::if_else(.data$risk > 0, .data$n / .data$risk, NA_real_),
+      total = .data$risk,
+      tooltip = dplyr::if_else(
+        .data$n > 0,
+        sprintf(
+          "%s, %s, eligible season %d: %s %s players, %s of the %s %s players that season",
+          .data$when,
+          tolower(.data$outcome),
+          .data$time,
+          fmt(.data$n),
+          tolower(.data$group),
+          pct(.data$share),
+          fmt(.data$total),
+          tolower(.data$group)
         ),
-        pct(.data$share)
+        NA_character_
       )
     ) |>
-    ggplot2::ggplot(ggplot2::aes(.data$time, .data$n, colour = .data$group)) +
+    dplyr::mutate(
+      outcome = droplevels(.data$outcome),
+      when = factor(.data$when, c("All", as.character(sort(seasons))))
+    )
+  before <- sum(!d$final_season %in% seasons)
+  caption_notes <- c(
+    trimws(caption),
+    if (before > 0) {
+      paste0(
+        fmt(before),
+        " players last on a college roster before ",
+        min(seasons),
+        " - only in 'All'"
+      )
+    }
+  )
+  # The palette is built for stacked fills; as lines the palest greys vanish
+  # on white, so darken them, keeping the grey ordering by outcome.
+  state_line <- state_fill
+  state_line["Eligibility ended, undrafted"] <- "#9CA3AF"
+  state_line["Left the data"] <- "#D1D5DB"
+  state_line["Still playing"] <- "#4B5563"
+  ggplot2::ggplot(
+    counts,
+    ggplot2::aes(.data$time, .data$count, colour = .data$outcome)
+  ) +
     ggiraph::geom_line_interactive(
-      ggplot2::aes(data_id = .data$group),
-      linewidth = 1.1
+      ggplot2::aes(data_id = .data$outcome),
+      linewidth = 0.9
     ) +
     ggiraph::geom_point_interactive(
-      ggplot2::aes(tooltip = .data$tooltip, data_id = .data$group),
-      size = 2.2
+      ggplot2::aes(tooltip = .data$tooltip, data_id = .data$outcome),
+      size = 1.8
     ) +
-    ggplot2::facet_wrap(
-      ~label,
-      nrow = 1,
+    ggplot2::facet_grid(
+      rows = ggplot2::vars(.data$group),
+      cols = ggplot2::vars(.data$when),
       scales = "free_y",
-      labeller = ggplot2::label_wrap_gen(18)
+      labeller = ggplot2::labeller(group = ggplot2::label_wrap_gen(12))
     ) +
-    scale_colour_position() +
-    ggplot2::scale_x_continuous(breaks = 0:max(season_counts$time)) +
-    ggplot2::scale_y_continuous(labels = scales::label_comma()) +
+    ggplot2::scale_colour_manual(
+      values = state_line,
+      breaks = names(state_line),
+      drop = TRUE,
+      guide = ggplot2::guide_legend(title = NULL, ncol = 1)
+    ) +
+    ggplot2::scale_x_continuous(
+      breaks = seq(
+        min(counts$time, na.rm = TRUE),
+        max(counts$time, na.rm = TRUE)
+      )
+    ) +
+    ggplot2::scale_y_log10(
+      labels = scales::label_comma(),
+      breaks = 10^seq(0, ceiling(log10(max(counts$n))))
+    ) +
     ggplot2::labs(
-      title = "When careers end, ending by ending",
+      title = "When each outcome happens over college careers",
       subtitle = paste(
-        "Players by the eligible season their career ended in; still playing",
-        "is counted at his last season observed"
+        "Players by eligible season, log scale; All pools the shown seasons"
       ),
       x = "Eligible season",
-      y = "Players",
-      colour = NULL,
-      caption = caption
+      y = "Players (log scale)",
+      caption = paste(
+        caption_notes[!is.na(caption_notes) & trimws(caption_notes) != ""],
+        collapse = "\n"
+      )
     ) +
     theme_cfb2nfl() +
-    ggplot2::guides(colour = ggplot2::guide_legend(nrow = 2))
+    ggplot2::theme(
+      legend.position = "right",
+      # Rotated strip labels: horizontal ones overflow the narrow right edge.
+      strip.text.y = ggplot2::element_text(
+        angle = 270,
+        size = ggplot2::rel(0.75)
+      ),
+      strip.text.y.right = ggplot2::element_text(
+        angle = 270,
+        size = ggplot2::rel(0.75)
+      )
+    )
 }
 
-#' The forecast rungs, labelled for readers
+# ---- the exit model's figures (stage 1, F17, decision 0076) ----------------
+
+#' The end-of-season states, labelled for readers
 #'
-#' The [forecast_rungs()] keys as the labels the figures print.
+#' The [exit_states()] codes and the censoring code as the figure labels print
+#' them.
 #'
-#' @return A named character vector, rung key to label.
+#' @return A named character vector, state code to label.
 #' @family card helpers
 #' @export
 #' @examples
 #' \dontrun{
-#' forecast_rung_labels()
+#' exit_state_labels()
 #' }
-forecast_rung_labels <- function() {
+exit_state_labels <- function() {
   c(
+    continuing = "Continuing",
     drafted = "Drafted",
-    national_football_league_entry = "NFL entry",
     signed_undrafted_free_agent = "Signed undrafted",
-    draft_round_1 = "Round 1",
-    draft_round_rounds_2_to_3 = "Rounds 2-3",
-    draft_round_rounds_4_to_7 = "Rounds 4-7"
+    final_roster_season_without_national_football_league_entry = "Eligibility ended, undrafted",
+    left_data = "Left the data",
+    censored = "Not yet settled"
   )
 }
 
-#' Figure: the naive baseline's rank and honesty, side by side
+#' The end-of-season states' colours
 #'
-#' One rung's pooled scores as two panels: top-N precision against the guess
-#' at the same N, and the entrants the probabilities add up to against the
-#' real count (F17, decision 0074). The open dot is the guess or the expected
-#' count; the dark dot is what happened.
+#' One colour per state, fixed across the exit figures (decision 0076): the
+#' drafted green and signed-undrafted purple of the endings palette, the
+#' eligibility-ended state a mid grey, the left-the-data state a pale grey,
+#' continuing paler still and censoring fading out.
 #'
-#' @param scores The `naive_baseline_scores` rows.
-#' @param rung The rung key ([forecast_rungs()]).
-#' @param title An overall patchwork title, `NULL` for none.
-#' @param caption The figure caption.
-#'
-#' @return A patchwork of two ggplots.
+#' @return A named character vector, state label to hex colour.
 #' @family card helpers
 #' @export
 #' @examples
 #' \dontrun{
-#' plot_forecast_panels(
-#'   example_target("naive_baseline_scores"),
-#'   "national_football_league_entry"
-#' )
+#' exit_state_palette()
 #' }
-plot_forecast_panels <- function(scores, rung, title = NULL, caption = NULL) {
-  rlang::check_installed(c("ggplot2", "patchwork"))
+exit_state_palette <- function() {
+  c(
+    "Continuing" = "#E5E7EB",
+    "Drafted" = "#1B9E77",
+    "Signed undrafted" = "#7570B3",
+    "Eligibility ended, undrafted" = "#9CA3AF",
+    "Left the data" = "#D1D5DB",
+    "Not yet settled" = "#F3F4F6"
+  )
+}
+
+#' Figure: how each draft class's eligible seasons end
+#'
+#' The stage-1 response as a 100%-stacked bar per draft class (decision 0076):
+#' every state including the censored one, so the reader sees what the model
+#' predicts and what it cannot score. The bars are shares of the class's
+#' eligible player-seasons; the counts ride the tooltips.
+#'
+#' @param rows Rows carrying `draft_class` and the observed
+#'   `status_end_of_season` (including `censored`).
+#' @param caption The figure caption.
+#'
+#' @return A ggplot with `ggiraph` tooltips.
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' plot_exit_breakdown(example_target("exit_model_predictions"))
+#' }
+plot_exit_breakdown <- function(rows, caption = NULL) {
+  rlang::check_installed(c("ggplot2", "ggiraph"))
+  labels <- exit_state_labels()
+  counts <- rows |>
+    dplyr::count(.data$draft_class, .data$status_end_of_season) |>
+    dplyr::group_by(.data$draft_class) |>
+    dplyr::mutate(
+      share = .data$n / sum(.data$n),
+      state = factor(
+        labels[.data$status_end_of_season],
+        levels = unname(labels)
+      ),
+      class_label = factor(as.character(.data$draft_class)),
+      tip = paste0(
+        "Draft class ",
+        .data$draft_class,
+        ", ",
+        .data$state,
+        ": ",
+        fmt(.data$n),
+        " of ",
+        fmt(sum(.data$n)),
+        " eligible player-seasons (",
+        sprintf("%.1f", 100 * .data$share),
+        "%)"
+      )
+    ) |>
+    dplyr::ungroup()
+  ggplot2::ggplot(
+    counts,
+    ggplot2::aes(.data$class_label, .data$share, fill = .data$state)
+  ) +
+    ggiraph::geom_col_interactive(
+      ggplot2::aes(tooltip = .data$tip),
+      width = 0.8,
+      # First level at the bottom: the states read up from staying put.
+      position = ggplot2::position_fill(reverse = TRUE)
+    ) +
+    ggplot2::scale_fill_manual(values = exit_state_palette(), name = NULL) +
+    ggplot2::scale_y_continuous(
+      labels = scales::label_percent(accuracy = 1),
+      expand = ggplot2::expansion(mult = c(0, 0.02))
+    ) +
+    ggplot2::labs(
+      title = "How each draft class's eligible seasons ended",
+      subtitle = paste(
+        "One bar per draft class; the last band is not yet settled",
+        "and is never scored"
+      ),
+      x = "Draft class",
+      y = "Share of eligible player-seasons",
+      caption = caption
+    ) +
+    theme_card()
+}
+
+#' Figure: the exits the model expects against the ones that happened
+#'
+#' Per event and draft class, the predicted exits (the probabilities summed,
+#' open dot) against the real count (dark dot), with an arrow from the guess to
+#' what happened annotated over or under by the gap (decision 0076). The five
+#' states are the model's own units; the entry event is the ranking's
+#' shortlist. Facets share no scale because the states are not the same size.
+#'
+#' @param scores The `exit_model_scores` rows.
+#' @param caption The figure caption.
+#'
+#' @return A ggplot with `ggiraph` tooltips.
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' plot_exit_predicted_observed(example_target("exit_model_scores"))
+#' }
+plot_exit_predicted_observed <- function(scores, caption = NULL) {
+  rlang::check_installed(c("ggplot2", "ggiraph"))
+  labels <- exit_state_labels()
+  labels[["national_football_league_entry"]] <- "NFL entry"
   entry <- scores |>
     dplyr::filter(
       .data$scope == "pooled",
-      .data$rung == .env$rung
+      .data$variant == "full",
+      .data$event != "joint"
     ) |>
     dplyr::mutate(
-      base_rate = .data$n_events / .data$n_test,
+      class_label = dplyr::if_else(
+        is.na(.data$draft_class),
+        "All",
+        as.character(.data$draft_class)
+      ),
+      class_label = factor(
+        .data$class_label,
+        levels = c(
+          sort(unique(.data$draft_class[!is.na(.data$draft_class)])),
+          "All"
+        )
+      ),
+      event_label = factor(
+        labels[.data$event],
+        levels = unname(labels[c(
+          "drafted",
+          "signed_undrafted_free_agent",
+          "national_football_league_entry",
+          "final_roster_season_without_national_football_league_entry",
+          "continuing",
+          "left_data"
+        )])
+      )
+    )
+  notes <- entry |>
+    dplyr::mutate(
+      gap = .data$predicted_exits - .data$real_exits,
+      note = sprintf(
+        "%s by %.0f",
+        dplyr::if_else(.data$gap > 0, "over", "under"),
+        abs(.data$gap)
+      ),
+      span = max(c(.data$predicted_exits, .data$real_exits), na.rm = TRUE) -
+        min(c(.data$predicted_exits, .data$real_exits), na.rm = TRUE),
+      end = .data$real_exits -
+        sign(.data$real_exits - .data$predicted_exits) * 0.08 * .data$span
+    )
+  ggplot2::ggplot(
+    entry,
+    ggplot2::aes(.data$class_label, .data$real_exits)
+  ) +
+    ggplot2::geom_segment(
+      data = notes,
+      ggplot2::aes(
+        xend = .data$class_label,
+        y = .data$predicted_exits,
+        yend = .data$end
+      ),
+      arrow = grid::arrow(length = grid::unit(0.18, "cm"), type = "closed"),
+      colour = "grey70",
+      linewidth = 0.9
+    ) +
+    ggiraph::geom_point_interactive(
+      ggplot2::aes(
+        tooltip = paste0(
+          .data$event_label,
+          ", ",
+          .data$class_label,
+          ": ",
+          fmt(.data$real_exits),
+          " observed of ",
+          fmt(.data$n_test),
+          " eligible seasons"
+        )
+      ),
+      size = 3.6,
+      colour = "grey20"
+    ) +
+    ggiraph::geom_point_interactive(
+      ggplot2::aes(
+        y = .data$predicted_exits,
+        tooltip = paste0(
+          .data$event_label,
+          ", ",
+          .data$class_label,
+          ": predicted, the probabilities add up to ",
+          fmt(.data$predicted_exits)
+        )
+      ),
+      size = 3.2,
+      shape = 21,
+      fill = "white",
+      colour = "grey35",
+      stroke = 1.3
+    ) +
+    ggplot2::geom_text(
+      data = dplyr::filter(notes, .data$class_label != "All"),
+      ggplot2::aes(
+        .data$class_label,
+        (.data$real_exits + .data$predicted_exits) / 2,
+        label = .data$note
+      ),
+      angle = 90,
+      hjust = 0,
+      nudge_x = 0.32,
+      size = 2.8,
+      colour = "grey35"
+    ) +
+    ggplot2::facet_wrap(~ .data$event_label, scales = "free_y") +
+    ggplot2::scale_y_continuous(labels = scales::label_comma()) +
+    ggplot2::labs(
+      title = "The exits the model expects against the ones that happened",
+      subtitle = paste(
+        "Open is the predicted count, dark what happened;",
+        "arrows run from the guess to the outcome"
+      ),
+      x = "Draft class",
+      y = "Eligible player-seasons",
+      caption = caption
+    ) +
+    theme_card() +
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)
+    )
+}
+
+#' Figure: how well the exit model's probabilities are calibrated
+#'
+#' Two views of the same question (decision 0076): the intercept and slope of
+#' each state's logistic recalibration (per class, open, and across classes,
+#' dark), and one joint reliability panel pooling every row-state probability
+#' bin. A state above the intercept line happened more often than predicted; a
+#' slope below 1 means the probabilities are more spread out than the outcomes.
+#'
+#' @param scores The `exit_model_scores` rows.
+#' @param predictions The `exit_model_predictions` rows (for the joint panel).
+#' @param caption The figure caption.
+#'
+#' @return A patchwork of three ggplots.
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' plot_exit_calibration(
+#'   example_target("exit_model_scores"),
+#'   example_target("exit_model_predictions")
+#' )
+#' }
+plot_exit_calibration <- function(scores, predictions, caption = NULL) {
+  rlang::check_installed(c("ggplot2", "patchwork"))
+  labels <- exit_state_labels()
+  entry <- scores |>
+    dplyr::filter(
+      .data$scope == "pooled",
+      .data$variant == "full",
+      .data$event %in% exit_states()
+    ) |>
+    dplyr::mutate(
+      event_label = factor(labels[.data$event], levels = unname(labels)),
+      all = is.na(.data$draft_class),
+      class_label = dplyr::if_else(
+        .data$all,
+        "All",
+        as.character(.data$draft_class)
+      ),
+      across = factor(
+        dplyr::if_else(.data$all, "All classes", "One class"),
+        levels = c("One class", "All classes")
+      )
+    ) |>
+    dplyr::arrange(.data$across)
+  theme_panels <- theme_card(base_size = 16) +
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 35, hjust = 1),
+      legend.position = "top"
+    )
+  dot <- function(value, lab) {
+    ggiraph::geom_point_interactive(
+      ggplot2::aes(
+        y = .data[[value]],
+        tooltip = paste0(
+          .data$event_label,
+          ", ",
+          .data$class_label,
+          ": ",
+          lab,
+          " ",
+          sprintf("%.2f", .data[[value]])
+        )
+      ),
+      size = 3.2
+    )
+  }
+  p_intercept <- ggplot2::ggplot(
+    entry,
+    ggplot2::aes(.data$event_label, colour = .data$across, alpha = .data$across)
+  ) +
+    ggplot2::geom_hline(
+      yintercept = 0,
+      colour = "grey60",
+      linetype = "dashed"
+    ) +
+    dot("calibration_intercept", "intercept") +
+    ggplot2::scale_colour_manual(
+      values = c(
+        `One class` = "grey65",
+        `All classes` = "grey20"
+      )
+    ) +
+    ggplot2::scale_alpha_manual(
+      values = c(`One class` = 0.8, `All classes` = 1)
+    ) +
+    ggplot2::labs(
+      title = "As often as predicted?",
+      subtitle = "Intercept; above 0 means more often than predicted",
+      colour = NULL,
+      alpha = NULL,
+      x = NULL,
+      y = "Calibration intercept"
+    ) +
+    theme_panels
+  p_slope <- ggplot2::ggplot(
+    entry,
+    ggplot2::aes(.data$event_label, colour = .data$across, alpha = .data$across)
+  ) +
+    ggplot2::geom_hline(
+      yintercept = 1,
+      colour = "grey60",
+      linetype = "dashed"
+    ) +
+    dot("calibration_slope", "slope") +
+    ggplot2::scale_colour_manual(
+      values = c(
+        `One class` = "grey65",
+        `All classes` = "grey20"
+      )
+    ) +
+    ggplot2::scale_alpha_manual(
+      values = c(`One class` = 0.8, `All classes` = 1)
+    ) +
+    ggplot2::labs(
+      title = "As spread out as the outcomes?",
+      subtitle = "Slope; below 1 means too confident",
+      colour = NULL,
+      alpha = NULL,
+      x = NULL,
+      y = "Calibration slope"
+    ) +
+    theme_panels
+  # One joint reliability panel: every state's probability against whether it
+  # happened, binned in ten equal-count bins.
+  states <- paste0("probability_", exit_states())
+  long <- predictions |>
+    dplyr::select(
+      dplyr::all_of(c("status_end_of_season", states))
+    ) |>
+    tidyr::pivot_longer(
+      dplyr::all_of(states),
+      names_to = "state",
+      names_prefix = "probability_",
+      values_to = "probability"
+    ) |>
+    dplyr::mutate(
+      happened = as.numeric(.data$status_end_of_season == .data$state)
+    )
+  binned <- long |>
+    dplyr::mutate(bin = dplyr::ntile(.data$probability, 10L)) |>
+    dplyr::group_by(.data$bin) |>
+    dplyr::summarise(
+      predicted = mean(.data$probability),
+      observed = mean(.data$happened),
+      n = dplyr::n(),
+      .groups = "drop"
+    )
+  p_reliability <- ggplot2::ggplot(
+    binned,
+    ggplot2::aes(.data$predicted, .data$observed)
+  ) +
+    ggplot2::geom_abline(
+      slope = 1,
+      intercept = 0,
+      colour = "grey60",
+      linetype = "dashed"
+    ) +
+    ggiraph::geom_point_interactive(
+      ggplot2::aes(
+        size = .data$n,
+        tooltip = paste0(
+          "Binned predictions near ",
+          sprintf("%.1f", 100 * .data$predicted),
+          "%: ",
+          sprintf("%.1f", 100 * .data$observed),
+          "% happened (",
+          fmt(.data$n),
+          " row-states)"
+        )
+      ),
+      colour = "grey20"
+    ) +
+    ggplot2::scale_size_area(max_size = 5, guide = "none") +
+    ggplot2::scale_x_continuous(labels = scales::label_percent(accuracy = 1)) +
+    ggplot2::scale_y_continuous(labels = scales::label_percent(accuracy = 1)) +
+    ggplot2::coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+    ggplot2::labs(
+      title = "Every state's probability, binned",
+      subtitle = "Each dot is a tenth of the row-states; the line is a perfect forecast",
+      x = "Predicted probability",
+      y = "Share that happened"
+    ) +
+    theme_card(base_size = 16)
+  (p_intercept | p_slope) /
+    p_reliability +
+    patchwork::plot_annotation(
+      title = "How well the exit model's probabilities are calibrated",
+      caption = caption,
+      theme = theme_card(base_size = 16)
+    )
+}
+
+#' Figure: how well the exit model ranks the players who enter the NFL
+#'
+#' The entry ranking's top-N precision per draft class (dark) against the same
+#' size guess (open), the gap drawn as an arrow (decision 0076). N is the
+#' class's real entrant count, so the shortlist is the size a picker trusting
+#' the model would have drafted.
+#'
+#' @param scores The `exit_model_scores` rows.
+#' @param caption The figure caption.
+#'
+#' @return A ggplot with `ggiraph` tooltips.
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' plot_exit_top_n(example_target("exit_model_scores"))
+#' }
+plot_exit_top_n <- function(scores, caption = NULL) {
+  rlang::check_installed(c("ggplot2", "ggiraph"))
+  entry <- scores |>
+    dplyr::filter(
+      .data$scope == "pooled",
+      .data$variant == "full",
+      .data$event == "national_football_league_entry"
+    ) |>
+    dplyr::mutate(
+      base_rate = .data$real_exits / .data$n_test,
       class_label = dplyr::if_else(
         is.na(.data$draft_class),
         "All",
@@ -765,14 +1303,34 @@ plot_forecast_panels <- function(scores, rung, title = NULL, caption = NULL) {
         )
       )
     )
-  theme_panels <- theme_card(base_size = 16) +
-    ggplot2::theme(
-      axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)
+  notes <- entry |>
+    dplyr::mutate(
+      gap = 100 * (.data$top_n_precision - .data$base_rate),
+      note = sprintf(
+        "%.0f pts %s",
+        abs(.data$gap),
+        dplyr::if_else(.data$gap > 0, "above", "below")
+      ),
+      span = max(c(.data$top_n_precision, .data$base_rate), na.rm = TRUE) -
+        min(c(.data$top_n_precision, .data$base_rate), na.rm = TRUE),
+      end = .data$top_n_precision -
+        sign(.data$top_n_precision - .data$base_rate) * 0.08 * .data$span
     )
-  p_rank <- ggplot2::ggplot(
+  ggplot2::ggplot(
     entry,
     ggplot2::aes(.data$class_label, .data$top_n_precision)
   ) +
+    ggplot2::geom_segment(
+      data = notes,
+      ggplot2::aes(
+        xend = .data$class_label,
+        y = .data$base_rate,
+        yend = .data$end
+      ),
+      arrow = grid::arrow(length = grid::unit(0.18, "cm"), type = "closed"),
+      colour = "grey70",
+      linewidth = 0.9
+    ) +
     ggiraph::geom_point_interactive(
       ggplot2::aes(
         tooltip = paste0(
@@ -781,166 +1339,26 @@ plot_forecast_panels <- function(scores, rung, title = NULL, caption = NULL) {
           sprintf("%.1f", 100 * .data$top_n_precision),
           "% of the top ",
           fmt(.data$top_n),
-          " ranked rows were real entrants"
+          " ranked rows entered the NFL (a guess gives ",
+          sprintf("%.1f", 100 * .data$base_rate),
+          "%)"
         )
       ),
-      size = 4.5,
-      colour = "grey25"
+      size = 4,
+      colour = "grey20"
     ) +
     ggiraph::geom_point_interactive(
       ggplot2::aes(
         y = .data$base_rate,
         tooltip = paste0(
           .data$class_label,
-          ": guessing, ",
+          ": observed, ",
+          fmt(.data$real_exits),
+          " of ",
+          fmt(.data$n_test),
+          " eligible seasons (",
           sprintf("%.1f", 100 * .data$base_rate),
-          "% of ",
-          fmt(.data$n_test),
-          " eligible seasons"
-        )
-      ),
-      size = 4,
-      shape = 21,
-      fill = "white",
-      colour = "grey35",
-      stroke = 1.5
-    ) +
-    ggplot2::scale_y_continuous(labels = scales::label_percent(accuracy = 1)) +
-    ggplot2::labs(
-      title = "Ranks far above a guess",
-      subtitle = "Top-N precision (dark) vs guessing (open)",
-      x = NULL,
-      y = "Top-N precision"
-    ) +
-    theme_panels
-  p_count <- ggplot2::ggplot(
-    entry,
-    ggplot2::aes(.data$class_label, .data$real_entrants)
-  ) +
-    ggplot2::geom_segment(
-      ggplot2::aes(
-        xend = .data$class_label,
-        y = .data$real_entrants,
-        yend = .data$predicted_entrants
-      ),
-      colour = "grey70",
-      linewidth = 1
-    ) +
-    ggiraph::geom_point_interactive(
-      ggplot2::aes(
-        tooltip = paste0(
-          .data$class_label,
-          ": ",
-          fmt(.data$real_entrants),
-          " real entrants among ",
-          fmt(.data$n_test),
-          " eligible seasons"
-        )
-      ),
-      size = 4.5,
-      colour = "grey25"
-    ) +
-    ggiraph::geom_point_interactive(
-      ggplot2::aes(
-        y = .data$predicted_entrants,
-        tooltip = paste0(
-          .data$class_label,
-          ": the probabilities add up to ",
-          fmt(.data$predicted_entrants),
-          " expected entrants"
-        )
-      ),
-      size = 4,
-      shape = 21,
-      fill = "white",
-      colour = "grey35",
-      stroke = 1.5
-    ) +
-    ggplot2::scale_y_continuous(labels = scales::label_comma()) +
-    ggplot2::labs(
-      title = "But expects too many",
-      subtitle = "Expected entrants (open) vs real (dark)",
-      x = NULL,
-      y = "Entrants"
-    ) +
-    theme_panels
-  (p_rank | p_count) +
-    patchwork::plot_annotation(
-      title = title,
-      caption = caption,
-      theme = theme_card(base_size = 16)
-    )
-}
-
-#' Figure: the naive baseline's gap in each position group
-#'
-#' Per position group, across all classes: the drafted and NFL entry rungs'
-#' top-N precision against the group's own guessing rate (F17, decision 0074).
-#' A group whose dark dot sits close to its open dot is where a rung model has
-#' to win.
-#'
-#' @param scores The `naive_baseline_scores` rows.
-#' @param caption The figure caption.
-#'
-#' @return A ggplot with `ggiraph` tooltips.
-#' @family card helpers
-#' @export
-#' @examples
-#' \dontrun{
-#' plot_forecast_groups(example_target("naive_baseline_scores"))
-#' }
-plot_forecast_groups <- function(scores, caption = NULL) {
-  rlang::check_installed(c("ggplot2", "ggiraph"))
-  by_group <- scores |>
-    dplyr::filter(
-      .data$scope == "position_group",
-      is.na(.data$draft_class),
-      .data$rung %in% c("drafted", "national_football_league_entry")
-    ) |>
-    dplyr::mutate(
-      base_rate = .data$n_events / .data$n_test,
-      rung_label = dplyr::recode(.data$rung, !!!forecast_rung_labels())
-    )
-  ggplot2::ggplot(
-    by_group,
-    ggplot2::aes(
-      .data$top_n_precision,
-      stats::reorder(.data$position_group, .data$top_n_precision)
-    )
-  ) +
-    ggplot2::geom_segment(
-      ggplot2::aes(xend = .data$base_rate, yend = .data$position_group),
-      colour = "grey70",
-      linewidth = 1
-    ) +
-    ggiraph::geom_point_interactive(
-      ggplot2::aes(
-        tooltip = paste0(
-          .data$position_group,
-          ", ",
-          .data$rung_label,
-          ": ",
-          sprintf("%.1f", 100 * .data$top_n_precision),
-          "% of the top ",
-          fmt(.data$top_n),
-          " ranked rows were real entrants"
-        )
-      ),
-      size = 4.5,
-      colour = "grey25"
-    ) +
-    ggiraph::geom_point_interactive(
-      ggplot2::aes(
-        x = .data$base_rate,
-        tooltip = paste0(
-          .data$position_group,
-          ", ",
-          .data$rung_label,
-          ": guessing, ",
-          sprintf("%.1f", 100 * .data$base_rate),
-          "% of ",
-          fmt(.data$n_test),
-          " eligible seasons"
+          "%)"
         )
       ),
       size = 3.5,
@@ -949,14 +1367,32 @@ plot_forecast_groups <- function(scores, caption = NULL) {
       colour = "grey35",
       stroke = 1.4
     ) +
-    ggplot2::facet_wrap(~ .data$rung_label) +
-    ggplot2::scale_x_continuous(labels = scales::label_percent(accuracy = 1)) +
+    ggplot2::geom_text(
+      data = notes,
+      ggplot2::aes(
+        .data$class_label,
+        (.data$top_n_precision + .data$base_rate) / 2,
+        label = .data$note
+      ),
+      angle = 90,
+      hjust = 0,
+      nudge_x = 0.32,
+      size = 2.8,
+      colour = "grey35"
+    ) +
+    ggplot2::scale_y_continuous(labels = scales::label_percent(accuracy = 1)) +
     ggplot2::labs(
-      title = "The same gap in each position group",
-      subtitle = "Across every draft class; open is the group's own guessing rate.",
-      x = "Share of the top N that were real entrants",
-      y = NULL,
+      title = "How well the model ranks the players who enter the NFL",
+      subtitle = paste(
+        "Top-N precision of the entry ranking (dark) against a",
+        "same-size guess (open)"
+      ),
+      x = "Draft class",
+      y = "Top-N precision",
       caption = caption
     ) +
-    theme_card()
+    theme_card() +
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)
+    )
 }

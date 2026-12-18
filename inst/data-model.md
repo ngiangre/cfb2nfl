@@ -41,17 +41,19 @@ dictionaries next to this file, one YAML per table:
 | `outcomes` | one roster or stat-line player-season (person-period labels; decision 0050) | [`dict/outcomes.yml`](dict/outcomes.yml) |
 | `person_season` | the modeling unit: `outcomes` without the labels, plus `person_key` | [`dict/person_season.yml`](dict/person_season.yml) |
 | `audit_log` | one audited pipeline step | [`dict/audit_log.yml`](dict/audit_log.yml) |
-| `naive_baseline_scores` | one rung × draft-class fold × scope score of the naive baseline (decision 0074) | [`dict/naive_baseline_scores.yml`](dict/naive_baseline_scores.yml) |
+| `exit_model_scores` | one draft-class fold × variant × scope × event score of the stage-1 exit model, with bootstrap intervals (decision 0076) | [`dict/exit_model_scores.yml`](dict/exit_model_scores.yml) |
+| `exit_model_predictions` | one scored player-season's predicted end-of-season states (decision 0076) | [`dict/exit_model_predictions.yml`](dict/exit_model_predictions.yml) |
 
-**Bundle-only tables.** Five tables are **derived in-pipeline** and not
+**Bundle-only tables.** The derived tables are built in-pipeline and not
 published as parquet: `player_season_changes` (the link chain plus change
 features; it carries no labels), `person_season` (the modeling unit: the
 outcome backbone plus the eligibility clock, no labels), `player_game` (the
-player × game grain, materialized), `naive_baseline_scores` (the F17
-evaluation bar the rung models must beat) and the `audit_log` lineage log. They are
-built from other cleaned tables, so they are materialized into the DuckDB
-bundle and documented with dictionaries but need no release asset before a
-track-mode build; all carry contracts and audit rows like the cleaned tables.
+player × game grain, materialized), `exit_model_scores` and
+`exit_model_predictions` (the F17 stage-1 forecast and its scored rows,
+decision 0076) and the `audit_log` lineage log. They are built from other
+cleaned tables, so they are materialized into the DuckDB bundle and documented
+with dictionaries but need no release asset before a track-mode build; all
+carry contracts like the cleaned tables.
 `career_summary`, `team_season` and `team_draft` are not tables at all but
 semantic views (next subsection).
 

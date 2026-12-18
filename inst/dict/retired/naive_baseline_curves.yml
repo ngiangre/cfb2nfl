@@ -1,0 +1,57 @@
+dataset: naive_baseline_curves
+source: derived in-pipeline (build_naive_baseline_curves(model_table, person_season, outcomes); decision 0074)
+grain: one scored row's threshold × draft-class fold × rung (pooled scope)
+key: (rung, draft_class, threshold)
+description: >
+  The naive baseline's threshold curves (F17, decision 0074): the confusion
+  table counted down each fold's probability ranking, one row per scored
+  row's probability read as a threshold ("predict event when the probability
+  is at or above it"). Every rate a PR or ROC curve plots — precision,
+  recall/TPR, FPR, FNR — is a mutation of these counts; the row's `n_test`
+  and `n_events` carry the denominators. Censored labels leave the fold's
+  rows, and the counts rank only the fold's own rows: pool folds by summing
+  counts before computing a rate, never by averaging rates. Bundled into the
+  DuckDB asset.
+columns:
+  - name: draft_class
+    type: int32
+    description: The draft class the fold forecasts (Y).
+    provenance: derived (outcomes.draft_year)
+  - name: rung
+    type: string
+    description: >
+      The scored rung: drafted, national_football_league_entry,
+      signed_undrafted_free_agent, or the draft-round stratum scored
+      one-vs-rest (draft_round_1, draft_round_rounds_2_to_3,
+      draft_round_rounds_4_to_7).
+    provenance: derived (forecast_rungs())
+  - name: threshold
+    type: double
+    description: >
+      One scored row's predicted probability, the cut that calls an event at
+      or above it. Rows sharing a probability share the cut.
+    provenance: derived (predict_naive_baseline())
+  - name: n_test
+    type: int32
+    description: Risk-set rows scored by the fold (draft_year = draft_class).
+    provenance: derived (build_forecast_folds())
+  - name: n_events
+    type: int32
+    description: True events among the scored rows (the rung's entrants).
+    provenance: derived (outcomes labels)
+  - name: true_positives
+    type: int32
+    description: Events among the rows at or above the threshold.
+    provenance: derived
+  - name: false_positives
+    type: int32
+    description: Non-events among the rows at or above the threshold.
+    provenance: derived
+  - name: false_negatives
+    type: int32
+    description: Events below the threshold, the misses the cut leaves out.
+    provenance: derived
+  - name: true_negatives
+    type: int32
+    description: Non-events below the threshold.
+    provenance: derived

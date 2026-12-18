@@ -1325,6 +1325,8 @@ list(
       nfl_participation = ok_nfl_participation,
       nfl_snap_counts = ok_nfl_snap_counts,
       nfl_rosters_weekly = ok_nfl_rosters_weekly,
+      exit_model_scores = ok_exit_scores,
+      exit_model_predictions = ok_exit_predictions,
       nfl_bridge = ok_nfl_bridge,
       combine = ok_combine,
       career_summary = ok_career,
@@ -1358,8 +1360,7 @@ list(
       explorer_combine = ok_explorer_combine,
       explorer_careers = ok_explorer_careers,
       timing = ok_timing,
-      risk_set = ok_risk_set,
-      scores = ok_scores
+      risk_set = ok_risk_set
     ))
   ),
   # ---- link-step contracts (audit-hygiene workstream C) ----------------------
@@ -1450,16 +1451,27 @@ list(
       )
     )
   ),
-  # The naive baseline's out-of-time scores (issue #230, decision 0074): the
-  # bar the later rung models must beat, bundled into the DuckDB for the card.
+  # The stage-1 exit model (decision 0076): one multinomial fit per position
+  # group over the five mutually exclusive end-of-season states, scored out of
+  # time with bootstrap intervals and published row-level probabilities.
   tar_target(
-    naive_baseline_scores,
-    build_naive_baseline_scores(model_table, person_season, outcomes)
+    exit_model_scores,
+    build_exit_model_scores(model_table, person_season, outcomes)
   ),
   tar_target(
-    ok_scores,
+    ok_exit_scores,
     pointblank::all_passed(
-      contract_forecast_scores(naive_baseline_scores, stop_on_fail = FALSE)
+      contract_exit_scores(exit_model_scores, stop_on_fail = FALSE)
+    )
+  ),
+  tar_target(
+    exit_model_predictions,
+    build_exit_model_predictions(model_table, person_season, outcomes)
+  ),
+  tar_target(
+    ok_exit_predictions,
+    pointblank::all_passed(
+      contract_exit_predictions(exit_model_predictions, stop_on_fail = FALSE)
     )
   ),
 
@@ -1561,7 +1573,7 @@ list(
       team_season,
       ps_recruit
     ) |>
-      add_season_stat_features(statistic_player_season) |>
+      add_season_stat_features(statistic_player_season_college) |>
       add_play_level_features(statistic_player_play)
   ),
   # Career grain (Explore questions 4/5/12). A DERIVED table: bundled into the
@@ -2166,7 +2178,8 @@ list(
         dimension_concept = dimension_concept,
         player_season_changes = player_season_changes,
         person_season = person_season,
-        naive_baseline_scores = naive_baseline_scores,
+        exit_model_scores = exit_model_scores,
+        exit_model_predictions = exit_model_predictions,
         player_game = player_game,
         outcomes = outcomes,
         dimension_identifier = dimension_identifier,

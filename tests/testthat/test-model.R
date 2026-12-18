@@ -114,8 +114,9 @@ synth_outcomes <- function(risk_set, seed = 2) {
   risk_set |>
     dplyr::mutate(
       draft_year = .data$season + 1L,
+      person_identifier = .data$playerId,
+      eligible_season_index = .data$eligible_season_index,
       outcome_observed_next_draft = .data$draft_year <= 2026L,
-      status_end_of_season = "continuing",
       outcome_drafted_next_draft = dplyr::if_else(
         .data$outcome_observed_next_draft,
         (dplyr::coalesce(.data$hs_stars, 0L) >= 3L &
@@ -135,6 +136,18 @@ synth_outcomes <- function(risk_set, seed = 2) {
         !.data$outcome_observed_next_draft ~ NA_character_,
         .data$outcome_drafted_next_draft %in% TRUE ~ "round_1",
         TRUE ~ "undrafted"
+      )
+    ) |>
+    # The exit model's response, set after the labels it reads.
+    dplyr::mutate(
+      status_end_of_season = dplyr::case_when(
+        !.data$outcome_observed_next_draft ~ "censored",
+        .data$outcome_drafted_next_draft %in% TRUE ~ "drafted",
+        .data$outcome_signed_undrafted_free_agent_next_draft %in% TRUE ~
+          "signed_undrafted_free_agent",
+        stats::runif(dplyr::n()) < 0.05 ~ "left_data",
+        stats::runif(dplyr::n()) < 0.5 ~ "continuing",
+        TRUE ~ "final_roster_season_without_national_football_league_entry"
       )
     ) |>
     dplyr::select(-"left_data")
@@ -180,123 +193,261 @@ test_that("build_forecast_folds leaves unobserved rows out of both sides", {
   expect_false(any(folds$playerId == "2"))
 })
 
-test_that("score_log_loss, fit_calibration and top_n_precision behave", {
-  prob <- c(0.1, 0.4, 0.9)
-  truth <- c(0, 0, 1)
-  # Perfect predictions on a certain case lose nothing.
-  expect_equal(score_log_loss(c(0, 0, 1), truth), 0, tolerance = 1e-7)
-  expect_equal(score_log_loss(prob, truth), 0.2405, tolerance = 1e-3)
-  # Calibration of a perfect forecast: slope 1, intercept 0.
-  cal <- fit_calibration(prob, prob)
-  expect_equal(cal$slope, 1, tolerance = 1e-6)
-  expect_equal(cal$intercept, 0, tolerance = 1e-6)
-  # Top-N with N the real events; NA when there is nothing to rank.
-  expect_equal(top_n_precision(prob, truth), 1)
-  expect_true(is.na(top_n_precision(prob, c(0, 0, 0))))
-})
+# ---- the exit model (stage 1, F17, decision 0076) --------------------------
 
-test_that("predict_naive_baseline scores unseen levels with coefficient 0", {
-  train <- synth_risk_set(200) |>
-    dplyr::mutate(truth = sample(0:1, 200, TRUE))
-  fit <- fit_naive_baseline(train, rung = "drafted")
-  reference <- attr(fit, "levels")$team[1L]
-  # Echo, a team no training row ever named, must still score.
-  new <- train[1:2, ]
-  new$team <- "Echo"
-  prob <- predict_naive_baseline(fit, new)
-  expect_true(all(is.finite(prob)))
-  expect_true(all(prob >= 0 & prob <= 1))
-  # Coefficient 0: Echo scores exactly like the training reference level.
-  new$team <- reference
-  expect_equal(predict_naive_baseline(fit, new), prob)
-  # And unlike a level the training data actually fitted.
-  new$team <- attr(fit, "levels")$team[2L]
-  expect_false(
-    isTRUE(all.equal(predict_naive_baseline(fit, new), prob))
-  )
-})
+synth_exit_world <- function(n = 600, seed = 1) {
+  risk <- synth_risk_set(n, seed)
+  list(risk = risk, outcomes = synth_outcomes(risk, seed + 1L))
+}
 
-test_that("build_naive_baseline_scores fits out of time and covers the rungs", {
-  risk <- synth_risk_set(300)
-  oc <- synth_outcomes(risk)
-  scores <- build_naive_baseline_scores(
-    dplyr::select(
-      risk,
-      -"draft_eligible",
-      -"left_data",
-      -"eligible_season_index"
-    ),
-    risk,
-    oc,
-    classes = 2024:2026
-  )
-  # Every rung has a row per fold, pooled and per position group.
-  pooled <- dplyr::filter(scores, .data$scope == "pooled")
-  expect_setequal(unique(scores$rung), forecast_rungs()$rung)
-  expect_setequal(
-    unique(pooled$draft_class[!is.na(pooled$draft_class)]),
-    2024:2026
-  )
-  # The scored fold's rung label only rides test rows: counts match outcomes.
-  one <- dplyr::filter(
-    pooled,
-    .data$rung == "drafted",
-    .data$draft_class == 2025L
-  )
-  expected_n <- oc |>
-    dplyr::filter(
-      .data$draft_year == 2025L,
-      .data$outcome_observed_next_draft %in% TRUE
+synth_exit_rows <- function(n = 600, seed = 1) {
+  world <- synth_exit_world(n, seed)
+  world$risk |>
+    dplyr::inner_join(
+      dplyr::select(
+        world$outcomes,
+        "playerId",
+        "season",
+        "status_end_of_season",
+        "draft_year"
+      ),
+      by = c("playerId", "season")
     ) |>
-    nrow()
-  expect_equal(one$n_test, expected_n)
-  expect_equal(one$real_entrants, one$n_events)
-  # A real fit on synthetic signal beats chance: log loss below the base rate.
-  expect_true(one$log_loss < -mean(0.5 * log(0.5) * 2))
-  # The across-folds row pools the fold scores with NA draft_class.
-  across <- dplyr::filter(pooled, is.na(.data$draft_class))
-  expect_equal(nrow(across), length(unique(scores$rung)))
-  # The position-group rows carry the groups that appear in the test folds.
-  expect_setequal(
-    unique(
-      dplyr::filter(scores, .data$scope == "position_group")$position_group
-    ),
-    c("Quarterback", "Running Back", "Line")
+    build_exit_state_rows()
+}
+
+synth_model_table <- function(risk) {
+  dplyr::select(risk, -"draft_eligible", -"left_data", -"eligible_season_index")
+}
+
+test_that("build_exit_state_rows drops censoring and labels the five states", {
+  folded <- tibble::tibble(
+    playerId = c("1", "1", "2", "3"),
+    season = 2024L,
+    status_end_of_season = c("continuing", "censored", "drafted", "left_data")
   )
+  rows <- build_exit_state_rows(folded)
+  expect_equal(nrow(rows), 3L)
+  expect_s3_class(rows$state, "factor")
+  expect_equal(levels(rows$state), exit_states())
+  expect_equal(
+    as.character(rows$state),
+    c("continuing", "drafted", "left_data")
+  )
+  # Every state in the data is one the model knows.
+  expect_setequal(
+    as.character(synth_exit_rows()$state),
+    setdiff(exit_states(), "censored")
+  )
+  bad <- folded
+  bad$status_end_of_season[1] <- "graduated"
+  expect_error(build_exit_state_rows(bad), "Unexpected")
+  expect_error(build_exit_state_rows(dplyr::select(
+    folded,
+    -status_end_of_season
+  )))
 })
 
-test_that("contract_forecast_scores checks coverage and metric ranges", {
-  skip_if_not_installed("pointblank")
-  risk <- synth_risk_set(200)
-  oc <- synth_outcomes(risk)
-  good <- build_naive_baseline_scores(
-    dplyr::select(
-      risk,
-      -"draft_eligible",
-      -"left_data",
-      -"eligible_season_index"
-    ),
-    risk,
-    oc,
-    classes = 2024:2025
+test_that("the exit model gives every row a distribution that sums to 1", {
+  rows <- synth_exit_rows()
+  train <- dplyr::filter(rows, .data$draft_year < 2025L)
+  test <- dplyr::filter(rows, .data$draft_year == 2025L)
+  # Every group is far below the merge threshold here, so the whole fit is one
+  # Other group: the merge rule is what carries the toy world.
+  fit <- fit_exit_model(train, min_fit_rows = 20L)
+  expect_equal(unique(fit$groups$model_group), "Other")
+  probs <- predict_exit_model(fit, test)
+  expect_equal(names(probs), exit_states())
+  expect_true(all(abs(rowSums(probs) - 1) < 1e-8))
+  expect_true(all(as.matrix(probs) >= 0 & as.matrix(probs) <= 1))
+})
+
+test_that("predict_exit_model scores unseen levels at the reference", {
+  rows <- synth_exit_rows(800)
+  train <- dplyr::filter(rows, .data$draft_year < 2025L)
+  test <- dplyr::filter(rows, .data$draft_year == 2025L)
+  fit <- fit_exit_model(train, min_fit_rows = 20L)
+  new <- test[1:4, ]
+  new$team <- "Zulu"
+  unseen <- predict_exit_model(fit, new)
+  expect_true(all(is.finite(as.matrix(unseen))))
+  # A position group the fit never met lands on Other, not an error.
+  other <- test[1:2, ]
+  other$position_group <- "Long snapper"
+  expect_true(all(is.finite(as.matrix(predict_exit_model(fit, other)))))
+  # An unseen level scores as the fit's reference level, not another team.
+  new$team <- fit$fits[["Other"]]$levels$team[1L]
+  expect_equal(predict_exit_model(fit, new), unseen)
+})
+
+test_that("the additive variant fits and is not identical to the full one", {
+  rows <- synth_exit_rows(800)
+  train <- dplyr::filter(rows, .data$draft_year < 2025L)
+  test <- dplyr::filter(rows, .data$draft_year == 2025L)
+  full <- fit_exit_model(train, variant = "full", min_fit_rows = 20L)
+  add <- fit_exit_model(train, variant = "additive", min_fit_rows = 20L)
+  p_full <- predict_exit_model(full, test)
+  p_add <- predict_exit_model(add, test)
+  expect_true(all(abs(rowSums(p_add) - 1) < 1e-8))
+  expect_false(isTRUE(all.equal(p_full, p_add, tolerance = 1e-6)))
+})
+
+test_that("exit_metrics reads the joint loss, the exits and the ranking", {
+  probs <- tibble::tibble(
+    continuing = c(0.6, 0.2, 0.1),
+    drafted = c(0.3, 0.1, 0.7),
+    signed_undrafted_free_agent = c(0.1, 0.1, 0.1),
+    final_roster_season_without_national_football_league_entry = c(0, 0.5, 0.1),
+    left_data = c(0, 0.1, 0)
   )
-  run <- function(scores) {
+  observed <- c("drafted", "continuing", "drafted")
+  out <- exit_metrics(probs, observed)
+  expect_setequal(
+    out$event,
+    c(exit_states(), "national_football_league_entry", "joint")
+  )
+  # The joint loss is the mean of the observed states' own probabilities.
+  expect_equal(
+    out$log_loss[out$event == "joint"],
+    -mean(log(c(0.3, 0.2, 0.7)))
+  )
+  # The five states' predicted exits add up to the rows scored.
+  expect_equal(sum(out$predicted_exits[out$event %in% exit_states()]), 3)
+  expect_equal(sum(out$real_exits[out$event %in% exit_states()]), 3)
+  # The ranking puts the highest entry probability first.
+  entry <- out[out$event == "national_football_league_entry", ]
+  expect_equal(entry$top_n, 2)
+  expect_equal(entry$top_n_precision, 1)
+  expect_equal(entry$true_positives, 2)
+})
+
+test_that("build_exit_model_scores covers folds, variants, scopes and events", {
+  world <- synth_exit_world(900)
+  scores <- build_exit_model_scores(
+    synth_model_table(world$risk),
+    world$risk,
+    world$outcomes,
+    classes = 2025:2026,
+    min_fit_rows = 20L,
+    draws = 9L
+  )
+  expect_setequal(unique(scores$variant), c("full", "additive"))
+  expect_setequal(
+    unique(scores$event),
+    c(exit_states(), "national_football_league_entry", "joint")
+  )
+  expect_setequal(
+    unique(scores$draft_class[!is.na(scores$draft_class)]),
+    2025:2026
+  )
+  # The across-classes row pools the folds.
+  expect_equal(
+    nrow(dplyr::filter(scores, is.na(.data$draft_class))),
+    length(unique(scores$variant)) *
+      length(unique(scores$scope)) *
+      2L *
+      length(unique(scores$event))
+  )
+  # Intervals bracket their estimate.
+  ok <- !is.na(scores$log_loss_ci_low)
+  expect_true(all(
+    scores$log_loss_ci_low[ok] <= scores$log_loss[ok] &
+      scores$log_loss[ok] <= scores$log_loss_ci_high[ok]
+  ))
+})
+
+test_that("build_exit_model_predictions keys the scored rows", {
+  world <- synth_exit_world(600)
+  preds <- build_exit_model_predictions(
+    synth_model_table(world$risk),
+    world$risk,
+    world$outcomes,
+    classes = 2025:2026,
+    min_fit_rows = 20L
+  )
+  expect_equal(
+    anyDuplicated(preds[c("playerId", "season", "draft_class")]),
+    0L
+  )
+  state_cols <- paste0("probability_", exit_states())
+  expect_true(all(state_cols %in% names(preds)))
+  expect_true(all(abs(rowSums(preds[state_cols]) - 1) < 1e-6))
+  expect_true(all(preds$status_end_of_season %in% exit_states()))
+  expect_true("probability_national_football_league_entry" %in% names(preds))
+})
+
+test_that("the exit contracts gate coverage, intervals and distributions", {
+  skip_if_not_installed("pointblank")
+  world <- synth_exit_world(600)
+  scores <- build_exit_model_scores(
+    synth_model_table(world$risk),
+    world$risk,
+    world$outcomes,
+    classes = 2025:2026,
+    min_fit_rows = 20L,
+    draws = 5L
+  )
+  run <- function(x) {
     pointblank::all_passed(
-      contract_forecast_scores(
-        scores,
-        classes = 2024:2025,
-        stop_on_fail = FALSE
-      )
+      contract_exit_scores(x, classes = 2025:2026, stop_on_fail = FALSE)
     )
   }
-  expect_true(run(good))
-  # A missing fold breaks coverage.
-  expect_false(run(dplyr::filter(
-    good,
-    .data$draft_class != 2025L | is.na(.data$draft_class)
-  )))
-  # A probability out of range breaks precision.
-  bad <- good
-  bad$top_n_precision[1] <- 1.5
+  expect_true(run(scores))
+  expect_false(run(dplyr::filter(scores, .data$variant == "full")))
+  bad <- scores
+  bad$predicted_exits_ci_low[1] <- bad$predicted_exits[1] + 10
   expect_false(run(bad))
+  preds <- build_exit_model_predictions(
+    synth_model_table(world$risk),
+    world$risk,
+    world$outcomes,
+    classes = 2025:2026,
+    min_fit_rows = 20L
+  )
+  run_preds <- function(x) {
+    pointblank::all_passed(
+      contract_exit_predictions(x, classes = 2025:2026, stop_on_fail = FALSE)
+    )
+  }
+  expect_true(run_preds(preds))
+  broken <- preds
+  broken$probability_drafted[1] <- 0.9
+  expect_false(run_preds(broken))
+})
+
+test_that("contract_timing gates model terms on labels and accepts features", {
+  skip_if_not_installed("pointblank")
+  ledger <- read_features()
+  model_table <- example_target("model_table")
+  outcomes <- example_target("outcomes")
+  run <- function(features) {
+    pointblank::all_passed(
+      contract_timing(model_table, features, outcomes, stop_on_fail = FALSE)
+    )
+  }
+  expect_true(run(ledger))
+  # A term on a declared feature passes.
+  accepted <- ledger
+  accepted$model_terms <- tibble::tibble(
+    term = "hs_rating",
+    components = list("hs_rating"),
+    form = "linear"
+  )
+  expect_true(run(accepted))
+  # A term that reads a label fails: the forecast would read its own answer.
+  leaked <- ledger
+  leaked$model_terms <- tibble::tibble(
+    term = "leak",
+    components = list(c("hs_stars", "outcome_drafted_next_draft")),
+    form = "interaction"
+  )
+  expect_false(run(leaked))
+  # A term on a column nothing declares fails too.
+  typo <- ledger
+  typo$model_terms <- tibble::tibble(
+    term = "typo",
+    components = list("not_a_column"),
+    form = "linear"
+  )
+  expect_false(run(typo))
 })

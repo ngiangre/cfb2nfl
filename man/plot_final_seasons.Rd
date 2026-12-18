@@ -4,7 +4,7 @@
 \alias{plot_final_seasons}
 \title{Figure: every roster player by final college season}
 \usage{
-plot_final_seasons(outcomes, roster_pos, caption = NULL)
+plot_final_seasons(outcomes, roster_pos, caption = NULL, seasons = 2022:2026)
 }
 \arguments{
 \item{outcomes}{The \code{outcomes} table.}
@@ -13,6 +13,9 @@ plot_final_seasons(outcomes, roster_pos, caption = NULL)
 season-by-season roster counts behind the caption's coverage note.}
 
 \item{caption}{The figure caption.}
+
+\item{seasons}{Final college seasons to break out; earlier seasons count
+only in the All bar.}
 }
 \value{
 A ggplot with \code{ggiraph} tooltips.
@@ -59,12 +62,13 @@ Other card helpers:
 \code{\link[=early_stop_comparison]{early_stop_comparison()}},
 \code{\link[=eligible_risk_set]{eligible_risk_set()}},
 \code{\link[=ending_palette]{ending_palette()}},
+\code{\link[=exit_state_labels]{exit_state_labels()}},
+\code{\link[=exit_state_palette]{exit_state_palette()}},
 \code{\link[=expected_draftees]{expected_draftees()}},
 \code{\link[=feature_ids]{feature_ids()}},
 \code{\link[=figure_text]{figure_text()}},
 \code{\link[=final_endings]{final_endings()}},
 \code{\link[=fit_tier_curves]{fit_tier_curves()}},
-\code{\link[=forecast_rung_labels]{forecast_rung_labels()}},
 \code{\link[=game_bands]{game_bands()}},
 \code{\link[=game_drive_arrows]{game_drive_arrows()}},
 \code{\link[=game_drives]{game_drives()}},
@@ -103,8 +107,10 @@ Other card helpers:
 \code{\link[=outcome_ledger]{outcome_ledger()}},
 \code{\link[=play_log_names]{play_log_names()}},
 \code{\link[=plot_ending_seasons]{plot_ending_seasons()}},
-\code{\link[=plot_forecast_groups]{plot_forecast_groups()}},
-\code{\link[=plot_forecast_panels]{plot_forecast_panels()}},
+\code{\link[=plot_exit_breakdown]{plot_exit_breakdown()}},
+\code{\link[=plot_exit_calibration]{plot_exit_calibration()}},
+\code{\link[=plot_exit_predicted_observed]{plot_exit_predicted_observed()}},
+\code{\link[=plot_exit_top_n]{plot_exit_top_n()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
 \code{\link[=plot_population_flow]{plot_population_flow()}},
 \code{\link[=population_endings]{population_endings()}},

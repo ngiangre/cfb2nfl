@@ -126,16 +126,68 @@ test_that("the analysis-page population builders return figures on the toy world
   )
   expect_s3_class(plot_final_seasons(outcomes, roster_pos), "ggplot")
   expect_s3_class(plot_ending_seasons(pop$endings), "ggplot")
+  # The season columns share each row's y scale, and the line layer must carry
+  # one row per point: complete() crossing state with outcome would plant
+  # mismatched zero rows that zigzag every line (the vertical-segment bug).
+  built <- ggplot2::ggplot_build(plot_ending_seasons(pop$endings))$data[[1]]
+  expect_equal(
+    built |>
+      dplyr::group_by(.data$PANEL, .data$group, .data$x) |>
+      dplyr::filter(dplyr::n_distinct(.data$y) > 1) |>
+      nrow(),
+    0L
+  )
+  # And every drawn colour group must plot at least one point: an unused
+  # factor level surviving the filter would draw an empty line with its own
+  # tooltips (counts of one sit at log10 = 0, so test for presence, not sign).
+  expect_true(
+    all(
+      built |>
+        dplyr::group_by(.data$group) |>
+        dplyr::summarise(drawn = any(!is.na(.data$y))) |>
+        dplyr::pull(.data$drawn)
+    )
+  )
+  # The shares are of the position group's players still eligible that season:
+  # the outcome rows must sum to 100% in every column x position x season cell.
+  counts <- plot_ending_seasons(pop$endings)$data
+  expect_equal(
+    unique(
+      counts |>
+        dplyr::filter(!is.na(.data$share)) |>
+        dplyr::group_by(.data$when, .data$group, .data$time) |>
+        dplyr::summarise(total = sum(.data$share), .groups = "drop") |>
+        dplyr::pull(.data$total)
+    ),
+    1
+  )
 })
 
-test_that("the analysis-page forecast builders return figures on the toy scores", {
+test_that("the exit-model figures build on the toy scores", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("patchwork")
-  scores <- example_target("naive_baseline_scores")
-  expect_equal(unname(forecast_rung_labels()["drafted"]), "Drafted")
+  scores <- example_target("exit_model_scores")
+  predictions <- example_target("exit_model_predictions")
+  expect_setequal(
+    exit_state_labels()[exit_states()],
+    c(
+      "Continuing",
+      "Drafted",
+      "Signed undrafted",
+      "Eligibility ended, undrafted",
+      "Left the data"
+    )
+  )
+  # Every label the bars print has a colour of its own.
+  expect_setequal(
+    names(exit_state_palette()),
+    unname(exit_state_labels())
+  )
+  expect_s3_class(plot_exit_breakdown(predictions), "ggplot")
+  expect_s3_class(plot_exit_predicted_observed(scores), "ggplot")
   expect_s3_class(
-    plot_forecast_panels(scores, "national_football_league_entry"),
+    plot_exit_calibration(scores, predictions),
     "patchwork"
   )
-  expect_s3_class(plot_forecast_groups(scores), "ggplot")
+  expect_s3_class(plot_exit_top_n(scores), "ggplot")
 })

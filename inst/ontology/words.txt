@@ -62,6 +62,7 @@ count
 country
 county
 current
+curve
 dark
 data
 date
@@ -96,9 +97,11 @@ evaluator
 event
 events
 excitement
+exit
 exits
 experience
 fact
+false
 fame
 federal
 filled
@@ -141,6 +144,7 @@ information
 intercept
 interception
 interceptions
+interval
 is
 jersey
 jump
@@ -163,6 +167,7 @@ logo
 longitude
 loss
 losses
+low
 made
 mascot
 matched
@@ -173,10 +178,12 @@ method
 minimum
 minutes
 missing
+model
 n
 name
 namespace
 national
+negatives
 neutral
 next
 nflverse
@@ -210,10 +217,12 @@ players
 plus
 points
 position
+positives
 postgame
 pre
 precision
 predicted
+prediction
 pregame
 previous
 primary
@@ -286,6 +295,7 @@ team
 teams
 test
 text
+threshold
 tier
 ties
 time
@@ -299,9 +309,11 @@ train
 transfer
 transferred
 transfers
+true
 type
 undrafted
 value
+variant
 venue
 vertical
 wall
