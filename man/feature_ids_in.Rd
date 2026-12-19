@@ -2,19 +2,24 @@
 % Please edit documentation in R/feature_tasks.R
 \name{feature_ids_in}
 \alias{feature_ids_in}
-\title{Feature ids named on \verb{Feature:} lines}
+\title{Feature ids named on \verb{Feature:} lines or in a title's parenthetical}
 \usage{
-feature_ids_in(text)
+feature_ids_in(text, title = character())
 }
 \arguments{
 \item{text}{Character vector (issue bodies, comments); \code{NA} is ignored.}
+
+\item{title}{Character vector (issue titles); \code{NA} is ignored.}
 }
 \value{
 Sorted unique feature ids, e.g. \code{c("F04", "F21")}.
 }
 \description{
-A line counts when it starts with \verb{Feature:} or \verb{Features:} (any case),
-so a passing mention ("see Feature F13") does not link an issue.
+A line counts when it starts with \verb{Feature:} or \verb{Features:} (any case), so a
+passing mention ("see Feature F13") does not link an issue. A title is also
+read for the parenthetical tag our titles carry (\verb{(F17, #229)},
+\verb{(feature F17)}). Body prose is not, because retrospective mentions would
+fan one issue out across every feature it touched.
 }
 \examples{
 \dontrun{
