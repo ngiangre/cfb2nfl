@@ -1,72 +1,90 @@
-# Plan: open-issue roadmap (#44–#51)
+# Plan: the forecast chain, in order
 
-Status: drafted 2026-11-05; first moves done 2026-11-05 (#46 calendar + selector,
-B0, #49 in PRs). Close #11 (umbrella question list); its triage
-comment maps every question to a shipped post or a child issue (#47–#51).
+Status: rewritten 2026-12-19; supersedes the 2026-11-05 open-issue roadmap,
+whose infrastructure prerequisites (season-scoped refresh, decisions 0034 and
+0045) have shipped. This file tracks the one thing the project is building
+toward: a forecast frozen before the 2027 draft and scored after it (VISION §1,
+goal G2, feature F17).
+
+## Where the forecast stands
+
+Stage 1 of the two-stage design ([decision
+0076](../decisions/0076-stage-1-exit-model.md)) is built and scored: one
+`nnet::multinom` per position group over the five end-of-season states, on the
+2013-2026 risk set (86,461 observed draft-eligible player-seasons) and the
+2022-2026 rolling-origin folds. The pass rule was fixed before fitting
+([decision 0074](../decisions/0074-naive-baseline-and-pass-rule.md): pooled
+log loss below the baseline and better in 4 of 5 folds, calibration slope in
+[0.8, 1.2], top-N precision at least the baseline's). The naive baseline and
+its card are on the Analysis page; `exit_model_scores` and
+`exit_model_predictions` are in the DuckDB bundle.
+
+What the scores say so far: the model over-predicts the rare exits out of time
+(the 2022 class predicted 354 drafted against 238 observed), which is why the
+next model (#231) is scored against the same folds rather than trusted on
+face value.
+
+The ladder rung that remains unbuilt is the one the milestone actually needs:
+**enter the NFL next draft**, per position group.
+
+## The order
+
+```
+#95 play-stats backfill (data, December/January)
+      |
+#231 NFL entry model  ─────────────────┐
+      |                                │  F27 pre-draft (combine, after the
+#235 freeze forecast-2027-after-season │  after-season freeze)
+      |                                │
+#236 Explorer name lookup ─────────────┘
+      |
+#234 stage 2 (round and pick | drafted)   deferred until stage 1 passes
+```
+
+| Issue | What it delivers | Starts when |
+|-------|------------------|-------------|
+| [#95](https://github.com/ngiangre/cfb2nfl/issues/95) | `play_stats` for 2025 and 2024 (December), 2023 (January), newest first | now (quota, not code) |
+| [#231](https://github.com/ngiangre/cfb2nfl/issues/231) | One entry model per position group, each feature tier trained on its `training_classes`, scored on #230's folds against the pass rule | now |
+| [#235](https://github.com/ngiangre/cfb2nfl/issues/235) | The immutable `forecast-2027-after-season` release: predictions, training snapshot, manifest; a card scores it after the draft | after #231; frozen after the 2026 postseason stats publish and before the 2027 draft |
+| [#236](https://github.com/ngiangre/cfb2nfl/issues/236) | A fan types a name and sees the frozen probabilities, with the freeze date | after #235 (it shows the frozen release, not a moving forecast) |
+| [#234](https://github.com/ngiangre/cfb2nfl/issues/234) | Stage 2: round and pick given drafted, plus decision 0059's coherence checks | after stage 1 clears the bar; the round structure needs a spike first |
+| F27 | The pre-draft forecast that adds combine data, set beside the after-season one | after #235, before the 2027 draft |
 
 ## What sets the order
 
-1. **API quota.** A full refresh costs ~780 CFBD calls; the weekly scheduled
-   `data-refresh.yaml` (Sunday 13:00 UTC) alone uses ~3,300 of the 5,000/month.
-   Plays Phase 2 (#44, ~2,100 calls/season) cannot fit until #46 makes
-   refreshes cheap. #44 and #45 also want #46's partition layout from the start.
-2. **Publish before merge.** Any change to an ingested table (#45 combine, #48
-   teams location) must be republished to `data-latest` before merging, which
-   today means a full refresh. The analysis issues (#47, #49, #50, #51) read
-   already-published data and cost **zero** calls.
+1. **The 2027 draft is the deadline, not a date on a calendar.** The milestone
+   is a forecast frozen while the 2026 season's outcomes are unknown to the
+   model and the picks are unknown to everyone. Anything that needs the frozen
+   numbers (#236) comes after the freeze; anything that changes the model
+   (#231) comes before it.
+2. **#95 gates the play-level tier's training window.** Without the 2023
+   backfill, the play-level tier trains on the 2024-2026 classes only and the
+   card must say so (decision 0058). The backfill costs about 1,700 CFBD calls
+   per season inside a 5,000-call month, so it runs alongside the routine
+   `current` refresh (about 40-60 calls), not beside a full rebuild.
+3. **Pass rule before model.** #231 is scored on the folds and rule #230 fixed;
+   a rung that misses is reported as missing, not re-thresholded. #234 waits
+   for stage 1 to pass, which is why it is last.
+4. **One freeze, no overwrites.** The release script refuses to replace an
+   existing `forecast-2027-after-season`, so the model must be finished and
+   reviewed before it runs. Re-running the freeze is a new release name, not an
+   edit.
 
-## Budget: ~3,000 calls through 2026-11-12
+## Calendar
 
-| Item | Calls | Notes |
-|---|---|---|
-| Scheduled refresh, Sun 2026-11-08 | ~780 | In-season, so keep it; or skip once via disabling the cron if nothing needs fresh data |
-| #46 development | <100/run | Test with `CFB2NFL_REFRESH_SEASONS=current` only; never a full-history run |
-| #45 + #48 publish | ~780 | **One** branch-dispatched refresh for both; ~100 instead if #46 lands first |
-| Track B (all analysis) | 0 | Track mode |
-| **Deferred:** #44 Phase 1 (~360 + a refresh) and Phase 2 | — | After the budget resets and #46 is merged |
-| Buffer for one failed/retried run | ~600+ | A failed refresh re-pulls everything; work out what it would re-pull before re-running |
-
-Hard rule this week: **at most two full refreshes**, and no refresh re-run
-without checking what it re-pulls.
-
-## Track A: data infrastructure (one branch at a time)
-
-- [x] **A1 #46** season-scoped refresh (decision 0034; built as a season splice
-  into one file per table, 28 calls per current run): decision record (revises 0017/0018,
-  extends 0029), `current_season()` + per-source mapping, season splice,
-  `data-current.yaml`, `refresh-historical.R`.
-- [ ] **A2 #48 + #45** in one branch so one publish covers both. #48 adds no
-  calls (`location` is already in the `/teams` response); #45 is nflverse (no
-  key). Code can be written alongside A1; only publish/merge waits.
-- [ ] **A3 #44 Phase 1** (plays + dimensions, ~360 calls), spliced by season.
-  Deferred past this week.
-- [ ] **A4 #44 Phase 2** play-stats backfill, one season/month, newest first,
-  via `refresh-historical.R`.
-
-## Track B: analysis posts (0 calls, start now, parallel to Track A)
-
-- [x] **B0** shared player × game derived table (`game_player_stats` ↔
-  `games`: opponent, pregame Elo, team games played) with a no-row-loss
-  contract. Foundation for #47, #50, #51.
-- [ ] **B1 (parallel)** #47 performance arcs + opponent adjustment; #50
-  playing time; [x] #49 position stability (recruit link by school + class
-  year raised HS coverage 61% to 98.6%, decision 0036);
-  #51 part 1 career-ending proxy (`career` + `outcomes` only).
-- [ ] **B2** #51 part 2 injured-vs-benched + "what the data cannot say" post.
-  Needs #50's games-appeared measure; last, as it gathers the others' caveats.
-
-## Parallelism notes
-
-- Up to four concurrent branches: #46 plus #47 / #49 / #50 after B0.
-- Expect small conflicts in `_targets.R`, `contract_gate`, `build_duckdb()`
-  table list, `inst/data-model.md`, `NEWS.md`. Use worktrees; rebase on `main`
-  right before each squash-merge.
-- Don't overlap #46 with #44/#45 merges (asset layout changes under them), and
-  don't start #51 part 2 before #50 merges.
+- **December 2026:** #231 built and scored; #95 backfills 2025 and 2024.
+- **January 2027:** the 2026 postseason stats publish and the routine Sunday
+  refresh picks them up; #95 backfills 2023; the 2026 season's rows enter the
+  training set.
+- **Before the 2027 draft (late April):** #235 freezes the forecast; #236 and
+  the F27 pre-draft forecast follow in whichever order the freeze leaves time
+  for.
+- **After the 2027 draft:** the scoring card from #235; #234 if stage 1 passed.
 
 ## Next moves
 
-1. Next weekly run is `data-current.yaml` (~30 calls), not the full refresh.
-2. #47 and #50 in parallel on `player_game`; #51 part 1.
-3. Resolved 2026-11-05: the 2027 class is on CFBD but has no athlete ids
-   until enrollment, so "current" recruiting is the enrolled class (0034).
+1. #231 on the entry rung, using the existing folds and pass rule; report the
+   `left_data` censored sensitivity beside it.
+2. Kick off #95's 2025 backfill in parallel (data, no code review needed).
+3. When #231 clears or fails the rule, update this file with the measured
+   numbers and point #235's freeze script at the rungs that passed.
