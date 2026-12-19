@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      fresh_store:
+        description: Ignore the cached targets store and rebuild every target
+        type: boolean
+        default: false
 
 # Requires GitHub Pages to be enabled for the repo (Settings > Pages > "GitHub
 # Actions"). Data is not in git; it is pulled from the data-latest release
@@ -32,6 +37,7 @@ jobs:
       - uses: quarto-dev/quarto-actions/setup@v2
 
       - uses: r-lib/actions/setup-r@v2
+        id: setup-r
         with:
           use-public-rspm: true
 
@@ -61,8 +67,34 @@ jobs:
         run: |
           Rscript -e 'pkgload::load_all(quiet = TRUE); bad <- check_cards_style(root = ".", release = data_release_date("data")); old <- bad[bad$severity == "note", ]; if (nrow(old)) cat(sprintf("::notice file=vignettes/%s::%s", old$file, old$message), sep = "\n")'
 
+      # Keep the targets store between runs (F30, #274): a cold build re-ran
+      # all 236 targets (~40 min, 57% of it model scoring) on every push.
+      # targets decides what is outdated from the code and from the hashes of
+      # the downloaded data files (the `*_file` targets use cue = "always"),
+      # so a restored store only skips work whose inputs are unchanged. The
+      # key is unique per run so each run saves its result; the prefix pins
+      # the OS and R version, so a new R starts cold. Run the workflow by
+      # hand with `fresh_store` to rebuild everything.
+      - name: Restore the targets store
+        if: ${{ !inputs.fresh_store }}
+        uses: actions/cache/restore@v5
+        with:
+          path: _targets
+          key: targets-${{ runner.os }}-r${{ steps.setup-r.outputs.installed-r-version }}-${{ github.run_id }}
+          restore-keys: |
+            targets-${{ runner.os }}-r${{ steps.setup-r.outputs.installed-r-version }}-
+
       - name: Run pipeline
         run: Rscript -e 'targets::tar_make()'
+
+      # A failed run still saves: targets that finished are valid, and the
+      # next run resumes from them.
+      - name: Save the targets store
+        if: ${{ always() }}
+        uses: actions/cache/save@v5
+        with:
+          path: _targets
+          key: targets-${{ runner.os }}-r${{ steps.setup-r.outputs.installed-r-version }}-${{ github.run_id }}
 
       # Pages whose code reads OTHER files at knit time (reference.qmd reads
       # function metadata; pipeline.qmd reads the targets store built by the
