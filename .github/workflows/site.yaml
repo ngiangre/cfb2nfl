@@ -96,6 +96,24 @@ jobs:
           path: _targets
           key: targets-${{ runner.os }}-r${{ steps.setup-r.outputs.installed-r-version }}-${{ github.run_id }}
 
+      # Keep Quarto's freeze cache between runs (F30, #274). The committed
+      # _quarto/_freeze/ is stale (CI discards what it writes), so most
+      # pages re-executed. Quarto hashes only a page's source, not the data
+      # it reads, so the key carries the data release date: a new release
+      # starts cold, the same release reuses earlier runs' entries.
+      - name: Read the data release date
+        id: release
+        run: echo "date=$(tr -dc 'A-Za-z0-9._-' < data/.release-date)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the freeze cache
+        if: ${{ !inputs.fresh_store }}
+        uses: actions/cache/restore@v5
+        with:
+          path: _quarto/_freeze
+          key: freeze-${{ runner.os }}-${{ steps.release.outputs.date }}-${{ github.run_id }}
+          restore-keys: |
+            freeze-${{ runner.os }}-${{ steps.release.outputs.date }}-
+
       # Pages whose code reads OTHER files at knit time (reference.qmd reads
       # function metadata; pipeline.qmd reads the targets store built by the
       # step above) have that dependency
@@ -109,6 +127,13 @@ jobs:
       # re-execute vignette code; renders are faster and deterministic (dec 0007).
       - name: Render site (altdoc -> docs/)
         run: Rscript -e 'altdoc::render_docs(verbose = TRUE, freeze = TRUE)'
+
+      - name: Save the freeze cache
+        if: ${{ always() }}
+        uses: actions/cache/save@v5
+        with:
+          path: _quarto/_freeze
+          key: freeze-${{ runner.os }}-${{ steps.release.outputs.date }}-${{ github.run_id }}
 
       - uses: actions/upload-pages-artifact@v5
         with:
