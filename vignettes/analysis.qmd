@@ -39,8 +39,9 @@ roster_pos <- DBI::dbGetQuery(
    FROM roster GROUP BY playerId, season"
 ) |>
   dplyr::filter(!is.na(.data$position))
-# The investigations window: the 2023-2026 draft classes (the 2026 season's
-# draft, 2027, has not happened and is studied separately).
+# The investigations window: the 2023-2026 draft classes, which are the
+# seasons played in 2022-2025 (a season is scored by the next spring's draft).
+# The 2026 season's class, 2027, has not happened and is studied separately.
 outcomes <- DBI::dbReadTable(con, "outcomes") |>
   dplyr::filter(as.integer(.data$draft_year) %in% 2023:2026) |>
   dplyr::semi_join(roster_pos, by = c("playerId", "season"))
@@ -63,7 +64,7 @@ card_interactive(p_flow, height_svg = 9.5)
 #| label: final-seasons
 # The flow diagram's leaves broken out by the player's final college season.
 # The All bar carries every player in the window, so its segments match the
-# diagram's boxes; the season bars cover final seasons 2022-2026.
+# diagram's boxes; the season bars cover final seasons 2022-2025.
 p_seasons <- plot_final_seasons(
   outcomes,
   roster_pos,
@@ -718,8 +719,8 @@ p_ledger <- ggplot2::ggplot(
   ggplot2::scale_y_continuous(labels = scales::label_percent()) +
   ggplot2::labs(
     title = "Each draft class by position group, and how it reached the NFL",
-    subtitle = "Share of eligible seasons, by position group and draft year",
-    x = "Draft year",
+    subtitle = "Share of eligible player-seasons, by position group and draft class",
+    x = "Draft class",
     y = "Share of eligible seasons",
     caption = card_caption(release)
   ) +
@@ -770,35 +771,56 @@ card_interactive(p_when, width_svg = 14, height_svg = 10.5)
 
 ### What and how we forecast {#the-seasons-we-predict}
 
-Every draft-eligible season is one forecast: given what is known when the
-season ends, what happens next? A player has multiple draft-eligible seasons,
-so careers of different lengths weight the evaluation differently: a
-four-year starter is present in four forecasts and a one-and-done player is
-only in one forecast. The answer is one of five states that cannot happen
-together: he stays in college, he is drafted, he signs as an undrafted free
-agent, his college eligibility ends without an NFL entry, or he disappears
-from the roster data. A season whose next draft has not happened is not yet
-settled and is never scored.
+The forecast is about a player at a given season. The question becomes what happens next to that player? Every eligible
+player in a class gets his own set of five probabilities, and the whole class
+is what the evaluation scores, one class at a time. A player has multiple
+draft-eligible seasons, so careers of different lengths weight the evaluation
+differently: a four-year starter is present in four forecasts and a
+one-and-done player is only in one forecast. The answer is one of five states
+that cannot happen together: he stays in college, he is drafted, he signs as
+an undrafted free agent, his college eligibility ends without an NFL entry, or
+he disappears from the roster data. A season whose next draft has not happened
+is not yet settled and is never scored.
+
+Note: `tier` is the conference's _strength level_, not the conference name. It's a season-aware grouping with three levels: Power (3), Group of 5 (2), and FCS and below (1).
 
 ```{mermaid}
-flowchart LR
-    F["1. Factors known when the season ends<br>recruiting rating and status · conference tier ·<br>team · eligible seasons already played"] --> M
-    S["One eligible player-season<br>= one forecast"] --> M
-    M["2. The exit model<br>one multinomial fit per position group<br>over the five end-of-season states"]
-    M --> O
-    O["3. Outcomes predicted<br>stay · drafted · signed undrafted ·<br>eligibility ended · left the data"]
-    O --> T
-    T["4. Scored out of time<br>fitted on every eligible season<br>whose next draft had happened,<br>scored on the next season's"]
-    T --> E
-    E["5. Evaluation metrics<br>the joint log loss · predicted exits against<br>the count · per-state calibration ·<br>top-N entry ranking"]
-    classDef stage fill:#ffffff,stroke:#404040,stroke-width:1.5px,color:#1a1a1a
+%%{init: {"theme": "neutral", "themeVariables": {"fontSize": "18px"}, "flowchart": {"wrappingWidth": 220, "nodeSpacing": 24, "rankSpacing": 26}}}%%
+flowchart TD
+    S["Deriving a baseline forecast of player outcomes"] --> g1
+    g1["1. 'Naive' factors influencing player outcomes"] --> f1 & f2 & f3 & f4
+    f1["Recruiting rating<br>and status"]
+    f2["Conference tier"]
+    f3["Team"]
+    f4["Eligible seasons<br>already played"]
+    f1 & f2 & f3 & f4 --> M
+    M["2. The exit model (multinomial) per position group"]
+    M --> g2
+    g2["3. Outcomes predicted (one amongst five options)"] --> o1 & o2 & o3 & o4 & o5
+    o1["Drafted"]
+    o2["Signs undrafted"]
+    o3["Stays in college"]
+    o4["Eligibility ends,<br>no NFL entry"]
+    o5["Leaves the data"]
+    o1 & o2 & o3 & o4 & o5 --> T
+    T["4. Out of time scoring:<br>learn on completed seasons,<br>score on the following draft class"]
+    T --> g3
+    g3["5. Evaluation metrics"] --> m1 & m2 & m3 & m4
+    m1["How well the probabilities matched what happened (joint log loss)"]
+    m2["How many exits the model expected, against how many happened (counts)"]
+    m3["Whether a 30% chance means 30% (calibration)"]
+    m4["How many of the top-ranked really entered the NFL (top-N precision)"]
+    classDef item fill:#f6f6f6,stroke:#8b8b8b,stroke-width:1px,color:#1a1a1a
+    classDef step fill:#ffffff,stroke:#404040,stroke-width:1.5px,color:#1a1a1a
     classDef model fill:#404040,stroke:#404040,color:#ffffff
-    class F,S,O,T,E stage
+    classDef heading fill:none,stroke:none,color:#404040,font-weight:bold
+    class f1,f2,f3,f4,o1,o2,o3,o4,o5,m1,m2,m3,m4 item
+    class S,T step
     class M model
+    class g1,g2,g3 heading
 ```
 
-The figure below draws
-the out-of-time folds as arrows.
+The figure below illustrates the out-of-time forecasting approach.
 
 ```{r}
 #| label: predicted-seasons
@@ -809,7 +831,7 @@ by_season <- risk |>
   dplyr::mutate(
     x = dplyr::row_number(),
     tip = sprintf(
-      "%s season: %s eligible player-seasons forecast; the %s fold scored them",
+      "%s season: %s eligible player-seasons, scored by the %d draft class",
       .data$season,
       fmt(.data$n),
       .data$season + 1
@@ -819,15 +841,12 @@ arrows <- by_season |>
   dplyr::mutate(
     xend = .data$x + 1,
     y = .data$n,
-    # The last arrow points past the chart: the 2026 draft has not happened,
-    # so there is no bar to land on.
+    # The last arrow points past the chart: the bar it would land on is the
+    # 2026 season, which is not scored because its draft class (2027) has not
+    # happened.
     yend = dplyr::coalesce(dplyr::lead(.data$n), .data$n),
     pending = is.na(dplyr::lead(.data$n)),
-    label = sprintf(
-      "predict %d%s",
-      .data$season + 1,
-      dplyr::if_else(.data$pending, "\n(season not yet finished)", "")
-    ),
+    label = sprintf("score the %d class", .data$season + 1),
     # Alternate label heights, so neighbouring arrows' labels never collide.
     label_y = pmax(.data$y, .data$yend) +
       dplyr::if_else(.data$x %% 2 == 1, 1600, 5000)
@@ -843,7 +862,7 @@ p_predict <- ggplot2::ggplot(by_season, ggplot2::aes(.data$x, .data$n)) +
     angle = 90,
     colour = "white",
     hjust = 1.2,
-    size = 3.4
+    size = 5
   ) +
   ggplot2::geom_curve(
     data = arrows,
@@ -870,7 +889,7 @@ p_predict <- ggplot2::ggplot(by_season, ggplot2::aes(.data$x, .data$n)) +
       .data$label_y,
       label = .data$label
     ),
-    size = 3.4,
+    size = 5,
     colour = "grey35"
   ) +
   ggplot2::scale_x_continuous(
@@ -885,8 +904,10 @@ p_predict <- ggplot2::ggplot(by_season, ggplot2::aes(.data$x, .data$n)) +
   ggplot2::labs(
     title = "One forecast per eligible player-season (from each position)",
     subtitle = paste(
-      "Each fold trains on every earlier settled season and scores the",
-      "next season's eligible player-seasons (arrows)"
+      "Each fold trains on every earlier settled season and scores the next",
+      "draft class (arrows)",
+      "The dashed arrow runs past the chart: the 2026 season's class is unsettled",
+      sep = "\n"
     ),
     x = "Season",
     y = "Eligible player-seasons",
@@ -894,7 +915,8 @@ p_predict <- ggplot2::ggplot(by_season, ggplot2::aes(.data$x, .data$n)) +
       card_caption(release),
       paste0(
         fmt(n_2021),
-        " more eligible seasons sit in 2021 (their next draft is 2023)"
+        " more eligible player-seasons sit in the 2021 season, scored by the ",
+        "2023 class because their NFL entry came that year"
       ),
       sep = "\n"
     )
@@ -903,118 +925,69 @@ p_predict <- ggplot2::ggplot(by_season, ggplot2::aes(.data$x, .data$n)) +
 card_interactive(p_predict, width_svg = 11, height_svg = 5.5)
 ```
 
-### What the five states are {#exit-states}
+At the end of each season, the model predicts how each eligible player-season will end, one of five ways. We want to develop a model that predicts the five outcomes as accurately as possible. The model's predictions are compared to the actual outcomes i.e. the proportion of player-seasons with that outcome. We ideally wantthe distance between the predicted and actual outcomes to be as small as possible. The figures below show the predicted and actual outcomes for each draft class.
 
-Each draft class's eligible seasons, split by how they ended. The last bar is
-the class whose draft has not happened: those seasons are not settled, so the
-model neither trains nor scores on them, and the pale band is what the next
-refresh will fill in.
+### Baseline {#baseline}
 
-```{r}
-#| label: exit-breakdown
-# The scored classes plus the one still open: every draft-eligible season, with
-# its end-of-season state as outcomes records it.
-exit_rows_all <- DBI::dbReadTable(con, "outcomes") |>
-  dplyr::filter(
-    .data$draft_eligible %in% TRUE,
-    as.integer(.data$draft_year) %in% 2023:2027
-  ) |>
-  dplyr::semi_join(roster_pos, by = c("playerId", "season")) |>
-  dplyr::transmute(
-    draft_class = as.integer(.data$draft_year),
-    status_end_of_season
-  )
-p_breakdown <- plot_exit_breakdown(
-  exit_rows_all,
-  caption = card_caption(release)
-)
-card_interactive(p_breakdown, width_svg = 9, height_svg = 6)
+In order to develop and evaluate the most predictive models, we need to **establish a baseline**. 
+
+```
+outcome ~ team + tier + recruiting_status + hs_stars + season_factor + hs_stars:season_factor
 ```
 
-### How close the predicted exits are to what happened {#exit-counts}
-
-Each figure is one event: open dots are the exits the model's probabilities add
-up to, dark dots what happened, and the arrow runs from the guess to the
-outcome.
-
-| Metric | Shown as | How to read it |
-|--------|----------|----------------|
-| Predicted exits | Open dot | The state's probabilities summed over the class's eligible seasons. The five states add up to the class size, so the predictions are one distribution, not five separate bets. |
-| Observed exits | Dark dot | The seasons that really ended in the state. |
-| The gap | Arrow | Over or under by how many. A systematic over-prediction of the rare exits is the model's main known weakness (see the calibration panel). |
-| Joint log loss | Table | The mean of minus the log probability the model gave the state that happened. Lower is better; it scores the whole distribution at once and is not comparable with the old per-outcome numbers. |
-| Top-N precision | Entry ranking figure | The share of the model's top N ranked seasons that really entered the NFL. N is the class's real entrant count, the shortlist a picker trusting the model would have drafted. Compare against the observed chance: the wider the gap, the more the ranking is worth. |
-| Calibration intercept and slope | Next section | Whether the probabilities are at the right level and spread; details there. |
-
-```{r}
-#| label: exit-log-loss
-# The one number that scores the whole distribution at once, per class and
-# pooled, with the interval the fold's rows support.
-exit_scores <- dplyr::collect(dplyr::tbl(con, "exit_model_scores"))
-exit_scores |>
-  dplyr::filter(
-    .data$scope == "pooled",
-    .data$variant == "full",
-    .data$event == "joint"
-  ) |>
-  dplyr::transmute(
-    `Draft class` = dplyr::if_else(
-      is.na(.data$draft_class),
-      "All classes",
-      as.character(.data$draft_class)
-    ),
-    `Joint log loss` = sprintf("%.2f", .data$log_loss),
-    `95% interval` = sprintf(
-      "%.2f to %.2f",
-      .data$log_loss_ci_low,
-      .data$log_loss_ci_high
-    ),
-    `Scored seasons` = fmt(.data$n_test)
-  ) |>
-  knitr::kable(
-    caption = "The exit model's joint log loss: lower is better",
-    align = c("l", "r", "r", "r")
-  )
-```
+The baseline is a simple model that predicts the outcomes based on the average outcome for each position group.
 
 ```{r}
 #| label: exit-predicted-observed
-p_exit_counts <- plot_exit_predicted_observed(
-  exit_scores,
-  caption = card_caption(release)
+exit_predictions <- dplyr::collect(dplyr::tbl(con, "exit_model_predictions"))
+p_exit_average <- plot_exit_probabilities(
+  exit_predictions,
+  caption = card_caption(release),
+  show = "average"
 )
-card_interactive(p_exit_counts, width_svg = 12, height_svg = 8)
+card_interactive(p_exit_average, width_svg = 12, height_svg = 8)
 ```
 
-### Calibration {#forecast-calibration}
+An average is a sum of all predictions divided by the total with that outcome, so it hides the variability in the model predictions. The below figure shows the **spread of predictions** along with the observed proportion as the red diamond. 
 
-Counting the exits is not the whole check: a model can get the totals roughly
-right and still misstate individual probabilities. The two top panels score
-each state's probability against whether the state happened, per class and
-pooled (`All classes`); the bottom panel bins every row-state probability in
-tenths.
+```{r}
+#| label: exit-probabilities
+p_exit_probabilities <- plot_exit_probabilities(
+  exit_predictions,
+  caption = card_caption(release),
+  show = "distribution"
+)
+card_interactive(p_exit_probabilities, width_svg = 12, height_svg = 8)
+```
+
+Besides the variability in predictions, we also want to know **how well the model is calibrated**. A well-calibrated model means that if the model predicts a 30% chance of an outcome, then we expect that outcome to occur 30% of the time. The next section shows how well the model is calibrated.
 
 ```{r}
 #| label: exit-calibration
-exit_predictions <- dplyr::collect(dplyr::tbl(con, "exit_model_predictions"))
 p_exit_calibration <- plot_exit_calibration(
-  exit_scores,
   exit_predictions,
   caption = card_caption(release)
 )
 card_interactive(p_exit_calibration, width_svg = 11, height_svg = 8.5)
 ```
 
-### Ranking the players who enter the NFL {#exit-ranking}
-
-The entry probability (drafted plus signed undrafted) is what a scout would
-rank by. Per class, the top N by that probability against the same-size guess.
+Lastly, we want to know **how well the model ranks players who enter the NFL**. Each panel is a route (drafted, signed undrafted, or either) and a draft class; each line is a position group. A point takes the players the model ranks highest within that group, and reports the share of that shortlist who really reached the NFL that way.
 
 ```{r}
 #| label: exit-top-n
-p_exit_top_n <- plot_exit_top_n(exit_scores, caption = card_caption(release))
-card_interactive(p_exit_top_n, width_svg = 9, height_svg = 6)
+p_exit_top_n <- plot_exit_top_n(
+  exit_predictions,
+  caption = card_caption(release)
+)
+card_interactive(p_exit_top_n, width_svg = 11, height_svg = 8.5)
 ```
+
+Summary:
+
+-   The baseline model is pretty well calibrated. 
+
+-   The baseline model does not have good positive predictive value across position groups. In other words the model gives poor rankings of players who enter the NFL.
+
 
 ```{r}
 #| label: teardown

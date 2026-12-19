@@ -1,7 +1,7 @@
 ---
 title: "How much better than a guess does the forecast rank players?"
 image: card-thumbs/naive-baseline.png
-image-alt: "A dot plot of the exit model's top-N precision per draft class from 2022 to 2026 plus all classes pooled. The dark dots, the share of the model's top-ranked seasons that really entered the NFL, sit 15 to 28 points above the open dots, the share a same-size guess would land, so the forecast ranks players far better than chance."
+image-alt: "Twelve panels, one per NFL route (drafted, signed undrafted, either route) and draft class from 2023 to 2026, each with a line per position group. Every line starts high where the model's shortlist is smallest and falls as the shortlist widens, above the group's own base rate, so the forecast ranks players far better than chance."
 categories: ["Topic: Draft outcomes", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Scatter plot", "Question: Exit forecast"]
 status: graduated
 graduated_to: analysis.html#exit-ranking
@@ -38,10 +38,10 @@ release <- data_release_date()
 
 ```{r}
 #| label: figure
-# The fan heuristic's entry ranking, scored out of time (decision 0076): the
-# top-N precision against the same-size guess, N the class's real entrants.
-scores <- dplyr::collect(dplyr::tbl(con, "exit_model_scores"))
-p <- plot_exit_top_n(scores, caption = card_caption(release))
+# The model's entry ranking, scored out of time (decision 0076): the top-N
+# precision per position group against the group's own same-size guess.
+predictions <- dplyr::collect(dplyr::tbl(con, "exit_model_predictions"))
+p <- plot_exit_top_n(predictions, caption = card_caption(release))
 card_thumbnail(p, "naive-baseline", release = release, width = 9, height = 6)
 card_interactive(p, width_svg = 9, height_svg = 6)
 ```

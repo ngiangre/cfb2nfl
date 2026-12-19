@@ -22,6 +22,10 @@
   player-season, the rolling-origin folds drawn as arrows,
   observed-against-predicted panels annotated over or under by the gap, and
   calibration intercept and slope per class.
+- The exit-ranking figure on the Analysis page splits by position group: one
+  line per group, in a panel per NFL route (drafted, signed undrafted, either
+  route) and draft class 2023-2026, so the model's ranking reads within a
+  group instead of for the class as a whole.
 - The Analysis page tells one story in sections (decision
   [0075](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0075-analysis-page-narrative.md)):
   the study population flow, the season-by-season endings, the seasons the

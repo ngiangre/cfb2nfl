@@ -4,25 +4,38 @@
 \alias{plot_exit_top_n}
 \title{Figure: how well the exit model ranks the players who enter the NFL}
 \usage{
-plot_exit_top_n(scores, caption = NULL)
+plot_exit_top_n(predictions, sizes = NULL, classes = 2023:2026, caption = NULL)
 }
 \arguments{
-\item{scores}{The \code{exit_model_scores} rows.}
+\item{predictions}{The \code{exit_model_predictions} rows.}
+
+\item{sizes}{Shortlist sizes to score. \code{NULL} uses 10, 25, 50 and 100, then
+every 100 up to the group's own entrant count in that class, ending at
+that count.}
+
+\item{classes}{Draft classes to show (default 2023-2026).}
 
 \item{caption}{The figure caption.}
 }
 \value{
-A ggplot with \code{ggiraph} tooltips.
+A ggplot with \code{ggiraph} tooltips, one panel per route and class.
 }
 \description{
-The entry ranking's top-N precision per draft class (dark) against the same
-size guess (open), the gap drawn as an arrow (decision 0076). N is the
-class's real entrant count, so the shortlist is the size a picker trusting
-the model would have drafted.
+Precision against shortlist size, one panel per NFL route (drafted, signed
+undrafted free agent, either route together) and draft class, with one curve
+per position group inside each panel (decision 0076). Each route ranks
+players by its own probability within their position group, so a point is
+the share of that group's top \code{k} who reached the NFL that way. A curve
+starts high at the top of the ranking and falls as the shortlist widens;
+the tooltips carry the group's own rate for the route.
 }
 \examples{
 \dontrun{
-plot_exit_top_n(example_target("exit_model_scores"))
+plot_exit_top_n(
+  example_target("exit_model_predictions"),
+  sizes = c(1, 3),
+  classes = 2026
+)
 }
 }
 \seealso{
@@ -104,7 +117,7 @@ Other card helpers:
 \code{\link[=plot_ending_seasons]{plot_ending_seasons()}},
 \code{\link[=plot_exit_breakdown]{plot_exit_breakdown()}},
 \code{\link[=plot_exit_calibration]{plot_exit_calibration()}},
-\code{\link[=plot_exit_predicted_observed]{plot_exit_predicted_observed()}},
+\code{\link[=plot_exit_probabilities]{plot_exit_probabilities()}},
 \code{\link[=plot_final_seasons]{plot_final_seasons()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
 \code{\link[=plot_population_flow]{plot_population_flow()}},

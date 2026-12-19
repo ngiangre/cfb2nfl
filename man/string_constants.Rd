@@ -99,7 +99,7 @@ Other card helpers:
 \code{\link[=plot_ending_seasons]{plot_ending_seasons()}},
 \code{\link[=plot_exit_breakdown]{plot_exit_breakdown()}},
 \code{\link[=plot_exit_calibration]{plot_exit_calibration()}},
-\code{\link[=plot_exit_predicted_observed]{plot_exit_predicted_observed()}},
+\code{\link[=plot_exit_probabilities]{plot_exit_probabilities()}},
 \code{\link[=plot_exit_top_n]{plot_exit_top_n()}},
 \code{\link[=plot_final_seasons]{plot_final_seasons()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},

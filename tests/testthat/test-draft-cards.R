@@ -184,10 +184,102 @@ test_that("the exit-model figures build on the toy scores", {
     unname(exit_state_labels())
   )
   expect_s3_class(plot_exit_breakdown(predictions), "ggplot")
-  expect_s3_class(plot_exit_predicted_observed(scores), "ggplot")
-  expect_s3_class(
-    plot_exit_calibration(scores, predictions),
-    "patchwork"
+  calibration <- plot_exit_calibration(predictions)
+  expect_s3_class(calibration, "ggplot")
+  # One facet per draft class and one line per state, on the reliability axes.
+  expect_equal(
+    length(unique(calibration$data$class_label)),
+    length(unique(predictions$draft_class))
   )
-  expect_s3_class(plot_exit_top_n(scores), "ggplot")
+  expect_equal(nlevels(calibration$data$state), length(exit_states()))
+  # The ranking figure is precision against shortlist size, one curve per
+  # position group in a panel per NFL route and draft class: each curve ranks
+  # within its group, so a point is the share of that group's shortlist who
+  # reached the NFL that way.
+  ranking <- plot_exit_top_n(predictions)
+  expect_s3_class(ranking, "ggplot")
+  expect_setequal(
+    levels(ranking$data$route),
+    c("Drafted", "Signed undrafted", "Either NFL route")
+  )
+  # Each panel holds every group with rows in its class and route.
+  expect_setequal(
+    as.character(unique(ranking$data$pos_group)),
+    unique(predictions$position_group)
+  )
+  # A curve ends at its own group's entrant count (a group with no entrants
+  # stops at its last shortlist size instead).
+  expect_equal(
+    ranking$data |>
+      dplyr::summarise(
+        entrants = max(.data$entrants),
+        last = max(.data$sizes) - entrants,
+        .by = c("draft_class", "route", "pos_group")
+      ) |>
+      dplyr::filter(.data$entrants >= 1) |>
+      dplyr::pull(.data$last) |>
+      unique(),
+    0
+  )
+  # The classes argument keeps only the classes asked for, and the toy world
+  # A shortlist cannot run past its group's own rows: the one-player groups
+  # score size 1 alone, the two-player group both sizes, on every route.
+  rows_per_group <- predictions |>
+    dplyr::count(.data$draft_class, .data$position_group, name = "rows")
+  scored <- function(rows) length(unique(pmin(c(1, 2), rows)))
+  expected <- sum(3L * vapply(rows_per_group$rows, scored, integer(1)))
+  few <- plot_exit_top_n(predictions, sizes = c(1, 2))
+  expect_equal(nrow(few$data), expected)
+  expect_lte(max(few$data$sizes), 2)
+  expect_equal(few$data$precision, few$data$hits / few$data$sizes)
+  expect_error(
+    plot_exit_top_n(predictions, classes = 1999:2000),
+    "No shortlist size"
+  )
+  spread <- plot_exit_probabilities(predictions, show = "distribution")
+  expect_s3_class(spread, "ggplot")
+  average <- plot_exit_probabilities(predictions, show = "average")
+  expect_s3_class(average, "ggplot")
+  # The average view joins one number per class and state with an arrow; the
+  # spread view carries every player-season's own probability instead.
+  has_layer <- function(plot, geom) {
+    any(vapply(plot$layers, function(l) inherits(l$geom, geom), logical(1)))
+  }
+  expect_true(has_layer(average, "GeomSegment"))
+  expect_false(has_layer(spread, "GeomSegment"))
+  expect_true(has_layer(spread, "GeomBoxplot"))
+  # A small sample keeps the cloud readable; the caption says the dots are one.
+  many <- predictions[rep(seq_len(nrow(predictions)), 8), ]
+  thin <- plot_exit_probabilities(
+    many,
+    show = "distribution",
+    sample = 10,
+    caption = "caption"
+  )
+  expect_lte(
+    nrow(thin$layers[[1]]$data),
+    10 * length(exit_states()) * length(unique(many$draft_class))
+  )
+  expect_match(thin$labels$caption, "random sample")
+  # Sampling everything needs no note.
+  full <- plot_exit_probabilities(
+    many,
+    show = "distribution",
+    sample = Inf,
+    caption = "caption"
+  )
+  expect_false(grepl("random sample", full$labels$caption))
+  expect_gte(nrow(average$layers[[1]]$data), length(exit_states()))
+  # One row per state per class, and each row's five probabilities still sum to
+  # one: the figure reads a distribution, not five independent columns.
+  expect_equal(
+    nrow(spread$data),
+    nrow(dplyr::filter(predictions, !is.na(.data$draft_class))) *
+      length(exit_states())
+  )
+  states <- paste0("probability_", exit_states())
+  expect_equal(
+    rowSums(as.matrix(predictions[states])),
+    rep(1, nrow(predictions))
+  )
 })

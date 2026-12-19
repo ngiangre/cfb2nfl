@@ -536,9 +536,9 @@ plot_final_seasons <- function(
         fmt(.data$total)
       )
     )
-  # Only the two palest leaves are outlined: an outline on every segment
-  # would hide the thin draft-round slivers. group = leaf keeps the stack in
-  # palette order (the tooltip would otherwise set the groups).
+  # Only the two palest leaves are outlined, so the pale segments read
+  # against the white background. group = leaf keeps the stack in palette
+  # order (the tooltip would otherwise set the groups).
   bars <- ggplot2::ggplot(
     counts,
     ggplot2::aes(100 * .data$share, .data$when, fill = .data$leaf)
@@ -603,7 +603,7 @@ plot_final_seasons <- function(
       subtitle = paste0(
         "By final college season; ",
         pct(drafted_all),
-        " of all roster players were drafted, darker green for an earlier round"
+        " of all roster players were drafted"
       ),
       x = "Share of players",
       y = "Final college season",
@@ -925,283 +925,278 @@ plot_exit_breakdown <- function(rows, caption = NULL) {
     theme_card()
 }
 
-#' Figure: the exits the model expects against the ones that happened
+#' Figure: where the model puts its probabilities, or just their average
 #'
-#' Per event and draft class, the predicted exits (the probabilities summed,
-#' open dot) against the real count (dark dot), with an arrow from the guess to
-#' what happened annotated over or under by the gap (decision 0076). The five
-#' states are the model's own units; the entry event is the ranking's
-#' shortlist. Facets share no scale because the states are not the same size.
+#' The distribution behind every exit count (decision 0076). One row per state,
+#' continuing at the bottom. With `show = "average"` each row carries a black
+#' grey dot at the mean probability the model gives the class's player-seasons and
+#' a red diamond at the share that really happened, joined by an arrow from the
+#' outcome to the guess that reads as the miss. With `show = "distribution"` a grey dot marks each
+#' player-season's own probability over a box of their spread, and the red
+#' diamond sits against that spread instead of against a single number. Both
+#' modes share an unscaled 0-100% axis, so a state's chance can be read against
+#' another's.
 #'
-#' @param scores The `exit_model_scores` rows.
+#' @param predictions The `exit_model_predictions` rows.
 #' @param caption The figure caption.
+#' @param show `"average"` for the mean predicted probability per state, or
+#'   `"distribution"` for the player-seasons' own probabilities.
+#' @param sample How many player-season probabilities to draw in each state and
+#'   class of the distribution view (default 500). The box still uses all of
+#'   them, and the caption says when the dots are a sample. `Inf` draws every
+#'   one.
 #'
-#' @return A ggplot with `ggiraph` tooltips.
+#' @return A ggplot.
 #' @family card helpers
 #' @export
 #' @examples
 #' \dontrun{
-#' plot_exit_predicted_observed(example_target("exit_model_scores"))
+#' plot_exit_probabilities(
+#'   example_target("exit_model_predictions"),
+#'   show = "average"
+#' )
 #' }
-plot_exit_predicted_observed <- function(scores, caption = NULL) {
-  rlang::check_installed(c("ggplot2", "ggiraph"))
-  labels <- exit_state_labels()
-  labels[["national_football_league_entry"]] <- "NFL entry"
-  entry <- scores |>
-    dplyr::filter(
-      .data$scope == "pooled",
-      .data$variant == "full",
-      .data$event != "joint"
+plot_exit_probabilities <- function(
+  predictions,
+  caption = NULL,
+  show = c("average", "distribution"),
+  sample = 500
+) {
+  rlang::check_installed("ggplot2")
+  show <- match.arg(show)
+  rlang::check_installed("ggiraph")
+  labels <- exit_state_labels()[exit_states()]
+  long <- predictions |>
+    dplyr::filter(!is.na(.data$draft_class)) |>
+    dplyr::rename(
+      class_label = "draft_class",
+      state = "status_end_of_season"
+    ) |>
+    dplyr::select(
+      .data$class_label,
+      .data$state,
+      dplyr::starts_with("probability_")
+    ) |>
+    tidyr::pivot_longer(
+      dplyr::starts_with("probability_"),
+      names_to = "event",
+      values_to = "probability"
+    ) |>
+    dplyr::mutate(event = sub("^probability_", "", .data$event)) |>
+    dplyr::filter(.data$event %in% exit_states()) |>
+    dplyr::mutate(
+      class_label = factor(
+        as.character(.data$class_label),
+        levels = sort(unique(as.character(.data$class_label)))
+      ),
+      event_label = factor(labels[.data$event], levels = unname(labels))
+    )
+  summary <- long |>
+    dplyr::group_by(.data$class_label, .data$event_label) |>
+    dplyr::summarise(
+      expected = mean(.data$probability),
+      happened = mean(.data$state == .data$event),
+      players = dplyr::n(),
+      .groups = "drop"
     ) |>
     dplyr::mutate(
-      class_label = dplyr::if_else(
-        is.na(.data$draft_class),
-        "All",
-        as.character(.data$draft_class)
-      ),
-      class_label = factor(
+      expected_tip = paste0(
+        .data$event_label,
+        ", ",
         .data$class_label,
-        levels = c(
-          sort(unique(.data$draft_class[!is.na(.data$draft_class)])),
-          "All"
-        )
+        ": the model expects ",
+        pct(.data$expected),
+        " (",
+        fmt(.data$expected * .data$players),
+        " of ",
+        fmt(.data$players),
+        " players)"
       ),
-      event_label = factor(
-        labels[.data$event],
-        levels = unname(labels[c(
-          "drafted",
-          "signed_undrafted_free_agent",
-          "national_football_league_entry",
-          "final_roster_season_without_national_football_league_entry",
-          "continuing",
-          "left_data"
-        )])
+      happened_tip = paste0(
+        .data$event_label,
+        ", ",
+        .data$class_label,
+        ": ",
+        pct(.data$happened),
+        " really ended this way"
       )
     )
-  notes <- entry |>
-    dplyr::mutate(
-      gap = .data$predicted_exits - .data$real_exits,
-      note = sprintf(
-        "%s by %.0f",
-        dplyr::if_else(.data$gap > 0, "over", "under"),
-        abs(.data$gap)
+  # Thousands of dots per row would be a grey smear, so the clouds are a sample;
+  # the boxes and the diamonds still use every player-season.
+  dotted <- long
+  sampled <- FALSE
+  if (show == "distribution" && is.finite(sample) && sample < nrow(long)) {
+    dotted <- withr::with_seed(1L, {
+      long |>
+        dplyr::group_by(dplyr::across(dplyr::all_of(c(
+          "class_label",
+          "event_label"
+        )))) |>
+        dplyr::slice_sample(n = sample) |>
+        dplyr::ungroup()
+    })
+    sampled <- nrow(dotted) < nrow(long)
+  }
+  if (sampled) {
+    caption <- paste(
+      c(
+        caption,
+        paste0(
+          "Dots are a random sample of up to ",
+          fmt(sample),
+          " player-seasons in each state and class; the boxes use all of them"
+        )
       ),
-      span = max(c(.data$predicted_exits, .data$real_exits), na.rm = TRUE) -
-        min(c(.data$predicted_exits, .data$real_exits), na.rm = TRUE),
-      end = .data$real_exits -
-        sign(.data$real_exits - .data$predicted_exits) * 0.08 * .data$span
+      collapse = "\n"
     )
-  ggplot2::ggplot(
-    entry,
-    ggplot2::aes(.data$class_label, .data$real_exits)
-  ) +
-    ggplot2::geom_segment(
-      data = notes,
-      ggplot2::aes(
-        xend = .data$class_label,
-        y = .data$predicted_exits,
-        yend = .data$end
-      ),
-      arrow = grid::arrow(length = grid::unit(0.18, "cm"), type = "closed"),
-      colour = "grey70",
-      linewidth = 0.9
-    ) +
-    ggiraph::geom_point_interactive(
-      ggplot2::aes(
-        tooltip = paste0(
+  }
+  # The head stops short of the dot so the arrow reads instead of hiding under
+  # the marker; the gap shrinks with the miss so a small one still shows.
+  arrows <- summary |>
+    dplyr::mutate(
+      miss = abs(.data$expected - .data$happened),
+      toward = sign(.data$expected - .data$happened),
+      gap = pmin(0.03, .data$miss * 0.45),
+      tail = .data$happened + .data$toward * .data$gap * 0.3,
+      head = .data$expected - .data$toward * .data$gap
+    )
+  # An unscaled percent axis: the reader can weigh one state's probability
+  # against another's, which a logged axis would distort.
+  scale_x <- ggplot2::scale_x_continuous(
+    labels = scales::label_percent(accuracy = 1),
+    breaks = c(0, 0.25, 0.5, 0.75, 1),
+    limits = c(0, 1)
+  )
+  marks <- purrr::compact(list(
+    if (show == "average") {
+      ggiraph::geom_segment_interactive(
+        data = arrows,
+        ggplot2::aes(
+          x = .data$tail,
+          xend = .data$head,
+          y = .data$event_label,
+          yend = .data$event_label
+        ),
+        colour = "grey55",
+        linewidth = 0.9,
+        arrow = grid::arrow(length = grid::unit(0.18, "cm"), type = "closed")
+      )
+    },
+    if (show == "distribution") {
+      ggplot2::geom_jitter(
+        data = dotted,
+        ggplot2::aes(.data$probability, .data$event_label),
+        position = ggplot2::position_jitter(
+          height = 0.25,
+          width = 0,
+          seed = 1L
+        ),
+        size = 0.4,
+        # A sampled cloud needs heavier ink than the full one.
+        alpha = if (sampled) 0.3 else 0.05,
+        colour = "grey30"
+      )
+    },
+    if (show == "distribution") {
+      ggplot2::geom_boxplot(
+        data = long,
+        ggplot2::aes(
+          .data$probability,
           .data$event_label,
-          ", ",
-          .data$class_label,
-          ": ",
-          fmt(.data$real_exits),
-          " observed of ",
-          fmt(.data$n_test),
-          " eligible seasons"
-        )
-      ),
-      size = 3.6,
-      colour = "grey20"
-    ) +
-    ggiraph::geom_point_interactive(
-      ggplot2::aes(
-        y = .data$predicted_exits,
-        tooltip = paste0(
+          fill = .data$event_label
+        ),
+        width = 0.45,
+        outlier.shape = NA,
+        alpha = 0.45,
+        colour = "grey20",
+        linewidth = 0.35
+      )
+    },
+    if (show == "average") {
+      ggiraph::geom_point_interactive(
+        data = summary,
+        ggplot2::aes(
+          .data$expected,
           .data$event_label,
-          ", ",
-          .data$class_label,
-          ": predicted, the probabilities add up to ",
-          fmt(.data$predicted_exits)
-        )
-      ),
-      size = 3.2,
-      shape = 21,
-      fill = "white",
-      colour = "grey35",
-      stroke = 1.3
-    ) +
-    ggplot2::geom_text(
-      data = dplyr::filter(notes, .data$class_label != "All"),
+          tooltip = .data$expected_tip
+        ),
+        colour = "grey30",
+        shape = 16,
+        size = 2.6
+      )
+    },
+    ggiraph::geom_point_interactive(
+      data = summary,
       ggplot2::aes(
-        .data$class_label,
-        (.data$real_exits + .data$predicted_exits) / 2,
-        label = .data$note
+        .data$happened,
+        .data$event_label,
+        tooltip = .data$happened_tip
       ),
-      angle = 90,
-      hjust = 0,
-      nudge_x = 0.32,
-      size = 2.8,
-      colour = "grey35"
-    ) +
-    ggplot2::facet_wrap(~ .data$event_label, scales = "free_y") +
-    ggplot2::scale_y_continuous(labels = scales::label_comma()) +
+      colour = "#C0392B",
+      size = 3.4,
+      shape = 18
+    )
+  ))
+  ggplot2::ggplot(long) +
+    marks +
+    ggplot2::facet_wrap(~ .data$class_label, ncol = 3) +
+    scale_x +
+    ggplot2::scale_fill_manual(values = exit_state_palette(), guide = "none") +
     ggplot2::labs(
-      title = "The exits the model expects against the ones that happened",
-      subtitle = paste(
-        "Open is the predicted count, dark what happened;",
-        "arrows run from the guess to the outcome"
-      ),
-      x = "Draft class",
-      y = "Eligible player-seasons",
+      title = if (show == "average") {
+        "The share the model expects against the share that happened"
+      } else {
+        "Where the model puts each player-season's chance"
+      },
+      subtitle = if (show == "average") {
+        paste(
+          "The dot is the mean probability, the diamond the share that",
+          "happened, and the arrow runs from the outcome to the guess"
+        )
+      } else {
+        paste(
+          "A grey dot per sampled player-season, a box for the whole",
+          "spread, and a red diamond for the share that happened"
+        )
+      },
+      x = "Predicted probability",
+      y = NULL,
       caption = caption
     ) +
-    theme_card() +
-    ggplot2::theme(
-      axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)
-    )
+    theme_card(base_size = 15)
 }
 
 #' Figure: how well the exit model's probabilities are calibrated
 #'
-#' Two views of the same question (decision 0076): the intercept and slope of
-#' each state's logistic recalibration (per class, open, and across classes,
-#' dark), and one joint reliability panel pooling every row-state probability
-#' bin. A state above the intercept line happened more often than predicted; a
-#' slope below 1 means the probabilities are more spread out than the outcomes.
+#' One reliability panel per draft class (decision 0076): each of the five
+#' end-of-season states gets a line, its predicted probabilities cut into ten
+#' equal-count deciles. A point is a decile's mean prediction against the share
+#' of those row-states that really happened, with a 95% Wilson interval; a
+#' line on the dashed diagonal is perfectly calibrated, and a line above it
+#' means the state happened more often than predicted.
 #'
-#' @param scores The `exit_model_scores` rows.
-#' @param predictions The `exit_model_predictions` rows (for the joint panel).
+#' @param predictions The `exit_model_predictions` rows.
 #' @param caption The figure caption.
 #'
-#' @return A patchwork of three ggplots.
+#' @return A ggplot with `ggiraph` tooltips, one facet per draft class.
 #' @family card helpers
 #' @export
 #' @examples
 #' \dontrun{
-#' plot_exit_calibration(
-#'   example_target("exit_model_scores"),
-#'   example_target("exit_model_predictions")
-#' )
+#' plot_exit_calibration(example_target("exit_model_predictions"))
 #' }
-plot_exit_calibration <- function(scores, predictions, caption = NULL) {
-  rlang::check_installed(c("ggplot2", "patchwork"))
+plot_exit_calibration <- function(predictions, caption = NULL) {
+  rlang::check_installed(c("ggplot2", "ggiraph"))
   labels <- exit_state_labels()
-  entry <- scores |>
-    dplyr::filter(
-      .data$scope == "pooled",
-      .data$variant == "full",
-      .data$event %in% exit_states()
-    ) |>
-    dplyr::mutate(
-      event_label = factor(labels[.data$event], levels = unname(labels)),
-      all = is.na(.data$draft_class),
-      class_label = dplyr::if_else(
-        .data$all,
-        "All",
-        as.character(.data$draft_class)
-      ),
-      across = factor(
-        dplyr::if_else(.data$all, "All classes", "One class"),
-        levels = c("One class", "All classes")
-      )
-    ) |>
-    dplyr::arrange(.data$across)
-  theme_panels <- theme_card(base_size = 16) +
-    ggplot2::theme(
-      axis.text.x = ggplot2::element_text(angle = 35, hjust = 1),
-      legend.position = "top"
-    )
-  dot <- function(value, lab) {
-    ggiraph::geom_point_interactive(
-      ggplot2::aes(
-        y = .data[[value]],
-        tooltip = paste0(
-          .data$event_label,
-          ", ",
-          .data$class_label,
-          ": ",
-          lab,
-          " ",
-          sprintf("%.2f", .data[[value]])
-        )
-      ),
-      size = 3.2
-    )
-  }
-  p_intercept <- ggplot2::ggplot(
-    entry,
-    ggplot2::aes(.data$event_label, colour = .data$across, alpha = .data$across)
-  ) +
-    ggplot2::geom_hline(
-      yintercept = 0,
-      colour = "grey60",
-      linetype = "dashed"
-    ) +
-    dot("calibration_intercept", "intercept") +
-    ggplot2::scale_colour_manual(
-      values = c(
-        `One class` = "grey65",
-        `All classes` = "grey20"
-      )
-    ) +
-    ggplot2::scale_alpha_manual(
-      values = c(`One class` = 0.8, `All classes` = 1)
-    ) +
-    ggplot2::labs(
-      title = "As often as predicted?",
-      subtitle = "Intercept; above 0 means more often than predicted",
-      colour = NULL,
-      alpha = NULL,
-      x = NULL,
-      y = "Calibration intercept"
-    ) +
-    theme_panels
-  p_slope <- ggplot2::ggplot(
-    entry,
-    ggplot2::aes(.data$event_label, colour = .data$across, alpha = .data$across)
-  ) +
-    ggplot2::geom_hline(
-      yintercept = 1,
-      colour = "grey60",
-      linetype = "dashed"
-    ) +
-    dot("calibration_slope", "slope") +
-    ggplot2::scale_colour_manual(
-      values = c(
-        `One class` = "grey65",
-        `All classes` = "grey20"
-      )
-    ) +
-    ggplot2::scale_alpha_manual(
-      values = c(`One class` = 0.8, `All classes` = 1)
-    ) +
-    ggplot2::labs(
-      title = "As spread out as the outcomes?",
-      subtitle = "Slope; below 1 means too confident",
-      colour = NULL,
-      alpha = NULL,
-      x = NULL,
-      y = "Calibration slope"
-    ) +
-    theme_panels
-  # One joint reliability panel: every state's probability against whether it
-  # happened, binned in ten equal-count bins.
-  states <- paste0("probability_", exit_states())
+  states <- exit_states()
   long <- predictions |>
-    dplyr::select(
-      dplyr::all_of(c("status_end_of_season", states))
-    ) |>
+    dplyr::select(dplyr::all_of(c(
+      "draft_class",
+      "status_end_of_season",
+      paste0("probability_", states)
+    ))) |>
     tidyr::pivot_longer(
-      dplyr::all_of(states),
+      dplyr::all_of(paste0("probability_", states)),
       names_to = "state",
       names_prefix = "probability_",
       values_to = "probability"
@@ -1209,190 +1204,295 @@ plot_exit_calibration <- function(scores, predictions, caption = NULL) {
     dplyr::mutate(
       happened = as.numeric(.data$status_end_of_season == .data$state)
     )
+  # Deciles are cut inside each class and state: ten bins of the state's own
+  # predicted probabilities, so a rare state's top decile still has rows.
   binned <- long |>
+    dplyr::group_by(.data$draft_class, .data$state) |>
     dplyr::mutate(bin = dplyr::ntile(.data$probability, 10L)) |>
-    dplyr::group_by(.data$bin) |>
+    dplyr::group_by(.data$draft_class, .data$state, .data$bin) |>
     dplyr::summarise(
       predicted = mean(.data$probability),
       observed = mean(.data$happened),
       n = dplyr::n(),
       .groups = "drop"
+    ) |>
+    dplyr::mutate(
+      interval = Map(wilson, round(.data$observed * .data$n), .data$n),
+      lower = vapply(.data$interval, `[[`, numeric(1), "lo"),
+      upper = vapply(.data$interval, `[[`, numeric(1), "hi")
+    ) |>
+    dplyr::select(-dplyr::all_of("interval"))
+  plot_data <- binned |>
+    dplyr::mutate(
+      state = factor(labels[.data$state], levels = unname(labels[states])),
+      class_label = factor(
+        as.character(.data$draft_class),
+        levels = as.character(sort(unique(.data$draft_class)))
+      ),
+      tip = paste0(
+        "Draft class ",
+        .data$draft_class,
+        ", ",
+        .data$state,
+        " (decile ",
+        .data$bin,
+        "): predicted near ",
+        sprintf("%.1f", 100 * .data$predicted),
+        "%, ",
+        sprintf("%.1f", 100 * .data$observed),
+        "% happened (",
+        fmt(.data$n),
+        " row-states)"
+      )
     )
-  p_reliability <- ggplot2::ggplot(
-    binned,
-    ggplot2::aes(.data$predicted, .data$observed)
+  ggplot2::ggplot(
+    plot_data,
+    ggplot2::aes(
+      .data$predicted,
+      .data$observed,
+      colour = .data$state,
+      group = .data$state
+    )
   ) +
     ggplot2::geom_abline(
       slope = 1,
       intercept = 0,
-      colour = "grey60",
+      colour = "black",
       linetype = "dashed"
     ) +
-    ggiraph::geom_point_interactive(
+    ggplot2::geom_line(linewidth = 1) +
+    ggiraph::geom_pointrange_interactive(
       ggplot2::aes(
-        size = .data$n,
-        tooltip = paste0(
-          "Binned predictions near ",
-          sprintf("%.1f", 100 * .data$predicted),
-          "%: ",
-          sprintf("%.1f", 100 * .data$observed),
-          "% happened (",
-          fmt(.data$n),
-          " row-states)"
-        )
+        ymin = .data$lower,
+        ymax = .data$upper,
+        tooltip = .data$tip
       ),
-      colour = "grey20"
+      size = 0.2,
+      linewidth = 0.8
     ) +
-    ggplot2::scale_size_area(max_size = 5, guide = "none") +
+    ggplot2::facet_wrap(~ .data$class_label, ncol = 3) +
+    # Above the diagonal more happened than the model guessed; below it less.
+    ggplot2::annotate(
+      "text",
+      x = 0.02,
+      y = 0.98,
+      label = "Model under-predicts",
+      hjust = 0,
+      vjust = 1,
+      size = 4,
+      colour = "grey50",
+      fontface = "bold"
+    ) +
+    ggplot2::annotate(
+      "text",
+      x = 0.98,
+      y = 0.02,
+      label = "Model over-predicts",
+      hjust = 1,
+      vjust = 0,
+      size = 4,
+      colour = "grey50",
+      fontface = "bold"
+    ) +
+    ggplot2::scale_colour_manual(
+      values = exit_state_palette()[unname(labels[states])],
+      name = NULL
+    ) +
     ggplot2::scale_x_continuous(labels = scales::label_percent(accuracy = 1)) +
     ggplot2::scale_y_continuous(labels = scales::label_percent(accuracy = 1)) +
     ggplot2::coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
     ggplot2::labs(
-      title = "Every state's probability, binned",
-      subtitle = "Each dot is a tenth of the row-states; the line is a perfect forecast",
-      x = "Predicted probability",
-      y = "Share that happened"
-    ) +
-    theme_card(base_size = 16)
-  (p_intercept | p_slope) /
-    p_reliability +
-    patchwork::plot_annotation(
       title = "How well the exit model's probabilities are calibrated",
-      caption = caption,
-      theme = theme_card(base_size = 16)
+      subtitle = paste(
+        "One line per ending, in ten equal-count deciles of its prediction;",
+        "the bars are 95% intervals"
+      ),
+      x = "Predicted probability",
+      y = "Observed probability",
+      caption = caption
+    ) +
+    theme_card(base_size = 16) +
+    ggplot2::theme(
+      legend.position = "top",
+      panel.spacing.x = grid::unit(1.2, "lines")
     )
 }
 
 #' Figure: how well the exit model ranks the players who enter the NFL
 #'
-#' The entry ranking's top-N precision per draft class (dark) against the same
-#' size guess (open), the gap drawn as an arrow (decision 0076). N is the
-#' class's real entrant count, so the shortlist is the size a picker trusting
-#' the model would have drafted.
+#' Precision against shortlist size, one panel per NFL route (drafted, signed
+#' undrafted free agent, either route together) and draft class, with one curve
+#' per position group inside each panel (decision 0076). Each route ranks
+#' players by its own probability within their position group, so a point is
+#' the share of that group's top `k` who reached the NFL that way. A curve
+#' starts high at the top of the ranking and falls as the shortlist widens;
+#' the tooltips carry the group's own rate for the route.
 #'
-#' @param scores The `exit_model_scores` rows.
+#' @param predictions The `exit_model_predictions` rows.
+#' @param sizes Shortlist sizes to score. `NULL` uses 10, 25, 50 and 100, then
+#'   every 100 up to the group's own entrant count in that class, ending at
+#'   that count.
+#' @param classes Draft classes to show (default 2023-2026).
 #' @param caption The figure caption.
 #'
-#' @return A ggplot with `ggiraph` tooltips.
+#' @return A ggplot with `ggiraph` tooltips, one panel per route and class.
 #' @family card helpers
 #' @export
 #' @examples
 #' \dontrun{
-#' plot_exit_top_n(example_target("exit_model_scores"))
+#' plot_exit_top_n(
+#'   example_target("exit_model_predictions"),
+#'   sizes = c(1, 3),
+#'   classes = 2026
+#' )
 #' }
-plot_exit_top_n <- function(scores, caption = NULL) {
+plot_exit_top_n <- function(
+  predictions,
+  sizes = NULL,
+  classes = 2023:2026,
+  caption = NULL
+) {
   rlang::check_installed(c("ggplot2", "ggiraph"))
-  entry <- scores |>
-    dplyr::filter(
-      .data$scope == "pooled",
-      .data$variant == "full",
-      .data$event == "national_football_league_entry"
+  routes <- c(
+    "Drafted" = "probability_drafted",
+    "Signed undrafted" = "probability_signed_undrafted_free_agent",
+    "Either NFL route" = "probability_national_football_league_entry"
+  )
+  long <- predictions |>
+    dplyr::filter(.data$draft_class %in% classes) |>
+    dplyr::select(dplyr::all_of(c(
+      "draft_class",
+      "position_group",
+      "status_end_of_season",
+      unname(routes)
+    ))) |>
+    tidyr::pivot_longer(
+      dplyr::all_of(unname(routes)),
+      names_to = "column",
+      values_to = "probability"
     ) |>
     dplyr::mutate(
-      base_rate = .data$real_exits / .data$n_test,
-      class_label = dplyr::if_else(
-        is.na(.data$draft_class),
-        "All",
-        as.character(.data$draft_class)
+      route = factor(
+        names(routes)[match(.data$column, routes)],
+        levels = names(routes)
       ),
-      class_label = factor(
-        .data$class_label,
-        levels = c(
-          sort(unique(.data$draft_class[!is.na(.data$draft_class)])),
-          "All"
-        )
+      pos_group = factor(
+        .data$position_group,
+        levels = position_group_levels()
+      ),
+      hit = dplyr::case_when(
+        .data$route == "Drafted" ~ .data$status_end_of_season == "drafted",
+        .data$route == "Signed undrafted" ~
+          .data$status_end_of_season == "signed_undrafted_free_agent",
+        .default = .data$status_end_of_season %in%
+          c("drafted", "signed_undrafted_free_agent")
       )
     )
-  notes <- entry |>
+  # The default sizes ask the same question at every scale: a handful of
+  # names, then every hundred up to the group's own entrant count (the point
+  # where precision is also the share of that group the shortlist finds).
+  sizes_for <- function(n_rows, entrants) {
+    wanted <- if (is.null(sizes)) {
+      hundreds <- if (entrants >= 200) seq(200, entrants, by = 100) else NULL
+      c(10, 25, 50, 100, hundreds, entrants)
+    } else {
+      sizes
+    }
+    sort(unique(wanted[wanted >= 1 & wanted <= n_rows]))
+  }
+  curve <- long |>
+    dplyr::group_by(.data$draft_class, .data$route, .data$pos_group) |>
+    dplyr::arrange(dplyr::desc(.data$probability), .by_group = TRUE) |>
+    dplyr::group_modify(function(one, key) {
+      cumulative <- cumsum(one$hit)
+      k <- sizes_for(nrow(one), sum(one$hit))
+      # Index into the cumulative hits before naming the column, so the
+      # expression cannot read the new `hits` column instead.
+      found <- cumulative[k]
+      tibble::tibble(
+        sizes = k,
+        hits = found,
+        precision = found / k,
+        base_rate = mean(one$hit),
+        entrants = sum(one$hit)
+      )
+    }) |>
+    dplyr::ungroup()
+  if (!nrow(curve)) {
+    cli::cli_abort(
+      "No shortlist size fits the scored rows; ask for smaller `sizes`."
+    )
+  }
+  curve <- curve |>
     dplyr::mutate(
-      gap = 100 * (.data$top_n_precision - .data$base_rate),
-      note = sprintf(
-        "%.0f pts %s",
-        abs(.data$gap),
-        dplyr::if_else(.data$gap > 0, "above", "below")
+      class_label = factor(
+        as.character(.data$draft_class),
+        levels = as.character(sort(unique(.data$draft_class)))
       ),
-      span = max(c(.data$top_n_precision, .data$base_rate), na.rm = TRUE) -
-        min(c(.data$top_n_precision, .data$base_rate), na.rm = TRUE),
-      end = .data$top_n_precision -
-        sign(.data$top_n_precision - .data$base_rate) * 0.08 * .data$span
+      tip = paste0(
+        "Draft class ",
+        .data$draft_class,
+        ", ",
+        .data$route,
+        ", ",
+        .data$pos_group,
+        ", top ",
+        fmt(.data$sizes),
+        ": ",
+        fmt(.data$hits),
+        " reached the NFL that way (",
+        sprintf("%.1f", 100 * .data$precision),
+        "%; a random shortlist this size gives ",
+        sprintf("%.1f", 100 * .data$base_rate),
+        "%)"
+      )
     )
   ggplot2::ggplot(
-    entry,
-    ggplot2::aes(.data$class_label, .data$top_n_precision)
+    curve,
+    ggplot2::aes(
+      .data$sizes,
+      .data$precision,
+      colour = .data$pos_group,
+      group = .data$pos_group
+    )
   ) +
-    ggplot2::geom_segment(
-      data = notes,
-      ggplot2::aes(
-        xend = .data$class_label,
-        y = .data$base_rate,
-        yend = .data$end
-      ),
-      arrow = grid::arrow(length = grid::unit(0.18, "cm"), type = "closed"),
-      colour = "grey70",
-      linewidth = 0.9
-    ) +
+    ggplot2::geom_line(linewidth = 1) +
     ggiraph::geom_point_interactive(
-      ggplot2::aes(
-        tooltip = paste0(
-          .data$class_label,
-          ": ",
-          sprintf("%.1f", 100 * .data$top_n_precision),
-          "% of the top ",
-          fmt(.data$top_n),
-          " ranked rows entered the NFL (a guess gives ",
-          sprintf("%.1f", 100 * .data$base_rate),
-          "%)"
-        )
-      ),
-      size = 4,
-      colour = "grey20"
+      ggplot2::aes(tooltip = .data$tip),
+      size = 1.2
     ) +
-    ggiraph::geom_point_interactive(
-      ggplot2::aes(
-        y = .data$base_rate,
-        tooltip = paste0(
-          .data$class_label,
-          ": observed, ",
-          fmt(.data$real_exits),
-          " of ",
-          fmt(.data$n_test),
-          " eligible seasons (",
-          sprintf("%.1f", 100 * .data$base_rate),
-          "%)"
-        )
-      ),
-      size = 3.5,
-      shape = 21,
-      fill = "white",
-      colour = "grey35",
-      stroke = 1.4
+    # One panel per route (down) and draft class (across).
+    ggplot2::facet_grid(route ~ class_label) +
+    # Log sizes, so the handful at the top of the ranking is as readable as
+    # the full-entrant-count end of the curve. A group's own entrant count
+    # keeps most curves inside a hundred, so three breaks cover the range.
+    ggplot2::scale_x_log10(
+      breaks = c(10, 100),
+      limits = c(2.5, 200),
+      labels = scales::label_comma()
     ) +
-    ggplot2::geom_text(
-      data = notes,
-      ggplot2::aes(
-        .data$class_label,
-        (.data$top_n_precision + .data$base_rate) / 2,
-        label = .data$note
-      ),
-      angle = 90,
-      hjust = 0,
-      nudge_x = 0.32,
-      size = 2.8,
-      colour = "grey35"
+    ggplot2::scale_y_continuous(
+      labels = scales::label_percent(accuracy = 1),
+      breaks = c(0, 0.5, 1),
+      limits = c(0, 1)
     ) +
-    ggplot2::scale_y_continuous(labels = scales::label_percent(accuracy = 1)) +
+    scale_colour_position(name = NULL) +
     ggplot2::labs(
       title = "How well the model ranks the players who enter the NFL",
       subtitle = paste(
-        "Top-N precision of the entry ranking (dark) against a",
-        "same-size guess (open)"
+        "One line per position group; panels are the NFL route (down) and",
+        "the draft class (across)"
       ),
-      x = "Draft class",
-      y = "Top-N precision",
+      x = "Players on the shortlist (log scale)",
+      y = "Reached the NFL",
       caption = caption
     ) +
-    theme_card() +
+    theme_card(base_size = 16) +
     ggplot2::theme(
-      axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)
+      legend.position = "top",
+      panel.spacing.x = grid::unit(1.2, "lines"),
+      # Route names run beside the panels, so they read straight across.
+      strip.placement = "outside",
+      strip.text.y.right = ggplot2::element_text(angle = 0, size = 12)
     )
 }

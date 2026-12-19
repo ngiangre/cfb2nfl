@@ -4,31 +4,27 @@
 \alias{plot_exit_calibration}
 \title{Figure: how well the exit model's probabilities are calibrated}
 \usage{
-plot_exit_calibration(scores, predictions, caption = NULL)
+plot_exit_calibration(predictions, caption = NULL)
 }
 \arguments{
-\item{scores}{The \code{exit_model_scores} rows.}
-
-\item{predictions}{The \code{exit_model_predictions} rows (for the joint panel).}
+\item{predictions}{The \code{exit_model_predictions} rows.}
 
 \item{caption}{The figure caption.}
 }
 \value{
-A patchwork of three ggplots.
+A ggplot with \code{ggiraph} tooltips, one facet per draft class.
 }
 \description{
-Two views of the same question (decision 0076): the intercept and slope of
-each state's logistic recalibration (per class, open, and across classes,
-dark), and one joint reliability panel pooling every row-state probability
-bin. A state above the intercept line happened more often than predicted; a
-slope below 1 means the probabilities are more spread out than the outcomes.
+One reliability panel per draft class (decision 0076): each of the five
+end-of-season states gets a line, its predicted probabilities cut into ten
+equal-count deciles. A point is a decile's mean prediction against the share
+of those row-states that really happened, with a 95\% Wilson interval; a
+line on the dashed diagonal is perfectly calibrated, and a line above it
+means the state happened more often than predicted.
 }
 \examples{
 \dontrun{
-plot_exit_calibration(
-  example_target("exit_model_scores"),
-  example_target("exit_model_predictions")
-)
+plot_exit_calibration(example_target("exit_model_predictions"))
 }
 }
 \seealso{
@@ -109,7 +105,7 @@ Other card helpers:
 \code{\link[=play_log_names]{play_log_names()}},
 \code{\link[=plot_ending_seasons]{plot_ending_seasons()}},
 \code{\link[=plot_exit_breakdown]{plot_exit_breakdown()}},
-\code{\link[=plot_exit_predicted_observed]{plot_exit_predicted_observed()}},
+\code{\link[=plot_exit_probabilities]{plot_exit_probabilities()}},
 \code{\link[=plot_exit_top_n]{plot_exit_top_n()}},
 \code{\link[=plot_final_seasons]{plot_final_seasons()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
