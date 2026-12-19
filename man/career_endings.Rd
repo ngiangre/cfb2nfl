@@ -16,7 +16,8 @@ A tibble, one row per career (key \code{playerId}, the person's id) of
 the draft-eligible players in \code{outcomes}: \code{player}, \code{group},
 \code{high_school_graduation_year_imputed}, \code{time} (eligible seasons played, integer), \code{ending} (an
 \code{\link[=ending_labels]{ending_labels()}} code or \code{"censored"}), \code{round} (draft round, \code{NA} unless
-drafted) and \code{missed_season} (the career has a mid-career \code{left_data}
+drafted), \code{final_season} (the final eligible season's calendar year) and
+\code{missed_season} (the career has a mid-career \code{left_data}
 row).
 }
 \description{

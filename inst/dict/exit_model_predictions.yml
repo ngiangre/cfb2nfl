@@ -1,0 +1,72 @@
+dataset: exit_model_predictions
+source: derived in-pipeline (build_exit_model_predictions(model_table, person_season, outcomes); decision 0076)
+grain: one scored player-season × draft class
+key: (playerId, season, draft_class)
+description: >
+  The stage-1 exit model's row-level predictions (decision 0076): every
+  test-fold row the shipped (`full`) model scored, with the state observed at
+  the end of the season and the predicted probability of each of the five
+  states plus the combined NFL-entry probability. Only scored folds are
+  published and only observed rows reach a fold, so the censored rows of an
+  unfinished draft class never appear. The five probabilities sum to 1; a
+  state a position group's training never saw keeps probability 0 rather than
+  a guessed number. The analysis page derives its threshold curves and
+  finer-grain views from these rows.
+columns:
+  - name: playerId
+    type: string
+    description: The CFBD athlete id of the scored player-season.
+    provenance: model_table.playerId
+  - name: season
+    type: int32
+    description: The scored season.
+    provenance: model_table.season
+  - name: person_identifier
+    type: string
+    description: >
+      The model grain key the bootstrap clusters on (a split transfer's NFL
+      id, decision 0057); a player's seasons are not independent draws.
+    provenance: outcomes.person_identifier
+  - name: draft_class
+    type: int32
+    description: The fold the row was scored in (Y, the season's next draft).
+    provenance: outcomes.draft_year
+  - name: position_group
+    type: string
+    description: The reader-facing position group, the model's fit unit.
+    provenance: model_table.position_group
+  - name: status_end_of_season
+    type: string
+    description: >
+      The state that actually happened: one of continuing, drafted,
+      signed_undrafted_free_agent,
+      final_roster_season_without_national_football_league_entry or left_data.
+    provenance: outcomes.status_end_of_season
+  - name: probability_continuing
+    type: double
+    description: Predicted probability the player stayed in college (the reference state).
+    provenance: derived (predict_exit_model())
+  - name: probability_drafted
+    type: double
+    description: Predicted probability the player was drafted.
+    provenance: derived (predict_exit_model())
+  - name: probability_signed_undrafted_free_agent
+    type: double
+    description: Predicted probability the player signed as an undrafted free agent.
+    provenance: derived (predict_exit_model())
+  - name: probability_final_roster_season_without_national_football_league_entry
+    type: double
+    description: >
+      Predicted probability the season was the player's last on a college
+      roster without an NFL entry (eligibility ended or he left undrafted).
+    provenance: derived (predict_exit_model())
+  - name: probability_left_data
+    type: double
+    description: Predicted probability the player vanished off the roster without a settled outcome.
+    provenance: derived (predict_exit_model())
+  - name: probability_national_football_league_entry
+    type: double
+    description: >
+      Predicted probability of entering the NFL next draft, the sum of the
+      drafted and signed-undrafted probabilities (the entry ranking's score).
+    provenance: derived

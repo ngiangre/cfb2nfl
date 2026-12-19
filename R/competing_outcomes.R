@@ -40,7 +40,8 @@ ending_labels <- function() {
 #'   the draft-eligible players in `outcomes`: `player`, `group`,
 #'   `high_school_graduation_year_imputed`, `time` (eligible seasons played, integer), `ending` (an
 #'   [ending_labels()] code or `"censored"`), `round` (draft round, `NA` unless
-#'   drafted) and `missed_season` (the career has a mid-career `left_data`
+#'   drafted), `final_season` (the final eligible season's calendar year) and
+#'   `missed_season` (the career has a mid-career `left_data`
 #'   row).
 #' @family outcomes stage
 #' @export
@@ -81,6 +82,7 @@ career_endings <- function(outcomes, roster_pos) {
       missed_season = any(
         .data$status_end_of_season[-dplyr::n()] == "left_data"
       ),
+      final_season = dplyr::last(.data$season),
       .by = "playerId"
     ) |>
     dplyr::mutate(
@@ -106,6 +108,7 @@ career_endings <- function(outcomes, roster_pos) {
       "time",
       "ending",
       "round",
+      "final_season",
       "missed_season"
     )
   stopifnot(

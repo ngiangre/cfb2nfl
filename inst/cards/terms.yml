@@ -14,6 +14,21 @@ eligible-season-number:
 known-outcome:
   label: Eligible seasons with a known outcome
   definition: "Eligible seasons whose next draft has already happened. Later draft classes are left out rather than counted as failures."
+log-loss:
+  label: Log loss
+  definition: "A scoring rule for a probabilistic forecast: the negative log of the probability the forecast gave what actually happened, averaged over the scored rows. Lower is better; guessing a class's real share scores the share's log loss."
+out-of-time:
+  label: Out of time
+  definition: "A model is fitted only on seasons whose labels settled before the class it scores, so its score is what it would have said at the time, not what it could see afterward."
+naive-baseline:
+  label: Naive baseline
+  definition: "The bar every forecast is scored against: the fan heuristic only - position group, recruiting stars with the unrated status, conference tier, eligible-season number and team - fitted as the same multinomial exit model (decision 0076)."
+base-rate:
+  label: Base rate
+  definition: "The share of the scored rows that the event actually happened to; a forecast that guesses that share for every row scores its log loss."
+top-n-precision:
+  label: Top-N precision
+  definition: "Of the N eligible seasons a forecast ranks most likely, the share where the event really happened; N here is the class's real number of entrants."
 draft-class:
   label: Draft class
   definition: "The NFL draft held the spring after an eligible season; a season's class is that draft, so one player's seasons fall in several classes."

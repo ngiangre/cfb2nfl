@@ -1,0 +1,55 @@
+---
+title: "How much better than a guess does the forecast rank players?"
+image: card-thumbs/naive-baseline.png
+image-alt: "Twelve panels, one per NFL route (drafted, signed undrafted, either route) and draft class from 2023 to 2026, each with a line per position group. Every line starts high where the model's shortlist is smallest and falls as the shortlist widens, above the group's own base rate, so the forecast ranks players far better than chance."
+categories: ["Topic: Draft outcomes", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Scatter plot", "Question: Exit forecast"]
+status: graduated
+graduated_to: analysis.html#exit-ranking
+followups:
+  - text: "Forecast the round a drafted player goes in, now that the entry itself is forecast."
+    link: "F17"
+terms: [draft-class, eligible-season, out-of-time, naive-baseline, top-n-precision]
+---
+
+```{r}
+#| label: setup
+#| output: false
+#| message: false
+#| warning: false
+# Load the project's functions from the checkout (decision 0042) and read the
+# published data bundle, so this code reproduces the figure (decision 0040).
+root <- Sys.getenv("CFB2NFL_ROOT")
+if (!nzchar(root)) {
+  root <- pkgload::pkg_path()
+}
+knitr::opts_knit$set(root.dir = root)
+pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
+library(ggplot2)
+library(ggiraph)
+
+con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  file.path(root, "data", "cfb2nfl.duckdb"),
+  read_only = TRUE
+)
+release <- data_release_date()
+```
+
+```{r}
+#| label: figure
+# The model's entry ranking, scored out of time (decision 0076): the top-N
+# precision per position group against the group's own same-size guess.
+predictions <- dplyr::collect(dplyr::tbl(con, "exit_model_predictions"))
+p <- plot_exit_top_n(predictions, caption = card_caption(release))
+card_thumbnail(p, "naive-baseline", release = release, width = 9, height = 6)
+card_interactive(p, width_svg = 9, height_svg = 6)
+```
+
+```{r}
+#| label: card-footer
+#| echo: false
+#| output: asis
+cat(card_footer())
+DBI::dbDisconnect(con, shutdown = TRUE)
+```

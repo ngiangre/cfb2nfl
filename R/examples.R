@@ -1371,6 +1371,24 @@ example_target_defs <- list(
       org
     )
   },
+  # The college half alone, the way the model path reads it (decision 0014).
+  statistic_player_season_college = function() {
+    teams <- example_teams()
+    place <- build_dimension_place(teams, example_roster(), example_picks())
+    org <- build_dimension_organization(
+      teams,
+      build_conference_tiers(
+        example_player_stats() |>
+          dplyr::transmute(
+            league = "college_football_data",
+            season,
+            recorded_conference = conference
+          )
+      ),
+      place
+    )
+    build_statistic_player_season_college(example_player_stats(), org)
+  },
   statistic_team_season = function() {
     build_statistic_team_season(example_target("fact_membership_season"))
   },
@@ -1576,11 +1594,28 @@ example_target_defs <- list(
       example_target("team_season"),
       example_target("ps_recruit")
     ) |>
-      add_season_stat_features(example_target("statistic_player_season")) |>
+      add_season_stat_features(example_target(
+        "statistic_player_season_college"
+      )) |>
       add_play_level_features(example_target("statistic_player_play"))
   },
   forecast_risk_set = function() {
     build_forecast_risk_set(
+      example_target("model_table"),
+      example_target("person_season"),
+      example_target("outcomes")
+    )
+  },
+  exit_model_scores = function() {
+    build_exit_model_scores(
+      example_target("model_table"),
+      example_target("person_season"),
+      example_target("outcomes"),
+      draws = 9L
+    )
+  },
+  exit_model_predictions = function() {
+    build_exit_model_predictions(
       example_target("model_table"),
       example_target("person_season"),
       example_target("outcomes")

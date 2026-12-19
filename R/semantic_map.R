@@ -1004,9 +1004,29 @@ read_features <- function() {
     }
     out
   }
+  # The exit model's terms (decision 0076), optional so an older ledger still
+  # reads: which columns each term combines and the form it takes.
+  column_rows <- if (is.null(raw$model_columns)) list() else raw$model_columns
+  term_rows <- if (is.null(raw$model_terms)) list() else raw$model_terms
+  model_columns <- tibble::tibble(
+    code = vapply(column_rows, \(.r) .r$code, character(1)),
+    source = vapply(column_rows, \(.r) .r$source, character(1)),
+    epoch = vapply(column_rows, \(.r) .r$epoch, character(1))
+  )
+  model_terms <- tibble::tibble(
+    term = vapply(term_rows, \(.r) .r$term, character(1)),
+    components = lapply(term_rows, \(.r) as.character(unlist(.r$components))),
+    form = vapply(
+      term_rows,
+      \(.r) if (is.null(.r$form)) "linear" else .r$form,
+      character(1)
+    )
+  )
   list(
     features = to_tibble(raw$features, tiers = TRUE),
-    labels = to_tibble(raw$labels)
+    labels = to_tibble(raw$labels),
+    model_columns = model_columns,
+    model_terms = model_terms
   )
 }
 

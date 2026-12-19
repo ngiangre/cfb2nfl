@@ -21,6 +21,16 @@
 # and that open outcome windows stay `outcome_observed_next_draft`-censored.
 # The tar_network walk that keeps NFL/combine tables out of the model path
 # lives in tests (test-nfl-leakage.R), not in a running target.
+#
+# The exit model's terms (decision 0076) are declared at the bottom:
+#
+#   model_columns  columns the forecast model may use that are not model_table
+#            features (the eligibility clock rides on `outcomes`), with the
+#            source table and the epoch the column is knowable at
+#   model_terms  every term the model enters, with the columns it combines and
+#            the form it takes (factor, linear, interaction).
+# `contract_timing()` resolves each component to a declared feature, model
+# column or context column, so a term can never reach a label.
 
 features:
   - code: coach_identifier
@@ -710,3 +720,27 @@ labels:
     epoch: label
     window: after_season
     builder: build_outcomes
+
+# The stage-1 exit model's terms (decision 0076): the naive baseline's feature
+# set, with the eligibility clock as a factor and its interaction with the
+# recruiting rating. The clock is not a model_table column (it rides on
+# `outcomes`), so it is declared here as a model column.
+model_columns:
+  - code: eligible_season_index
+    source: outcomes
+    epoch: in_career
+model_terms:
+  - term: team
+    components: [team]
+  - term: tier
+    components: [tier]
+  - term: recruiting_status
+    components: [recruiting_status]
+  - term: hs_stars
+    components: [hs_stars]
+  - term: eligible_season_index
+    components: [eligible_season_index]
+    form: factor
+  - term: hs_stars:eligible_season_index
+    components: [hs_stars, eligible_season_index]
+    form: interaction

@@ -6,13 +6,9 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-Write-ups and notes. We start by **describing** who gets drafted, then explore
-associations, then build and honestly evaluate forecasts.
-
-## What we know {#what-we-know}
-
-Figures that started as an Investigations card and became a standing answer.
-Each links back to the card it came from, where its code and terms are.
+1. **Describe** which college football players enter the NFL, through the draft or as undrafted free agents
+2. **Explore** the chances of these entry outcomes given factors like where and how they played
+3. **Forecast** not only if players enter the NFL but also how they perform once they get there
 
 ```{r}
 #| label: setup
@@ -20,53 +16,981 @@ Each links back to the card it came from, where its code and terms are.
 #| message: false
 #| warning: false
 root <- Sys.getenv("CFB2NFL_ROOT")
-if (!nzchar(root)) root <- pkgload::pkg_path()
+if (!nzchar(root)) {
+  root <- pkgload::pkg_path()
+}
 knitr::opts_knit$set(root.dir = root)
 pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
 con <- DBI::dbConnect(
   duckdb::duckdb(),
   file.path(root, "data", "cfb2nfl.duckdb"),
   read_only = TRUE
 )
-risk <- eligible_risk_set(dplyr::collect(dplyr::tbl(con, "outcomes")))
-DBI::dbDisconnect(con, shutdown = TRUE)
+release <- data_release_date()
+register_membership_readers(con)
+# One position and team per player-season (a handful of ids repeat);
+# player-seasons with no recorded position leave the study population here,
+# so no downstream figure sees the "Position not recorded" group.
+roster_pos <- DBI::dbGetQuery(
+  con,
+  "SELECT playerId, season, any_value(position) AS position,
+          any_value(team) AS team
+   FROM roster GROUP BY playerId, season"
+) |>
+  dplyr::filter(!is.na(.data$position))
+# The investigations window: the 2023-2026 draft classes, which are the
+# seasons played in 2022-2025 (a season is scored by the next spring's draft).
+# The 2026 season's class, 2027, has not happened and is studied separately.
+outcomes <- DBI::dbReadTable(con, "outcomes") |>
+  dplyr::filter(as.integer(.data$draft_year) %in% 2023:2026) |>
+  dplyr::semi_join(roster_pos, by = c("playerId", "season"))
+risk <- eligible_risk_set(outcomes)
 ```
-
-### How often eligible seasons end in the NFL {#how-often-eligible-seasons-end-in-the-nfl}
-
-Out of every hundred draft-eligible college seasons, about
-`r round(100 * mean(risk$outcome_drafted_next_draft))` end in a draft pick and about
-`r round(100 * mean(risk$outcome_national_football_league_entry_next_draft))` in the NFL by either route.
-From the card [How often does an eligible college season end in the draft or
-the NFL?](card-outcome-ledger.html).
 
 ```{r}
-#| label: outcome-ledger
-p <- plot_outcome_ledger(outcome_ledger(risk)) +
-  ggplot2::labs(
-    title = "Share of eligible seasons ending in each NFL outcome",
-    subtitle = "Eligible player-seasons with a known outcome",
-    x = "Share of eligible seasons",
-    y = NULL
-  ) +
-  theme_cfb2nfl()
-card_interactive(p, height_svg = 5)
+#| label: population-flow
+pop <- population_endings(outcomes, roster_pos)
+p_flow <- plot_population_flow(
+  pop$endings,
+  pop$never,
+  n_roster = dplyr::n_distinct(outcomes$person_identifier),
+  caption = card_caption(release)
+)
+card_interactive(p_flow, height_svg = 9.5)
 ```
 
-## Building the foundation first
+```{r}
+#| label: final-seasons
+# The flow diagram's leaves broken out by the player's final college season.
+# The All bar carries every player in the window, so its segments match the
+# diagram's boxes; the season bars cover final seasons 2022-2025.
+p_seasons <- plot_final_seasons(
+  outcomes,
+  roster_pos,
+  caption = card_caption(release)
+)
+card_interactive(p_seasons, width_svg = 12, height_svg = 7)
+```
 
-Before fitting a single model, we built the scaffolding that makes results
-trustworthy: a `targets` pipeline (the Pipeline page), data contracts that run
-inside it, and a per-step audit log (the Data page) so any number we report can
-be traced back to the rows and code that produced it.
+```{r}
+#| label: population-players
+# One row per player in the flow diagram above, in the box the diagram puts
+# him in: the `Box` values are the diagram's box labels, so filtering the
+# table on a box reproduces its count. The window filter on `outcomes` sets
+# the boxes, but the College teams column reads the player's full journey off
+# the season membership fact, back before eligibility. Ratings come from the
+# recruiting industry assessment through the name-guarded identity link; the
+# Outcome column carries the draft or signing year and every NFL club with
+# the seasons the player spent on its weekly roster.
+ath <- DBI::dbGetQuery(
+  con,
+  sprintf(
+    "SELECT identifier_value, person_key FROM dimension_identifier
+   WHERE namespace = 'college_football_data_athlete'
+     AND identifier_value IN (%s)",
+    paste(sprintf("'%s'", unique(outcomes$playerId)), collapse = ",")
+  )
+)
+ratings <- DBI::dbGetQuery(
+  con,
+  paste(
+    "SELECT di.person_key, a.measure, a.measure_value, a.assessment_year",
+    "FROM fact_assessment a",
+    "JOIN dimension_identifier di",
+    "  ON di.namespace = 'college_football_data_recruit'",
+    " AND di.identifier_value = a.identifier_value",
+    "WHERE a.evaluator = 'recruiting_industry'",
+    "  AND a.measure IN ('rating', 'stars')"
+  )
+) |>
+  dplyr::summarise(
+    measure_value = dplyr::last(
+      .data$measure_value[.data$assessment_year == max(.data$assessment_year)]
+    ),
+    .by = c("person_key", "measure")
+  ) |>
+  tidyr::pivot_wider(names_from = "measure", values_from = "measure_value")
+# Logos are display-only (decision 0008). College logos come from the teams
+# table; the data carries no NFL logo URLs, so those load from the ESPN CDN
+# by abbreviation, with club names from the organization dimension.
+teams_logo <- arrow::open_dataset(file.path(root, "data", "teams.parquet")) |>
+  dplyr::select("team", "logo_light") |>
+  dplyr::collect()
+nfl_teams <- DBI::dbGetQuery(
+  con,
+  paste(
+    "SELECT abbreviation, organization_name FROM dimension_organization",
+    "WHERE organization_type = 'national_football_league_club'"
+  )
+)
+# An inline team badge; no badge when the team has no logo on record.
+badge <- function(src, alt) {
+  dplyr::if_else(
+    is.na(src),
+    "",
+    sprintf(
+      paste(
+        '<img src="%s" alt="%s logo" height="18"',
+        'style="vertical-align: -0.3em; margin-right: 0.35em;">'
+      ),
+      src,
+      alt
+    )
+  )
+}
+players <- outcomes |>
+  dplyr::arrange(.data$person_identifier, .data$season) |>
+  dplyr::summarise(
+    player = dplyr::last(.data$player),
+    hs_year = dplyr::last(.data$high_school_graduation_year),
+    hs_imputed = dplyr::last(.data$high_school_graduation_year_imputed),
+    eligible = any(.data$draft_eligible),
+    entry = any(
+      .data$outcome_national_football_league_entry_next_draft %in% TRUE
+    ),
+    drafted = any(.data$outcome_drafted_next_draft %in% TRUE),
+    round = dplyr::last(
+      .data$outcome_draft_round_next_draft[
+        .data$outcome_drafted_next_draft %in% TRUE
+      ]
+    ),
+    pick = dplyr::last(
+      .data$outcome_draft_pick_next_draft[
+        .data$outcome_drafted_next_draft %in% TRUE
+      ]
+    ),
+    draft_year = dplyr::last(
+      .data$draft_year[.data$outcome_drafted_next_draft %in% TRUE]
+    ),
+    entry_year = dplyr::last(
+      .data$draft_year[
+        .data$outcome_national_football_league_entry_next_draft %in% TRUE
+      ]
+    ),
+    gsis = dplyr::last(
+      .data$gsis_id[!is.na(.data$gsis_id) & nzchar(.data$gsis_id)]
+    ),
+    .by = "person_identifier"
+  )
+# The drafting club: nflverse's draft picks carry a PFR team code, so it is
+# translated to the organization's abbreviation; the draft-slot join is
+# guarded by the player's gsis id, and covers players with no NFL roster week
+# at all.
+pfr_to_abbr <- c(
+  ARI = "ARI",
+  ATL = "ATL",
+  BAL = "BAL",
+  BUF = "BUF",
+  CAR = "CAR",
+  CHI = "CHI",
+  CIN = "CIN",
+  CLE = "CLE",
+  DAL = "DAL",
+  DEN = "DEN",
+  DET = "DET",
+  GNB = "GB",
+  HOU = "HOU",
+  IND = "IND",
+  JAX = "JAX",
+  KAN = "KC",
+  LAC = "LAC",
+  LAR = "LA",
+  LVR = "LV",
+  MIA = "MIA",
+  MIN = "MIN",
+  NOR = "NO",
+  NWE = "NE",
+  NYG = "NYG",
+  NYJ = "NYJ",
+  PHI = "PHI",
+  PIT = "PIT",
+  SEA = "SEA",
+  SFO = "SF",
+  TAM = "TB",
+  TEN = "TEN",
+  WAS = "WAS"
+)
+draft_picks <- DBI::dbGetQuery(
+  con,
+  paste(
+    "SELECT season, round, pick, nfl_team, gsis_id FROM nfl_draft_picks",
+    "WHERE season >= 2023"
+  )
+) |>
+  dplyr::mutate(abbr = unname(pfr_to_abbr[.data$nfl_team]))
+draft_club_slot <- players |>
+  dplyr::select("person_identifier", "draft_year", "round", "pick", "gsis") |>
+  dplyr::inner_join(
+    draft_picks,
+    by = c("draft_year" = "season", "round", "pick")
+  ) |>
+  dplyr::filter(
+    is.na(.data$gsis_id) | is.na(.data$gsis) | .data$gsis_id == .data$gsis
+  ) |>
+  dplyr::transmute(.data$person_identifier, draft_slot_team = .data$abbr)
+# Every NFL club and the seasons the player spent on its weekly roster.
+journey <- DBI::dbGetQuery(
+  con,
+  sprintf(
+    "SELECT DISTINCT identifier_value, team_code, season
+     FROM fact_membership_week
+     WHERE identifier_value IN (%s)",
+    paste(
+      sprintf("'%s'", unique(dplyr::filter(players, !is.na(.data$gsis))$gsis)),
+      collapse = ","
+    )
+  )
+) |>
+  dplyr::arrange(.data$identifier_value, .data$season, .data$team_code) |>
+  dplyr::summarise(
+    seasons = paste(unique(.data$season), collapse = ", "),
+    first = min(.data$season),
+    .by = c("identifier_value", "team_code")
+  ) |>
+  dplyr::left_join(
+    dplyr::select(nfl_teams, "abbreviation", "organization_name"),
+    by = c("team_code" = "abbreviation")
+  ) |>
+  dplyr::summarise(
+    entry_season = min(.data$first),
+    first_code = dplyr::first(.data$team_code),
+    journey_html = paste(
+      sprintf(
+        "%s%s (%s)",
+        badge(
+          sprintf(
+            "https://a.espncdn.com/i/teamlogos/nfl/500/%s.png",
+            tolower(.data$team_code)
+          ),
+          .data$organization_name
+        ),
+        .data$organization_name,
+        .data$seasons
+      ),
+      collapse = ", "
+    ),
+    journey_text = paste(
+      sprintf("%s (%s)", .data$organization_name, .data$seasons),
+      collapse = ", "
+    ),
+    .by = "identifier_value"
+  )
+# A drafted player with no weekly-roster record still shows his drafting club,
+# without seasons.
+journey_slot <- players |>
+  dplyr::inner_join(draft_club_slot, by = "person_identifier") |>
+  dplyr::filter(is.na(.data$gsis)) |>
+  dplyr::transmute(
+    .data$person_identifier,
+    club = nfl_teams$organization_name[match(
+      .data$draft_slot_team,
+      nfl_teams$abbreviation
+    )],
+    club_code = .data$draft_slot_team
+  ) |>
+  dplyr::filter(!is.na(.data$club)) |>
+  dplyr::transmute(
+    .data$person_identifier,
+    journey_html = badge(
+      sprintf(
+        "https://a.espncdn.com/i/teamlogos/nfl/500/%s.png",
+        tolower(.data$club_code)
+      ),
+      .data$club
+    ),
+    journey_text = .data$club
+  )
+per_season <- outcomes |>
+  dplyr::left_join(
+    dplyr::select(roster_pos, "playerId", "season", "position"),
+    by = c("playerId", "season")
+  ) |>
+  dplyr::distinct(
+    .data$person_identifier,
+    .data$playerId,
+    .data$season,
+    .data$team,
+    .data$position
+  )
+# The full college journey, not just the window's seasons: every athlete id
+# sharing the person's identity key, every season on the membership fact.
+# The window filter that sets the boxes stays on `outcomes`; only this column
+# reaches back before eligibility (Justin Shorter's Penn State years, say).
+ids_map <- dplyr::distinct(outcomes, .data$person_identifier, .data$playerId) |>
+  dplyr::inner_join(
+    dplyr::select(ath, "identifier_value", "person_key"),
+    by = c("playerId" = "identifier_value")
+  ) |>
+  dplyr::select("person_identifier", "person_key") |>
+  dplyr::distinct()
+# A recycled athlete id can carry two people (decision 0022); its membership
+# rows stay ambiguous and drop out rather than land on the wrong player.
+college_ids <- DBI::dbGetQuery(
+  con,
+  sprintf(
+    "SELECT di2.identifier_value AS athlete_id, di.person_key
+     FROM dimension_identifier di
+     JOIN dimension_identifier di2
+       ON di2.person_key = di.person_key
+      AND di2.namespace = 'college_football_data_athlete'
+     WHERE di.namespace = 'college_football_data_athlete'
+       AND di.identifier_value IN (%s)",
+    paste(sprintf("'%s'", unique(outcomes$playerId)), collapse = ",")
+  )
+) |>
+  dplyr::distinct()
+ambiguous_athletes <- dplyr::count(college_ids, .data$athlete_id) |>
+  dplyr::filter(.data$n > 1)
+# An identity key can still span two people; keep only ids that resolve to
+# one model person.
+ambiguous_keys <- dplyr::count(ids_map, .data$person_key) |>
+  dplyr::filter(.data$n > 1)
+college_ids <- college_ids |>
+  dplyr::anti_join(ambiguous_athletes, by = "athlete_id") |>
+  dplyr::anti_join(ambiguous_keys, by = "person_key") |>
+  dplyr::inner_join(ids_map, by = "person_key") |>
+  dplyr::transmute(.data$athlete_id, .data$person_identifier)
+college <- DBI::dbGetQuery(
+  con,
+  sprintf(
+    "SELECT identifier_value, team_name, season FROM fact_membership_season
+     WHERE identifier_namespace = 'college_football_data_athlete'
+       AND role = 'college_player'
+       AND identifier_value IN (%s)",
+    paste(sprintf("'%s'", unique(college_ids$athlete_id)), collapse = ",")
+  )
+) |>
+  dplyr::inner_join(college_ids, by = c("identifier_value" = "athlete_id")) |>
+  dplyr::arrange(.data$person_identifier, .data$season) |>
+  dplyr::summarise(
+    seasons = paste(unique(.data$season), collapse = ", "),
+    .by = c("person_identifier", "team_name")
+  ) |>
+  dplyr::left_join(teams_logo, by = c("team_name" = "team")) |>
+  dplyr::summarise(
+    college = paste(
+      sprintf("%s (%s)", .data$team_name, .data$seasons),
+      collapse = ", "
+    ),
+    college_html = paste(
+      sprintf(
+        "%s%s (%s)",
+        badge(.data$logo_light, .data$team_name),
+        .data$team_name,
+        .data$seasons
+      ),
+      collapse = ", "
+    ),
+    .by = "person_identifier"
+  )
+pos_last <- per_season |>
+  dplyr::arrange(.data$person_identifier, .data$season) |>
+  dplyr::summarise(
+    position = dplyr::last(.data$position),
+    .by = "person_identifier"
+  )
+rating_join <- per_season |>
+  dplyr::left_join(ath, by = c("playerId" = "identifier_value")) |>
+  dplyr::left_join(ratings, by = "person_key") |>
+  dplyr::filter(!is.na(.data$rating)) |>
+  dplyr::arrange(.data$person_identifier, .data$season) |>
+  dplyr::summarise(
+    rating = dplyr::last(.data$rating),
+    stars = dplyr::last(.data$stars),
+    .by = "person_identifier"
+  )
+pop_table <- players |>
+  dplyr::left_join(
+    dplyr::transmute(
+      pop$endings,
+      person_identifier = .data$playerId,
+      .data$ending,
+      .data$group
+    ),
+    by = "person_identifier"
+  ) |>
+  dplyr::left_join(college, by = "person_identifier") |>
+  dplyr::left_join(pos_last, by = "person_identifier") |>
+  dplyr::left_join(rating_join, by = "person_identifier") |>
+  dplyr::left_join(draft_club_slot, by = "person_identifier") |>
+  dplyr::left_join(journey, by = c("gsis" = "identifier_value")) |>
+  dplyr::left_join(journey_slot, by = "person_identifier") |>
+  dplyr::mutate(
+    box = dplyr::case_when(
+      .data$group %in% "Position not recorded" ~ "Position not recorded",
+      .data$ending %in% "drafted" ~ "Drafted",
+      .data$ending %in% "signed_undrafted_free_agent" ~ "Signed undrafted",
+      .data$ending %in%
+        "final_roster_season_without_national_football_league_entry" ~
+        "Eligibility ended, undrafted",
+      .data$ending %in% "left_data" ~ "Left the data",
+      .data$ending %in% "censored" ~ "Still playing",
+      !.data$entry %in% TRUE ~ "Never draft-eligible",
+      TRUE ~ "Ruled out: reached the NFL before eligible"
+    ),
+    journey_html = dplyr::coalesce(.data$journey_html.x, .data$journey_html.y),
+    journey_text = dplyr::coalesce(.data$journey_text.x, .data$journey_text.y),
+    # The first NFL club: the earliest weekly-roster team, falling back to the
+    # drafting club for a drafted player never rostered.
+    first_code = dplyr::case_when(
+      .data$ending %in% "signed_undrafted_free_agent" ~ .data$first_code,
+      .data$drafted %in% TRUE | .data$entry %in% TRUE ~
+        dplyr::coalesce(.data$first_code, .data$draft_slot_team),
+      .default = NA_character_
+    ),
+    first_name = nfl_teams$organization_name[match(
+      .data$first_code,
+      nfl_teams$abbreviation
+    )],
+    outcome = dplyr::case_when(
+      .data$ending %in% "drafted" & !is.na(.data$first_name) ~
+        sprintf(
+          "Drafted %d, %s",
+          as.integer(.data$draft_year),
+          .data$first_name
+        ),
+      .data$ending %in% "drafted" ~
+        sprintf("Drafted %d", as.integer(.data$draft_year)),
+      .data$ending %in%
+        "signed_undrafted_free_agent" &
+        is.na(.data$first_name) ~
+        "Signed undrafted, no NFL roster record",
+      .data$ending %in% "signed_undrafted_free_agent" ~
+        sprintf(
+          "Signed undrafted %d, %s",
+          as.integer(dplyr::coalesce(
+            .data$entry_year,
+            .data$entry_season,
+            .data$draft_year
+          )),
+          .data$first_name
+        ),
+      .data$ending %in%
+        "final_roster_season_without_national_football_league_entry" ~
+        "Eligibility ended, undrafted",
+      .data$ending %in% "left_data" ~ "Left the data",
+      .data$ending %in% "censored" ~ "Still playing",
+      .data$drafted %in% TRUE & !is.na(.data$first_name) ~
+        sprintf(
+          "Reached the NFL before eligible, drafted %d, %s",
+          as.integer(.data$draft_year),
+          .data$first_name
+        ),
+      .data$drafted %in% TRUE ~
+        sprintf(
+          "Reached the NFL before eligible, drafted %d",
+          as.integer(.data$draft_year)
+        ),
+      .data$entry %in% TRUE & !is.na(.data$first_name) ~
+        sprintf(
+          "Reached the NFL before eligible, signed undrafted %d, %s",
+          as.integer(dplyr::coalesce(
+            .data$entry_year,
+            .data$entry_season,
+            .data$draft_year
+          )),
+          .data$first_name
+        ),
+      .data$entry %in% TRUE ~
+        sprintf(
+          "Reached the NFL before eligible, signed undrafted %d",
+          as.integer(dplyr::coalesce(
+            .data$entry_year,
+            .data$entry_season,
+            .data$draft_year
+          ))
+        ),
+      .default = "Never draft-eligible"
+    ),
+    outcome_html = dplyr::if_else(
+      is.na(.data$first_code),
+      .data$outcome,
+      paste(
+        .data$outcome,
+        badge(
+          sprintf(
+            "https://a.espncdn.com/i/teamlogos/nfl/500/%s.png",
+            tolower(.data$first_code)
+          ),
+          .data$first_name
+        )
+      )
+    ),
+    nfl_html = .data$journey_html,
+    hs_graduation_year = dplyr::case_when(
+      is.na(.data$hs_year) ~ NA_character_,
+      .data$hs_imputed %in% TRUE ~
+        sprintf("%d (imputed)", as.integer(.data$hs_year)),
+      TRUE ~ as.character(as.integer(.data$hs_year))
+    ),
+    recruiting_rating = dplyr::if_else(
+      is.na(.data$rating),
+      "Unrated",
+      sprintf("%.3f (%g stars)", .data$rating, .data$stars)
+    )
+  )
+# Column filters match as case-insensitive regular expressions, so a filter
+# like "Alabama|LSU" or "^QB$" works in every column.
+regex_filter <- htmlwidgets::JS(
+  "function(rows, columnId, filterValue) {
+    const rx = new RegExp(filterValue, 'i');
+    return rows.filter((row) => rx.test(String(row.values[columnId])));
+  }"
+)
+reactable::reactable(
+  dplyr::select(
+    pop_table,
+    "box",
+    "player",
+    "position",
+    "hs_graduation_year",
+    "recruiting_rating",
+    "college_html",
+    "outcome_html",
+    "nfl_html"
+  ),
+  columns = list(
+    box = reactable::colDef(
+      header = "Box",
+      filterable = TRUE,
+      filterMethod = regex_filter,
+      width = 190
+    ),
+    player = reactable::colDef(
+      header = "Player",
+      filterable = TRUE,
+      filterMethod = regex_filter,
+      width = 180
+    ),
+    position = reactable::colDef(
+      header = "Position",
+      filterable = TRUE,
+      filterMethod = regex_filter,
+      width = 90
+    ),
+    hs_graduation_year = reactable::colDef(
+      header = "HS graduation year",
+      filterable = TRUE,
+      filterMethod = regex_filter,
+      width = 150
+    ),
+    recruiting_rating = reactable::colDef(
+      header = "Recruiting rating",
+      filterable = TRUE,
+      filterMethod = regex_filter,
+      width = 150
+    ),
+    college_html = reactable::colDef(
+      header = "College teams",
+      filterable = TRUE,
+      filterMethod = regex_filter,
+      html = TRUE,
+      minWidth = 240
+    ),
+    outcome_html = reactable::colDef(
+      header = "Outcome",
+      filterable = TRUE,
+      filterMethod = regex_filter,
+      html = TRUE,
+      minWidth = 240
+    ),
+    nfl_html = reactable::colDef(
+      header = "NFL teams",
+      filterable = TRUE,
+      filterMethod = regex_filter,
+      html = TRUE,
+      minWidth = 260
+    )
+  ),
+  searchable = TRUE,
+  defaultPageSize = 10,
+  showPageSizeOptions = TRUE,
+  pageSizeOptions = c(10, 25, 100),
+  minRows = 1
+)
+```
 
-The payoff was immediate. The audit log surfaced where the **long** stats
-collapse to a player-season backbone, and where joining head coaches inflates
-rows because some schools had more than one head coach in a season. Ingesting
-`/roster` also taught us two things worth writing down: its `year` field is the
-player's eligibility class, not the season (fixed by stamping the queried year,
-lifting key coverage from ~29% to ~99.5%), and its weight is *static* per player
-— so a between-season weight-change feature isn't derivable from it.
+```{r}
+#| label: outcome-ledger-groups
+# One dot per position group per draft class, swarmed where groups collide,
+# a boxplot of the classes behind them. Only the dots are interactive. The
+# beeswarm position (cex keeps the swarm tight to each year) is used over
+# geom_quasirandom because quasirandom spreads in data units and drifts off
+# its year. Legend order follows the NFL-entry facet, highest first, so its
+# last entry is the bottom line's group. Columns read through the pronoun's
+# bracket form .data[["column"]] in place of .data$column.
+data <- add_position_group(risk, roster_pos) |>
+  dplyr::summarise(
+    eligible = dplyr::n(),
+    drafted = sum(.data[["outcome_drafted_next_draft"]]),
+    udfa = sum(.data[["outcome_signed_undrafted_free_agent_next_draft"]]),
+    entry = sum(.data[["outcome_national_football_league_entry_next_draft"]]),
+    declared = sum(.data[["declared_early"]] %in% TRUE),
+    declared_drafted = sum(
+      .data[["declared_early"]] %in%
+        TRUE &
+        .data[["outcome_drafted_next_draft"]] %in% TRUE
+    ),
+    .by = c("draft_year", "group")
+  ) |>
+  tidyr::pivot_longer(
+    c("drafted", "udfa", "entry"),
+    names_to = "route",
+    values_to = "players"
+  ) |>
+  dplyr::filter(.data[["players"]] > 0)
+# Legend order: mean NFL entry, highest first, so the legend's last (bottom)
+# entry is the entry facet's bottom line.
+group_order <- data |>
+  dplyr::filter(.data[["route"]] == "entry") |>
+  dplyr::summarise(mean_entry = mean(.data[["players"]]), .by = "group") |>
+  dplyr::arrange(dplyr::desc(.data[["mean_entry"]])) |>
+  dplyr::pull("group")
+data <- data |>
+  dplyr::mutate(
+    group = factor(.data[["group"]], group_order),
+    pct_eligible = .data[["players"]] / .data[["eligible"]],
+    declared_tip = dplyr::if_else(
+      .data[["declared"]] > 0,
+      sprintf(
+        "; %s out of %s (%.0f%%) early declares were drafted",
+        fmt(.data[["declared_drafted"]]),
+        fmt(.data[["declared"]]),
+        100 * .data[["declared_drafted"]] / .data[["declared"]]
+      ),
+      ""
+    ),
+    tip = sprintf(
+      "%s, %s: %s out of %s (%.1f%%) eligible %s%s",
+      .data[["draft_year"]],
+      .data[["group"]],
+      fmt(.data[["players"]]),
+      fmt(.data[["eligible"]]),
+      100 * .data[["pct_eligible"]],
+      dplyr::case_when(
+        .data[["route"]] == "drafted" ~ "were drafted",
+        .data[["route"]] == "udfa" ~ "were signed as undrafted free agents",
+        TRUE ~ "entered the NFL (either route)"
+      ),
+      dplyr::if_else(.data[["route"]] == "drafted", .data[["declared_tip"]], "")
+    ),
+    route = factor(
+      .data[["route"]],
+      c("drafted", "udfa", "entry"),
+      c(
+        "Drafted",
+        "Signed as an\nundrafted free agent",
+        "NFL entry\n(either route)"
+      )
+    )
+  )
+p_ledger <- ggplot2::ggplot(
+  data,
+  ggplot2::aes(
+    .data[["draft_year"]],
+    .data[["pct_eligible"]],
+    colour = .data[["group"]],
+    group = .data[["group"]]
+  )
+) +
+  ggplot2::geom_boxplot(
+    ggplot2::aes(group = .data[["draft_year"]]),
+    fill = ggplot2::alpha("grey20", 0.06),
+    colour = "grey55",
+    width = 0.5,
+    outlier.shape = NA
+  ) +
+  ggplot2::geom_line() +
+  # ggbeeswarm's position applied to an interactive geom, so each dot keeps
+  # its hover tooltip (geom_beeswarm itself is not a ggiraph geom).
+  ggiraph::geom_point_interactive(
+    ggplot2::aes(tooltip = .data[["tip"]], data_id = .data[["tip"]]),
+    position = ggbeeswarm::position_beeswarm(cex = 1.2),
+    size = 3.5
+  ) +
+  scale_colour_position(
+    guide = ggplot2::guide_legend(title = NULL, ncol = 1)
+  ) +
+  ggplot2::facet_wrap(ggplot2::vars(.data[["route"]]), nrow = 1) +
+  ggplot2::scale_x_continuous(
+    breaks = sort(unique(data[["draft_year"]]))
+  ) +
+  ggplot2::scale_y_continuous(labels = scales::label_percent()) +
+  ggplot2::labs(
+    title = "Each draft class by position group, and how it reached the NFL",
+    subtitle = "Share of eligible player-seasons, by position group and draft class",
+    x = "Draft class",
+    y = "Share of eligible seasons",
+    caption = card_caption(release)
+  ) +
+  theme_cfb2nfl() +
+  ggplot2::theme(legend.position = "right")
+card_interactive(p_ledger, width_svg = 13, height_svg = 7.5)
+```
 
-Those are exactly the silent data issues we never want to discover *after*
-modeling. Next up: describe who gets drafted by position, team, and hometown.
+```{r}
+#| label: ending-seasons
+# Each outcome's share is of the position group's players still eligible that
+# season, so the outcome lines sum to 100% at each eligible season; the All
+# column pools every final college season. The season columns 2022-2025 (the
+# last eligible season precedes its draft, so 2026 never occurs).
+# The UDFA entry window runs from last season +1 to +2, so a few signings land
+# a year late, and a handful of players sign, then appear on a college roster.
+entry_year <- outcomes |>
+  dplyr::filter(.data$outcome_signed_undrafted_free_agent_next_draft == TRUE) |>
+  dplyr::distinct(.data$playerId, .data$draft_year)
+signed_after <- pop$endings |>
+  dplyr::filter(.data$ending == "signed_undrafted_free_agent") |>
+  dplyr::left_join(entry_year, by = "playerId") |>
+  dplyr::mutate(gap = .data$draft_year - .data$final_season)
+n_gap2 <- signed_after |>
+  dplyr::filter(.data$gap == 2, .data$final_season %in% 2022:2025) |>
+  nrow()
+n_return <- pop$endings |>
+  dplyr::filter(
+    .data$ending ==
+      "final_roster_season_without_national_football_league_entry",
+    .data$playerId %in% entry_year$playerId
+  ) |>
+  nrow()
+p_when <- plot_ending_seasons(
+  pop$endings,
+  caption = paste(
+    card_caption(release),
+    paste0(
+      fmt(n_gap2),
+      " signed more than a year after their final college season"
+    ),
+    paste0(fmt(n_return), " signed, then were on a college roster afterwards"),
+    sep = "\n"
+  )
+)
+card_interactive(p_when, width_svg = 14, height_svg = 10.5)
+```
+
+### What and how we forecast {#the-seasons-we-predict}
+
+The forecast is about a player at a given season. The question becomes what happens next to that player? Every eligible
+player in a class gets his own set of five probabilities, and the whole class
+is what the evaluation scores, one class at a time. A player has multiple
+draft-eligible seasons, so careers of different lengths weight the evaluation
+differently: a four-year starter is present in four forecasts and a
+one-and-done player is only in one forecast. The answer is one of five states
+that cannot happen together: he stays in college, he is drafted, he signs as
+an undrafted free agent, his college eligibility ends without an NFL entry, or
+he disappears from the roster data. A season whose next draft has not happened
+is not yet settled and is never scored.
+
+Note: `tier` is the conference's _strength level_, not the conference name. It's a season-aware grouping with three levels: Power (3), Group of 5 (2), and FCS and below (1).
+
+```{mermaid}
+%%{init: {"theme": "neutral", "themeVariables": {"fontSize": "18px"}, "flowchart": {"wrappingWidth": 220, "nodeSpacing": 24, "rankSpacing": 26}}}%%
+flowchart TD
+    S["Deriving a baseline forecast of player outcomes"] --> g1
+    g1["1. 'Naive' factors influencing player outcomes"] --> f1 & f2 & f3 & f4
+    f1["Recruiting rating<br>and status"]
+    f2["Conference tier"]
+    f3["Team"]
+    f4["Eligible seasons<br>already played"]
+    f1 & f2 & f3 & f4 --> M
+    M["2. The exit model (multinomial) per position group"]
+    M --> g2
+    g2["3. Outcomes predicted (one amongst five options)"] --> o1 & o2 & o3 & o4 & o5
+    o1["Drafted"]
+    o2["Signs undrafted"]
+    o3["Stays in college"]
+    o4["Eligibility ends,<br>no NFL entry"]
+    o5["Leaves the data"]
+    o1 & o2 & o3 & o4 & o5 --> T
+    T["4. Out of time scoring:<br>learn on completed seasons,<br>score on the following draft class"]
+    T --> g3
+    g3["5. Evaluation metrics"] --> m1 & m2 & m3 & m4
+    m1["How well the probabilities matched what happened (joint log loss)"]
+    m2["How many exits the model expected, against how many happened (counts)"]
+    m3["Whether a 30% chance means 30% (calibration)"]
+    m4["How many of the top-ranked really entered the NFL (top-N precision)"]
+    classDef item fill:#f6f6f6,stroke:#8b8b8b,stroke-width:1px,color:#1a1a1a
+    classDef step fill:#ffffff,stroke:#404040,stroke-width:1.5px,color:#1a1a1a
+    classDef model fill:#404040,stroke:#404040,color:#ffffff
+    classDef heading fill:none,stroke:none,color:#404040,font-weight:bold
+    class f1,f2,f3,f4,o1,o2,o3,o4,o5,m1,m2,m3,m4 item
+    class S,T step
+    class M model
+    class g1,g2,g3 heading
+```
+
+The figure below illustrates the out-of-time forecasting approach.
+
+```{r}
+#| label: predicted-seasons
+n_2021 <- sum(risk$season == 2021)
+by_season <- risk |>
+  dplyr::filter(.data$season >= 2022) |>
+  dplyr::count(.data$season) |>
+  dplyr::mutate(
+    x = dplyr::row_number(),
+    tip = sprintf(
+      "%s season: %s eligible player-seasons, scored by the %d draft class",
+      .data$season,
+      fmt(.data$n),
+      .data$season + 1
+    )
+  )
+arrows <- by_season |>
+  dplyr::mutate(
+    xend = .data$x + 1,
+    y = .data$n,
+    # The last arrow points past the chart: the bar it would land on is the
+    # 2026 season, which is not scored because its draft class (2027) has not
+    # happened.
+    yend = dplyr::coalesce(dplyr::lead(.data$n), .data$n),
+    pending = is.na(dplyr::lead(.data$n)),
+    label = sprintf("score the %d class", .data$season + 1),
+    # Alternate label heights, so neighbouring arrows' labels never collide.
+    label_y = pmax(.data$y, .data$yend) +
+      dplyr::if_else(.data$x %% 2 == 1, 1600, 5000)
+  )
+p_predict <- ggplot2::ggplot(by_season, ggplot2::aes(.data$x, .data$n)) +
+  ggiraph::geom_col_interactive(
+    ggplot2::aes(tooltip = .data$tip),
+    fill = "grey25",
+    width = 0.8
+  ) +
+  ggplot2::geom_text(
+    ggplot2::aes(label = fmt(.data$n)),
+    angle = 90,
+    colour = "white",
+    hjust = 1.2,
+    size = 5
+  ) +
+  ggplot2::geom_curve(
+    data = arrows,
+    ggplot2::aes(
+      x = .data$x,
+      y = .data$y,
+      xend = .data$xend,
+      yend = .data$yend,
+      linetype = .data$pending
+    ),
+    colour = "grey35",
+    linewidth = 0.8,
+    curvature = -0.25,
+    arrow = grid::arrow(length = grid::unit(0.25, "cm"), type = "closed")
+  ) +
+  ggplot2::scale_linetype_manual(
+    values = c(`TRUE` = "dashed", `FALSE` = "solid"),
+    guide = "none"
+  ) +
+  ggplot2::geom_text(
+    data = arrows,
+    ggplot2::aes(
+      (.data$x + .data$xend) / 2,
+      .data$label_y,
+      label = .data$label
+    ),
+    size = 5,
+    colour = "grey35"
+  ) +
+  ggplot2::scale_x_continuous(
+    breaks = by_season$x,
+    labels = by_season$season,
+    expand = ggplot2::expansion(add = 1.1)
+  ) +
+  ggplot2::scale_y_continuous(
+    labels = scales::label_comma(),
+    expand = ggplot2::expansion(mult = c(0, 0.45))
+  ) +
+  ggplot2::labs(
+    title = "One forecast per eligible player-season (from each position)",
+    subtitle = paste(
+      "Each fold trains on every earlier settled season and scores the next",
+      "draft class (arrows)",
+      "The dashed arrow runs past the chart: the 2026 season's class is unsettled",
+      sep = "\n"
+    ),
+    x = "Season",
+    y = "Eligible player-seasons",
+    caption = paste(
+      card_caption(release),
+      paste0(
+        fmt(n_2021),
+        " more eligible player-seasons sit in the 2021 season, scored by the ",
+        "2023 class because their NFL entry came that year"
+      ),
+      sep = "\n"
+    )
+  ) +
+  theme_cfb2nfl()
+card_interactive(p_predict, width_svg = 11, height_svg = 5.5)
+```
+
+At the end of each season, the model predicts how each eligible player-season will end, one of five ways. We want to develop a model that predicts the five outcomes as accurately as possible. The model's predictions are compared to the actual outcomes i.e. the proportion of player-seasons with that outcome. We ideally wantthe distance between the predicted and actual outcomes to be as small as possible. The figures below show the predicted and actual outcomes for each draft class.
+
+### Baseline {#baseline}
+
+In order to develop and evaluate the most predictive models, we need to **establish a baseline**. 
+
+```
+outcome ~ team + tier + recruiting_status + hs_stars + season_factor + hs_stars:season_factor
+```
+
+The baseline is a simple model that predicts the outcomes based on the average outcome for each position group.
+
+```{r}
+#| label: exit-predicted-observed
+exit_predictions <- dplyr::collect(dplyr::tbl(con, "exit_model_predictions"))
+p_exit_average <- plot_exit_probabilities(
+  exit_predictions,
+  caption = card_caption(release),
+  show = "average"
+)
+card_interactive(p_exit_average, width_svg = 12, height_svg = 8)
+```
+
+An average is a sum of all predictions divided by the total with that outcome, so it hides the variability in the model predictions. The below figure shows the **spread of predictions** along with the observed proportion as the red diamond. 
+
+```{r}
+#| label: exit-probabilities
+p_exit_probabilities <- plot_exit_probabilities(
+  exit_predictions,
+  caption = card_caption(release),
+  show = "distribution"
+)
+card_interactive(p_exit_probabilities, width_svg = 12, height_svg = 8)
+```
+
+Besides the variability in predictions, we also want to know **how well the model is calibrated**. A well-calibrated model means that if the model predicts a 30% chance of an outcome, then we expect that outcome to occur 30% of the time. The next section shows how well the model is calibrated.
+
+```{r}
+#| label: exit-calibration
+p_exit_calibration <- plot_exit_calibration(
+  exit_predictions,
+  caption = card_caption(release)
+)
+card_interactive(p_exit_calibration, width_svg = 11, height_svg = 8.5)
+```
+
+Lastly, we want to know **how well the model ranks players who enter the NFL**. Each panel is a route (drafted, signed undrafted, or either) and a draft class; each line is a position group. A point takes the players the model ranks highest within that group, and reports the share of that shortlist who really reached the NFL that way.
+
+```{r}
+#| label: exit-top-n
+p_exit_top_n <- plot_exit_top_n(
+  exit_predictions,
+  caption = card_caption(release)
+)
+card_interactive(p_exit_top_n, width_svg = 11, height_svg = 8.5)
+```
+
+Summary:
+
+-   The baseline model is pretty well calibrated. 
+
+-   The baseline model does not have good positive predictive value across position groups. In other words the model gives poor rankings of players who enter the NFL.
+
+
+```{r}
+#| label: teardown
+#| include: false
+DBI::dbDisconnect(con, shutdown = TRUE)
+```

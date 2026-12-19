@@ -1,5 +1,46 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The forecast is now one exit model instead of one model per outcome (feature
+  F17, decision
+  [0076](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0076-stage-1-exit-model.md)):
+  a multinomial fit per position group over the five mutually exclusive
+  end-of-season states (`status_end_of_season`), with the season clock a
+  factor interacted with the recruiting rating and the team a plain
+  categorical. New DuckDB tables `exit_model_scores` (one fold × variant ×
+  scope × event, every metric with a person-clustered bootstrap interval) and
+  `exit_model_predictions` (the row-level probabilities of the scored
+  out-of-time folds). The registry gains `model_columns`/`model_terms` and
+  `contract_timing()` gates every term to in-career-or-earlier columns. The
+  per-rung code, `naive_baseline_scores` and `naive_baseline_curves` are
+  retired, and the five forecast question tags merge into one `Exit
+  forecast` on the card wall. The scores carry the confusion table at the
+  top-N cut (`true_positives`, `false_positives`, `false_negatives`,
+  `true_negatives`) beside the precision, and the row-level probabilities are
+  published so any PR or ROC curve is one mutation away (issue
+  [#230](https://github.com/ngiangre/cfb2nfl/issues/230)). The Analysis page
+  reframes its forecast section around it: one forecast per draft-eligible
+  player-season, the rolling-origin folds drawn as arrows,
+  observed-against-predicted panels annotated over or under by the gap, and
+  calibration intercept and slope per class.
+- The exit-ranking figure on the Analysis page splits by position group: one
+  line per group, in a panel per NFL route (drafted, signed undrafted, either
+  route) and draft class 2023-2026, so the model's ranking reads within a
+  group instead of for the class as a whole.
+- The Analysis page tells one story in sections (decision
+  [0075](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0075-analysis-page-narrative.md)):
+  the study population flow, the season-by-season endings, the seasons the
+  forecast covers, then the naive-baseline predictions. The cards
+  `career-study-population` and `naive-baseline` graduated to it, and their
+  figure builders moved to `R/draft_cards.R`.
+- The rolling-origin evaluation (feature F17, issue
+  [#230](https://github.com/ngiangre/cfb2nfl/issues/230), decision
+  [0074](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0074-naive-baseline-and-pass-rule.md)).
+  One fold per draft class 2022-2026: a class-Y fold trains on the risk-set
+  rows whose labels settled before Y and scores the class's own rows, on the
+  fan heuristic — position group, recruiting stars with `unrated` a category,
+  conference tier, eligible-season index and the team as a plain categorical —
+  scored with log loss, calibration and top-N precision, pooled and per
+  position group.
 - Wrap the three new feature-helper examples (`season_stat_features()`,
   `play_level_features()`, `play_level_first_season()`) in `\dontrun{}`:
   a bare example is evaluated at site build, where the package is not

@@ -9,7 +9,7 @@ followups:
   - text: "Turn the matched declarations into a declared-early column on the outcomes table, gated like the other labels."
     link: "F28"
   - text: "Condition the drafted forecast's risk set on who was still playing, given who had already declared."
-    link: "Question: NFL entry forecast"
+    link: "Question: Exit forecast"
   - text: "Shrink the no-recruiting-class panel by pulling CFBD's FCS rosters and Division II programs into the roster sweep."
     link: "F28"
 terms: [declared-early, eligible-season]

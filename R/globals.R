@@ -233,5 +233,16 @@ utils::globalVariables(c(
   # pointblank::vars() targets in the concept-dimension contract (F26 slice 7)
   "scheme",
   "code",
-  "source"
+  "source",
+  # contract_dimension_identifier()'s bridge flag (F26)
+  "strong_bridge",
+  # raw aes()/with() column names in the forecast figures
+  "state",
+  "x",
+  "y",
+  "yend",
+  "box",
+  "text_colour",
+  "head",
+  "tail"
 ))

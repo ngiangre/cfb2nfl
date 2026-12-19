@@ -1,0 +1,86 @@
+dataset: naive_baseline_scores
+source: derived in-pipeline (build_naive_baseline_scores(model_table, person_season, outcomes); decision 0074)
+grain: one rung × draft-class fold × scope (pooled or one position group)
+key: (rung, draft_class, scope, position_group)
+description: >
+  The naive baseline's out-of-time scores (F17 criterion 2, issue #230,
+  decision 0074). One logistic regression per fold and rung on the fan
+  heuristic — position group, recruiting stars with the recruiting status as a
+  category, conference tier, eligible-season index and the team as a plain
+  categorical — fitted on the risk-set rows whose labels settled before the
+  fold's draft class (draft_year < Y) and scored on the class's own rows
+  (draft_year = Y). The draft-round rung is scored one-vs-rest. Later rung
+  models (issues #231-#234) must beat these scores to pass the rule in
+  decision 0074: mean fold log loss strictly below the baseline's and better
+  in at least 4 of 5 folds, pooled calibration slope in [0.8, 1.2], mean
+  top-N precision at or above the baseline's — pooled across position groups,
+  which are diagnostics here. Bundled into the DuckDB asset.
+columns:
+  - name: draft_class
+    type: int32
+    description: The draft class the fold forecasts (Y). NA on the across-folds rows, the mean of a rung's fold scores.
+    provenance: derived (outcomes.draft_year)
+  - name: rung
+    type: string
+    description: >
+      The scored rung: drafted, national_football_league_entry,
+      signed_undrafted_free_agent, or the draft-round stratum scored
+      one-vs-rest (draft_round_1, draft_round_rounds_2_to_3,
+      draft_round_rounds_4_to_7).
+    provenance: derived (forecast_rungs())
+  - name: n_train
+    type: int32
+    description: Risk-set rows the fold's fit trained on (draft_year < draft_class).
+    provenance: derived (build_forecast_folds())
+  - name: n_test
+    type: int32
+    description: Risk-set rows scored (draft_year = draft_class; the position-group row's share of them).
+    provenance: derived (build_forecast_folds())
+  - name: n_events
+    type: int32
+    description: True events among the scored rows (the rung's entrants).
+    provenance: derived (outcomes labels)
+  - name: log_loss
+    type: double
+    description: >
+      Mean log loss of the fold's probabilities. On an across-folds row, the
+      mean of the fold log losses (not a re-pooling of probabilities). NA when
+      the fold had too little data to fit.
+    provenance: derived (score_log_loss())
+  - name: calibration_intercept
+    type: double
+    description: >
+      Intercept of the logistic recalibration logit(truth) ~ logit(prob), 0 =
+      perfectly calibrated. NA when the fold had no events or the recalibration
+      did not fit.
+    provenance: derived (fit_calibration())
+  - name: calibration_slope
+    type: double
+    description: Slope of the same recalibration, 1 = perfectly calibrated.
+    provenance: derived (fit_calibration())
+  - name: top_n
+    type: int32
+    description: N for top-N precision, the scored rows' real entrants.
+    provenance: derived (n_events)
+  - name: top_n_precision
+    type: double
+    description: >
+      Share of the top-N rows by probability that are true events. NA when N
+      is 0 (no entrants to rank against).
+    provenance: derived (top_n_precision())
+  - name: predicted_entrants
+    type: double
+    description: Sum of the scored rows' probabilities; compare with real_entrants.
+    provenance: derived (predict_naive_baseline())
+  - name: real_entrants
+    type: int32
+    description: The scored rows' real entrants (n_events).
+    provenance: derived (outcomes labels)
+  - name: scope
+    type: string
+    description: pooled (all scored rows of the fold) or position_group.
+    provenance: derived
+  - name: position_group
+    type: string
+    description: The position group scored; NA on pooled rows. Missing groups score as (unknown).
+    provenance: derived (model_table.position_group)

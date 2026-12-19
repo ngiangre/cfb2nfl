@@ -126,9 +126,10 @@ thin_position_groups <- function(ci, horizon, min_risk = 30) {
 
 #' Colours of the study-population leaves
 #'
-#' [ending_palette()] with drafted split into shades of drafted green by
-#' round (round 1 darkest), plus the three groups the flow chart sets aside
-#' in greys.
+#' [ending_palette()] with drafted as one drafted green
+#' ([population_leaves()]) and, for the flow chart's round boxes, drafted
+#' split into shades of the same green by round (round 1 darkest); plus the
+#' three groups the flow chart sets aside in greys.
 #'
 #' @return A named character vector, leaf label to hex colour, in stack order.
 #' @family card helpers
@@ -142,10 +143,12 @@ leaf_palette <- function() {
   names(rounds) <- paste("Drafted, round", 1:7)
   ends <- ending_palette()
   c(
+    ends["Drafted"],
     rounds,
     ends[c(
       "Signed undrafted",
       "Eligibility ended, undrafted",
+      "Left the data",
       "Still playing"
     )],
     "Position not recorded" = "#E5E7EB",
@@ -158,8 +161,9 @@ leaf_palette <- function() {
 #'
 #' The flow chart of the career-endings cards ends in leaves: never
 #' draft-eligible, ruled out, position not recorded, and the study
-#' population's endings. This puts each player on one, with drafted split by
-#' round, dated by the player's final season on a college roster. The
+#' population's endings. This puts each player on one, with drafted as a
+#' single category (the round is kept for the flow chart's round boxes),
+#' dated by the player's final season on a college roster. The
 #' position group is the first eligible season's for eligible players (as in
 #' [career_endings()]), the NFL entry season's for those ruled out, and the
 #' final roster season's for the never eligible. A transfer CFBD split
@@ -192,7 +196,7 @@ population_leaves <- function(outcomes, roster_pos) {
       .data$round,
       leaf = dplyr::case_when(
         .data$group == "Position not recorded" ~ "Position not recorded",
-        .data$ending == "drafted" ~ paste("Drafted, round", .data$round),
+        .data$ending == "drafted" ~ "Drafted",
         .data$ending == "censored" ~ "Still playing",
         .default = ending_labels()[.data$ending]
       )

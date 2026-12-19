@@ -5369,6 +5369,11 @@ contract_person_season <- function(
 #'    decision 0058 `feature_tier` (`roster_recruiting_team`, `season_stats`
 #'    or `play_level`) and a `training_classes` of `all` or a `YYYY:YYYY`
 #'    draft-class range.
+#' 5. **Model terms look back too** (decision 0076). Every term the exit model
+#'    enters names its components in `model_terms`, and each component is a
+#'    declared feature, a declared model column (the eligibility clock on
+#'    `outcomes`) or a context column with an in-career-or-earlier epoch. A
+#'    term over a label fails, so the forecast cannot read its own answer.
 #'
 #' @param model_table The feature table ([build_model_table()]).
 #' @param features The feature ledger ([read_features()]).
@@ -5459,6 +5464,30 @@ contract_timing <- function(
     dplyr::filter(!.data$feature_tier %in% feature_tiers)
   bad_classes <- tier_class |> dplyr::filter(!.data$class_ok)
 
+  # The exit model's terms (decision 0076): every component resolves to a
+  # feature, a declared model column or a context column, and none is a label.
+  model_columns <- if (is.null(features$model_columns)) {
+    tibble::tibble(
+      code = character(),
+      source = character(),
+      epoch = character()
+    )
+  } else {
+    features$model_columns
+  }
+  model_terms <- if (is.null(features$model_terms)) {
+    tibble::tibble(term = character(), components = list(), form = character())
+  } else {
+    features$model_terms
+  }
+  term_components <- model_terms |>
+    tidyr::unnest_longer("components")
+  model_codes <- c(feature_codes, context, model_columns$code)
+  undeclared_term <- term_components |>
+    dplyr::filter(!.data$components %in% model_codes)
+  label_term <- term_components |>
+    dplyr::filter(.data$components %in% label_codes)
+
   out <- dplyr::collect(outcomes)
   open <- out |>
     dplyr::filter(!.data$outcome_observed_next_draft %in% TRUE)
@@ -5512,6 +5541,18 @@ contract_timing <- function(
     tibble::tibble(
       check = paste("training_classes_invalid:", bad_classes$code),
       ok = rep(FALSE, length(bad_classes$code))
+    ),
+    tibble::tibble(
+      check = paste("model_column_epoch:", model_columns$code),
+      ok = model_columns$epoch %in% c("pre_enrollment", "in_career")
+    ),
+    tibble::tibble(
+      check = paste("model_term_undeclared:", undeclared_term$components),
+      ok = rep(FALSE, nrow(undeclared_term))
+    ),
+    tibble::tibble(
+      check = paste("model_term_label:", label_term$components),
+      ok = rep(FALSE, nrow(label_term))
     ),
     tibble::tibble(
       check = paste(

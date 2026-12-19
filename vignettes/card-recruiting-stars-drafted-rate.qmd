@@ -2,7 +2,7 @@
 title: "How much more often are higher-star recruits drafted?"
 image: card-thumbs/recruiting-stars-drafted-rate.png
 image-alt: "Bar chart of the share of draft-eligible college seasons followed by a draft pick for each recruiting star grade, five stars down to two, plus a recruiting record with no stars and no recruiting record found, with confidence intervals; the green bars climb steeply with the star grade, five stars far above the rest, and the two grey bars without a grade sit near the two-star bar. A second panel repeats the comparison within each position group."
-categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Drafted forecast"]
+categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: Exit forecast"]
 status: sketch
 graduated_to: null
 terms: [eligible-season, known-outcome, drafted, recruiting-profile, matched-recruiting-record, position-group, confidence-interval]

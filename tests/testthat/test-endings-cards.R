@@ -124,7 +124,7 @@ test_that("population_leaves puts every roster player on one leaf of the flow ch
       "Never draft-eligible",
       "Ruled out",
       "Position not recorded",
-      "Drafted, round 2",
+      "Drafted",
       "Still playing"
     )
   )
@@ -136,6 +136,9 @@ test_that("population_leaves puts every roster player on one leaf of the flow ch
 
 test_that("leaf_palette shades the draft rounds of drafted green", {
   pal <- leaf_palette()
+  # Drafted is one leaf in the bar chart; the flow chart's round boxes keep
+  # their own shades of the same green.
+  expect_equal(unname(pal[["Drafted"]]), "#1B9E77")
   rounds <- pal[grepl("^Drafted, round", names(pal))]
   expect_length(rounds, 7L)
   expect_equal(unname(rounds[["Drafted, round 4"]]), "#1B9E77")
@@ -173,6 +176,7 @@ test_that("population_leaves puts a split transfer on one leaf", {
   )
   out <- population_leaves(outcomes, roster_pos)
   expect_equal(out$playerId, "B")
-  expect_equal(as.character(out$leaf), "Drafted, round 1")
+  expect_equal(as.character(out$leaf), "Drafted")
+  expect_equal(out$round, 1L)
   expect_equal(out$final_season, 2023L)
 })

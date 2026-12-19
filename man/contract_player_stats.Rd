@@ -46,6 +46,8 @@ Other contracts:
 \code{\link[=contract_dimension_person]{contract_dimension_person()}},
 \code{\link[=contract_dimension_place]{contract_dimension_place()}},
 \code{\link[=contract_dimension_season]{contract_dimension_season()}},
+\code{\link[=contract_exit_predictions]{contract_exit_predictions()}},
+\code{\link[=contract_exit_scores]{contract_exit_scores()}},
 \code{\link[=contract_explorer_careers]{contract_explorer_careers()}},
 \code{\link[=contract_explorer_combine]{contract_explorer_combine()}},
 \code{\link[=contract_explorer_players]{contract_explorer_players()}},

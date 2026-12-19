@@ -24,7 +24,10 @@ The rows any forecast rung trains and scores on (decision 0058): the
 row per player-season (the per-season hazard's unit), carried forward from
 \code{model_table} with its features; \code{left_data} marks the rows whose player
 vanished off the roster without an outcome (informative censoring), which
-count as no entry but feed the censored sensitivity analysis.
+count as no entry but feed the censored sensitivity analysis. Players with
+no recorded position are out (user decision 2026-12-16): the forecast does
+not predict them, so they leave the risk set entirely rather than entering
+it as an \code{(unknown)} position-group level.
 }
 \examples{
 \dontrun{
@@ -38,8 +41,22 @@ mean(risk$left_data)
 }
 \seealso{
 Other model stage:
+\code{\link[=align_levels]{align_levels()}},
+\code{\link[=build_exit_model_predictions]{build_exit_model_predictions()}},
+\code{\link[=build_exit_model_scores]{build_exit_model_scores()}},
+\code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
+\code{\link[=build_forecast_folds]{build_forecast_folds()}},
+\code{\link[=exit_calibration]{exit_calibration()}},
+\code{\link[=exit_fold_scores]{exit_fold_scores()}},
+\code{\link[=exit_metrics]{exit_metrics()}},
+\code{\link[=exit_metrics_interval]{exit_metrics_interval()}},
+\code{\link[=exit_model_frame]{exit_model_frame()}},
+\code{\link[=exit_states]{exit_states()}},
 \code{\link[=fit_draft_model]{fit_draft_model()}},
+\code{\link[=fit_exit_model]{fit_exit_model()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
+\code{\link[=forecast_folded_rows]{forecast_folded_rows()}},
+\code{\link[=predict_exit_model]{predict_exit_model()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}}

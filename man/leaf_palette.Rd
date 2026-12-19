@@ -10,9 +10,10 @@ leaf_palette()
 A named character vector, leaf label to hex colour, in stack order.
 }
 \description{
-\code{\link[=ending_palette]{ending_palette()}} with drafted split into shades of drafted green by
-round (round 1 darkest), plus the three groups the flow chart sets aside
-in greys.
+\code{\link[=ending_palette]{ending_palette()}} with drafted as one drafted green
+(\code{\link[=population_leaves]{population_leaves()}}) and, for the flow chart's round boxes, drafted
+split into shades of the same green by round (round 1 darkest); plus the
+three groups the flow chart sets aside in greys.
 }
 \examples{
 \dontrun{
@@ -51,6 +52,8 @@ Other card helpers:
 \code{\link[=early_stop_comparison]{early_stop_comparison()}},
 \code{\link[=eligible_risk_set]{eligible_risk_set()}},
 \code{\link[=ending_palette]{ending_palette()}},
+\code{\link[=exit_state_labels]{exit_state_labels()}},
+\code{\link[=exit_state_palette]{exit_state_palette()}},
 \code{\link[=expected_draftees]{expected_draftees()}},
 \code{\link[=feature_ids]{feature_ids()}},
 \code{\link[=figure_text]{figure_text()}},
@@ -92,7 +95,15 @@ Other card helpers:
 \code{\link[=observability_by_position]{observability_by_position()}},
 \code{\link[=outcome_ledger]{outcome_ledger()}},
 \code{\link[=play_log_names]{play_log_names()}},
+\code{\link[=plot_ending_seasons]{plot_ending_seasons()}},
+\code{\link[=plot_exit_breakdown]{plot_exit_breakdown()}},
+\code{\link[=plot_exit_calibration]{plot_exit_calibration()}},
+\code{\link[=plot_exit_probabilities]{plot_exit_probabilities()}},
+\code{\link[=plot_exit_top_n]{plot_exit_top_n()}},
+\code{\link[=plot_final_seasons]{plot_final_seasons()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
+\code{\link[=plot_population_flow]{plot_population_flow()}},
+\code{\link[=population_endings]{population_endings()}},
 \code{\link[=population_leaves]{population_leaves()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},
 \code{\link[=r_function_index]{r_function_index()}},

@@ -2,7 +2,7 @@
 title: "Are players drafted more often in the season they transfer?"
 image: card-thumbs/transfer-draft-rate.png
 image-alt: "Horizontal bar chart of the share of eligible seasons ending in a draft pick, for seasons that began at the same school and for transfer seasons split by whether the new school is a higher tier, the same tier or a lower tier. The solid dark stayed bar is the highest; the three hollow transfer bars are lower, and the lower-tier move is the lowest, close to zero, with intervals drawn on each bar."
-categories: ["Topic: Movement", "Position: All positions", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: What matters for going pro", "Question: NFL entry forecast", "Question: Drafted forecast"]
+categories: ["Topic: Movement", "Position: All positions", "Position: By position group", "Population: Draft-eligible seasons", "Figure: Bar chart", "Question: What matters for going pro", "Question: Exit forecast"]
 status: investigation
 graduated_to: null
 terms: [eligible-season, known-outcome, drafted, roster-transfer, transfer-direction, transfer-event, stat-line-season, position-group, observed-over-expected, confidence-interval, eligible-season-number]
