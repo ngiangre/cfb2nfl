@@ -13,12 +13,16 @@ goal_label_map <- c(
   C2 = "constraint:budget"
 )
 
-#' Feature ids named on `Feature:` lines
+#' Feature ids named on `Feature:` lines or in a title's parenthetical
 #'
-#' A line counts when it starts with `Feature:` or `Features:` (any case),
-#' so a passing mention ("see Feature F13") does not link an issue.
+#' A line counts when it starts with `Feature:` or `Features:` (any case), so a
+#' passing mention ("see Feature F13") does not link an issue. A title is also
+#' read for the parenthetical tag our titles carry (`(F17, #229)`,
+#' `(feature F17)`). Body prose is not, because retrospective mentions would
+#' fan one issue out across every feature it touched.
 #'
 #' @param text Character vector (issue bodies, comments); `NA` is ignored.
+#' @param title Character vector (issue titles); `NA` is ignored.
 #' @return Sorted unique feature ids, e.g. `c("F04", "F21")`.
 #' @family developer tools
 #' @keywords internal
@@ -26,10 +30,20 @@ goal_label_map <- c(
 #' \dontrun{
 #' feature_ids_in(c("Feature: F15\nPart of #165", "Feature: F25, F04", NA))
 #' }
-feature_ids_in <- function(text) {
+feature_ids_in <- function(text, title = character()) {
   lines <- unlist(strsplit(text[!is.na(text)], "\r?\n"))
   hits <- lines[grepl("^\\s*features?:", lines, ignore.case = TRUE)]
   ids <- unlist(regmatches(hits, gregexpr("\\bF[0-9]{2,}\\b", hits)))
+  titles <- unlist(strsplit(title[!is.na(title)], "\r?\n"))
+  tagged <- titles[grepl(
+    "\\((?:feature\\s+)?F[0-9]{2,}\\b",
+    titles,
+    ignore.case = TRUE
+  )]
+  ids <- c(
+    ids,
+    unlist(regmatches(tagged, gregexpr("\\bF[0-9]{2,}\\b", tagged)))
+  )
   sort(unique(as.character(ids)))
 }
 
@@ -228,7 +242,7 @@ sync_feature_tasks <- function(
 
   links <- purrr::map(issues, function(x) {
     text <- c(x$body %||% "", comment_body[comment_issue == x$number])
-    ids <- feature_ids_in(text)
+    ids <- feature_ids_in(text, title = x$title %||% "")
     if (length(ids) == 0L) {
       return(NULL)
     }
