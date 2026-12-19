@@ -29,6 +29,14 @@ test_that("feature_ids_in() reads Feature lines in bodies and comments", {
   expect_equal(feature_ids_in(NA_character_), character())
 })
 
+test_that("feature_ids_in() reads a parenthetical feature tag in a title", {
+  expect_equal(feature_ids_in("", "the play-level tier (F17, #229)"), "F17")
+  expect_equal(feature_ids_in("", "rolling origin (feature F17)"), "F17")
+  expect_equal(feature_ids_in("", "fix(site): stale docs"), character())
+  # Body prose carries retrospective mentions; only the title tag is read.
+  expect_equal(feature_ids_in("Part of #230 (feature F17)"), character())
+})
+
 test_that("goal_labels() maps goals and constraints to issue labels", {
   expect_equal(goal_labels("G1, C2"), c("goal:G1", "constraint:budget"))
   expect_equal(goal_labels("C1"), "constraint:trust")

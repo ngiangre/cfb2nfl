@@ -358,7 +358,8 @@ acceptance criteria.
 ### F17 · Per-position draft forecast (explanatory and predictive)
 
 - **Goals:** G2 · **Personas:** P1, P2 · **Status:** in progress
-- **Links:** VISION §5–§7, decision 0058; `R/model.R` is a placeholder
+- **Links:** VISION §5–§7, decisions 0058, 0074, 0076; `R/model.R` carries
+  the folds, the naive baseline and the stage-1 exit model
 - **Why:** the project's big initiative (VISION §1): after each season, how
   likely is a player to enter the NFL, be drafted or sign undrafted, and in
   which round. The 2027 draft is the first milestone (decision 0058).
@@ -438,16 +439,20 @@ acceptance criteria.
 - [x] [#221](https://github.com/ngiangre/cfb2nfl/issues/221) Card: are players drafted more often in the seasons after they transfer? (F08)
 - [x] [#222](https://github.com/ngiangre/cfb2nfl/issues/222) Card: are players drafted less often after their head coach changes? (F09)
 - [x] [#228](https://github.com/ngiangre/cfb2nfl/issues/228) docs(forecast): a six-part spec and a justifying card for each forecast question (F17)
-- [ ] [#229](https://github.com/ngiangre/cfb2nfl/issues/229) feat(model): forecast features in model_table, by feature tier and position group (F17)
-- [ ] [#230](https://github.com/ngiangre/cfb2nfl/issues/230) feat(model): rolling-origin evaluation, the naive baseline and the pass rule (F17)
+- [x] [#229](https://github.com/ngiangre/cfb2nfl/issues/229) feat(model): forecast features in model_table, by feature tier and position group (F17)
+- [x] [#230](https://github.com/ngiangre/cfb2nfl/issues/230) feat(model): rolling-origin evaluation, the naive baseline and the pass rule (F17)
 - [ ] [#231](https://github.com/ngiangre/cfb2nfl/issues/231) feat(model): the NFL entry model per position group, scored against the baseline (F17)
-- [ ] [#232](https://github.com/ngiangre/cfb2nfl/issues/232) feat(model): stage-1 exit model: decision, registry, response and fit (F17)
-- [ ] [#233](https://github.com/ngiangre/cfb2nfl/issues/233) feat(model): score the stage-1 exit model and replace the rung panels (F17)
+- [x] [#232](https://github.com/ngiangre/cfb2nfl/issues/232) feat(model): stage-1 exit model: decision, registry, response and fit (F17)
+- [x] [#233](https://github.com/ngiangre/cfb2nfl/issues/233) feat(model): score the stage-1 exit model and replace the rung panels (F17)
 - [ ] [#234](https://github.com/ngiangre/cfb2nfl/issues/234) feat(model): stage-2 draft round and pick conditional on drafted (F17)
 - [ ] [#235](https://github.com/ngiangre/cfb2nfl/issues/235) feat(release): freeze forecast-2027-after-season before the draft and score it after (F17)
 - [ ] [#236](https://github.com/ngiangre/cfb2nfl/issues/236) feat(explorer): look up a named player's forecast probabilities (F17)
 - [x] [PR #237](https://github.com/ngiangre/cfb2nfl/pull/237) docs(product): ship F22, link the F17 forecast issues, renumber F26 slice 1 decision
+- [x] [PR #241](https://github.com/ngiangre/cfb2nfl/pull/241) docs(forecast): six-part specs for every forecast question (F17)
 - [x] [PR #268](https://github.com/ngiangre/cfb2nfl/pull/268) feat(model): the forecast input scaffolding (F17, #229)
+- [x] [PR #269](https://github.com/ngiangre/cfb2nfl/pull/269) feat(model): the play-level feature tier (F17, #229)
+- [x] [PR #270](https://github.com/ngiangre/cfb2nfl/pull/270) fix(model): sum a transferred season's stints in the season-stat join (F17, #229)
+- [x] [PR #272](https://github.com/ngiangre/cfb2nfl/pull/272) feat(model): rolling-origin evaluation and the naive baseline (F17)
 <!-- /tasks -->
 
 ### F27 · A pre-draft forecast with combine data, set beside the after-season one
@@ -656,6 +661,7 @@ acceptance criteria.
 - [x] [PR #227](https://github.com/ngiangre/cfb2nfl/pull/227) fix(check): declare person_id as a global variable
 - [x] [PR #237](https://github.com/ngiangre/cfb2nfl/pull/237) docs(product): ship F22, link the F17 forecast issues, renumber F26 slice 1 decision
 - [x] [#243](https://github.com/ngiangre/cfb2nfl/issues/243) fix(link): 103 of the 115 draft name-guard failures are benign name variants (F22)
+- [x] [#244](https://github.com/ngiangre/cfb2nfl/issues/244) feat(identity): fold same-person athlete ids the name guard rejects (F26/F22)
 <!-- /tasks -->
 
 ### F23 · NFL play, snap and roster-status data, 2022 on
@@ -1002,9 +1008,15 @@ acceptance criteria.
 - [x] [#199](https://github.com/ngiangre/cfb2nfl/issues/199) refactor(data): semantic-layer views and retiring the compatibility views (F26 slice 10)
 - [x] [PR #201](https://github.com/ngiangre/cfb2nfl/pull/201) docs(product): add F26 ontology-aligned data model card and plan (F26)
 - [x] [PR #237](https://github.com/ngiangre/cfb2nfl/pull/237) docs(product): ship F22, link the F17 forecast issues, renumber F26 slice 1 decision
+- [x] [PR #238](https://github.com/ngiangre/cfb2nfl/pull/238) feat(identity): same-school split ids link through the draft (F26 slice 1)
+- [x] [#244](https://github.com/ngiangre/cfb2nfl/issues/244) feat(identity): fold same-person athlete ids the name guard rejects (F26/F22)
+- [x] [PR #246](https://github.com/ngiangre/cfb2nfl/pull/246) refactor(ontology): spell out column names and name the person-season unit (F26 slice 9)
 - [x] [PR #248](https://github.com/ngiangre/cfb2nfl/pull/248) feat(data): season, organization and place dimensions (F26 slice 3a)
+- [x] [PR #250](https://github.com/ngiangre/cfb2nfl/pull/250) feat(data): person membership facts (F26 slice 3b)
+- [x] [PR #255](https://github.com/ngiangre/cfb2nfl/pull/255) feat(data): one assessment table for recruiting, combine and pre-draft grades (F26 slice 6)
 - [x] [PR #256](https://github.com/ngiangre/cfb2nfl/pull/256) feat(data): one concept table for every coded value (F26 slice 7)
 - [x] [PR #257](https://github.com/ngiangre/cfb2nfl/pull/257) feat(data): spelled-out names for the NFL play-level tables (F26 slice 8)
+- [x] [PR #258](https://github.com/ngiangre/cfb2nfl/pull/258) refactor(data): semantic-layer views, compatibility views retired (F26 slice 10)
 <!-- /tasks -->
 
 ## C2 · Stay current within the API budget
@@ -1035,5 +1047,7 @@ acceptance criteria.
 - **Tasks:**
 <!-- tasks F28 -->
 - [x] [#263](https://github.com/ngiangre/cfb2nfl/issues/263) feat(data): early draft declarations - licensing, feasibility card, declared_early on outcomes (F28)
+- [x] [PR #264](https://github.com/ngiangre/cfb2nfl/pull/264) feat(data): early-declaration lists, linker, feasibility card (F28 phase 1)
+- [x] [PR #265](https://github.com/ngiangre/cfb2nfl/pull/265) feat(outcomes): declared_early label from the committed declaration lists (F28)
 <!-- /tasks -->
 
