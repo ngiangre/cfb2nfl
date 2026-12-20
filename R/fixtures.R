@@ -36,8 +36,11 @@ fixture_names <- function() {
 
 #' A DuckDB of the fixtures
 #'
-#' Every available fixture as a table, in a temporary file written once per
-#' session. Read it where an example or test needs a connection.
+#' The published bundle's tables, built from the fixtures with
+#' [build_duckdb()] (plus the wide `player_season_stats` the app opens first
+#' and the semantic views), in a temporary file written once per session.
+#' Read it where an example or test needs a connection. Without the CFBD
+#' fixtures it holds only the nflverse ones.
 #'
 #' @return The path to the DuckDB file.
 #' @family shared helpers
@@ -52,11 +55,58 @@ fixture_duckdb <- function() {
   path <- fixture_cache$duckdb
   if (is.null(path) || !file.exists(path)) {
     path <- tempfile("cfb2nfl-fixture-", fileext = ".duckdb")
-    con <- DBI::dbConnect(duckdb::duckdb(), path)
-    on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
-    for (name in fixture_names()) {
-      DBI::dbWriteTable(con, name, load_fixture(name))
+    have <- fixture_names()
+    bundle <- c(
+      "picks",
+      "recruiting",
+      "outcomes",
+      "combine",
+      "nfl_snap_counts",
+      "person_season",
+      "player_game",
+      "fact_game",
+      "fact_team_game",
+      "fact_play",
+      "fact_membership_season",
+      "fact_membership_week",
+      "fact_assessment",
+      "statistic_player_play",
+      "statistic_player_game",
+      "statistic_team_game",
+      "statistic_player_season",
+      "statistic_team_season",
+      "statistic_player_career",
+      "dimension_season",
+      "dimension_place",
+      "dimension_organization",
+      "dimension_identifier",
+      "dimension_person"
+    )
+    full <- all(c("outcomes", "dimension_organization") %in% have)
+    tables <- stats::setNames(
+      lapply(if (full) intersect(bundle, have) else have, load_fixture),
+      if (full) intersect(bundle, have) else have
+    )
+    if (full) {
+      tables$player_season_stats <- build_player_season_stats(
+        tables$statistic_player_season
+      )
+      tables$fact_organization_membership <-
+        build_fact_organization_membership(
+          tables$dimension_organization,
+          load_fixture("tiers"),
+          membership_coaches(
+            tables$fact_membership_season,
+            tables$dimension_organization
+          ),
+          tables$statistic_player_season
+        )
     }
+    suppressMessages(build_duckdb(
+      tables,
+      db_path = path,
+      views = if (full) semantic_views() else list()
+    ))
     fixture_cache$duckdb <- path
   }
   path

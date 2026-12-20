@@ -96,3 +96,129 @@ write(
   "nflverse",
   "nfl_snap_counts"
 )
+
+# Derived tables (CFBD, gitignored): the pipeline's intermediate targets the
+# package's examples and tests read, taken from the local targets store
+# (`_targets/`, built in track mode from data/ with 0 CFBD calls) and cut to
+# the cast's rows. Skipped when no store is present.
+derived_names <- c(
+  "athlete_names",
+  "career",
+  "combine_linked",
+  "dimension_identifier",
+  "dimension_organization",
+  "dimension_person",
+  "dimension_place",
+  "dimension_place_base",
+  "dimension_season",
+  "exit_model_predictions",
+  "exit_model_scores",
+  "exits",
+  "explorer_combine",
+  "explorer_player_outcomes",
+  "explorer_player_seasons",
+  "explorer_plays",
+  "explorer_team_games",
+  "explorer_team_season",
+  "explorer_teams",
+  "explorer_text_players",
+  "fact_play",
+  "forecast_risk_set",
+  "game_player_stats",
+  "game_team_stats",
+  "games",
+  "games_joined",
+  "model_table",
+  "nfl_players",
+  "outcomes_unlinked",
+  "person_season",
+  "picks_nfl",
+  "play_stat_types",
+  "play_stats",
+  "play_types",
+  "player_game",
+  "player_season",
+  "player_season_changes",
+  "player_usage",
+  "ps_coach",
+  "ps_pop",
+  "ps_recruit",
+  "ps_tier",
+  "roster",
+  "roster_enrolled",
+  "statistic_player_play",
+  "statistic_team_game",
+  "statistic_team_season",
+  "team_draft",
+  "team_season",
+  "tiers",
+  "transfer_links",
+  "fact_membership_week"
+)
+if (dir.exists("_targets")) {
+  outcome_fx <- arrow::read_parquet(file.path(root, "cfbd", "outcomes.parquet"))
+  people <- unique(outcome_fx$person_identifier)
+  team_names <- unique(member$team_name)
+  small <- 6000L
+  # (column, values): the first column a table has decides its cut
+  rules <- list(
+    list("playerId", ids),
+    list("person_identifier", people),
+    list("player_id", c(ids, gsis)),
+    list("identifier_value", c(ids, gsis)),
+    list("gsis_id", gsis),
+    list("game_identifier", games),
+    list("game_id", games),
+    list("gameId", games),
+    list("id", games),
+    list("organization_key", orgs),
+    list("team", team_names)
+  )
+  cut_cast <- function(x) {
+    for (rule in rules) {
+      if (rule[[1]] %in% names(x)) {
+        keep <- dplyr::filter(x, .data[[rule[[1]]]] %in% rule[[2]])
+        if (inherits(keep, c("ArrowTabular", "arrow_dplyr_query"))) {
+          keep <- dplyr::collect(keep)
+        }
+        if (nrow(keep) > 0L) {
+          return(keep)
+        }
+      }
+    }
+    if (inherits(x, c("ArrowTabular", "arrow_dplyr_query", "Dataset"))) {
+      x <- dplyr::collect(dplyr::slice_head(x, n = small))
+    }
+    x
+  }
+  for (name in derived_names) {
+    x <- tryCatch(targets::tar_read_raw(name), error = \(e) NULL)
+    if (is.null(x)) {
+      cat(sprintf("skip %s: not in the store\n", name))
+      next
+    }
+    keep <- tibble::as_tibble(
+      if (name %in% c("dimension_organization", "dimension_place")) {
+        x
+      } else {
+        cut_cast(x)
+      }
+    )
+    if (name == "dimension_person") {
+      keep <- dplyr::semi_join(
+        tibble::as_tibble(x),
+        arrow::read_parquet(file.path(
+          root,
+          "cfbd",
+          "dimension_identifier.parquet"
+        )),
+        by = "person_key"
+      )
+    }
+    write(
+      if (nrow(keep) > 20000L) utils::head(keep, small) else keep,
+      "cfbd",
+      name
+    )
+  }
+}
