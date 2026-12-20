@@ -80,12 +80,12 @@ piggyback::pb_upload(
 # The asset list lags a fresh upload by a minute or so: poll.
 for (attempt in 1:6) {
   after <- list_assets()
-  if (isTRUE(after[[cfbd_fixture_archive]] == size)) {
+  if (isTRUE(unname(after[cfbd_fixture_archive]) == size)) {
     break
   }
   Sys.sleep(20)
 }
-if (!isTRUE(after[[cfbd_fixture_archive]] == size)) {
+if (!isTRUE(unname(after[cfbd_fixture_archive]) == size)) {
   stop("The archive is not on the release at its local size.")
 }
 others <- setdiff(names(before), cfbd_fixture_archive)
