@@ -647,9 +647,9 @@ play_log_names <- function(con, identifier_value) {
 #' @examples
 #' \dontrun{
 #' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
-#' scr <- game_scrimmage(game_plays(con, 400869631L))
+#' scr <- game_scrimmage(game_plays(con, 401635589L))
 #' epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
-#' inv <- game_involvement(con, 400869631L, 2016L, epa, c("Texas", "West Virginia"))
+#' inv <- game_involvement(con, 401635589L, 2024L, epa, c("Miami", "Florida A&M"))
 #' inv$involvement[c("id", "player", "label", "share")]
 #' inv$unresolved
 #' DBI::dbDisconnect(con, shutdown = TRUE)
@@ -740,9 +740,9 @@ game_involvement <- function(con, game_id, season, rated, teams) {
 #' @examples
 #' \dontrun{
 #' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
-#' scr <- game_scrimmage(game_plays(con, 400869631L))
+#' scr <- game_scrimmage(game_plays(con, 401635589L))
 #' epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
-#' inv <- game_involvement(con, 400869631L, 2016L, epa, c("Texas", "West Virginia"))
+#' inv <- game_involvement(con, 401635589L, 2024L, epa, c("Miami", "Florida A&M"))
 #' game_players(inv$involvement)[c(
 #'   "player",
 #'   "team",
@@ -791,7 +791,7 @@ game_players <- function(inv) {
 #' @examples
 #' \dontrun{
 #' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
-#' inv <- season_involvement(con, 2016L)
+#' inv <- season_involvement(con, 2024L)
 #' inv$involvement[c("gameId", "player", "group", "tier_label", "share")]
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
@@ -923,8 +923,8 @@ season_involvement <- function(con, season) {
 #' @examples
 #' \dontrun{
 #' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
-#' inv <- season_involvement(con, 2016L)$involvement
-#' # Four plays in one game: every named player clears the regular cut-off.
+#' inv <- season_involvement(con, 2024L)$involvement
+#' # A slice of plays: a regular cut-off of zero ranks every named player.
 #' top <- top_group_players(inv, n = 3L, regular = 0)
 #' top[c("group", "player", "involvements", "per_inv", "rank")]
 #' DBI::dbDisconnect(con, shutdown = TRUE)
@@ -998,9 +998,9 @@ top_group_players <- function(
 #' @examples
 #' \dontrun{
 #' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
-#' scr <- game_scrimmage(game_plays(con, 400869631L))
+#' scr <- game_scrimmage(game_plays(con, 401635589L))
 #' epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
-#' inv <- game_involvement(con, 400869631L, 2016L, epa, c("Texas", "West Virginia"))$involvement
+#' inv <- game_involvement(con, 401635589L, 2024L, epa, c("Miami", "Florida A&M"))$involvement
 #' game_group_typical(inv)[c("player", "group", "epa_side", "typical")]
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }

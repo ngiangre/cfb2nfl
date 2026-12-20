@@ -7,6 +7,14 @@
 # CFBD tables are NOT redistributed (CFBD terms, section 5): they are written
 # to inst/extdata/fixtures/cfbd/, which is gitignored, and every machine builds
 # them from its own copy of data/ (or CFB2NFL_FIXTURE_DATA). 0 CFBD calls.
+#
+# The derived tables below are cut from the local `_targets/` store, which CI
+# does not have, so CFBD fixtures ship as ONE asset (`fixtures-cfbd.tar.gz`) on
+# the private data release, and check.yaml downloads it
+# (`restore_cfbd_fixtures()`). Republish it whenever this script changes:
+#
+#   Rscript data-raw/make-fixtures.R
+#   Rscript data-raw/publish-fixtures.R --yes --publish
 
 pkgload::load_all(quiet = TRUE)
 
@@ -23,9 +31,21 @@ write <- function(x, source, name) {
   cat(sprintf("%-8s %-26s %6d rows\n", source, name, nrow(x)))
 }
 
-cast <- running_cast()
+# The cast, widened for the builders `running_cast()` alone feeds no rows:
+# 2024 Miami teammates of Cam Ward. Restrepo and George signed as undrafted
+# free agents (`explorer_udfa_signings`); with Martinez and Fletcher they are
+# named in the 2024 play-stats log and play text, which the game and season
+# involvement builders read (the play log starts in 2024, and only 2024 text
+# uses CFBD's `#<jersey> <I.Surname>` style).
+fixture_cast_extra <- c(
+  "Xavier Restrepo" = "4431353",
+  "Jacolby George" = "4567784",
+  "Damien Martinez" = "4808830",
+  "Mark Fletcher" = "4870736"
+)
+cast <- c(running_cast(), fixture_cast_extra)
 ids <- unname(cast)
-names_cast <- names(cast)
+names_cast <- c(names(cast), "Mark Fletcher Jr.")
 
 # CFBD (gitignored)
 picks <- read("picks") |> dplyr::filter(as.character(collegeAthleteId) %in% ids)
@@ -41,7 +61,12 @@ coach_rows <- member_all |>
   )
 stat_game <- read("statistic_player_game") |>
   dplyr::filter(identifier_value %in% ids)
-games <- unique(stat_game$game_identifier)
+# Games: the cast's stat lines plus every game whose play log names the cast.
+play_log_games <- read("statistic_player_play") |>
+  dplyr::filter(identifier_value %in% ids) |>
+  dplyr::pull(game_identifier) |>
+  unique()
+games <- union(unique(stat_game$game_identifier), play_log_games)
 orgs <- unique(member$organization_key)
 
 write(picks, "cfbd", "picks")
@@ -85,7 +110,11 @@ write(
 slots <- picks |> dplyr::transmute(season = year, round, pick)
 draft <- read("nfl_draft_picks") |>
   dplyr::semi_join(slots, by = c("season", "round", "pick"))
-gsis <- stats::na.omit(draft$gsis_id)
+# Undrafted free agents of the cast carry their NFL ids from `outcomes`.
+udfa_gsis <- read("outcomes") |>
+  dplyr::filter(playerId %in% ids, !is.na(gsis_id)) |>
+  dplyr::pull(gsis_id)
+gsis <- union(stats::na.omit(draft$gsis_id), udfa_gsis)
 pfr <- stats::na.omit(draft$pfr_player_id)
 write(draft, "nflverse", "nfl_draft_picks")
 # The cast's NFL roster seasons (gsis ids) join the college rows.
@@ -233,10 +262,37 @@ if (dir.exists("_targets")) {
         by = "person_key"
       )
     }
+    # A long table keeps the play-log games' rows first, so the cut never
+    # drops the plays the involvement builders read.
+    game_col <- intersect(
+      c("game_identifier", "gameId", "game_id"),
+      names(keep)
+    )
+    if (nrow(keep) > 20000L && length(game_col)) {
+      in_log <- keep[[game_col[[1]]]] %in% play_log_games
+      keep <- keep[order(!in_log), ]
+      n_keep <- small + sum(in_log)
+    } else {
+      n_keep <- small
+    }
     write(
-      if (nrow(keep) > 20000L) utils::head(keep, small) else keep,
+      if (nrow(keep) > 20000L) utils::head(keep, n_keep) else keep,
       "cfbd",
       name
+    )
+  }
+}
+
+# The game facts follow the derived `games` order, which the fact builders keep.
+games_path <- file.path(root, "cfbd", "games.parquet")
+if (file.exists(games_path)) {
+  game_order <- arrow::read_parquet(games_path)$id
+  for (t in c("fact_game", "fact_team_game")) {
+    fx <- arrow::read_parquet(file.path(root, "cfbd", paste0(t, ".parquet")))
+    write(
+      fx[order(match(fx$game_identifier, game_order)), ],
+      "cfbd",
+      t
     )
   }
 }

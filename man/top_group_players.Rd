@@ -44,8 +44,8 @@ ranking are all taken within each split.
 \examples{
 \dontrun{
 con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
-inv <- season_involvement(con, 2016L)$involvement
-# Four plays in one game: every named player clears the regular cut-off.
+inv <- season_involvement(con, 2024L)$involvement
+# A slice of plays: a regular cut-off of zero ranks every named player.
 top <- top_group_players(inv, n = 3L, regular = 0)
 top[c("group", "player", "involvements", "per_inv", "rank")]
 DBI::dbDisconnect(con, shutdown = TRUE)

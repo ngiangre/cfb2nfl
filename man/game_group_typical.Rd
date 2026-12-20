@@ -21,9 +21,9 @@ text names a lineman only on a tackle after a turnover.
 \examples{
 \dontrun{
 con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
-scr <- game_scrimmage(game_plays(con, 400869631L))
+scr <- game_scrimmage(game_plays(con, 401635589L))
 epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
-inv <- game_involvement(con, 400869631L, 2016L, epa, c("Texas", "West Virginia"))$involvement
+inv <- game_involvement(con, 401635589L, 2024L, epa, c("Miami", "Florida A&M"))$involvement
 game_group_typical(inv)[c("player", "group", "epa_side", "typical")]
 DBI::dbDisconnect(con, shutdown = TRUE)
 }

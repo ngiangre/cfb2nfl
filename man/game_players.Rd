@@ -21,9 +21,9 @@ One row per player: how often named and what the plays were worth
 \examples{
 \dontrun{
 con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
-scr <- game_scrimmage(game_plays(con, 400869631L))
+scr <- game_scrimmage(game_plays(con, 401635589L))
 epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
-inv <- game_involvement(con, 400869631L, 2016L, epa, c("Texas", "West Virginia"))
+inv <- game_involvement(con, 401635589L, 2024L, epa, c("Miami", "Florida A&M"))
 game_players(inv$involvement)[c(
   "player",
   "team",

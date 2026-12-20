@@ -32,7 +32,7 @@ Dame is Power (decision 0003).
 \examples{
 \dontrun{
 con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
-inv <- season_involvement(con, 2016L)
+inv <- season_involvement(con, 2024L)
 inv$involvement[c("gameId", "player", "group", "tier_label", "share")]
 DBI::dbDisconnect(con, shutdown = TRUE)
 }
