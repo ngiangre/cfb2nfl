@@ -23,15 +23,34 @@ staging <- tempfile("data-latest-")
 dir.create(staging)
 on.exit(unlink(staging, recursive = TRUE), add = TRUE)
 
-# The source is public, so no token is sent.
-piggyback::pb_download(
-  repo = source_repo,
-  tag = tag,
-  dest = staging,
-  overwrite = TRUE,
-  .token = ""
-)
-files <- list.files(staging, full.names = TRUE)
+# The source is public, but anonymous asset downloads get rate-limited (HTTP
+# 403), so send the token; then check every file against the source listing
+# and retry what is missing or short.
+src_token <- Sys.getenv("GITHUB_PAT", gh::gh_token())
+listing <- piggyback::pb_list(repo = source_repo, tag = tag, .token = src_token)
+for (attempt in 1:4) {
+  todo <- listing$file_name[
+    !file.exists(file.path(staging, listing$file_name)) |
+      file.size(file.path(staging, listing$file_name)) %in% c(NA, 0) |
+      file.size(file.path(staging, listing$file_name)) != listing$size
+  ]
+  if (!length(todo)) {
+    break
+  }
+  piggyback::pb_download(
+    file = todo,
+    repo = source_repo,
+    tag = tag,
+    dest = staging,
+    overwrite = TRUE,
+    .token = src_token
+  )
+  Sys.sleep(5)
+}
+if (length(todo)) {
+  stop("Could not download in full: ", paste(todo, collapse = ", "))
+}
+files <- file.path(staging, listing$file_name)
 cat(sprintf(
   "Downloaded %d assets (%.0f MB)\n",
   length(files),
@@ -62,14 +81,28 @@ if (!has_commits) {
   )
 }
 
-tags <- tryCatch(
-  piggyback::pb_releases(dest_repo, .token = token)$tag_name,
-  error = function(e) character()
-)
-if (!tag %in% tags) {
+release_exists <- function() {
+  rel <- tryCatch(
+    gh::gh(
+      "GET /repos/{repo}/releases/tags/{tag}",
+      repo = dest_repo,
+      tag = tag,
+      .token = token
+    ),
+    error = function(e) NULL
+  )
+  !is.null(rel)
+}
+if (!release_exists()) {
   piggyback::pb_release_create(dest_repo, tag = tag, .token = token)
-  piggyback::.pb_cache_clear()
-  if (!tag %in% piggyback::pb_releases(dest_repo, .token = token)$tag_name) {
+  # The listing can lag a new release by a few seconds.
+  for (attempt in 1:6) {
+    if (release_exists()) {
+      break
+    }
+    Sys.sleep(5)
+  }
+  if (!release_exists()) {
     stop("Could not create the ", tag, " release on ", dest_repo, ".")
   }
 }
