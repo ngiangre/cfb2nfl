@@ -1023,13 +1023,13 @@ acceptance criteria.
 
 - **Goals:** C1 · **Personas:** P2 · **Status:** accepted
 - **Links:** issue #274; decisions 0004, 0017, 0018, 0023, 0040, 0041,
-  0042, 0053, 0054, 0056, 0071 (amends 0054/0040 for the card
+  0042, 0053, 0054, 0056, 0071, 0077 (private data release; amends 0054/0040 for the card
   architecture, 0056 for the file layout, 0071 for one implementation of
   each semantic view, and sits beside 0042 for fixtures in a
   never-installed package)
 - **Why:** the codebase grew to 661 functions in 71 `R/` files (about 42k
-  lines, `contracts.R` alone 6,755), a 2,751-line `_targets.R` with about
-  263 targets, a 2,077-line hand-built toy world for examples, and a site
+  lines, `contracts.R` alone 6,755), a 2,751-line `_targets.R` with 236 live
+  targets, a 2,077-line hand-built toy world for examples, and a site
   render of 20+ minutes for 76 cards that each `load_all()` the whole
   package. P2 cannot learn or reuse functions that hard-code their columns,
   read globals or return different shapes; every change pays the pipeline

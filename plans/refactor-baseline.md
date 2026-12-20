@@ -166,3 +166,16 @@ What these numbers do not show:
    left of their cost is the open question above.
 6. Cards cost 19 min cold: **open** (slices 6 and 7); hidden when the freeze
    cache is warm, but every data refresh pays it once.
+
+### Fixtures (slices 1a and 1b, #279 and #284)
+
+The committed fixtures hold nflverse rows only. The CFBD fixtures, including
+the derived tables cut from the `_targets` store, are built per machine by
+`Rscript data-raw/make-fixtures.R` and are gitignored, because of the CFBD
+terms (decision 0077). They ship as one private release asset,
+`fixtures-cfbd.tar.gz` (2.4 MB) on `data-latest`; `check.yaml` restores it
+with `CFB2NFL_DATA_TOKEN` and fork PRs skip those tests. Republish it with
+`Rscript data-raw/publish-fixtures.R --yes --publish` when `make-fixtures.R`
+changes. `test-examples.R` runs 602 pages in about 74 s locally, so the "under
+30 s" criterion is not yet met. A committed `fixture.duckdb` is replaced by
+`fixture_duckdb()`, built per session.
