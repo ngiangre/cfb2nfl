@@ -55,9 +55,12 @@ sole attribution.
 }
 \examples{
 \dontrun{
-picks <- example_picks()
-roster <- example_roster()
-coaches <- example_coaches()
+picks <- load_fixture("picks")
+roster <- load_fixture("roster")
+coaches <- membership_coaches(
+  load_fixture("fact_membership_season"),
+  load_fixture("dimension_organization")
+)
 # Credit for the finished product: the coach of Brooks's final season.
 link_coaches_picks(picks, roster, coaches, rule = "last")[c(
   "year",

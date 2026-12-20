@@ -32,7 +32,13 @@ for the tap-through.
 }
 \examples{
 \dontrun{
-draft <- example_target("explorer_draft")
+draft <- build_explorer_draft(
+  load_fixture("picks_nfl"),
+  membership_nfl_roster(load_fixture("fact_membership_season")),
+  load_fixture("tiers"),
+  load_fixture("explorer_teams"),
+  load_fixture("explorer_player_seasons")
+)
 dplyr::glimpse(draft)
 }
 }

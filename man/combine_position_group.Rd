@@ -20,7 +20,7 @@ positions identically. Unknown codes become "Position not recorded".
 }
 \examples{
 \dontrun{
-cmb <- example_combine()
+cmb <- load_fixture("combine")
 tibble::tibble(pos = cmb$pos, group = combine_position_group(cmb$pos))
 combine_position_group(c("SAF", "OG", "CB/WR"))
 }
@@ -29,21 +29,12 @@ combine_position_group(c("SAF", "OG", "CB/WR"))
 Other shared helpers:
 \code{\link[=add_position_group]{add_position_group()}},
 \code{\link[=and_join]{and_join()}},
+\code{\link[=bundle_cfbd_fixtures]{bundle_cfbd_fixtures()}},
 \code{\link[=card_caption]{card_caption()}},
 \code{\link[=current_season]{current_season()}},
 \code{\link[=data_release_date]{data_release_date()}},
 \code{\link[=data_repo]{data_repo()}},
 \code{\link[=draft_season]{draft_season()}},
-\code{\link[=example_card_project]{example_card_project()}},
-\code{\link[=example_duckdb]{example_duckdb()}},
-\code{\link[=example_game_edge]{example_game_edge()}},
-\code{\link[=example_game_players_raw]{example_game_players_raw()}},
-\code{\link[=example_game_teams_raw]{example_game_teams_raw()}},
-\code{\link[=example_plays_raw]{example_plays_raw()}},
-\code{\link[=example_roster]{example_roster()}},
-\code{\link[=example_roster_raw]{example_roster_raw()}},
-\code{\link[=example_season_plays]{example_season_plays()}},
-\code{\link[=example_target]{example_target()}},
 \code{\link[=fixture_duckdb]{fixture_duckdb()}},
 \code{\link[=fixture_files]{fixture_files()}},
 \code{\link[=fmt]{fmt()}},

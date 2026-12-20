@@ -35,8 +35,8 @@ the same shift in each ending's log odds in every season.
 }
 \examples{
 \dontrun{
-roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-endings <- career_endings(example_target("outcomes"), roster_pos)
+roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+endings <- career_endings(load_fixture("outcomes"), roster_pos)
 # One intercept per ending: four players are too few for season terms.
 fit <- ending_multinom(endings, season_terms = FALSE)
 fit[c("time", "state", "chance", "cumulative", "n_risk")]

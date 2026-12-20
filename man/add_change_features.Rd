@@ -32,7 +32,7 @@ Requires the tier and coach columns already attached
 }
 \examples{
 \dontrun{
-ps <- example_target("ps_tier") # player-seasons with coach and tier
+ps <- load_fixture("ps_tier") # player-seasons with coach and tier
 out <- add_change_features(ps)
 cols <- c(
   "playerId",
@@ -42,7 +42,7 @@ cols <- c(
   "transfer_direction",
   "head_coach_changed"
 )
-out[out$playerId \%in\% c("101", "201"), cols]
+out[out$playerId \%in\% c("3915511", "4688380"), cols]
 }
 }
 \seealso{

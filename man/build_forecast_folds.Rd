@@ -29,8 +29,8 @@ each row belongs to exactly one class's test and trains every later fold.
 \examples{
 \dontrun{
 folds <- build_forecast_folds(
-  example_target("forecast_risk_set"),
-  example_target("outcomes")
+  load_fixture("forecast_risk_set"),
+  load_fixture("outcomes")
 )
 table(folds$draft_class, folds$role)
 }

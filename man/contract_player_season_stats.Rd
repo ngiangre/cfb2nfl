@@ -24,7 +24,7 @@ so non-negativity is NOT asserted.
 }
 \examples{
 \dontrun{
-wide <- build_player_season_stats(example_target("statistic_player_season"))
+wide <- build_player_season_stats(load_fixture("statistic_player_season"))
 pointblank::all_passed(contract_player_season_stats(wide, stop_on_fail = FALSE))
 # A repeated player-season-team breaks the key.
 pointblank::all_passed(contract_player_season_stats(

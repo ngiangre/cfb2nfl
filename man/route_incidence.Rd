@@ -22,8 +22,8 @@ route" estimated as one ending so it carries its own interval.
 }
 \examples{
 \dontrun{
-roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-endings <- career_endings(example_target("outcomes"), roster_pos)
+roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+endings <- career_endings(load_fixture("outcomes"), roster_pos)
 route <- route_incidence(endings, by = NULL)
 route[c("time", "route", "estimate", "n_risk")]
 }
@@ -42,6 +42,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

@@ -105,7 +105,7 @@ college_program_key <- function(team_id) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' build_fact_game(example_games())
+#' build_fact_game(load_fixture("games"))
 #' }
 build_fact_game <- function(games) {
   games <- collect_cols(games)
@@ -147,7 +147,7 @@ build_fact_game <- function(games) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' build_fact_team_game(example_games())
+#' build_fact_team_game(load_fixture("games"))
 #' }
 build_fact_team_game <- function(games) {
   games <- collect_cols(games)
@@ -198,10 +198,15 @@ build_fact_team_game <- function(games) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
+#' plays <- plays_from_facts(
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
+#' )
 #' build_fact_play(
-#'   example_target("plays"),
-#'   example_target("fact_game"),
-#'   example_target("fact_team_game")
+#'   plays,
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
 #' )
 #' }
 build_fact_play <- function(plays, fact_game, fact_team_game) {
@@ -340,11 +345,11 @@ build_fact_play <- function(plays, fact_game, fact_team_game) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' games_from_facts(example_target("fact_game"), example_target("fact_team_game"))
+#' games_from_facts(load_fixture("fact_game"), load_fixture("fact_team_game"))
 #' plays_from_facts(
-#'   example_target("fact_play"),
-#'   example_target("fact_game"),
-#'   example_target("fact_team_game")
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
 #' )
 #' }
 games_from_facts <- function(fact_game, fact_team_game) {
@@ -455,7 +460,7 @@ plays_from_facts <- function(fact_play, fact_game, fact_team_game) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' game_week_slots(example_target("fact_game"), completed_only = TRUE)
+#' game_week_slots(load_fixture("fact_game"), completed_only = TRUE)
 #' }
 game_week_slots <- function(games, seasons = NULL, completed_only = FALSE) {
   games <- collect_cols(
@@ -497,7 +502,7 @@ game_week_slots <- function(games, seasons = NULL, completed_only = FALSE) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' build_week_grid(example_target("fact_game"), 2025L)
+#' build_week_grid(load_fixture("fact_game"), 2019L)
 #' }
 build_week_grid <- function(fact_game, seasons) {
   game_week_slots(fact_game, seasons = seasons, completed_only = TRUE)
@@ -516,7 +521,7 @@ build_week_grid <- function(fact_game, seasons) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' play_games(example_target("fact_play"))
+#' play_games(load_fixture("fact_play"))
 #' }
 play_games <- function(fact_play) {
   collect_play_cols(fact_play, c("season", "gameId")) |>
@@ -570,7 +575,7 @@ play_fact_columns <- c(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' fact <- example_target("fact_play")
+#' fact <- load_fixture("fact_play")
 #' collect_play_cols(fact, c("id", "gameId", "offense", "ppa"))
 #' play_column(fact, "id")
 #' }
@@ -616,7 +621,7 @@ play_column <- function(plays, name) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
 #' register_game_readers(con)
 #' DBI::dbGetQuery(con, "SELECT COUNT(*) FROM games")
 #' DBI::dbDisconnect(con, shutdown = TRUE)

@@ -42,9 +42,9 @@ an unfinished class are not published.
 \examples{
 \dontrun{
 preds <- build_exit_model_predictions(
-  example_target("model_table"),
-  example_target("person_season"),
-  example_target("outcomes")
+  load_fixture("model_table"),
+  load_fixture("person_season"),
+  load_fixture("outcomes")
 )
 preds[1, c("playerId", "draft_class", "probability_drafted")]
 }

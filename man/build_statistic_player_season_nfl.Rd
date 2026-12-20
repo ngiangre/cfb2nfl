@@ -20,7 +20,7 @@ season, so team membership lives on \code{fact_membership_season}).
 }
 \examples{
 \dontrun{
-build_statistic_player_season_nfl(example_nfl_player_stats())
+build_statistic_player_season_nfl(load_fixture("nfl_player_stats"))
 }
 }
 \seealso{

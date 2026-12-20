@@ -26,7 +26,20 @@ frame per team (no per-player block).
 }
 \examples{
 \dontrun{
-raw <- example_game_teams_raw()
+raw <- tibble::tibble(
+  id = 401L,
+  teams = list(tibble::tibble(
+    teamId = 333L,
+    team = "Alabama",
+    conference = "SEC",
+    homeAway = "away",
+    points = 27L,
+    stats = list(tibble::tibble(
+      category = c("rushingYards", "totalYards"),
+      stat = c("187", "402")
+    ))
+  ))
+)
 flat <- ingest_flatten_game_team_stats(raw, 2025L, 10L, "regular")
 flat[c("gameId", "team", "homeAway", "category", "stat")]
 }

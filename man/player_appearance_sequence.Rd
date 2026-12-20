@@ -33,12 +33,12 @@ a season still in progress) produce no rows here.
 \examples{
 \dontrun{
 seq <- player_appearance_sequence(
-  example_target("player_game"),
-  example_roster(),
-  example_games()
+  load_fixture("player_game"),
+  load_fixture("roster"),
+  load_fixture("games")
 )
-# Brooks has a line against LSU but none against Troy a week later.
-seq[seq$playerId == "101" & seq$season == 2025, c("gameId", "week", "appeared")]
+# Which of a player's games carry a box-score line.
+seq[seq$playerId == "3915511" & seq$season == 2019, c("gameId", "week", "appeared")]
 }
 }
 \seealso{

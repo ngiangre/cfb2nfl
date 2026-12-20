@@ -1,25 +1,29 @@
 # The semantic-layer views must reproduce the R builders exactly (F26 slice 10).
 
-toy_tables <- function(fact = example_target("fact_membership_season")) {
+skip_cfbd <- function() {
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
+}
+
+fixture_tables <- function(fact = load_fixture("fact_membership_season")) {
   list(
     fact_membership_season = fact,
-    dimension_organization = example_target("dimension_organization"),
-    fact_game = example_target("fact_game"),
-    fact_team_game = example_target("fact_team_game"),
+    dimension_organization = load_fixture("dimension_organization"),
+    fact_game = load_fixture("fact_game"),
+    fact_team_game = load_fixture("fact_team_game"),
     fact_organization_membership = build_fact_organization_membership(
-      example_target("dimension_organization"),
-      example_target("tiers"),
-      membership_coaches(fact, example_target("dimension_organization")),
-      example_target("statistic_player_season")
+      load_fixture("dimension_organization"),
+      load_fixture("tiers"),
+      membership_coaches(fact, load_fixture("dimension_organization")),
+      load_fixture("statistic_player_season")
     ),
-    statistic_player_season = example_target("statistic_player_season"),
-    recruiting = example_target("recruiting"),
-    picks = example_target("picks"),
-    outcomes = example_target("outcomes")
+    statistic_player_season = load_fixture("statistic_player_season"),
+    recruiting = load_fixture("recruiting"),
+    picks = load_fixture("picks"),
+    outcomes = load_fixture("outcomes")
   )
 }
 
-toy_con <- function(tables, env = parent.frame()) {
+fixture_con <- function(tables, env = parent.frame()) {
   con <- DBI::dbConnect(duckdb::duckdb())
   withr::defer(DBI::dbDisconnect(con, shutdown = TRUE), envir = env)
   for (nm in names(tables)) {
@@ -46,10 +50,28 @@ builder_outputs <- function(tables) {
     !.data$playerId %in% reused
   )
   roster <- drop_pre_enrollment(roster_raw, tables$recruiting, ps_pop, reused)
+  # The view reads tiers off the membership fact, which the fixtures hold only
+  # for the cast's own conferences; give the builder the same (season, conference)
+  # cells from the full tier lookup.
+  seen <- tables$fact_organization_membership |>
+    dplyr::inner_join(
+      dplyr::select(
+        org,
+        conference_organization_key = "organization_key",
+        conference = "organization_name"
+      ),
+      by = "conference_organization_key"
+    ) |>
+    dplyr::distinct(.data$season, .data$conference)
+  seen_tiers <- dplyr::semi_join(
+    load_fixture("tiers"),
+    seen,
+    by = c("season", "conference")
+  )
   team_season <- build_team_season(
     roster,
     games_from_facts(tables$fact_game, tables$fact_team_game),
-    build_conference_tiers(tables$statistic_player_season),
+    seen_tiers,
     build_player_season(
       tables$statistic_player_season,
       tables$fact_membership_season
@@ -79,7 +101,7 @@ same_rows <- function(actual, expected) {
 }
 
 expect_views_match <- function(tables) {
-  con <- toy_con(tables, env = parent.frame())
+  con <- fixture_con(tables, env = parent.frame())
   want <- builder_outputs(tables)
   for (nm in names(want)) {
     got <- DBI::dbGetQuery(con, sprintf("SELECT * FROM %s", nm))
@@ -88,12 +110,14 @@ expect_views_match <- function(tables) {
   }
 }
 
-test_that("the views match the builders on the toy world", {
-  expect_views_match(toy_tables())
+test_that("the views match the builders on the fixtures", {
+  skip_cfbd()
+  expect_views_match(fixture_tables())
 })
 
 test_that("the views match on edge cases: reused id, roster-only team", {
-  fact <- example_target("fact_membership_season")
+  skip_cfbd()
+  fact <- load_fixture("fact_membership_season")
   player <- fact[fact$role == "college_player", ][1L, ]
   old <- player
   old$season <- player$season - 9L
@@ -103,11 +127,12 @@ test_that("the views match on edge cases: reused id, roster-only team", {
   ghost$organization_key <- NA_character_
   ghost$identifier_value <- "999999"
   fact <- dplyr::bind_rows(fact, old, ghost)
-  expect_views_match(toy_tables(fact))
+  expect_views_match(fixture_tables(fact))
 })
 
 test_that("views have the published column order and integer types", {
-  con <- toy_con(toy_tables())
+  skip_cfbd()
+  con <- fixture_con(fixture_tables())
   types <- \(nm) {
     d <- DBI::dbGetQuery(con, sprintf("DESCRIBE %s", nm))
     stats::setNames(d$column_type, d$column_name)

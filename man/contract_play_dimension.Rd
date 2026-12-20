@@ -28,7 +28,7 @@ empty or truncated dimension fails before the plays lose their labels.
 }
 \examples{
 \dontrun{
-types <- example_target("play_types")
+types <- load_fixture("play_types")
 pointblank::all_passed(contract_play_dimension(
   types,
   "text",

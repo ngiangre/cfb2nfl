@@ -31,9 +31,8 @@ resolving. Unresolved source strings are counted by
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+org <- load_fixture("dimension_organization")
+place <- load_fixture("dimension_place")
 pointblank::all_passed(
   contract_dimension_organization(org, place, stop_on_fail = FALSE)
 )

@@ -23,8 +23,8 @@ guaranteed by \code{\link[=contract_conference_tiers]{contract_conference_tiers(
 }
 \examples{
 \dontrun{
-ps_tier <- example_target("ps_tier")
-ps_coach <- example_target("ps_coach")
+ps_tier <- load_fixture("ps_tier")
+ps_coach <- load_fixture("ps_coach")
 pointblank::all_passed(contract_tier_link(
   ps_tier,
   ps_coach,

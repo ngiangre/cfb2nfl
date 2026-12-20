@@ -26,12 +26,12 @@ home team's goal line (0) to the opponent's (100).
 }
 \examples{
 \dontrun{
-con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-scr <- game_scrimmage(game_plays(con, 401L))
-epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
-plays <- game_plays(con, 401L)
-drives <- game_drives(epa, plays, "LSU", "Alabama")
-game_drive_arrows(drives, plays, "LSU")[c(
+con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+scr <- game_scrimmage(game_plays(con, 400869631L))
+epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
+plays <- game_plays(con, 400869631L)
+drives <- game_drives(epa, plays, "Texas", "West Virginia")
+game_drive_arrows(drives, plays, "Texas")[c(
   "drive_n",
   "offense",
   "t0",
@@ -56,6 +56,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

@@ -25,12 +25,10 @@ the number of distinct non-null strings and how many do not resolve through
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+org <- load_fixture("dimension_organization")
 organization_coverage(
   org,
-  list(roster = list(strings = e$roster$team, type = "college_program"))
+  list(roster = list(strings = load_fixture("roster")$team, type = "college_program"))
 )
 }
 }

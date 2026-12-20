@@ -17,7 +17,7 @@ The \code{Fnn} ids of \code{product/features.md}'s \verb{### Fnn ...} headings, 
 }
 \examples{
 \dontrun{
-feature_ids(example_card_project())
+feature_ids(card_root())
 }
 }
 \seealso{
@@ -34,6 +34,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

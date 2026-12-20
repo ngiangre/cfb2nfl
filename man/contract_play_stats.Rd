@@ -37,19 +37,23 @@ yet) passes.
 }
 \examples{
 \dontrun{
-play_stats <- example_target("play_stats")
-plays <- example_target("plays")
+play_stats <- load_fixture("play_stats")
+plays <- plays_from_facts(
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
+)
 pointblank::all_passed(contract_play_stats(
   play_stats,
   plays,
-  example_roster(),
+  load_fixture("roster"),
   stop_on_fail = FALSE
 ))
 # A repeated athlete-play-stat row breaks the key.
 pointblank::all_passed(contract_play_stats(
   rbind(play_stats, play_stats[1, ]),
   plays,
-  example_roster(),
+  load_fixture("roster"),
   stop_on_fail = FALSE
 ))
 }

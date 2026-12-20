@@ -20,10 +20,14 @@
 #' @export
 #' @examples
 #' \dontrun{
+#' coaches <- membership_coaches(
+#'   load_fixture("fact_membership_season"),
+#'   load_fixture("dimension_organization")
+#' )
 #' links <- coach_draftee_links(
-#'   example_picks(),
-#'   example_roster(),
-#'   example_coaches(),
+#'   load_fixture("picks"),
+#'   load_fixture("roster"),
+#'   coaches,
 #'   rule = "any"
 #' )
 #' links[c("year", "name", "season", "coach_name", "group")]
@@ -61,19 +65,22 @@ coach_draftee_links <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' coaches <- example_coaches()
+#' coaches <- membership_coaches(
+#'   load_fixture("fact_membership_season"),
+#'   load_fixture("dimension_organization")
+#' )
 #' links <- coach_draftee_links(
-#'   example_picks(),
-#'   example_roster(),
+#'   load_fixture("picks"),
+#'   load_fixture("roster"),
 #'   coaches,
 #'   rule = "any"
 #' )
-#' # Saban and DeBoer each coached a draftee (Brooks, 2026).
+#' # Coaches of the draftees in the fixtures, over their coaching seasons.
 #' coach_tenure(
 #'   coaches,
 #'   producer_ids = unique(links$coach_id),
-#'   from = 2022L,
-#'   to = 2025L
+#'   from = 2014L,
+#'   to = 2024L
 #' )
 #' }
 coach_tenure <- function(coaches, producer_ids, from = 2013L, to = 2025L) {
@@ -115,12 +122,16 @@ coach_tenure <- function(coaches, producer_ids, from = 2013L, to = 2025L) {
 #' @export
 #' @examples
 #' \dontrun{
+#' coaches <- membership_coaches(
+#'   load_fixture("fact_membership_season"),
+#'   load_fixture("dimension_organization")
+#' )
 #' rd <- coach_change_reading(
-#'   roster_transfers(example_target("roster_enrolled"), example_target("team_season")),
-#'   example_coaches()
+#'   roster_transfers(load_fixture("roster_enrolled"), load_fixture("team_season")),
+#'   coaches
 #' )
 #' risk <- dplyr::left_join(
-#'   eligible_risk_set(example_target("outcomes")),
+#'   eligible_risk_set(load_fixture("outcomes")),
 #'   dplyr::select(rd, "person_identifier", "season", "route"),
 #'   by = c("person_identifier", "season")
 #' )

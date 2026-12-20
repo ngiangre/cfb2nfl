@@ -27,8 +27,8 @@ JSON shape DataTables' server-side mode expects.
 }
 \examples{
 \dontrun{
-# The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
-d <- app_data(example_duckdb())
+# The app on a toy DuckDB bundle (fixture_duckdb()) instead of the published one.
+d <- app_data(fixture_duckdb())
 handler <- dt_ajax_handler(
   d$con,
   "picks",

@@ -42,7 +42,7 @@ mode_chr <- function(x) {
 #' @export
 #' @examples
 #' \dontrun{
-#' team_record(example_games())[c(
+#' team_record(load_fixture("games"))[c(
 #'   "season",
 #'   "team",
 #'   "games_played",
@@ -120,7 +120,7 @@ team_record <- function(games) {
 #' @export
 #' @examples
 #' \dontrun{
-#' ts <- example_target("team_season")
+#' ts <- load_fixture("team_season")
 #' ts[
 #'   ts$season == 2025,
 #'   c("team", "season", "conference", "tier_label", "wins", "losses")
@@ -263,16 +263,16 @@ build_team_season <- function(roster, games, tiers, player_season, coaches) {
 #' @export
 #' @examples
 #' \dontrun{
-#' outcomes <- example_target("outcomes")
+#' outcomes <- load_fixture("outcomes")
 #' udfa <- outcomes[outcomes$outcome_signed_undrafted_free_agent_next_draft %in% TRUE, ]
 #' undrafted_free_agent <- unique(udfa$playerId)
 #' exits <- build_exit_cohort(
-#'   example_roster(),
-#'   example_picks(),
+#'   load_fixture("roster"),
+#'   load_fixture("picks"),
 #'   undrafted_free_agent,
 #'   reused = character()
 #' )
-#' # Lee is still playing in 2026, so he has no exit yet.
+#' # Players still in college have no exit yet.
 #' exits[c("playerId", "team", "last_season", "drafted", "undrafted_free_agent", "eligible")]
 #' }
 build_exit_cohort <- function(
@@ -358,7 +358,7 @@ build_exit_cohort <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' td <- build_team_draft(example_target("exits"), example_target("team_season"))
+#' td <- build_team_draft(load_fixture("exits"), load_fixture("team_season"))
 #' td[c("team", "season", "position_group", "n_exits", "n_drafted", "n_udfa")]
 #' }
 build_team_draft <- function(cohort, team_season) {

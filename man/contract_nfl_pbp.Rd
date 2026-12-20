@@ -22,7 +22,7 @@ GSIS id (the join to \code{outcomes.gsis_id}).
 }
 \examples{
 \dontrun{
-pbp <- example_nfl_pbp()
+pbp <- load_fixture("national_football_league_play_by_play")
 pointblank::all_passed(contract_nfl_pbp(pbp, stop_on_fail = FALSE))
 # A repeated play breaks the (game_id, play_id) key.
 pointblank::all_passed(contract_nfl_pbp(

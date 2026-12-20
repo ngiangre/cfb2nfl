@@ -22,7 +22,7 @@ measures, and possession time becomes seconds.
 }
 \examples{
 \dontrun{
-build_statistic_team_game(example_target("game_team_stats"))
+build_statistic_team_game(load_fixture("game_team_stats"))
 }
 }
 \seealso{

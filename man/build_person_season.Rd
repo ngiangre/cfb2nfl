@@ -35,8 +35,8 @@ a feature table can be built from \code{person_season} with no leakage path.
 \examples{
 \dontrun{
 ps <- build_person_season(
-  example_target("outcomes"),
-  example_target("dimension_identifier")
+  load_fixture("outcomes"),
+  load_fixture("dimension_identifier")
 )
 names(ps)
 }

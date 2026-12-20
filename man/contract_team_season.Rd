@@ -21,7 +21,7 @@ team-season (an untiered FBS conference means the tier lookup is stale).
 }
 \examples{
 \dontrun{
-ts <- example_target("team_season")
+ts <- load_fixture("team_season")
 pointblank::all_passed(contract_team_season(ts, stop_on_fail = FALSE))
 # A repeated team-season breaks the key.
 pointblank::all_passed(contract_team_season(

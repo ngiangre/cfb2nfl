@@ -31,19 +31,24 @@ plays are built against the \emph{current} game facts
 }
 \examples{
 \dontrun{
+plays <- plays_from_facts(
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
+)
 path <- tempfile(fileext = ".parquet")
 arrow::write_parquet(
   build_fact_play(
-    example_target("plays"),
-    example_target("fact_game"),
-    example_target("fact_team_game")
+    plays,
+    load_fixture("fact_game"),
+    load_fixture("fact_team_game")
   ),
   path
 )
 splice_fact_play(
-  example_target("plays"),
-  example_target("fact_game"),
-  example_target("fact_team_game"),
+  plays,
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game"),
   path,
   seasons = 2025L
 )

@@ -21,7 +21,19 @@ parquet stays flat.
 }
 \examples{
 \dontrun{
-raw <- example_plays_raw()
+raw <- tibble::tibble(
+  gameId = 401L,
+  id = c("40111", "40112"),
+  offense = "Alabama",
+  defense = "LSU",
+  period = 1L,
+  clock = data.frame(minutes = c(14L, 13L), seconds = c(31L, 52L)),
+  down = c(2L, 1L),
+  distance = 10L,
+  playType = "Rush",
+  playText = c("Avery Brooks run for 12 yds", "A.Brooks rush for 3 yards"),
+  ppa = c(1.31, 0.12)
+)
 str(raw$clock)
 unnest_clock(raw)[c("id", "clock_minutes", "clock_seconds")]
 }

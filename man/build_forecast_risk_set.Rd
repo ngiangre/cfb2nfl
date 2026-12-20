@@ -32,9 +32,9 @@ it as an \code{(unknown)} position-group level.
 \examples{
 \dontrun{
 risk <- build_forecast_risk_set(
-  example_target("model_table"),
-  example_target("person_season"),
-  example_target("outcomes")
+  load_fixture("model_table"),
+  load_fixture("person_season"),
+  load_fixture("outcomes")
 )
 mean(risk$left_data)
 }

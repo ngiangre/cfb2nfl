@@ -50,7 +50,7 @@ links <- tibble::tibble(
   gap_seasons = 0L,
   span_seasons = 4L
 )
-outcomes <- example_target("outcomes")
+outcomes <- load_fixture("outcomes")
 pointblank::all_passed(contract_transfer_links(
   links,
   outcomes,

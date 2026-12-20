@@ -108,11 +108,12 @@ test_that("add_position_group joins each season's roster position without adding
   )
 })
 
-test_that("the analysis-page population builders return figures on the toy world", {
+test_that("the analysis-page population builders return figures on the fixtures", {
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("ggiraph")
-  outcomes <- example_target("outcomes")
-  roster_pos <- example_roster()
+  outcomes <- load_fixture("outcomes")
+  roster_pos <- load_fixture("roster")
   pop <- population_endings(outcomes, roster_pos)
   expect_s3_class(pop$endings, "data.frame")
   expect_true(all(pop$study_pop$group != "Position not recorded"))
@@ -163,11 +164,12 @@ test_that("the analysis-page population builders return figures on the toy world
   )
 })
 
-test_that("the exit-model figures build on the toy scores", {
+test_that("the exit-model figures build on the fixture scores", {
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("patchwork")
-  scores <- example_target("exit_model_scores")
-  predictions <- example_target("exit_model_predictions")
+  scores <- load_fixture("exit_model_scores")
+  predictions <- load_fixture("exit_model_predictions")
   expect_setequal(
     exit_state_labels()[exit_states()],
     c(
@@ -221,10 +223,10 @@ test_that("the exit-model figures build on the toy scores", {
       unique(),
     0
   )
-  # The classes argument keeps only the classes asked for, and the toy world
-  # A shortlist cannot run past its group's own rows: the one-player groups
-  # score size 1 alone, the two-player group both sizes, on every route.
+  # The classes argument keeps only the classes asked for. A shortlist cannot
+  # run past its group's own rows: a group scores each distinct size it can fill.
   rows_per_group <- predictions |>
+    dplyr::filter(.data$draft_class %in% 2023:2026) |>
     dplyr::count(.data$draft_class, .data$position_group, name = "rows")
   scored <- function(rows) length(unique(pmin(c(1, 2), rows)))
   expected <- sum(3L * vapply(rows_per_group$rows, scored, integer(1)))

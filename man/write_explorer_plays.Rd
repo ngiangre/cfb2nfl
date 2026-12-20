@@ -33,7 +33,7 @@ linger on the site.
 }
 \examples{
 \dontrun{
-dir <- write_explorer_plays(example_target("explorer_plays"), dir = tempfile())
+dir <- write_explorer_plays(load_fixture("explorer_plays"), dir = tempfile())
 list.files(dir, recursive = TRUE)
 }
 }

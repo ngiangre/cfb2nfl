@@ -27,8 +27,8 @@ from \code{team_cities}, else the abbreviation).
 \examples{
 \dontrun{
 explorer_udfa_signings(
-  example_target("outcomes"),
-  example_nfl_rosters(),
+  load_fixture("outcomes"),
+  membership_nfl_roster(load_fixture("fact_membership_season")),
   tibble::tibble(nfl_team = character(), city = character())
 )
 }

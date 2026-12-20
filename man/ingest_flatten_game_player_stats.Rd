@@ -29,7 +29,25 @@ basic period filters.
 }
 \examples{
 \dontrun{
-raw <- example_game_players_raw() # one game, nested by team
+raw <- tibble::tibble(
+  id = 401L,
+  teams = list(tibble::tibble(
+    team = "Alabama",
+    conference = "SEC",
+    homeAway = "away",
+    points = 27L,
+    categories = list(tibble::tibble(
+      name = "rushing",
+      types = list(tibble::tibble(
+        name = c("CAR", "YDS"),
+        athletes = list(
+          tibble::tibble(id = 101L, name = "Avery Brooks", stat = "18"),
+          tibble::tibble(id = 101L, name = "Avery Brooks", stat = "112")
+        )
+      ))
+    ))
+  ))
+) # one game, nested by team
 flat <- ingest_flatten_game_player_stats(raw, 2025L, 10L, "regular")
 flat[c("gameId", "team", "category", "statType", "playerId", "player", "stat")]
 }

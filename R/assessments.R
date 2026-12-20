@@ -41,9 +41,9 @@ fact_assessment_columns <- c(
 #' @examples
 #' \dontrun{
 #' build_fact_assessment(
-#'   example_recruiting(),
-#'   example_combine(),
-#'   example_picks()
+#'   load_fixture("recruiting"),
+#'   load_fixture("combine"),
+#'   load_fixture("picks")
 #' )
 #' }
 build_fact_assessment <- function(recruiting, combine, picks) {
@@ -69,7 +69,7 @@ build_fact_assessment <- function(recruiting, combine, picks) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' build_fact_assessment_recruiting(example_recruiting())
+#' build_fact_assessment_recruiting(load_fixture("recruiting"))
 #' }
 build_fact_assessment_recruiting <- function(recruiting) {
   measures <- c(
@@ -109,7 +109,7 @@ build_fact_assessment_recruiting <- function(recruiting) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' build_fact_assessment_combine(example_combine())
+#' build_fact_assessment_combine(load_fixture("combine"))
 #' }
 build_fact_assessment_combine <- function(combine) {
   measures <- c(
@@ -158,7 +158,7 @@ build_fact_assessment_combine <- function(combine) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' build_fact_assessment_picks(example_picks())
+#' build_fact_assessment_picks(load_fixture("picks"))
 #' }
 build_fact_assessment_picks <- function(picks) {
   measures <- c(

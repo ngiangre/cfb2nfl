@@ -2,30 +2,28 @@
 # compound-string splits, and the lazy-input parity of the two lazy tables.
 
 test_that("build_statistic_player_play keeps one row per athlete-play-stat", {
-  built <- build_statistic_player_play(example_target("play_stats"))
+  skip_cfbd_fixtures("play_stats")
+  play_stats <- load_fixture("play_stats")
+  built <- build_statistic_player_play(play_stats)
   expect_setequal(
     names(built),
     statistic_player_play_columns
   )
-  expect_equal(nrow(built), nrow(example_target("play_stats")))
+  expect_equal(nrow(built), nrow(play_stats))
   expect_true(all(
     built$identifier_namespace == "college_football_data_athlete"
   ))
-  expect_equal(built$statistic_value, example_target("play_stats")$stat)
+  expect_equal(built$statistic_value, play_stats$stat)
   # Lazy input gives the same table.
   expect_equal(
-    as.data.frame(build_statistic_player_play(as_lazy(example_target(
-      "play_stats"
-    )))),
+    as.data.frame(build_statistic_player_play(as_lazy(play_stats))),
     as.data.frame(built)
   )
 })
 
 test_that("build_statistic_team_game splits compound categories", {
-  gts <- example_target("game_team_stats")
-  if (is.null(gts)) {
-    skip("no toy game_team_stats target")
-  }
+  skip_cfbd_fixtures("game_team_stats")
+  gts <- load_fixture("game_team_stats")
   built <- build_statistic_team_game(gts)
   expect_setequal(names(built), statistic_team_game_columns)
   # No compound category survives unsplit.
@@ -86,8 +84,9 @@ test_that("parse_statistic_value maps placeholders to NA", {
 })
 
 test_that("build_statistic_player_game pools college and NFL and melts snaps", {
-  gps <- example_target("game_player_stats")
-  snaps <- example_nfl_snap_counts()
+  skip_cfbd_fixtures("game_player_stats")
+  gps <- load_fixture("game_player_stats")
+  snaps <- load_fixture("nfl_snap_counts")
   built <- build_statistic_player_game(gps, snaps)
   expect_setequal(names(built), statistic_player_game_columns)
   expect_setequal(
@@ -113,13 +112,20 @@ test_that("build_statistic_player_game pools college and NFL and melts snaps", {
 })
 
 test_that("build_statistic_player_season pools CFBD and NFL totals", {
+  skip_cfbd_fixtures("player_stats", "teams", "roster", "picks")
+  nfl_stats <- load_fixture("nfl_player_stats")
+  teams <- load_fixture("teams")
   built <- build_statistic_player_season(
-    example_player_stats(),
-    example_nfl_player_stats(),
+    load_fixture("player_stats"),
+    nfl_stats,
     build_dimension_organization(
-      example_teams(),
-      build_conference_tiers(example_target("statistic_player_season")),
-      build_dimension_place(example_teams(), example_roster(), example_picks())
+      teams,
+      build_conference_tiers(load_fixture("statistic_player_season")),
+      build_dimension_place(
+        teams,
+        load_fixture("roster"),
+        load_fixture("picks")
+      )
     )
   )
   expect_setequal(names(built), statistic_player_season_columns)
@@ -132,14 +138,16 @@ test_that("build_statistic_player_season pools CFBD and NFL totals", {
   expect_setequal(
     unique(nfl$statistic),
     setdiff(
-      names(example_nfl_player_stats()),
+      names(nfl_stats),
       c("gsis_id", "player_name", "season")
     )
   )
 })
 
 test_that("build_statistic_team_season moves the coach-row measures", {
-  built <- build_statistic_team_season(example_target("fact_membership_season"))
+  skip_cfbd_fixtures("fact_membership_season")
+  fact <- load_fixture("fact_membership_season")
+  built <- build_statistic_team_season(fact)
   expect_setequal(names(built), statistic_team_season_columns)
   expect_setequal(
     unique(built$statistic),
@@ -158,20 +166,26 @@ test_that("build_statistic_team_season moves the coach-row measures", {
     0L
   )
   # The fact still carries the measures; the statistic table mirrors them.
-  fact <- example_target("fact_membership_season")
   coach <- fact[fact$role == "college_head_coach", ]
-  joined <- dplyr::left_join(
-    built,
-    coach,
-    by = c("organization_key", "season"),
-    relationship = "many-to-many"
+  wins <- built[built$statistic == "wins", ]
+  # A season with two head coaches keeps one of their rows.
+  for (i in seq_len(nrow(wins))) {
+    same <- coach$organization_key == wins$organization_key[i] &
+      coach$season == wins$season[i]
+    expect_true(wins$statistic_value[i] %in% coach$head_coach_wins[same])
+  }
+  expect_equal(
+    nrow(wins),
+    nrow(dplyr::distinct(
+      coach[!is.na(coach$head_coach_wins), ],
+      organization_key,
+      season
+    ))
   )
-  wins <- joined[joined$statistic == "wins", ]
-  expect_equal(wins$statistic_value, as.numeric(wins$head_coach_wins))
 })
 
 test_that("build_statistic_player_career melts the nfl_draft_picks block", {
-  picks <- example_nfl_draft_picks()
+  picks <- load_fixture("nfl_draft_picks")
   built <- build_statistic_player_career(picks)
   expect_setequal(names(built), statistic_player_career_columns)
   expect_true(all(

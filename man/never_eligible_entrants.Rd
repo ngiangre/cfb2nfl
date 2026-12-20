@@ -25,9 +25,9 @@ A transfer CFBD split across two ids is one player, keyed by his
 }
 \examples{
 \dontrun{
-roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
 # No toy player reached the NFL before becoming draft-eligible.
-never_eligible_entrants(example_target("outcomes"), roster_pos)
+never_eligible_entrants(load_fixture("outcomes"), roster_pos)
 }
 }
 \seealso{

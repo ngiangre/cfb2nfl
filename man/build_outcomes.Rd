@@ -130,16 +130,16 @@ clock (redshirts, JUCO, late enrollees).
 \examples{
 \dontrun{
 outcomes <- build_outcomes(
-  example_target("ps_pop"),
-  example_target("career"),
-  example_recruiting(),
-  example_target("picks_nfl"),
-  example_nfl_rosters(),
-  example_target("statistic_player_season"),
-  example_nfl_draft_picks(),
+  load_fixture("ps_pop"),
+  load_fixture("career"),
+  load_fixture("recruiting"),
+  load_fixture("picks_nfl"),
+  membership_nfl_roster(load_fixture("fact_membership_season")),
+  load_fixture("statistic_player_season"),
+  load_fixture("nfl_draft_picks"),
   last_complete_draft = 2026L,
-  roster = example_target("roster_enrolled"),
-  team_season = example_target("team_season")
+  roster = load_fixture("roster_enrolled"),
+  team_season = load_fixture("team_season")
 )
 # Each player's latest season: drafted, signed undrafted, eligibility
 # exhausted with no NFL, and still playing (censored).

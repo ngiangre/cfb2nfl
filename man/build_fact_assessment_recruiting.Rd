@@ -20,7 +20,7 @@ rows keep exactly the id the source recorded; the name guard lives in
 }
 \examples{
 \dontrun{
-build_fact_assessment_recruiting(example_recruiting())
+build_fact_assessment_recruiting(load_fixture("recruiting"))
 }
 }
 \seealso{

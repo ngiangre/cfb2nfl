@@ -26,10 +26,24 @@ is written.
 }
 \examples{
 \dontrun{
-types <- clean_play_stat_types(example_play_stat_types_raw())
+play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
+types <- clean_play_stat_types(play_stat_types_raw)
 path <- tempfile(fileext = ".parquet")
 arrow::write_parquet(splice_statistic_player_play(NULL, types, path), path)
-pulled <- unnest_clock(example_play_stats_raw())
+play_stats_raw <- tibble::tibble(
+  gameId = 401L,
+  season = 2025L,
+  week = 10L,
+  team = c("Alabama", "LSU"),
+  opponent = c("LSU", "Alabama"),
+  playId = "40111",
+  clock = data.frame(minutes = c(14L, 14L), seconds = c(31L, 31L)),
+  athleteId = c("101", "201"),
+  athleteName = c("Avery Brooks", "Cole Dupree"),
+  statType = c("Rush", "Tackle"),
+  stat = c(12L, 1L)
+)
+pulled <- unnest_clock(play_stats_raw)
 first <- splice_statistic_player_play(pulled, types, path)
 arrow::write_parquet(first, path)
 revised <- dplyr::mutate(pulled, stat = c(14L, 1L))

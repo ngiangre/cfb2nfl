@@ -1,6 +1,6 @@
 # build_dimension_identifier(tables, transfer_links): one row per
 # (namespace, identifier_value) across the supplied published tables. Edge
-# cases come from the toy world (examples.R) and small synthetic tables.
+# cases come from real fixtures plus small inline rows.
 
 athlete <- "college_football_data_athlete"
 recruit <- "college_football_data_recruit"
@@ -30,19 +30,99 @@ id_columns <- list(
   outcomes = c(playerId = athlete, gsis_id = gsis)
 )
 
+# Real fixture rows plus a few inline edge cases the real cast cannot supply:
+# a transfer split across two CFBD ids (401 Troy, 402 LSU), a draft slot whose
+# name guard fails (501), a benign name variant (603), a pick with no CFBD id
+# (pre-2004), an agreeing slot, a gsis-only person and a Sports Reference-only
+# combine invitee. The extra rows keep the fixtures' own column shapes.
 toy_tables <- function() {
+  skip_if_not(
+    all(c("roster", "picks", "fact_membership_season") %in% fixture_names()),
+    "CFBD fixtures not built"
+  )
+  fact <- load_fixture("fact_membership_season")
+  org <- load_fixture("dimension_organization")
+  weekly <- membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
+  roster_rows <- tibble::tibble(
+    playerId = rep(c("401", "402", "603"), c(2, 2, 2)),
+    season = c(2022L, 2023L, 2024L, 2025L, 2024L, 2025L),
+    first_name = rep(c("Owen", "Jalen"), c(4, 2)),
+    last_name = rep(c("Reyes", "Smith"), c(4, 2)),
+    team = rep(c("Troy", "LSU", "Oregon"), each = 2)
+  )
+  pick_rows <- tibble::tibble(
+    collegeAthleteId = c(9101L, 9101L, 402L, 501L, 602L, 603L, NA),
+    year = c(2026L, 1985L, 2026L, 2026L, 2026L, 2026L, 1998L),
+    overall = c(40L, 87L, 150L, 80L, 41L, 81L, 1L),
+    round = c(2L, 4L, 5L, 3L, 2L, 3L, 1L),
+    pick = c(8L, 3L, 6L, 16L, 9L, 17L, 1L),
+    name = c(
+      "Avery Brooks",
+      "Lionel Watts",
+      "Owen Reyes",
+      "Joe Mahoney",
+      "Jalen Smith",
+      "Josh Hines-Allen",
+      "Pat Hadley"
+    ),
+    nflAthleteId = c(4430101L, 3101987L, rep(NA_integer_, 5)),
+    collegeTeam = c(
+      "Alabama",
+      "Auburn",
+      "LSU",
+      "Troy",
+      "Oregon",
+      "Kentucky",
+      NA
+    ),
+    nflTeam = c("Kansas City", "Buffalo", rep(NA_character_, 5)),
+    position = "Running Back"
+  )
+  slot_rows <- tibble::tibble(
+    season = 2026L,
+    round = c(2L, 5L, 3L, 3L),
+    pick = c(40L, 150L, 80L, 81L),
+    gsis_id = c("00-0099101", "00-0099402", "00-0099501", "00-0099603"),
+    pfr_player_id = c("BrooAv00", "ReyeOw00", "SmytJo00", "AlleJo00"),
+    pfr_player_name = c(
+      "Avery Brooks",
+      "Owen Reyes",
+      "Jordan Smyth",
+      "Josh Allen"
+    ),
+    position = "RB",
+    side = "O",
+    college = c("Alabama", "LSU", "Michigan", "Kentucky"),
+    team = c("KC", "LV", "NYJ", "TEN")
+  )
+  nfl_picks <- load_fixture("nfl_draft_picks")
   list(
-    roster = example_roster(),
-    player_stats = example_player_stats(),
-    picks = example_picks(),
-    nfl_draft_picks = example_nfl_draft_picks(),
-    combine = example_combine(),
-    recruiting = example_recruiting(),
-    coaches = example_coaches(),
-    nfl_rosters = example_nfl_rosters(),
-    nfl_rosters_weekly = example_nfl_rosters_weekly(),
-    nfl_player_stats = example_nfl_player_stats(),
-    nfl_snap_counts = example_nfl_snap_counts()
+    roster = dplyr::bind_rows(load_fixture("roster"), roster_rows),
+    player_stats = load_fixture("player_stats"),
+    picks = dplyr::bind_rows(load_fixture("picks"), pick_rows),
+    nfl_draft_picks = dplyr::bind_rows(nfl_picks, slot_rows),
+    combine = dplyr::bind_rows(
+      load_fixture("combine"),
+      tibble::tibble(
+        player_name = "Sam Ortiz",
+        pfr_id = "OrtiSa00",
+        cfb_id = "sam-ortiz-2"
+      )
+    ),
+    recruiting = load_fixture("recruiting"),
+    coaches = membership_coaches(fact, org),
+    nfl_rosters = membership_nfl_roster(fact),
+    nfl_rosters_weekly = dplyr::bind_rows(
+      weekly,
+      tibble::tibble(
+        gsis_id = "00-0099201",
+        pfr_id = "DuprCo00",
+        full_name = "Cole Dupree",
+        season = 2026L
+      )
+    ),
+    nfl_player_stats = load_fixture("nfl_player_stats"),
+    nfl_snap_counts = load_fixture("nfl_snap_counts")
   )
 }
 
@@ -79,6 +159,9 @@ test_that("every id value in each supplied table appears under its namespace", {
     for (col in names(id_columns[[tbl]])) {
       expect_true(col %in% names(tables[[tbl]]), info = paste(tbl, col))
       vals <- unique(stats::na.omit(as.character(tables[[tbl]][[col]])))
+      if (!length(vals)) {
+        next
+      }
       want <- paste(id_columns[[tbl]][[col]], vals)
       expect_true(all(want %in% have), info = paste(tbl, col))
     }
@@ -398,7 +481,9 @@ test_that("a transfer split is one person anchored on the lowest CFBD id", {
   expect_equal(key, paste0(athlete, ":401"))
   row <- x$person[x$person$person_key == key, ]
   expect_equal(row$full_name, "Owen Reyes")
-  expect_equal(row$identifier_count, 4L)
+  expect_equal(row$identifier_count, sum(x$identifier$person_key == key))
+  # Both CFBD ids, the draft-slot gsis id and the PFR id.
+  expect_gte(row$identifier_count, 4L)
 })
 
 test_that("a roster name wins over a picks name for the same person", {
@@ -492,9 +577,10 @@ test_that("contract_dimension_person catches a duplicated or missing person", {
 
 fact_table <- function() {
   x <- person_table()
+  tables <- toy_tables()
   fact <- build_fact_draft_selection(
-    example_picks(),
-    example_nfl_draft_picks(),
+    tables$picks,
+    tables$nfl_draft_picks,
     x$identifier
   )
   list(
@@ -510,7 +596,7 @@ row_of_pick <- function(fact, year, overall) {
 
 test_that("one row per pick, with the designed columns and key", {
   x <- fact_table()
-  expect_equal(nrow(x$fact), nrow(example_picks()))
+  expect_equal(nrow(x$fact), nrow(toy_tables()$picks))
   expect_named(
     x$fact,
     c(
@@ -538,22 +624,20 @@ test_that("one row per pick, with the designed columns and key", {
 
 test_that("an agreeing slot resolves to the CFBD person", {
   x <- fact_table()
-  brooks <- row_of_pick(x$fact, 2026, 40)
-  expect_true(brooks$sources_agree)
+  picks <- toy_tables()$picks
+  burrow <- row_of_pick(x$fact, 2020, 1)
+  source <- picks[picks$year == 2020 & picks$overall == 1, ]
+  expect_true(burrow$sources_agree)
   expect_equal(
-    brooks$selectee_person_key,
-    person_of(
-      x$identifier,
-      athlete,
-      "101"
-    )
+    burrow$selectee_person_key,
+    person_of(x$identifier, athlete, as.character(source$collegeAthleteId))
   )
-  expect_true(is.na(brooks$nflverse_selectee_person_key))
-  expect_equal(brooks$national_football_league_club, "Kansas City")
-  expect_equal(brooks$college_team, "Alabama")
-  expect_equal(brooks$pick_in_round, 8L)
-  expect_equal(brooks$side_of_ball, "offense")
-  expect_equal(brooks$age_at_draft, 22L)
+  expect_true(is.na(burrow$nflverse_selectee_person_key))
+  expect_equal(burrow$national_football_league_club, source$nflTeam)
+  expect_equal(burrow$college_team, source$collegeTeam)
+  expect_equal(burrow$pick_in_round, source$pick)
+  expect_equal(burrow$side_of_ball, "offense")
+  expect_false(is.na(burrow$age_at_draft))
 })
 
 test_that("the split transfer resolves to its folded person", {
@@ -604,28 +688,25 @@ test_that("a pick outside the nflverse window has no source comparison", {
   expect_true(is.na(watts$sources_agree))
   expect_equal(
     watts$selectee_person_key,
-    person_of(x$identifier, athlete, "101")
+    person_of(x$identifier, athlete, "9101")
   )
 })
 
 test_that("side_of_ball is spelled out", {
   x <- fact_table()
-  expect_setequal(
-    unique(stats::na.omit(x$fact$side_of_ball)),
-    "offense"
-  )
-  slots <- example_nfl_draft_picks()
-  slots$side <- c("O", "D", "S", "O", "O")
+  expect_true(all(
+    stats::na.omit(x$fact$side_of_ball) %in%
+      c("offense", "defense", "special_teams")
+  ))
+  tables <- toy_tables()
+  picks <- tables$picks
+  slots <- tables$nfl_draft_picks
+  slots$side <- rep_len(c("O", "D", "S"), nrow(slots))
   x2 <- person_table(
-    tables = utils::modifyList(
-      toy_tables(),
-      list(
-        nfl_draft_picks = slots
-      )
-    )
+    tables = utils::modifyList(tables, list(nfl_draft_picks = slots))
   )
   fact2 <- build_fact_draft_selection(
-    example_picks(),
+    picks,
     slots,
     x2$identifier
   )
@@ -667,7 +748,7 @@ test_that("contract_fact_draft_selection passes the toy world", {
   x <- fact_table()
   expect_true(pointblank::all_passed(contract_fact_draft_selection(
     x$fact,
-    example_picks(),
+    toy_tables()$picks,
     x$person,
     stop_on_fail = FALSE
   )))
@@ -679,7 +760,7 @@ test_that("contract_fact_draft_selection catches a bad fact", {
   ok <- function(f) {
     pointblank::all_passed(contract_fact_draft_selection(
       f,
-      example_picks(),
+      toy_tables()$picks,
       x$person,
       stop_on_fail = FALSE
     ))
@@ -728,7 +809,7 @@ test_that("contract_dimension_identifier accepts the documented exceptions", {
   expect_true(ok(variant))
   # A non-positive CFBD athlete id is a placeholder, not a person split.
   placeholder <- x$identifier
-  extra2 <- placeholder[1, ]
+  extra2 <- row_of(x$identifier, athlete, "9101")
   extra2$identifier_value <- "-42"
   extra2$link_method <- "native"
   extra2$reused_identifier <- FALSE

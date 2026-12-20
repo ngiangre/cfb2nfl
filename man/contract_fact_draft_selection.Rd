@@ -28,7 +28,7 @@ and, on a name-guard failure, the nflverse side) resolving to a
 }
 \examples{
 \dontrun{
-tables <- list(picks = example_picks(), nfl_draft_picks = example_nfl_draft_picks())
+tables <- list(picks = load_fixture("picks"), nfl_draft_picks = load_fixture("nfl_draft_picks"))
 identifier <- build_dimension_identifier(tables)
 fact <- build_fact_draft_selection(tables$picks, tables$nfl_draft_picks, identifier)
 person <- build_dimension_person(identifier, tables)

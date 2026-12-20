@@ -25,12 +25,16 @@ audit layer reports any such row inflation.
 \examples{
 \dontrun{
 ps <- build_player_season(
-  example_target("statistic_player_season"),
-  example_target("fact_membership_season")
+  load_fixture("statistic_player_season"),
+  load_fixture("fact_membership_season")
 )
-out <- link_coaches(ps, example_coaches())
-# Brooks played for Saban in 2023 and for DeBoer after.
-out[out$playerId == "101", c("season", "team", "coach_name", "wins")]
+coaches <- membership_coaches(
+  load_fixture("fact_membership_season"),
+  load_fixture("dimension_organization")
+)
+out <- link_coaches(ps, coaches)
+# Joe Burrow played for Urban Meyer at Ohio State, then Ed Orgeron at LSU.
+out[out$playerId == "3915511", c("season", "team", "coach_name", "wins")]
 }
 }
 \seealso{

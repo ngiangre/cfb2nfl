@@ -23,7 +23,7 @@ One fold's exit-model scores, pooled and per position group
 }
 \examples{
 \dontrun{
-names(example_target("exit_model_scores"))
+names(load_fixture("exit_model_scores"))
 }
 }
 \seealso{

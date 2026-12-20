@@ -35,8 +35,11 @@ Empty and \code{"NA"} strings are null, never a place.
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-build_dimension_place(e$teams, e$roster, e$picks)
+build_dimension_place(
+  load_fixture("teams"),
+  load_fixture("roster"),
+  load_fixture("picks")
+)
 }
 }
 \seealso{

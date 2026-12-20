@@ -23,8 +23,7 @@ coordinates within range. Ambiguous places are reported by the table's
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
+place <- load_fixture("dimension_place")
 pointblank::all_passed(contract_dimension_place(place, stop_on_fail = FALSE))
 }
 }

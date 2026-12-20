@@ -33,8 +33,8 @@ are often missing a venue and are not held to coverage.
 }
 \examples{
 \dontrun{
-teams <- example_teams()
-ps <- example_target("player_season")
+teams <- load_fixture("teams")
+ps <- load_fixture("player_season")
 vapply(
   contract_teams(teams, ps, stop_on_fail = FALSE),
   pointblank::all_passed,

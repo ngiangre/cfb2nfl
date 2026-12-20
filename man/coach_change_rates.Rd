@@ -28,12 +28,16 @@ out and say so.
 }
 \examples{
 \dontrun{
+coaches <- membership_coaches(
+  load_fixture("fact_membership_season"),
+  load_fixture("dimension_organization")
+)
 rd <- coach_change_reading(
-  roster_transfers(example_target("roster_enrolled"), example_target("team_season")),
-  example_coaches()
+  roster_transfers(load_fixture("roster_enrolled"), load_fixture("team_season")),
+  coaches
 )
 risk <- dplyr::left_join(
-  eligible_risk_set(example_target("outcomes")),
+  eligible_risk_set(load_fixture("outcomes")),
   dplyr::select(rd, "person_identifier", "season", "route"),
   by = c("person_identifier", "season")
 )
@@ -54,6 +58,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

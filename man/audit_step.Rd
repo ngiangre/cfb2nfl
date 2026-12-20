@@ -46,8 +46,8 @@ SHA. Row-bind the records from every step into the pipeline's audit target.
 }
 \examples{
 \dontrun{
-ps <- example_target("player_season")
-ps_coach <- example_target("ps_coach")
+ps <- load_fixture("player_season")
+ps_coach <- load_fixture("ps_coach")
 row <- audit_step(
   ps_coach,
   "link_coaches",

@@ -46,7 +46,7 @@ transfer_tier_levels <- function() {
 #' @export
 #' @examples
 #' \dontrun{
-#' events <- transfer_events(example_target("player_season_changes"))
+#' events <- transfer_events(load_fixture("player_season_changes"))
 #' events[c(
 #'   "playerId",
 #'   "season",
@@ -97,7 +97,7 @@ transfer_events <- function(player_season_changes) {
 #' @export
 #' @examples
 #' \dontrun{
-#' transfer_share_by_season(example_target("player_season_changes"), through = 2025L)
+#' transfer_share_by_season(load_fixture("player_season_changes"), through = 2025L)
 #' }
 transfer_share_by_season <- function(player_season_changes, through) {
   player_season_changes |>
@@ -127,10 +127,10 @@ transfer_share_by_season <- function(player_season_changes, through) {
 #' @export
 #' @examples
 #' \dontrun{
-#' risk <- eligible_risk_set(example_target("outcomes"))
+#' risk <- eligible_risk_set(load_fixture("outcomes"))
 #' moves <- transfer_moves(dplyr::left_join(
 #'   risk,
-#'   roster_transfers(example_target("roster_enrolled"), example_target("team_season")),
+#'   roster_transfers(load_fixture("roster_enrolled"), load_fixture("team_season")),
 #'   by = c("playerId", "season")
 #' ))
 #' table(moves$move)
@@ -172,11 +172,11 @@ transfer_moves <- function(risk) {
 #' @export
 #' @examples
 #' \dontrun{
-#' risk <- eligible_risk_set(example_target("outcomes"))
+#' risk <- eligible_risk_set(load_fixture("outcomes"))
 #' transfers <- roster_transfers(
-#'   example_target("roster_enrolled"),
-#'   example_target("team_season"),
-#'   person = dplyr::distinct(example_target("outcomes"), playerId, person_identifier)
+#'   load_fixture("roster_enrolled"),
+#'   load_fixture("team_season"),
+#'   person = dplyr::distinct(load_fixture("outcomes"), playerId, person_identifier)
 #' )
 #' join_transfers(risk, transfers)
 #' }
@@ -204,10 +204,10 @@ join_transfers <- function(risk, transfers) {
 #' @export
 #' @examples
 #' \dontrun{
-#' risk <- eligible_risk_set(example_target("outcomes"))
+#' risk <- eligible_risk_set(load_fixture("outcomes"))
 #' moves <- transfer_moves(dplyr::left_join(
 #'   risk,
-#'   roster_transfers(example_target("roster_enrolled"), example_target("team_season")),
+#'   roster_transfers(load_fixture("roster_enrolled"), load_fixture("team_season")),
 #'   by = c("playerId", "season")
 #' ))
 #' transfer_draft_rates(moves)
@@ -264,13 +264,13 @@ transfer_draft_rates <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' risk <- eligible_risk_set(example_target("outcomes"))
+#' risk <- eligible_risk_set(load_fixture("outcomes"))
 #' moves <- transfer_moves(dplyr::left_join(
 #'   risk,
-#'   roster_transfers(example_target("roster_enrolled"), example_target("team_season")),
+#'   roster_transfers(load_fixture("roster_enrolled"), load_fixture("team_season")),
 #'   by = c("playerId", "season")
 #' ))
-#' moves <- add_position_group(moves, example_target("roster_enrolled"))
+#' moves <- add_position_group(moves, load_fixture("roster_enrolled"))
 #' transfer_expected_drafted(moves)
 #' }
 transfer_expected_drafted <- function(moves) {

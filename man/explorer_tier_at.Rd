@@ -22,7 +22,7 @@ the same default as \code{\link[=build_conference_tiers]{build_conference_tiers(
 }
 \examples{
 \dontrun{
-tiers <- example_target("tiers")
+tiers <- load_fixture("tiers")
 explorer_tier_at(c("SEC", "Sun Belt", "Ivy"), c(2025L, 2025L, 2025L), tiers)
 }
 }

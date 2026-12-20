@@ -38,8 +38,13 @@ operator.
 The site build ran from the private source (`site.yaml` run 50569442306
 passed, pipeline 0.9 min, render 6.1 min), so the 30 public assets and then
 the public `data-latest` release were deleted. CI is unchanged apart from the
-token. Fork PRs get no data, so the CFBD fixtures are built in `check.yaml`
-from 16 named tables downloaded with the secret; those tests skip without
-it. The operator was not emailed: the Explorer assets stay as display of
-derived rows, a judgement call the maintainer accepted. The fine-grained token
-expires within a year and needs rotating.
+token. Fork PRs get no data, so their CFBD-fixture tests skip. The operator
+was not emailed: the Explorer assets stay as display of derived rows, a
+judgement call the maintainer accepted. The fine-grained token expires within
+a year and needs rotating.
+
+F30 slice 1b: CFBD fixtures ship as a single private release asset,
+`fixtures-cfbd.tar.gz` on `data-latest`, which `check.yaml` restores with
+`restore_cfbd_fixtures()` (one small download, no data tables or targets store
+needed). Republish it with `Rscript data-raw/publish-fixtures.R --yes --publish`
+whenever `data-raw/make-fixtures.R` changes.

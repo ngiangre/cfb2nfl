@@ -25,8 +25,8 @@ drops rows, never adds or mutates them.
 }
 \examples{
 \dontrun{
-ps_pop <- example_target("ps_pop")
-ps_tier <- example_target("ps_tier")
+ps_pop <- load_fixture("ps_pop")
+ps_tier <- load_fixture("ps_tier")
 pointblank::all_passed(contract_reused_filter(
   ps_pop,
   ps_tier,

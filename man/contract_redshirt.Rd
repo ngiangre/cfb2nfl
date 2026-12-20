@@ -23,8 +23,8 @@ design — see the function docs — so no stronger bound is asserted here.
 \examples{
 \dontrun{
 flagged <- flag_redshirt(
-  example_roster(),
-  example_target("statistic_player_season")
+  load_fixture("roster"),
+  load_fixture("statistic_player_season")
 )
 pointblank::all_passed(contract_redshirt(flagged, stop_on_fail = FALSE))
 # A season with no redshirt verdict fails.

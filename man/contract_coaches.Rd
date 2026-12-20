@@ -19,7 +19,10 @@ Data contract for cleaned coaches
 }
 \examples{
 \dontrun{
-coaches <- example_coaches()
+coaches <- membership_coaches(
+  load_fixture("fact_membership_season"),
+  load_fixture("dimension_organization")
+)
 pointblank::all_passed(contract_coaches(coaches, stop_on_fail = FALSE))
 # A coach-season with no season fails.
 pointblank::all_passed(contract_coaches(

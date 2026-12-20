@@ -44,15 +44,12 @@ players listed for two teams in one season keep the larger value.
 }
 \examples{
 \dontrun{
-con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
 cells <- stat_reporting_cells(con)
 DBI::dbDisconnect(con, shutdown = TRUE)
-# One row per drawn player-season and stat. Each standard score is 0 because
-# every toy group-season has a single player to compare with.
-cells[
-  !is.na(cells$value),
-  c("season", "player", "outcome", "label", "value", "z")
-]
+# One row per drawn player-season and stat; `value` is NA where the stat is
+# not reported.
+head(cells[c("season", "player", "outcome", "label", "value", "z")])
 }
 }
 \seealso{
@@ -69,6 +66,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

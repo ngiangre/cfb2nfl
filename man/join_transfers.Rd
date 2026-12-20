@@ -23,11 +23,11 @@ first season. A season with no roster reading keeps \code{NA}.
 }
 \examples{
 \dontrun{
-risk <- eligible_risk_set(example_target("outcomes"))
+risk <- eligible_risk_set(load_fixture("outcomes"))
 transfers <- roster_transfers(
-  example_target("roster_enrolled"),
-  example_target("team_season"),
-  person = dplyr::distinct(example_target("outcomes"), playerId, person_identifier)
+  load_fixture("roster_enrolled"),
+  load_fixture("team_season"),
+  person = dplyr::distinct(load_fixture("outcomes"), playerId, person_identifier)
 )
 join_transfers(risk, transfers)
 }
@@ -46,6 +46,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

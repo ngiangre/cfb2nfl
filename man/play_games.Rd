@@ -20,7 +20,7 @@ lazy \code{fact_play} is never fully loaded.
 }
 \examples{
 \dontrun{
-play_games(example_target("fact_play"))
+play_games(load_fixture("fact_play"))
 }
 }
 \seealso{

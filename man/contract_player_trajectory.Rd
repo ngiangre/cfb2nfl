@@ -30,9 +30,9 @@ subjects <- tibble::tibble(
 )
 spine <- build_player_trajectory(
   subjects,
-  example_roster(),
-  example_nfl_rosters(),
-  example_nfl_draft_picks()
+  load_fixture("roster"),
+  membership_nfl_roster(load_fixture("fact_membership_season")),
+  load_fixture("nfl_draft_picks")
 )
 pointblank::all_passed(contract_player_trajectory(spine, stop_on_fail = FALSE))
 # A season with no stage fails.

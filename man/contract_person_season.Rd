@@ -32,9 +32,9 @@ every row through \code{\link[=build_dimension_identifier]{build_dimension_ident
 \examples{
 \dontrun{
 pointblank::all_passed(contract_person_season(
-  example_target("person_season"),
-  example_target("outcomes"),
-  example_target("dimension_identifier"),
+  load_fixture("person_season"),
+  load_fixture("outcomes"),
+  load_fixture("dimension_identifier"),
   stop_on_fail = FALSE
 ))
 }

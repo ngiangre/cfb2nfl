@@ -32,8 +32,8 @@ empty table passes.
 \examples{
 \dontrun{
 pointblank::all_passed(contract_statistic_player_season(
-  example_target("statistic_player_season"),
-  example_roster(),
+  load_fixture("statistic_player_season"),
+  load_fixture("roster"),
   stop_on_fail = FALSE
 ))
 }

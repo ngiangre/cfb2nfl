@@ -38,7 +38,7 @@ his person's pick.
 }
 \examples{
 \dontrun{
-example_target("explorer_player_outcomes")
+load_fixture("explorer_player_outcomes")
 }
 }
 \seealso{

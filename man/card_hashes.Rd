@@ -24,9 +24,8 @@ changed since the thumbnail was saved.
 }
 \examples{
 \dontrun{
-root <- example_card_project()
-card <- file.path(root, "vignettes", "card-toy-share.qmd")
-str(card_hashes(card, root = root))
+card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
+str(card_hashes(card))
 }
 }
 \seealso{
@@ -42,6 +41,7 @@ Other card helpers:
 \code{\link[=card_functions]{card_functions()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

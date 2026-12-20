@@ -50,18 +50,13 @@ silently. Only seasons from the first \code{conference_tiers} season are kept
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+org <- load_fixture("dimension_organization")
+season <- load_fixture("fact_membership_season")
 build_fact_organization_membership(
   org,
-  e$conference_tiers,
-  e$coaches,
-  tibble::tibble(
-    season = 2022L,
-    recorded_team_name = "Oregon",
-    recorded_conference = "Pac-12"
-  )
+  load_fixture("tiers"),
+  membership_coaches(season, org),
+  load_fixture("statistic_player_season")
 )
 }
 }

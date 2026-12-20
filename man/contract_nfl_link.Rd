@@ -25,8 +25,8 @@ name-guarded match.
 }
 \examples{
 \dontrun{
-picks_nfl <- example_target("picks_nfl")
-picks <- example_picks()
+picks_nfl <- load_fixture("picks_nfl")
+picks <- load_fixture("picks")
 pointblank::all_passed(contract_nfl_link(
   picks_nfl,
   picks,

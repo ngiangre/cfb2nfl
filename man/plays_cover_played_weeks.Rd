@@ -23,8 +23,12 @@ passes; season completeness is the season-coverage contract's job.
 }
 \examples{
 \dontrun{
-plays <- example_target("plays")
-games <- example_games()
+plays <- plays_from_facts(
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
+)
+games <- load_fixture("games")
 plays_cover_played_weeks(plays, games[games$week == 10, ])
 plays_cover_played_weeks(plays, games) # week 11 of 2025 has no plays
 }

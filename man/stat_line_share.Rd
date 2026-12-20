@@ -21,9 +21,9 @@ Share of rostered player-seasons that log a stat line
 }
 \examples{
 \dontrun{
-usage <- example_target("player_usage")
-# Lee and Hollis have no box-score line in the toy games.
-stat_line_share(usage, seasons = 2025L)
+usage <- load_fixture("player_usage")
+# Players with no box-score line count in `player_seasons` but not `any_line`.
+stat_line_share(usage, seasons = 2019L)
 }
 }
 \seealso{
@@ -40,6 +40,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

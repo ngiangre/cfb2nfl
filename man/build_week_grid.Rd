@@ -21,7 +21,7 @@ scheduled but unplayed weeks. Reads \code{fact_game}.
 }
 \examples{
 \dontrun{
-build_week_grid(example_target("fact_game"), 2025L)
+build_week_grid(load_fixture("fact_game"), 2019L)
 }
 }
 \seealso{

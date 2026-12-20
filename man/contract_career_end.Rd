@@ -29,11 +29,11 @@ NFL entry, not censored).
 }
 \examples{
 \dontrun{
-career <- example_target("career")
+career <- load_fixture("career")
 ends <- career_end_status(
   career,
-  example_target("outcomes"),
-  example_target("picks_nfl"),
+  load_fixture("outcomes"),
+  load_fixture("picks_nfl"),
   last_complete_draft = 2026L
 )
 pointblank::all_passed(contract_career_end(ends, career, stop_on_fail = FALSE))

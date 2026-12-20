@@ -50,8 +50,8 @@ playoffs end in February). Week rows inherit their season's flags.
 build_dimension_season(
   college_seasons = 2025:2026,
   national_football_league_seasons = 2026L,
-  games = example_games(),
-  nfl_rosters_weekly = example_nfl_rosters_weekly()
+  games = load_fixture("games"),
+  nfl_rosters_weekly = membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
 )
 }
 }

@@ -25,11 +25,11 @@ The weekly roster source is reported through its derived membership fact.
 dir <- tempfile()
 dir.create(dir)
 arrow::write_parquet(
-  example_nfl_pbp(),
+  load_fixture("national_football_league_play_by_play"),
   file.path(dir, "national_football_league_play_by_play.parquet")
 )
 arrow::write_parquet(
-  example_nfl_participation(),
+  load_fixture("national_football_league_participation"),
   file.path(dir, "national_football_league_participation.parquet")
 )
 nfl_play_row_counts(dir)

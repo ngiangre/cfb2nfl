@@ -49,15 +49,15 @@ Labels are not joined here: they come from \code{outcomes}, keyed the same way.
 \examples{
 \dontrun{
 mt <- build_model_table(
-  example_target("player_season_changes"),
-  example_target("ps_pop"),
-  example_target("roster_enrolled"),
-  example_target("career"),
-  example_target("team_season"),
-  example_target("ps_recruit")
+  load_fixture("player_season_changes"),
+  load_fixture("ps_pop"),
+  load_fixture("roster_enrolled"),
+  load_fixture("career"),
+  load_fixture("team_season"),
+  load_fixture("ps_recruit")
 )
-# Lee's 2024 roster season has no stat line, so its stat features are NA.
-mt[mt$playerId == "102", c("season", "has_stat_line", "team", "tier", "weight")]
+# Burrow's first two roster seasons have no stat line, so their stat features are NA.
+mt[mt$playerId == "3915511", c("season", "has_stat_line", "team", "tier", "weight")]
 }
 }
 \seealso{

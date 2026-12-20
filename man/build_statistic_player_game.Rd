@@ -28,8 +28,8 @@ identifier.
 \examples{
 \dontrun{
 build_statistic_player_game(
-  example_target("game_player_stats"),
-  example_nfl_snap_counts()
+  load_fixture("game_player_stats"),
+  load_fixture("nfl_snap_counts")
 )
 }
 }

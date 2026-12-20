@@ -31,9 +31,13 @@ already names on that play (those would be shown twice).
 }
 \examples{
 \dontrun{
-tp <- example_target("explorer_text_players")
-plays <- example_target("plays")
-spp <- example_target("statistic_player_play")
+tp <- load_fixture("explorer_text_players")
+plays <- plays_from_facts(
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
+)
+spp <- load_fixture("statistic_player_play")
 pointblank::all_passed(contract_explorer_text_players(
   tp,
   plays,

@@ -21,7 +21,7 @@ totals.
 }
 \examples{
 \dontrun{
-stats <- example_nfl_player_stats()
+stats <- load_fixture("nfl_player_stats")
 pointblank::all_passed(contract_nfl_player_stats(stats, stop_on_fail = FALSE))
 # A repeated player-season breaks the key.
 pointblank::all_passed(contract_nfl_player_stats(

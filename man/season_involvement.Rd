@@ -31,8 +31,8 @@ Dame is Power (decision 0003).
 }
 \examples{
 \dontrun{
-con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-inv <- season_involvement(con, 2025L)
+con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+inv <- season_involvement(con, 2024L)
 inv$involvement[c("gameId", "player", "group", "tier_label", "share")]
 DBI::dbDisconnect(con, shutdown = TRUE)
 }
@@ -51,6 +51,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

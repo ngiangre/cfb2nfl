@@ -27,19 +27,23 @@ nulled (CFBD period 0, 37 plays in 2010-2013) are kept with no elapsed time.
 }
 \examples{
 \dontrun{
-ep <- example_target("explorer_plays")
-plays <- example_target("plays")
+ep <- load_fixture("explorer_plays")
+plays <- plays_from_facts(
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
+)
 pointblank::all_passed(contract_explorer_plays(
   ep,
   plays,
-  example_games(),
+  load_fixture("games"),
   stop_on_fail = FALSE
 ))
 # A repeated play breaks the key.
 pointblank::all_passed(contract_explorer_plays(
   rbind(ep, ep[1, ]),
   plays,
-  example_games(),
+  load_fixture("games"),
   stop_on_fail = FALSE
 ))
 }

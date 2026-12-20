@@ -1,17 +1,21 @@
-test_that("membership facts round-trip every source column in the toy world", {
-  e <- example_membership_edge()
-  place <- build_dimension_place(e$teams, e$roster, e$picks)
-  org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+edge_org <- function(e, teams = e$teams) {
+  place <- build_dimension_place(teams, e$roster, e$picks)
+  build_dimension_organization(teams, e$conference_tiers, place)
+}
+
+test_that("membership facts round-trip every source column on the edge world", {
+  e <- raw_membership_edge()
+  org <- edge_org(e)
   fact <- build_fact_membership_season(
     e$roster,
     e$coaches,
-    example_nfl_rosters(),
+    e$nfl_rosters,
     org
   )
   expect_false("person_key" %in% names(fact))
   expect_equal(membership_roster(fact, org), e$roster)
   expect_equal(membership_coaches(fact, org), e$coaches)
-  expect_equal(membership_nfl_roster(fact), example_nfl_rosters())
+  expect_equal(membership_nfl_roster(fact), e$nfl_rosters)
   expect_true(pointblank::all_passed(contract_fact_membership_season(
     fact,
     org,
@@ -20,18 +24,15 @@ test_that("membership facts round-trip every source column in the toy world", {
 })
 
 test_that("unresolved organizations keep their recorded school names", {
-  org <- example_target("dimension_organization")
-  fact <- build_fact_membership_season(
-    example_roster(),
-    example_coaches(),
-    example_nfl_rosters(),
-    org
-  )
+  e <- raw_membership_edge()
+  # Oregon is left out of the organization dimension, so its rows stay unresolved.
+  org <- edge_org(e, e$teams[e$teams$team != "Oregon", ])
+  fact <- build_fact_membership_season(e$roster, e$coaches, e$nfl_rosters, org)
   expect_true(any(
     is.na(fact$organization_key) & fact$team_name == "Oregon"
   ))
-  expect_equal(membership_roster(fact, org), example_roster())
-  expect_equal(membership_coaches(fact, org), example_coaches())
+  expect_equal(membership_roster(fact, org), e$roster)
+  expect_equal(membership_coaches(fact, org), e$coaches)
   expect_true(pointblank::all_passed(contract_fact_membership_season(
     fact,
     org,
@@ -49,8 +50,8 @@ test_that("unresolved organizations keep their recorded school names", {
 })
 
 test_that("the season fact builder rejects missing source inputs", {
-  e <- example_membership_edge()
-  org <- example_target("dimension_organization")
+  e <- raw_membership_edge()
+  org <- edge_org(e)
   expect_error(
     build_fact_membership_season(e$roster, NULL, e$nfl_rosters, org),
     "Null inputs.*coaches"
@@ -58,13 +59,12 @@ test_that("the season fact builder rejects missing source inputs", {
 })
 
 test_that("DuckDB membership readers preserve the legacy table shapes", {
-  e <- example_membership_edge()
-  place <- build_dimension_place(e$teams, e$roster, e$picks)
-  org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+  e <- raw_membership_edge()
+  org <- edge_org(e)
   fact <- build_fact_membership_season(
     e$roster,
     e$coaches,
-    example_nfl_rosters(),
+    e$nfl_rosters,
     org
   )
   con <- DBI::dbConnect(duckdb::duckdb())
@@ -84,15 +84,14 @@ test_that("DuckDB membership readers preserve the legacy table shapes", {
   )
   expect_equal(
     tibble::as_tibble(DBI::dbReadTable(con, "membership_nfl_roster")),
-    example_nfl_rosters()
+    e$nfl_rosters
   )
 })
 
 test_that("weekly membership round-trips all 17 source columns", {
-  e <- example_membership_edge()
-  place <- build_dimension_place(e$teams, e$roster, e$picks)
-  org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-  weekly <- example_nfl_rosters_weekly()
+  e <- raw_membership_edge()
+  org <- edge_org(e)
+  weekly <- e$nfl_rosters_weekly
   fact <- build_fact_membership_week(weekly, org)
   expect_false("person_key" %in% names(fact))
   expect_equal(membership_nfl_roster_weekly(fact), weekly)
@@ -153,9 +152,8 @@ test_that("weekly membership round-trips the real published table", {
 })
 
 test_that("season membership refresh scopes college players and rewrites other roles", {
-  e <- example_membership_edge()
-  place <- build_dimension_place(e$teams, e$roster, e$picks)
-  org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+  e <- raw_membership_edge()
+  org <- edge_org(e)
   previous_roster <- dplyr::bind_rows(
     e$roster,
     dplyr::mutate(e$roster[1, ], season = 2024L, jersey = 1L)
@@ -197,13 +195,15 @@ test_that("season membership refresh scopes college players and rewrites other r
       99L
   ))
   expect_equal(membership_coaches(out, org), fresh_coaches)
-  expect_equal(membership_nfl_roster(out)$status, rep("INA", 3L))
+  expect_equal(
+    membership_nfl_roster(out)$status,
+    rep("INA", nrow(e$nfl_rosters))
+  )
 })
 
 test_that("roster-only refresh preserves coach and NFL roles", {
-  e <- example_membership_edge()
-  place <- build_dimension_place(e$teams, e$roster, e$picks)
-  org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+  e <- raw_membership_edge()
+  org <- edge_org(e)
   path <- file.path(withr::local_tempdir(), "membership.parquet")
   arrow::write_parquet(
     build_fact_membership_season(e$roster, e$coaches, e$nfl_rosters, org),
@@ -221,8 +221,8 @@ test_that("roster-only refresh preserves coach and NFL roles", {
 })
 
 test_that("roster-only refresh accepts new roster columns", {
-  e <- example_membership_edge()
-  org <- example_target("dimension_organization")
+  e <- raw_membership_edge()
+  org <- edge_org(e)
   path <- file.path(withr::local_tempdir(), "membership.parquet")
   arrow::write_parquet(
     build_fact_membership_season(e$roster, e$coaches, e$nfl_rosters, org),
@@ -245,9 +245,8 @@ test_that("roster-only refresh accepts new roster columns", {
 })
 
 test_that("an empty roster pull aborts without changing the parquet", {
-  e <- example_membership_edge()
-  place <- build_dimension_place(e$teams, e$roster, e$picks)
-  org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+  e <- raw_membership_edge()
+  org <- edge_org(e)
   path <- file.path(withr::local_tempdir(), "membership.parquet")
   arrow::write_parquet(
     build_fact_membership_season(e$roster, e$coaches, e$nfl_rosters, org),
@@ -266,9 +265,8 @@ test_that("an empty roster pull aborts without changing the parquet", {
 })
 
 test_that("season membership full refresh needs no published parquet", {
-  e <- example_membership_edge()
-  place <- build_dimension_place(e$teams, e$roster, e$picks)
-  org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+  e <- raw_membership_edge()
+  org <- edge_org(e)
   fresh <- build_fact_membership_season(
     e$roster,
     e$coaches,
@@ -287,10 +285,9 @@ test_that("season membership full refresh needs no published parquet", {
 })
 
 test_that("weekly membership refresh replaces only selected NFL seasons", {
-  e <- example_membership_edge()
-  place <- build_dimension_place(e$teams, e$roster, e$picks)
-  org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-  weekly <- example_nfl_rosters_weekly()
+  e <- raw_membership_edge()
+  org <- edge_org(e)
+  weekly <- dplyr::mutate(e$nfl_rosters_weekly, season = 2026L, week = 1:2)
   old_weekly <- dplyr::bind_rows(
     dplyr::mutate(weekly, season = 2025L),
     weekly
@@ -306,7 +303,7 @@ test_that("weekly membership refresh replaces only selected NFL seasons", {
     full = FALSE
   )
 
-  expect_equal(nrow(out), 8L)
+  expect_equal(nrow(out), 2L * nrow(weekly))
   expect_equal(
     membership_nfl_roster_weekly(dplyr::filter(out, .data$season == 2025L)),
     dplyr::mutate(weekly, season = 2025L)
@@ -315,9 +312,8 @@ test_that("weekly membership refresh replaces only selected NFL seasons", {
 })
 
 test_that("weekly membership refresh honors no-op and full selectors", {
-  e <- example_membership_edge()
-  place <- build_dimension_place(e$teams, e$roster, e$picks)
-  org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+  e <- raw_membership_edge()
+  org <- edge_org(e)
   fresh <- build_fact_membership_week(e$nfl_rosters_weekly, org)
   path <- tempfile(fileext = ".parquet")
   expect_null(splice_fact_membership_week(fresh, path, seasons = integer()))

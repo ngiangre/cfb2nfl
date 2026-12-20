@@ -22,7 +22,39 @@ present here; Elo, win probability, and excitement remain double.
 }
 \examples{
 \dontrun{
-games <- clean_games(example_games_raw())
+games_raw <- tibble::tibble(
+  id = 401:402,
+  season = c(2025L, 2025L),
+  week = 10:11,
+  seasonType = c("regular", "regular"),
+  startDate = c("2025-11-08T19:30:00.000Z", "2025-11-15T17:00:00.000Z"),
+  startTimeTBD = c(FALSE, FALSE),
+  completed = c(TRUE, TRUE),
+  neutralSite = c(FALSE, FALSE),
+  conferenceGame = c(TRUE, FALSE),
+  attendance = c(102321, 21004),
+  venueId = c(3958L, 3929L),
+  venue_name = c("Tiger Stadium", "Veterans Memorial Stadium"),
+  homeId = c(99L, 2653L),
+  homeTeam = c("LSU", "Troy"),
+  homeClassification = c("fbs", "fbs"),
+  homeConference = c("SEC", "Sun Belt"),
+  homePoints = c(24L, 17L),
+  homePregameElo = c(1712, 1468),
+  homePostgameElo = c(1698, 1450),
+  homePostgameWinProbability = c(0.41, 0.22),
+  awayId = c(333L, 333L),
+  awayTeam = c("Alabama", "Alabama"),
+  awayClassification = c("fbs", "fbs"),
+  awayConference = c("SEC", "SEC"),
+  awayPoints = c(27L, 38L),
+  awayPregameElo = c(1801, 1815),
+  awayPostgameElo = c(1815, 1833),
+  awayPostgameWinProbability = c(0.59, 0.78),
+  excitementIndex = c(6.1, 2.4),
+  notes = c(NA_character_, NA_character_)
+)
+games <- clean_games(games_raw)
 games[c("id", "week", "homeTeam", "homePoints", "awayTeam", "awayPoints")]
 }
 }

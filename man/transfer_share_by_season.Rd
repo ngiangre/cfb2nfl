@@ -22,7 +22,7 @@ not bias the rate.
 }
 \examples{
 \dontrun{
-transfer_share_by_season(example_target("player_season_changes"), through = 2025L)
+transfer_share_by_season(load_fixture("player_season_changes"), through = 2025L)
 }
 }
 \seealso{
@@ -39,6 +39,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

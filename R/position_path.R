@@ -37,11 +37,11 @@
 #' @examples
 #' \dontrun{
 #' path <- build_position_path(
-#'   example_roster(),
-#'   example_recruiting(),
-#'   example_target("player_season"),
-#'   example_target("picks_nfl"),
-#'   example_nfl_draft_picks()
+#'   load_fixture("roster"),
+#'   load_fixture("recruiting"),
+#'   load_fixture("player_season"),
+#'   load_fixture("picks_nfl"),
+#'   load_fixture("nfl_draft_picks")
 #' )
 #' # Hollis's recruiting record is someone else's, so no high-school link; Brooks
 #' # is drafted, but his id is on two CFBD picks (2026 and 1985), so no NFL link.
@@ -244,9 +244,9 @@ build_position_path <- function(
 #' \dontrun{
 #' # Four non-reused ids; Brooks's pick is not counted because id 101 is on two picks.
 #' build_position_universe_counts(
-#'   example_roster(),
-#'   example_target("picks_nfl"),
-#'   recruiting = example_recruiting()
+#'   load_fixture("roster"),
+#'   load_fixture("picks_nfl"),
+#'   recruiting = load_fixture("recruiting")
 #' )
 #' }
 build_position_universe_counts <- function(

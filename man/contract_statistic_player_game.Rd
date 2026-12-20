@@ -35,9 +35,9 @@ athlete ids stay in the roster namespace. An empty table passes.
 \examples{
 \dontrun{
 pointblank::all_passed(contract_statistic_player_game(
-  example_target("statistic_player_game"),
-  example_target("fact_game"),
-  example_roster(),
+  load_fixture("statistic_player_game"),
+  load_fixture("fact_game"),
+  load_fixture("roster"),
   stop_on_fail = FALSE
 ))
 }

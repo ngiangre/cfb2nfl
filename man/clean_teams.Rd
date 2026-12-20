@@ -28,7 +28,23 @@ FBS and FCS program has one, most lower-division and phantom rows do not.
 }
 \examples{
 \dontrun{
-raw <- example_teams_raw() # Troy appears twice: once as a phantom row
+raw <- tibble::tibble(
+  id = c(2653L, 99999L),
+  school = c("Troy", "Troy"),
+  mascot = c("Trojans", NA),
+  abbreviation = c("TROY", NA),
+  conference = c("Sun Belt", NA),
+  classification = c("fbs", NA),
+  color = c("#8a2432", NA),
+  alternateColor = c("#c0c0c0", NA),
+  logo_light = c("https://a.espncdn.com/i/teamlogos/ncaa/500/2653.png", NA),
+  logo_dark = c("https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2653.png", NA),
+  venue = c("Veterans Memorial Stadium", NA),
+  city = c("Troy", NA),
+  state = c("AL", NA),
+  latitude = c(31.801, NA),
+  longitude = c(-85.952, NA)
+) # Troy appears twice: once as a phantom row
 raw[c("school", "classification", "logo_light")]
 clean_teams(raw)[c("team", "classification", "color", "latitude")]
 }

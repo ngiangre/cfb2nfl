@@ -25,15 +25,15 @@ draft has not happened); \code{unmatched} when the combine row has no athlete id
 \examples{
 \dontrun{
 linked <- link_combine(
-  example_combine(),
-  example_picks(),
-  example_target("statistic_player_season"),
-  example_target("fact_membership_season"),
-  example_roster(),
-  example_nfl_draft_picks(),
+  load_fixture("combine"),
+  load_fixture("picks"),
+  load_fixture("statistic_player_season"),
+  load_fixture("fact_membership_season"),
+  load_fixture("roster"),
+  load_fixture("nfl_draft_picks"),
   reused = "101"
 )
-status <- combine_funnel_status(linked, example_target("outcomes"))
+status <- combine_funnel_status(linked, load_fixture("outcomes"))
 status[c("player_name", "athlete_id", "funnel_status")]
 }
 }

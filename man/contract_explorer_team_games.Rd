@@ -32,8 +32,8 @@ the largest season's gzipped JSON within the first-view budget (decision
 }
 \examples{
 \dontrun{
-tg <- example_target("explorer_team_games")
-ts <- example_target("explorer_team_season")
+tg <- load_fixture("explorer_team_games")
+ts <- load_fixture("explorer_team_season")
 pointblank::all_passed(contract_explorer_team_games(
   tg,
   ts,

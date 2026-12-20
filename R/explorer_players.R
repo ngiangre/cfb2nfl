@@ -164,8 +164,8 @@ explorer_outcome_lanes <- function() {
 #' @examples
 #' \dontrun{
 #' explorer_nfl_team_cities(
-#'   example_target("picks_nfl"),
-#'   example_nfl_rosters()
+#'   load_fixture("picks_nfl"),
+#'   membership_nfl_roster(load_fixture("fact_membership_season"))
 #' )
 #' }
 explorer_nfl_team_cities <- function(picks_nfl, nfl_rosters) {
@@ -203,8 +203,8 @@ explorer_nfl_team_cities <- function(picks_nfl, nfl_rosters) {
 #' @examples
 #' \dontrun{
 #' explorer_udfa_signings(
-#'   example_target("outcomes"),
-#'   example_nfl_rosters(),
+#'   load_fixture("outcomes"),
+#'   membership_nfl_roster(load_fixture("fact_membership_season")),
 #'   tibble::tibble(nfl_team = character(), city = character())
 #' )
 #' }
@@ -282,7 +282,7 @@ explorer_round_outcome <- function(round) {
 #' @export
 #' @examples
 #' \dontrun{
-#' example_target("explorer_player_outcomes")
+#' load_fixture("explorer_player_outcomes")
 #' }
 build_explorer_player_outcomes <- function(
   career_end,
@@ -383,7 +383,7 @@ build_explorer_player_outcomes <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' explorer_player_groups(example_roster())
+#' explorer_player_groups(load_fixture("roster"))
 #' }
 explorer_player_groups <- function(roster) {
   seasons <- roster |>
@@ -501,7 +501,7 @@ explorer_percentile <- function(x, reverse = FALSE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' ps <- example_target("explorer_player_seasons")
+#' ps <- load_fixture("explorer_player_seasons")
 #' ps[c("pos", "player_id", "name", "season", "team", "tier", "outcome")]
 #' }
 build_explorer_player_seasons <- function(
@@ -803,7 +803,7 @@ build_explorer_player_seasons <- function(
 #' @examples
 #' \dontrun{
 #' paths <- write_explorer_players(
-#'   example_target("explorer_player_seasons"),
+#'   load_fixture("explorer_player_seasons"),
 #'   dir = tempfile()
 #' )
 #' basename(paths)

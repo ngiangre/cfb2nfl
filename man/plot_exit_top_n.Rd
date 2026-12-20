@@ -32,9 +32,9 @@ the tooltips carry the group's own rate for the route.
 \examples{
 \dontrun{
 plot_exit_top_n(
-  example_target("exit_model_predictions"),
-  sizes = c(1, 3),
-  classes = 2026
+  load_fixture("exit_model_predictions"),
+  sizes = 1,
+  classes = 2022:2025
 )
 }
 }
@@ -52,6 +52,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

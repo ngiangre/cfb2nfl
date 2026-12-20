@@ -23,9 +23,9 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' stats <- example_target("statistic_player_season") # long: one row per stat
+#' stats <- load_fixture("statistic_player_season") # long: one row per stat
 #' nrow(stats)
-#' build_player_season(stats, example_target("fact_membership_season"))
+#' build_player_season(stats, load_fixture("fact_membership_season"))
 #' }
 build_player_season <- function(
   statistic_player_season,
@@ -88,12 +88,16 @@ build_player_season <- function(
 #' @examples
 #' \dontrun{
 #' ps <- build_player_season(
-#'   example_target("statistic_player_season"),
-#'   example_target("fact_membership_season")
+#'   load_fixture("statistic_player_season"),
+#'   load_fixture("fact_membership_season")
 #' )
-#' out <- link_coaches(ps, example_coaches())
-#' # Brooks played for Saban in 2023 and for DeBoer after.
-#' out[out$playerId == "101", c("season", "team", "coach_name", "wins")]
+#' coaches <- membership_coaches(
+#'   load_fixture("fact_membership_season"),
+#'   load_fixture("dimension_organization")
+#' )
+#' out <- link_coaches(ps, coaches)
+#' # Joe Burrow played for Urban Meyer at Ohio State, then Ed Orgeron at LSU.
+#' out[out$playerId == "3915511", c("season", "team", "coach_name", "wins")]
 #' }
 link_coaches <- function(player_season, coaches) {
   # The spelled-out ps-chain column names (decision 0062): the coaches table
@@ -134,14 +138,14 @@ link_coaches <- function(player_season, coaches) {
 #' @export
 #' @examples
 #' \dontrun{
-#' stats <- example_target("statistic_player_season")
+#' stats <- load_fixture("statistic_player_season")
 #' tiers <- build_conference_tiers(stats)
 #' out <- link_tiers(
-#'   build_player_season(stats, example_target("fact_membership_season")),
+#'   build_player_season(stats, load_fixture("fact_membership_season")),
 #'   tiers
 #' )
-#' # Dupree moves from a Group of 5 school to a Power school in 2024.
-#' out[out$playerId == "201", c("season", "team", "conference", "tier_label")]
+#' # Joe Burrow moves from Ohio State to LSU in 2018.
+#' out[out$playerId == "3915511", c("season", "team", "conference", "tier_label")]
 #' }
 link_tiers <- function(player_season, tiers) {
   player_season |>
@@ -405,10 +409,10 @@ recruit_link_method <- function(
 #' @examples
 #' \dontrun{
 #' ps <- build_player_season(
-#'   example_target("statistic_player_season"),
-#'   example_target("fact_membership_season")
+#'   load_fixture("statistic_player_season"),
+#'   load_fixture("fact_membership_season")
 #' )
-#' out <- link_recruiting(ps, example_recruiting())
+#' out <- link_recruiting(ps, load_fixture("recruiting"))
 #' # Id 301's recruit is Jordan Hollins, not Drew Hollis: no rating attaches.
 #' dplyr::distinct(out, playerId, player, recruit_matched, hs_stars, hs_rating)
 #' }
@@ -488,15 +492,15 @@ link_recruiting <- function(player_season, recruiting) {
 #' @examples
 #' \dontrun{
 #' subjects <- tibble::tibble(
-#'   who = c("Avery Brooks", "Cole Dupree"),
-#'   cfb_athlete_id = c("101", "201"),
-#'   gsis_id = c("00-0099101", "00-0099201")
+#'   who = c("Joe Burrow", "Cam Ward"),
+#'   cfb_athlete_id = c("3915511", "4688380"),
+#'   gsis_id = c("00-0036442", "00-0040676")
 #' )
 #' spine <- build_player_trajectory(
 #'   subjects,
-#'   example_roster(),
-#'   example_nfl_rosters(),
-#'   example_nfl_draft_picks()
+#'   load_fixture("roster"),
+#'   membership_nfl_roster(load_fixture("fact_membership_season")),
+#'   load_fixture("nfl_draft_picks")
 #' )
 #' spine[c("who", "season", "team", "stage", "drafted", "draft_overall")]
 #' }
@@ -602,9 +606,9 @@ build_player_trajectory <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' picks_nfl <- link_nfl_draft(example_picks(), example_nfl_draft_picks())
-#' rosters <- example_nfl_rosters()
-#' stats <- example_target("statistic_player_season")
+#' picks_nfl <- link_nfl_draft(load_fixture("picks"), load_fixture("nfl_draft_picks"))
+#' rosters <- membership_nfl_roster(load_fixture("fact_membership_season"))
+#' stats <- load_fixture("statistic_player_season")
 #' cols <- c("nfl_status", "nfl_match_method", "gsis_id", "draft_overall")
 #' # Drafted: bridged by draft slot.
 #' brooks <- tibble::tibble(
@@ -837,7 +841,7 @@ resolve_nfl_outcome <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' out <- link_nfl_draft(example_picks(), example_nfl_draft_picks())
+#' out <- link_nfl_draft(load_fixture("picks"), load_fixture("nfl_draft_picks"))
 #' # The 2026 pick matches its nflverse slot and name; the 1985 pick has no slot.
 #' out[c("year", "overall", "name", "gsis_id", "nfl_games", "nfl_matched")]
 #' }
@@ -910,9 +914,12 @@ link_nfl_draft <- function(picks, nfl_draft_picks) {
 #' @export
 #' @examples
 #' \dontrun{
-#' picks <- example_picks()
-#' roster <- example_roster()
-#' coaches <- example_coaches()
+#' picks <- load_fixture("picks")
+#' roster <- load_fixture("roster")
+#' coaches <- membership_coaches(
+#'   load_fixture("fact_membership_season"),
+#'   load_fixture("dimension_organization")
+#' )
 #' # Credit for the finished product: the coach of Brooks's final season.
 #' link_coaches_picks(picks, roster, coaches, rule = "last")[c(
 #'   "year",
@@ -1036,13 +1043,13 @@ link_coaches_picks <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' # Cole Dupree, as if CFBD had given his Troy seasons their own id.
-#' outcomes <- example_target("outcomes")
-#' roster <- example_roster()
-#' troy <- outcomes$playerId == "201" & outcomes$team == "Troy"
-#' outcomes$playerId[troy] <- "202"
-#' outcomes$national_football_league_entry_event[troy] <- FALSE
-#' roster$playerId[roster$playerId == "201" & roster$team == "Troy"] <- "202"
+#' # Joe Burrow, as if CFBD had given his Ohio State seasons their own id.
+#' outcomes <- load_fixture("outcomes")
+#' roster <- load_fixture("roster")
+#' early <- outcomes$playerId == "3915511" & outcomes$team == "Ohio State"
+#' outcomes$playerId[early] <- "3915512"
+#' outcomes$national_football_league_entry_event[early] <- FALSE
+#' roster$playerId[roster$playerId == "3915511" & roster$team == "Ohio State"] <- "3915512"
 #' link_transfer_ids(outcomes, roster)
 #' }
 link_transfer_ids <- function(

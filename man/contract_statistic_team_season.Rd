@@ -24,8 +24,8 @@ seasons stay in the stats window.
 \examples{
 \dontrun{
 pointblank::all_passed(contract_statistic_team_season(
-  example_target("statistic_team_season"),
-  example_target("dimension_organization"),
+  load_fixture("statistic_team_season"),
+  load_fixture("dimension_organization"),
   stop_on_fail = FALSE
 ))
 }

@@ -41,7 +41,7 @@ another's.
 \examples{
 \dontrun{
 plot_exit_probabilities(
-  example_target("exit_model_predictions"),
+  load_fixture("exit_model_predictions"),
   show = "average"
 )
 }
@@ -60,6 +60,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

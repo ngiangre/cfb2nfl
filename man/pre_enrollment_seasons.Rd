@@ -49,16 +49,16 @@ line before his class was in college then, so it is the class that is wrong
 }
 \examples{
 \dontrun{
-# CFBD lists Brooks on the 2022 roster, a year before his 2023 class: a
+# CFBD lists Joe Burrow on the 2013 roster, a year before his 2014 class: a
 # static copy of his later record.
-roster <- example_roster()
+roster <- load_fixture("roster")
 copy <- dplyr::mutate(
-  roster[roster$playerId == "101" & roster$season == 2023, ],
-  season = 2022L
+  roster[roster$playerId == "3915511" & roster$season == 2014, ],
+  season = 2013L
 )
 roster <- dplyr::bind_rows(copy, roster)
-pre_enrollment_seasons(roster, example_recruiting())
-nrow(roster) - nrow(drop_pre_enrollment(roster, example_recruiting()))
+pre_enrollment_seasons(roster, load_fixture("recruiting"))
+nrow(roster) - nrow(drop_pre_enrollment(roster, load_fixture("recruiting")))
 }
 }
 \seealso{

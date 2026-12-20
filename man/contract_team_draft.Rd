@@ -46,12 +46,12 @@ no roster season before the draft cannot be credited).
 }
 \examples{
 \dontrun{
-td <- example_target("team_draft")
-exits <- example_target("exits")
+td <- load_fixture("team_draft")
+exits <- load_fixture("exits")
 pointblank::all_passed(contract_team_draft(
   td,
   exits,
-  example_picks(),
+  load_fixture("picks"),
   character(),
   stop_on_fail = FALSE
 ))
@@ -59,7 +59,7 @@ pointblank::all_passed(contract_team_draft(
 pointblank::all_passed(contract_team_draft(
   rbind(td, td[1, ]),
   exits,
-  example_picks(),
+  load_fixture("picks"),
   character(),
   stop_on_fail = FALSE
 ))

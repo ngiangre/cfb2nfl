@@ -23,19 +23,22 @@ tenure bin, and flags the coaches whose draftees are in \code{producer_ids}.
 }
 \examples{
 \dontrun{
-coaches <- example_coaches()
+coaches <- membership_coaches(
+  load_fixture("fact_membership_season"),
+  load_fixture("dimension_organization")
+)
 links <- coach_draftee_links(
-  example_picks(),
-  example_roster(),
+  load_fixture("picks"),
+  load_fixture("roster"),
   coaches,
   rule = "any"
 )
-# Saban and DeBoer each coached a draftee (Brooks, 2026).
+# Coaches of the draftees in the fixtures, over their coaching seasons.
 coach_tenure(
   coaches,
   producer_ids = unique(links$coach_id),
-  from = 2022L,
-  to = 2025L
+  from = 2014L,
+  to = 2024L
 )
 }
 }
@@ -53,6 +56,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

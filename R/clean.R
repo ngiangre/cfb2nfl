@@ -19,7 +19,32 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' raw <- example_picks_raw()
+#' raw <- tibble::tibble(
+#'   collegeAthleteId = c(101L, 101L),
+#'   collegeId = c(333L, 2L),
+#'   nflTeamId = c(12L, 2L),
+#'   nflAthleteId = c(4430101L, 3101987L),
+#'   collegeTeam = c("Alabama", "Auburn"),
+#'   collegeConference = c("SEC", "SEC"),
+#'   nflTeam = c("Kansas City", "Buffalo"),
+#'   year = c(2026L, 1985L),
+#'   overall = c(40L, 87L),
+#'   round = c(2L, 4L),
+#'   pick = c(8L, 3L),
+#'   name = c("Avery Brooks", "Lionel Watts"),
+#'   position = c("Running Back", "Linebacker"),
+#'   height = c(71L, 74L),
+#'   weight = c(215L, 230L),
+#'   preDraftRanking = c(52L, NA),
+#'   preDraftPositionRanking = c(4L, NA),
+#'   preDraftGrade = c(78L, NA),
+#'   hometownInfo_city = c("Mobile", "Opelika"),
+#'   hometownInfo_state = c("AL", "AL"),
+#'   hometownInfo_country = c("USA", "USA"),
+#'   hometownInfo_latitude = c(30.695, 32.645),
+#'   hometownInfo_longitude = c(-88.04, -85.378),
+#'   hometownInfo_countyFips = c("01097", "01081")
+#' )
 #' clean_picks(raw)[c("collegeAthleteId", "playerId", "year", "name", "drafted")]
 #' }
 clean_picks <- function(picks) {
@@ -47,7 +72,18 @@ clean_picks <- function(picks) {
 #' @export
 #' @examples
 #' \dontrun{
-#' stats <- clean_player_stats(example_player_stats_raw())
+#' player_stats_raw <- tibble::tibble(
+#'   season = 2022:2025,
+#'   playerId = c("201", "201", "201", "201"),
+#'   player = c("Cole Dupree", "Cole Dupree", "Cole Dupree", "Cole Dupree"),
+#'   position = c("LB", "LB", "LB", "LB"),
+#'   team = c("Troy", "Troy", "LSU", "LSU"),
+#'   conference = c("Sun Belt", "Sun Belt", "SEC", "SEC"),
+#'   category = c("defensive", "defensive", "defensive", "defensive"),
+#'   statType = c("TOT", "TOT", "TOT", "TOT"),
+#'   stat = c("38", "71", "64", "88")
+#' )
+#' stats <- clean_player_stats(player_stats_raw)
 #' dplyr::filter(stats, playerId == "201")
 #' }
 clean_player_stats <- function(player_stats) {
@@ -73,7 +109,22 @@ clean_player_stats <- function(player_stats) {
 #' @export
 #' @examples
 #' \dontrun{
-#' coaches <- clean_coaches(example_coaches_raw())
+#' coaches_raw <- tibble::tibble(
+#'   id = c(1L, 1L, 2L, 2L),
+#'   firstName = c("Nick", "Nick", "Kalen", "Kalen"),
+#'   lastName = c("Saban", "Saban", "DeBoer", "DeBoer"),
+#'   seasons_school = c("Alabama", "Alabama", "Alabama", "Alabama"),
+#'   seasons_conference = c("SEC", "SEC", "SEC", "SEC"),
+#'   seasons_year = 2022:2025,
+#'   seasons_games = c(13L, 13L, 13L, 13L),
+#'   seasons_wins = c(11L, 12L, 9L, 10L),
+#'   seasons_losses = c(2L, 1L, 4L, 3L),
+#'   seasons_srs = c(25.1, 22.4, 18.9, 21),
+#'   seasons_spOverall = c(21.5, 19.8, 17.2, 19.4),
+#'   seasons_spOffense = c(28.3, 25, 20.1, 24.6),
+#'   seasons_spDefense = c(14.7, 14.6, 14.3, 14.2)
+#' )
+#' coaches <- clean_coaches(coaches_raw)
 #' dplyr::filter(coaches, school == "Alabama")
 #' }
 clean_coaches <- function(coaches) {
@@ -116,7 +167,23 @@ clean_coaches <- function(coaches) {
 #' @export
 #' @examples
 #' \dontrun{
-#' raw <- example_teams_raw() # Troy appears twice: once as a phantom row
+#' raw <- tibble::tibble(
+#'   id = c(2653L, 99999L),
+#'   school = c("Troy", "Troy"),
+#'   mascot = c("Trojans", NA),
+#'   abbreviation = c("TROY", NA),
+#'   conference = c("Sun Belt", NA),
+#'   classification = c("fbs", NA),
+#'   color = c("#8a2432", NA),
+#'   alternateColor = c("#c0c0c0", NA),
+#'   logo_light = c("https://a.espncdn.com/i/teamlogos/ncaa/500/2653.png", NA),
+#'   logo_dark = c("https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2653.png", NA),
+#'   venue = c("Veterans Memorial Stadium", NA),
+#'   city = c("Troy", NA),
+#'   state = c("AL", NA),
+#'   latitude = c(31.801, NA),
+#'   longitude = c(-85.952, NA)
+#' ) # Troy appears twice: once as a phantom row
 #' raw[c("school", "classification", "logo_light")]
 #' clean_teams(raw)[c("team", "classification", "color", "latitude")]
 #' }
@@ -168,7 +235,20 @@ clean_teams <- function(teams) {
 #' @export
 #' @examples
 #' \dontrun{
-#' raw <- example_roster_raw()
+#' raw <- tibble::tibble(
+#'   id = c(102L, 102L, 102L),
+#'   firstName = c("Marcus", "Marcus", "Marcus"),
+#'   lastName = c("Lee", "Lee", "Lee"),
+#'   team = c("Alabama", "Alabama", "Alabama"),
+#'   position = c("QB", "QB", "QB"),
+#'   height = c(75L, 75L, 75L),
+#'   weight = c(0L, 0L, 0L),
+#'   jersey = c(12L, 12L, 12L),
+#'   class_year = 1:3,
+#'   homeCity = c("Tuscaloosa", "Tuscaloosa", "Tuscaloosa"),
+#'   homeState = c("AL", "AL", "AL"),
+#'   season = 2024:2026
+#' )
 #' roster <- clean_roster(raw)
 #' # Marcus Lee's placeholder weight of 0 becomes NA.
 #' roster[roster$playerId == "102", c("playerId", "season", "team", "weight")]
@@ -249,7 +329,16 @@ clean_roster <- function(roster) {
 #' @export
 #' @examples
 #' \dontrun{
-#' raw <- example_recruiting_raw() # Pat Quinn has no athlete id
+#' raw <- tibble::tibble(
+#'   athleteId = c("301", NA),
+#'   name = c("Jordan Hollins", "Pat Quinn"),
+#'   year = c(2022L, 2022L),
+#'   stars = c(3L, 3L),
+#'   rating = c(0.8571, 0.8433),
+#'   ranking = c(1290L, 1622L),
+#'   position = c("WR", "OT"),
+#'   committedTo = c("Troy", "Troy")
+#' ) # Pat Quinn has no athlete id
 #' clean_recruiting(raw)[c(
 #'   "playerId",
 #'   "recruit_name",
@@ -333,7 +422,43 @@ clean_recruiting_duplicates <- function(recruiting) {
 #' @export
 #' @examples
 #' \dontrun{
-#' picks <- clean_nfl_draft_picks(example_nfl_draft_picks_raw())
+#' nfl_draft_picks_raw <- tibble::tibble(
+#'   season = c(2026L, 2026L),
+#'   round = c(2L, 2L),
+#'   pick = 40:41,
+#'   team = c("KC", "BUF"),
+#'   gsis_id = c("00-0099101", "00-0099777"),
+#'   pfr_player_id = c("BrooAv00", "SmitJa00"),
+#'   cfb_player_id = c("avery-brooks-1", "jalen-smith-9"),
+#'   pfr_player_name = c("Avery Brooks", "Jalen Smith"),
+#'   position = c("RB", "WR"),
+#'   side = c("O", "O"),
+#'   college = c("Alabama", "Oregon"),
+#'   age = c(22L, 22L),
+#'   to = c(2026L, 2026L),
+#'   hof = c(FALSE, FALSE),
+#'   allpro = c(0L, 0L),
+#'   probowls = c(0L, 0L),
+#'   seasons_started = c(0L, 0L),
+#'   w_av = c(2L, 2L),
+#'   dr_av = c(2L, 2L),
+#'   games = 11:10,
+#'   pass_completions = c(0L, 0L),
+#'   pass_attempts = c(0L, 0L),
+#'   pass_yards = c(0L, 0L),
+#'   pass_tds = c(0L, 0L),
+#'   pass_ints = c(0L, 0L),
+#'   rush_atts = c(96L, 2L),
+#'   rush_yards = c(431L, 9L),
+#'   rush_tds = c(3L, 0L),
+#'   receptions = c(14L, 38L),
+#'   rec_yards = c(102L, 512L),
+#'   rec_tds = c(0L, 3L),
+#'   def_solo_tackles = c(0L, 0L),
+#'   def_ints = c(0L, 0L),
+#'   def_sacks = c(0, 0)
+#' )
+#' picks <- clean_nfl_draft_picks(nfl_draft_picks_raw)
 #' picks[c("season", "round", "pick", "gsis_id", "pfr_player_name", "games")]
 #' }
 clean_nfl_draft_picks <- function(nfl_draft_picks) {
@@ -421,7 +546,26 @@ combine_ranges <- list(
 #' @export
 #' @examples
 #' \dontrun{
-#' raw <- example_combine_raw()
+#' raw <- tibble::tibble(
+#'   season = c(2026L, 2026L, 2026L),
+#'   player_name = c("Avery Brooks", "Cole Dupree", "Sam Ortiz"),
+#'   pos = c("RB", "LB", "DT"),
+#'   school = c("Alabama", "Louisiana State", "Florida St."),
+#'   ht = c("5-11", "6-1", "6-3"),
+#'   wt = c(214, 231, 305),
+#'   forty = c(4.46, 4.71, 3.2),
+#'   bench = c(19L, 22L, 31L),
+#'   vertical = c(36.5, 33, 29),
+#'   broad_jump = c(124, 116, 104),
+#'   cone = c(7.01, 7.12, NA),
+#'   shuttle = c(4.22, 4.31, NA),
+#'   draft_year = c(2026L, NA, 2019L),
+#'   draft_round = c(2L, NA, 6L),
+#'   draft_ovr = c(40L, NA, 201L),
+#'   draft_team = c("Kansas City Chiefs", NA, "Denver Broncos"),
+#'   pfr_id = c("BrooAv00", "DuprCo00", "OrtiSa00"),
+#'   cfb_id = c("avery-brooks-1", "cole-dupree-1", "sam-ortiz-2")
+#' )
 #' raw[c("player_name", "ht", "forty", "draft_year")]
 #' # Height to inches; an impossible 3.2 s forty and a namesake's 2019
 #' # draft slot become NA.
@@ -492,7 +636,20 @@ clean_combine <- function(combine) {
 #' @export
 #' @examples
 #' \dontrun{
-#' raw <- example_nfl_rosters_raw() # Brooks appears in two weekly rows
+#' raw <- tibble::tibble(
+#'   season = c(2026L, 2026L, 2026L),
+#'   team = c("KC", "KC", "NO"),
+#'   position = c("RB", "RB", "LB"),
+#'   full_name = c("Avery Brooks", "Avery Brooks", "Cole Dupree"),
+#'   gsis_id = c("00-0099101", "00-0099101", "00-0099201"),
+#'   status = c("ACT", "ACT", "DEV"),
+#'   years_exp = c(0L, 0L, 0L),
+#'   height = c(71, 71, 73),
+#'   weight = c(215L, 215L, 232L),
+#'   college = c("Alabama", "Alabama", "LSU"),
+#'   jersey_number = c(24L, 24L, 48L),
+#'   rookie_year = c(2026L, 2026L, 2026L)
+#' ) # Brooks appears in two weekly rows
 #' clean_nfl_rosters(raw)[c(
 #'   "gsis_id",
 #'   "season",
@@ -774,7 +931,29 @@ clean_nfl_rosters_weekly <- function(nfl_rosters_weekly) {
 #' @export
 #' @examples
 #' \dontrun{
-#' weekly <- example_nfl_player_stats_raw() # three regular-season weeks
+#' nfl_player_stats_raw <- tibble::tibble(
+#'   player_id = c("00-0099101", "00-0099101", "00-0099101"),
+#'   player_display_name = c("Avery Brooks", "Avery Brooks", "Avery Brooks"),
+#'   season = c(2026L, 2026L, 2026L),
+#'   week = 1:3,
+#'   season_type = c("REG", "REG", "REG"),
+#'   completions = c(0L, 0L, 0L),
+#'   attempts = c(0L, 0L, 0L),
+#'   passing_yards = c(0, 0, 0),
+#'   passing_tds = c(0L, 0L, 0L),
+#'   passing_interceptions = c(0L, 0L, 0L),
+#'   carries = c(8L, 11L, 14L),
+#'   rushing_yards = c(31, 52, 66),
+#'   rushing_tds = c(0L, 1L, 0L),
+#'   targets = c(1L, 2L, 2L),
+#'   receptions = c(1L, 2L, 1L),
+#'   receiving_yards = c(6, 14, 9),
+#'   receiving_tds = c(0L, 0L, 0L),
+#'   def_tackles_solo = c(0L, 0L, 0L),
+#'   def_sacks = c(0, 0, 0),
+#'   def_interceptions = c(0L, 0L, 0L)
+#' )
+#' weekly <- nfl_player_stats_raw # three regular-season weeks
 #' clean_nfl_player_stats(weekly)[c(
 #'   "gsis_id",
 #'   "season",
@@ -851,7 +1030,39 @@ clean_nfl_player_stats <- function(nfl_player_stats) {
 #' @export
 #' @examples
 #' \dontrun{
-#' games <- clean_games(example_games_raw())
+#' games_raw <- tibble::tibble(
+#'   id = 401:402,
+#'   season = c(2025L, 2025L),
+#'   week = 10:11,
+#'   seasonType = c("regular", "regular"),
+#'   startDate = c("2025-11-08T19:30:00.000Z", "2025-11-15T17:00:00.000Z"),
+#'   startTimeTBD = c(FALSE, FALSE),
+#'   completed = c(TRUE, TRUE),
+#'   neutralSite = c(FALSE, FALSE),
+#'   conferenceGame = c(TRUE, FALSE),
+#'   attendance = c(102321, 21004),
+#'   venueId = c(3958L, 3929L),
+#'   venue_name = c("Tiger Stadium", "Veterans Memorial Stadium"),
+#'   homeId = c(99L, 2653L),
+#'   homeTeam = c("LSU", "Troy"),
+#'   homeClassification = c("fbs", "fbs"),
+#'   homeConference = c("SEC", "Sun Belt"),
+#'   homePoints = c(24L, 17L),
+#'   homePregameElo = c(1712, 1468),
+#'   homePostgameElo = c(1698, 1450),
+#'   homePostgameWinProbability = c(0.41, 0.22),
+#'   awayId = c(333L, 333L),
+#'   awayTeam = c("Alabama", "Alabama"),
+#'   awayClassification = c("fbs", "fbs"),
+#'   awayConference = c("SEC", "SEC"),
+#'   awayPoints = c(27L, 38L),
+#'   awayPregameElo = c(1801, 1815),
+#'   awayPostgameElo = c(1815, 1833),
+#'   awayPostgameWinProbability = c(0.59, 0.78),
+#'   excitementIndex = c(6.1, 2.4),
+#'   notes = c(NA_character_, NA_character_)
+#' )
+#' games <- clean_games(games_raw)
 #' games[c("id", "week", "homeTeam", "homePoints", "awayTeam", "awayPoints")]
 #' }
 clean_games <- function(games) {
@@ -905,8 +1116,22 @@ clean_games <- function(games) {
 #' @export
 #' @examples
 #' \dontrun{
+#' game_teams_raw <- tibble::tibble(
+#'   id = 401L,
+#'   teams = list(tibble::tibble(
+#'     teamId = 333L,
+#'     team = "Alabama",
+#'     conference = "SEC",
+#'     homeAway = "away",
+#'     points = 27L,
+#'     stats = list(tibble::tibble(
+#'       category = c("rushingYards", "totalYards"),
+#'       stat = c("187", "402")
+#'     ))
+#'   ))
+#' )
 #' flat <- ingest_flatten_game_team_stats(
-#'   example_game_teams_raw(),
+#'   game_teams_raw,
 #'   2025L,
 #'   10L,
 #'   "regular"
@@ -945,8 +1170,27 @@ clean_game_team_stats <- function(game_team_stats) {
 #' @export
 #' @examples
 #' \dontrun{
+#' game_players_raw <- tibble::tibble(
+#'   id = 401L,
+#'   teams = list(tibble::tibble(
+#'     team = "Alabama",
+#'     conference = "SEC",
+#'     homeAway = "away",
+#'     points = 27L,
+#'     categories = list(tibble::tibble(
+#'       name = "rushing",
+#'       types = list(tibble::tibble(
+#'         name = c("CAR", "YDS"),
+#'         athletes = list(
+#'           tibble::tibble(id = 101L, name = "Avery Brooks", stat = "18"),
+#'           tibble::tibble(id = 101L, name = "Avery Brooks", stat = "112")
+#'         )
+#'       ))
+#'     ))
+#'   ))
+#' )
 #' flat <- ingest_flatten_game_player_stats(
-#'   example_game_players_raw(),
+#'   game_players_raw,
 #'   2025L,
 #'   10L,
 #'   "regular"
@@ -1018,7 +1262,12 @@ with_cols <- function(x, cols) {
 #' @export
 #' @examples
 #' \dontrun{
-#' clean_play_types(example_play_types_raw())
+#' play_types_raw <- tibble::tibble(
+#'   id = c(3L, 5L),
+#'   text = c("Pass Incompletion", "Rush"),
+#'   abbreviation = c(NA, "RUSH")
+#' )
+#' clean_play_types(play_types_raw)
 #' }
 clean_play_types <- function(play_types) {
   play_types |>
@@ -1040,7 +1289,8 @@ clean_play_types <- function(play_types) {
 #' @export
 #' @examples
 #' \dontrun{
-#' clean_play_stat_types(example_play_stat_types_raw())
+#' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
+#' clean_play_stat_types(play_stat_types_raw)
 #' }
 clean_play_stat_types <- function(play_stat_types) {
   play_stat_types |>
@@ -1075,8 +1325,26 @@ clean_play_stat_types <- function(play_stat_types) {
 #' @export
 #' @examples
 #' \dontrun{
-#' raw <- ingest_flatten_plays(example_plays_raw(), 2025L, 10L, "regular")
-#' plays <- clean_plays(raw, clean_play_types(example_play_types_raw()))
+#' plays_raw <- tibble::tibble(
+#'   gameId = 401L,
+#'   id = c("40111", "40112"),
+#'   offense = "Alabama",
+#'   defense = "LSU",
+#'   period = 1L,
+#'   clock = data.frame(minutes = c(14L, 13L), seconds = c(31L, 52L)),
+#'   down = c(2L, 1L),
+#'   distance = 10L,
+#'   playType = "Rush",
+#'   playText = c("Avery Brooks run for 12 yds", "A.Brooks rush for 3 yards"),
+#'   ppa = c(1.31, 0.12)
+#' )
+#' raw <- ingest_flatten_plays(plays_raw, 2025L, 10L, "regular")
+#' play_types_raw <- tibble::tibble(
+#'   id = c(3L, 5L),
+#'   text = c("Pass Incompletion", "Rush"),
+#'   abbreviation = c(NA, "RUSH")
+#' )
+#' plays <- clean_plays(raw, clean_play_types(play_types_raw))
 #' plays[c("id", "gameId", "down", "playType", "playTypeId", "ppa")]
 #' }
 clean_plays <- function(plays, play_types) {
@@ -1170,8 +1438,22 @@ clean_plays <- function(plays, play_types) {
 #' @export
 #' @examples
 #' \dontrun{
-#' raw <- unnest_clock(example_play_stats_raw())
-#' types <- clean_play_stat_types(example_play_stat_types_raw())
+#' play_stats_raw <- tibble::tibble(
+#'   gameId = 401L,
+#'   season = 2025L,
+#'   week = 10L,
+#'   team = c("Alabama", "LSU"),
+#'   opponent = c("LSU", "Alabama"),
+#'   playId = "40111",
+#'   clock = data.frame(minutes = c(14L, 14L), seconds = c(31L, 31L)),
+#'   athleteId = c("101", "201"),
+#'   athleteName = c("Avery Brooks", "Cole Dupree"),
+#'   statType = c("Rush", "Tackle"),
+#'   stat = c(12L, 1L)
+#' )
+#' raw <- unnest_clock(play_stats_raw)
+#' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
+#' types <- clean_play_stat_types(play_stat_types_raw)
 #' clean_play_stats(raw, types)[c(
 #'   "playId",
 #'   "athleteId",

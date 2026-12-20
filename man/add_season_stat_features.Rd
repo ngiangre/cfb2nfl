@@ -32,15 +32,15 @@ neither stint logged stays \code{NA}).
 \examples{
 \dontrun{
 mt <- build_model_table(
-  example_target("player_season_changes"),
-  example_target("ps_pop"),
-  example_target("roster_enrolled"),
-  example_target("career"),
-  example_target("team_season"),
-  example_target("ps_recruit")
+  load_fixture("player_season_changes"),
+  load_fixture("ps_pop"),
+  load_fixture("roster_enrolled"),
+  load_fixture("career"),
+  load_fixture("team_season"),
+  load_fixture("ps_recruit")
 ) |>
-  add_season_stat_features(example_target("statistic_player_season"))
-mt[mt$playerId == "102", c("season", "has_stat_line", "season_rushing_yds")]
+  add_season_stat_features(load_fixture("statistic_player_season"))
+mt[mt$playerId == "3915511", c("season", "has_stat_line", "season_rushing_yds")]
 }
 }
 \seealso{

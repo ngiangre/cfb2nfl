@@ -16,7 +16,7 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' roster <- example_roster()
+#' roster <- load_fixture("roster")
 #' schema_hash(roster)
 #' # Same columns and types, different rows: the same hash.
 #' identical(schema_hash(roster), schema_hash(roster[1:2, ]))
@@ -81,7 +81,7 @@ current_git_sha <- function() {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' roster <- example_roster()
+#' roster <- load_fixture("roster")
 #' # Filtering out Troy drops the Troy player-season-team keys.
 #' kept <- roster[roster$team != "Troy", ]
 #' key_coverage(roster, kept, c("playerId", "season", "team"))
@@ -156,8 +156,8 @@ na_counts <- function(data) {
 #' @export
 #' @examples
 #' \dontrun{
-#' ps <- example_target("player_season")
-#' ps_coach <- example_target("ps_coach")
+#' ps <- load_fixture("player_season")
+#' ps_coach <- load_fixture("ps_coach")
 #' row <- audit_step(
 #'   ps_coach,
 #'   "link_coaches",
@@ -244,7 +244,7 @@ audit_step <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' log <- audit_step(example_roster(), "clean_roster", "clean")
+#' log <- audit_step(load_fixture("roster"), "clean_roster", "clean")
 #' path <- tempfile(fileext = ".csv")
 #' update_schema_history(log, path)
 #' # Writing the same run again adds nothing; the next day's run appends.
@@ -288,7 +288,7 @@ update_schema_history <- function(audit_log, path) {
 #' @export
 #' @examples
 #' \dontrun{
-#' log <- audit_step(example_roster(), "clean_roster", "clean")
+#' log <- audit_step(load_fixture("roster"), "clean_roster", "clean")
 #' names(log)
 #' names(slim_audit_log(log))
 #' }
@@ -318,7 +318,7 @@ slim_audit_log <- function(audit_log) {
 #' \dontrun{
 #' parity_snapshot(
 #'   contracts = list(ok_roster = TRUE),
-#'   audit_log = audit_step(example_roster(), "clean_roster", "clean")
+#'   audit_log = audit_step(load_fixture("roster"), "clean_roster", "clean")
 #' )
 #' }
 parity_snapshot <- function(

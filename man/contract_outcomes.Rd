@@ -61,13 +61,13 @@ undrafted entrant carries the \code{gsis_id} of a drafted player.
 }
 \examples{
 \dontrun{
-outcomes <- example_target("outcomes")
+outcomes <- load_fixture("outcomes")
 args <- list(
-  example_target("ps_pop"),
-  example_target("picks_nfl"),
-  example_nfl_draft_picks(),
-  example_target("roster_enrolled"),
-  example_target("career")
+  load_fixture("ps_pop"),
+  load_fixture("picks_nfl"),
+  load_fixture("nfl_draft_picks"),
+  load_fixture("roster_enrolled"),
+  load_fixture("career")
 )
 check <- function(x) {
   do.call(contract_outcomes, c(list(x), args, stop_on_fail = FALSE))

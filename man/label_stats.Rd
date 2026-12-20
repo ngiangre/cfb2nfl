@@ -27,7 +27,7 @@ figure. Unmatched pairs get \code{NA} phase/label; the pipeline's
 }
 \examples{
 \dontrun{
-stats <- example_target("statistic_player_season")
+stats <- load_fixture("statistic_player_season")
 label_stats(stats)[c(
   "identifier_value",
   "season",

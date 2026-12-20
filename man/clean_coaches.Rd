@@ -21,7 +21,22 @@ and builds the \verb{(school, season)} key used to join coaches to player-season
 }
 \examples{
 \dontrun{
-coaches <- clean_coaches(example_coaches_raw())
+coaches_raw <- tibble::tibble(
+  id = c(1L, 1L, 2L, 2L),
+  firstName = c("Nick", "Nick", "Kalen", "Kalen"),
+  lastName = c("Saban", "Saban", "DeBoer", "DeBoer"),
+  seasons_school = c("Alabama", "Alabama", "Alabama", "Alabama"),
+  seasons_conference = c("SEC", "SEC", "SEC", "SEC"),
+  seasons_year = 2022:2025,
+  seasons_games = c(13L, 13L, 13L, 13L),
+  seasons_wins = c(11L, 12L, 9L, 10L),
+  seasons_losses = c(2L, 1L, 4L, 3L),
+  seasons_srs = c(25.1, 22.4, 18.9, 21),
+  seasons_spOverall = c(21.5, 19.8, 17.2, 19.4),
+  seasons_spOffense = c(28.3, 25, 20.1, 24.6),
+  seasons_spDefense = c(14.7, 14.6, 14.3, 14.2)
+)
+coaches <- clean_coaches(coaches_raw)
 dplyr::filter(coaches, school == "Alabama")
 }
 }

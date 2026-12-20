@@ -32,8 +32,26 @@ minutes on the clock; about 125 of 3.1 million plays) become \code{NA}.
 }
 \examples{
 \dontrun{
-raw <- ingest_flatten_plays(example_plays_raw(), 2025L, 10L, "regular")
-plays <- clean_plays(raw, clean_play_types(example_play_types_raw()))
+plays_raw <- tibble::tibble(
+  gameId = 401L,
+  id = c("40111", "40112"),
+  offense = "Alabama",
+  defense = "LSU",
+  period = 1L,
+  clock = data.frame(minutes = c(14L, 13L), seconds = c(31L, 52L)),
+  down = c(2L, 1L),
+  distance = 10L,
+  playType = "Rush",
+  playText = c("Avery Brooks run for 12 yds", "A.Brooks rush for 3 yards"),
+  ppa = c(1.31, 0.12)
+)
+raw <- ingest_flatten_plays(plays_raw, 2025L, 10L, "regular")
+play_types_raw <- tibble::tibble(
+  id = c(3L, 5L),
+  text = c("Pass Incompletion", "Rush"),
+  abbreviation = c(NA, "RUSH")
+)
+plays <- clean_plays(raw, clean_play_types(play_types_raw))
 plays[c("id", "gameId", "down", "playType", "playTypeId", "ppa")]
 }
 }

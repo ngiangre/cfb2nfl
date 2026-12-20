@@ -39,19 +39,18 @@ re-rendered; a newer data release only means it is out of date.
 }
 \examples{
 \dontrun{
-root <- example_card_project()
-card <- file.path(root, "vignettes", "card-toy-share.qmd")
+root <- card_project_copy("naive-baseline")
+card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
 dir <- file.path(root, "vignettes", "card-thumbs")
-card_freshness(card, "toy-share", dir = dir, root = root)$status # no thumbnail yet
+id <- "naive-baseline"
+card_freshness(card, id, dir = dir, root = root)$status # no thumbnail yet
 p <- ggplot2::ggplot() + theme_card()
-card_thumbnail(p, "toy-share", card = card, dir = dir, root = root)
-card_freshness(card, "toy-share", dir = dir, root = root)$status
-# Editing the function the card calls stales the thumbnail.
-writeLines(
-  "toy_share <- function(x, n) round(x / n, 2)",
-  file.path(root, "R", "toy.R")
-)
-card_freshness(card, "toy-share", dir = dir, root = root)
+card_thumbnail(p, id, card = card, dir = dir, root = root)
+card_freshness(card, id, dir = dir, root = root)$status
+# Redefining a function the card calls stales the thumbnail.
+fn <- card_functions(card, root = root)[1]
+writeLines(paste(fn, "<- function(...) NULL"), file.path(root, "R", "zz-edit.R"))
+card_freshness(card, id, dir = dir, root = root)
 }
 }
 \seealso{
@@ -67,6 +66,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

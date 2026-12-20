@@ -19,7 +19,7 @@ non-NA values contribute rows.
 }
 \examples{
 \dontrun{
-build_fact_assessment_picks(example_picks())
+build_fact_assessment_picks(load_fixture("picks"))
 }
 }
 \seealso{

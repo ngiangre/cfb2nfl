@@ -20,7 +20,7 @@ Validates one-row-per-game uniqueness (\code{id}), period bounds matching the
 }
 \examples{
 \dontrun{
-games <- example_games()
+games <- load_fixture("games")
 pointblank::all_passed(contract_games(games, stop_on_fail = FALSE))
 # A repeated game id breaks the key.
 pointblank::all_passed(contract_games(

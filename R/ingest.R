@@ -764,7 +764,25 @@ cfbd_game_get <- function(endpoint, query = list()) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' raw <- example_game_players_raw() # one game, nested by team
+#' raw <- tibble::tibble(
+#'   id = 401L,
+#'   teams = list(tibble::tibble(
+#'     team = "Alabama",
+#'     conference = "SEC",
+#'     homeAway = "away",
+#'     points = 27L,
+#'     categories = list(tibble::tibble(
+#'       name = "rushing",
+#'       types = list(tibble::tibble(
+#'         name = c("CAR", "YDS"),
+#'         athletes = list(
+#'           tibble::tibble(id = 101L, name = "Avery Brooks", stat = "18"),
+#'           tibble::tibble(id = 101L, name = "Avery Brooks", stat = "112")
+#'         )
+#'       ))
+#'     ))
+#'   ))
+#' ) # one game, nested by team
 #' flat <- ingest_flatten_game_player_stats(raw, 2025L, 10L, "regular")
 #' flat[c("gameId", "team", "category", "statType", "playerId", "player", "stat")]
 #' }
@@ -815,7 +833,20 @@ ingest_flatten_game_player_stats <- function(raw, season, week, season_type) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' raw <- example_game_teams_raw()
+#' raw <- tibble::tibble(
+#'   id = 401L,
+#'   teams = list(tibble::tibble(
+#'     teamId = 333L,
+#'     team = "Alabama",
+#'     conference = "SEC",
+#'     homeAway = "away",
+#'     points = 27L,
+#'     stats = list(tibble::tibble(
+#'       category = c("rushingYards", "totalYards"),
+#'       stat = c("187", "402")
+#'     ))
+#'   ))
+#' )
 #' flat <- ingest_flatten_game_team_stats(raw, 2025L, 10L, "regular")
 #' flat[c("gameId", "team", "homeAway", "category", "stat")]
 #' }
@@ -997,7 +1028,19 @@ ingest_play_stat_types <- function() {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' raw <- example_plays_raw()
+#' raw <- tibble::tibble(
+#'   gameId = 401L,
+#'   id = c("40111", "40112"),
+#'   offense = "Alabama",
+#'   defense = "LSU",
+#'   period = 1L,
+#'   clock = data.frame(minutes = c(14L, 13L), seconds = c(31L, 52L)),
+#'   down = c(2L, 1L),
+#'   distance = 10L,
+#'   playType = "Rush",
+#'   playText = c("Avery Brooks run for 12 yds", "A.Brooks rush for 3 yards"),
+#'   ppa = c(1.31, 0.12)
+#' )
 #' str(raw$clock)
 #' unnest_clock(raw)[c("id", "clock_minutes", "clock_seconds")]
 #' }
@@ -1027,9 +1070,35 @@ unnest_clock <- function(raw) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' plays <- ingest_flatten_plays(example_plays_raw(), 2025L, 10L, "regular")
+#' plays_raw <- tibble::tibble(
+#'   gameId = 401L,
+#'   id = c("40111", "40112"),
+#'   offense = "Alabama",
+#'   defense = "LSU",
+#'   period = 1L,
+#'   clock = data.frame(minutes = c(14L, 13L), seconds = c(31L, 52L)),
+#'   down = c(2L, 1L),
+#'   distance = 10L,
+#'   playType = "Rush",
+#'   playText = c("Avery Brooks run for 12 yds", "A.Brooks rush for 3 yards"),
+#'   ppa = c(1.31, 0.12)
+#' )
+#' plays <- ingest_flatten_plays(plays_raw, 2025L, 10L, "regular")
 #' plays[c("id", "playType", "clock_minutes", "season", "week")]
-#' ingest_flatten_plays(example_plays_raw()[0, ], 2025L, 11L, "regular")
+#' plays_raw <- tibble::tibble(
+#'   gameId = 401L,
+#'   id = c("40111", "40112"),
+#'   offense = "Alabama",
+#'   defense = "LSU",
+#'   period = 1L,
+#'   clock = data.frame(minutes = c(14L, 13L), seconds = c(31L, 52L)),
+#'   down = c(2L, 1L),
+#'   distance = 10L,
+#'   playType = "Rush",
+#'   playText = c("Avery Brooks run for 12 yds", "A.Brooks rush for 3 yards"),
+#'   ppa = c(1.31, 0.12)
+#' )
+#' ingest_flatten_plays(plays_raw[0, ], 2025L, 11L, "regular")
 #' }
 ingest_flatten_plays <- function(raw, season, week, season_type) {
   if (!nrow(raw)) {

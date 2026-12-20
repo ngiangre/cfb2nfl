@@ -32,9 +32,7 @@ ambiguous.
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+org <- load_fixture("dimension_organization")
 organization_key_for(c("Texas-El Paso", "Nowhere"), org, "college_program")
 }
 }

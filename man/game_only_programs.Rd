@@ -24,8 +24,8 @@ the most often recorded name (ties alphabetical).
 }
 \examples{
 \dontrun{
-team_game <- build_fact_team_game(example_game_edge()$games)
-game_only_programs(team_game, "college_program|7001")
+known <- load_fixture("dimension_organization")$organization_key
+game_only_programs(load_fixture("fact_team_game"), known[1:5])
 }
 }
 \seealso{

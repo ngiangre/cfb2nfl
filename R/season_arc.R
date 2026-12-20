@@ -36,7 +36,7 @@ season_arc_stat_map <- tibble::tribble(
 #' @export
 #' @examples
 #' \dontrun{
-#' arc <- season_arc(example_target("statistic_player_season"), "rushing", "YDS")
+#' arc <- season_arc(load_fixture("statistic_player_season"), "rushing", "YDS")
 #' arc[c("playerId", "season", "season_index", "team", "value")]
 #' }
 season_arc <- function(statistic_player_season, category, stat_type) {
@@ -103,7 +103,7 @@ season_arc <- function(statistic_player_season, category, stat_type) {
 #' @export
 #' @examples
 #' \dontrun{
-#' arcs <- build_season_arcs(example_target("statistic_player_season"))
+#' arcs <- build_season_arcs(load_fixture("statistic_player_season"))
 #' dplyr::count(arcs, category, statType)
 #' }
 build_season_arcs <- function(

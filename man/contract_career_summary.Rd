@@ -22,7 +22,7 @@ and no negative gaps or transfers.
 }
 \examples{
 \dontrun{
-career <- example_target("career")
+career <- load_fixture("career")
 pointblank::all_passed(contract_career_summary(career, stop_on_fail = FALSE))
 # A player with two career rows fails.
 pointblank::all_passed(contract_career_summary(

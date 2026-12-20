@@ -58,10 +58,11 @@ test_that("the frozen example queries exist and parse", {
   expect_true(length(queries()) >= 7L)
 })
 
-test_that("every query runs on the toy bundle", {
+test_that("every query runs on the fixture bundle", {
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
   skip_if_not_installed("DBI")
   skip_if_not_installed("duckdb")
-  con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+  con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   for (sql in queries()) {
     expect_error(run_query(con, sql), NA)
@@ -69,9 +70,10 @@ test_that("every query runs on the toy bundle", {
 })
 
 test_that("no table a frozen query references is missing from the bundle", {
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
   skip_if_not_installed("DBI")
   skip_if_not_installed("duckdb")
-  con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+  con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   tables <- DBI::dbListTables(con)
   referenced <- unique(unlist(lapply(queries(), referenced_tables)))

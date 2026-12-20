@@ -26,8 +26,8 @@ shares plus the share still playing sum to one.
 }
 \examples{
 \dontrun{
-roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-endings <- career_endings(example_target("outcomes"), roster_pos)
+roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+endings <- career_endings(load_fixture("outcomes"), roster_pos)
 inc <- ending_incidence(endings, by = NULL)
 inc[inc$state != "playing", c("time", "state", "estimate", "n_risk")]
 }

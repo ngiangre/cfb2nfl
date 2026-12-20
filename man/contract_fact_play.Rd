@@ -43,9 +43,9 @@ game also has plays (\code{\link[=fact_play_cover_played_weeks]{fact_play_cover_
 }
 \examples{
 \dontrun{
-play <- example_target("fact_play")
-fact_game <- example_target("fact_game")
-team_game <- example_target("fact_team_game")
+play <- load_fixture("fact_play")
+fact_game <- load_fixture("fact_game")
+team_game <- load_fixture("fact_team_game")
 pointblank::all_passed(
   contract_fact_play(play, fact_game, team_game, stop_on_fail = FALSE)
 )

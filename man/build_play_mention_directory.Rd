@@ -23,7 +23,7 @@ player on either team's roster in the game's season, named from the roster
 }
 \examples{
 \dontrun{
-build_play_mention_directory(example_roster(), example_games())
+build_play_mention_directory(load_fixture("roster"), load_fixture("games"))
 }
 }
 \seealso{

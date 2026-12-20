@@ -25,8 +25,8 @@ feed omits them).
 }
 \examples{
 \dontrun{
-ps_recruit <- example_target("ps_recruit")
-ps <- example_target("player_season")
+ps_recruit <- load_fixture("ps_recruit")
+ps <- load_fixture("player_season")
 pointblank::all_passed(contract_recruit_link(
   ps_recruit,
   ps,

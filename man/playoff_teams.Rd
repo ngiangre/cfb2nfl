@@ -24,7 +24,7 @@ game notes, which some playoff games lack.
 \examples{
 \dontrun{
 # Game 402 replayed as the title game: Troy and Alabama made the playoff.
-games <- example_games()
+games <- load_fixture("games")
 games$seasonType[games$id == 402] <- "postseason"
 playoff_teams(games)
 }

@@ -72,10 +72,10 @@ test_that("player_season_changes dict matches add_change_features() output schem
 
 test_that("player_game dict matches build_player_game() output schema", {
   skip_if_not_installed("yaml")
-  # The real pipeline's player_game (example_target caches the toy run) is the
-  # schema the dict documents; building it by hand here would duplicate the
-  # four-input fixture test-player-game.R already maintains.
-  check_dict("player_game", example_target("player_game"))
+  # The real pipeline's player_game is the schema the dict documents; building
+  # it by hand here would duplicate the inputs test-player-game.R maintains.
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
+  check_dict("player_game", load_fixture("player_game"))
 })
 
 team_fixture_dict <- function() {
@@ -149,20 +149,22 @@ test_that("team_draft dict matches build_team_draft() output schema", {
 
 test_that("dimension_identifier dict matches build_dimension_identifier() output", {
   skip_if_not_installed("yaml")
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
   tables <- list(
-    roster = example_roster(),
-    picks = example_picks(),
-    nfl_draft_picks = example_nfl_draft_picks()
+    roster = load_fixture("roster"),
+    picks = load_fixture("picks"),
+    nfl_draft_picks = load_fixture("nfl_draft_picks")
   )
   check_dict("dimension_identifier", build_dimension_identifier(tables))
 })
 
 test_that("dimension_person dict matches build_dimension_person() output", {
   skip_if_not_installed("yaml")
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
   tables <- list(
-    roster = example_roster(),
-    picks = example_picks(),
-    nfl_draft_picks = example_nfl_draft_picks()
+    roster = load_fixture("roster"),
+    picks = load_fixture("picks"),
+    nfl_draft_picks = load_fixture("nfl_draft_picks")
   )
   identifier <- build_dimension_identifier(tables)
   check_dict("dimension_person", build_dimension_person(identifier, tables))
@@ -170,9 +172,10 @@ test_that("dimension_person dict matches build_dimension_person() output", {
 
 test_that("fact_draft_selection dict matches build_fact_draft_selection() output", {
   skip_if_not_installed("yaml")
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
   tables <- list(
-    picks = example_picks(),
-    nfl_draft_picks = example_nfl_draft_picks()
+    picks = load_fixture("picks"),
+    nfl_draft_picks = load_fixture("nfl_draft_picks")
   )
   identifier <- build_dimension_identifier(tables)
   check_dict(

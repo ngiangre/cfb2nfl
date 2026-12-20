@@ -36,7 +36,7 @@ A missing surface is skipped.
 \dontrun{
 parity_snapshot(
   contracts = list(ok_roster = TRUE),
-  audit_log = audit_step(example_roster(), "clean_roster", "clean")
+  audit_log = audit_step(load_fixture("roster"), "clean_roster", "clean")
 )
 }
 }

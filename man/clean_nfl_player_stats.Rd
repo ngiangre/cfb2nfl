@@ -25,7 +25,29 @@ approximation of games played, not roster games). Stat column names match
 }
 \examples{
 \dontrun{
-weekly <- example_nfl_player_stats_raw() # three regular-season weeks
+nfl_player_stats_raw <- tibble::tibble(
+  player_id = c("00-0099101", "00-0099101", "00-0099101"),
+  player_display_name = c("Avery Brooks", "Avery Brooks", "Avery Brooks"),
+  season = c(2026L, 2026L, 2026L),
+  week = 1:3,
+  season_type = c("REG", "REG", "REG"),
+  completions = c(0L, 0L, 0L),
+  attempts = c(0L, 0L, 0L),
+  passing_yards = c(0, 0, 0),
+  passing_tds = c(0L, 0L, 0L),
+  passing_interceptions = c(0L, 0L, 0L),
+  carries = c(8L, 11L, 14L),
+  rushing_yards = c(31, 52, 66),
+  rushing_tds = c(0L, 1L, 0L),
+  targets = c(1L, 2L, 2L),
+  receptions = c(1L, 2L, 1L),
+  receiving_yards = c(6, 14, 9),
+  receiving_tds = c(0L, 0L, 0L),
+  def_tackles_solo = c(0L, 0L, 0L),
+  def_sacks = c(0, 0, 0),
+  def_interceptions = c(0L, 0L, 0L)
+)
+weekly <- nfl_player_stats_raw # three regular-season weeks
 clean_nfl_player_stats(weekly)[c(
   "gsis_id",
   "season",

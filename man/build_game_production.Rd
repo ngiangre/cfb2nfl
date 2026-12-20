@@ -31,7 +31,7 @@ keeps its own group's baseline and no join can fan out or drop rows.
 }
 \examples{
 \dontrun{
-pg <- example_target("player_game")
+pg <- load_fixture("player_game")
 prod <- build_game_production(pg)
 prod[c(
   "playerId",

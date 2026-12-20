@@ -25,7 +25,7 @@ player-season that has a numeric value for each headline stat in
 }
 \examples{
 \dontrun{
-stats <- example_target("statistic_player_season")
+stats <- load_fixture("statistic_player_season")
 arcs <- build_season_arcs(stats)
 pointblank::all_passed(contract_season_arc(arcs, stats, stop_on_fail = FALSE))
 # A repeated player-season-stat row breaks the key.
