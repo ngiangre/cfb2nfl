@@ -859,7 +859,10 @@ new_card <- function(
 #' @examples
 #' \dontrun{
 #' card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
-#' cat(card_footer(card))
+#' # The footer dates the data release, so it needs the downloaded data/ stamp.
+#' if (file.exists(file.path(card_root(), "data", ".release-date"))) {
+#'   cat(card_footer(card))
+#' }
 #' }
 card_footer <- function(card = card_source(root = root), root = card_root()) {
   meta <- qmd_front_matter(readLines(card, warn = FALSE))$meta

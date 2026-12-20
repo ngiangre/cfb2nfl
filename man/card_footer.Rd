@@ -25,7 +25,10 @@ graduated to. Print it from an \code{output: asis} chunk with \code{cat()}.
 \examples{
 \dontrun{
 card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
-cat(card_footer(card))
+# The footer dates the data release, so it needs the downloaded data/ stamp.
+if (file.exists(file.path(card_root(), "data", ".release-date"))) {
+  cat(card_footer(card))
+}
 }
 }
 \seealso{
