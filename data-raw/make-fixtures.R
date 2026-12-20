@@ -29,8 +29,16 @@ names_cast <- names(cast)
 
 # CFBD (gitignored)
 picks <- read("picks") |> dplyr::filter(as.character(collegeAthleteId) %in% ids)
-member <- read("fact_membership_season") |>
-  dplyr::filter(identifier_value %in% ids)
+member_all <- read("fact_membership_season")
+member <- member_all |> dplyr::filter(identifier_value %in% ids)
+# The head coaches of the cast's teams in the cast's seasons ride along, so
+# the coach-side builders have rows to read.
+coach_rows <- member_all |>
+  dplyr::filter(
+    role == "college_head_coach",
+    organization_key %in% member$organization_key,
+    season %in% member$season
+  )
 stat_game <- read("statistic_player_game") |>
   dplyr::filter(identifier_value %in% ids)
 games <- unique(stat_game$game_identifier)
@@ -48,7 +56,7 @@ write(
   "recruiting"
 )
 write(read("outcomes") |> dplyr::filter(playerId %in% ids), "cfbd", "outcomes")
-write(member, "cfbd", "fact_membership_season")
+write(dplyr::bind_rows(member, coach_rows), "cfbd", "fact_membership_season")
 write(stat_game, "cfbd", "statistic_player_game")
 for (t in c("statistic_player_season", "fact_assessment")) {
   write(read(t) |> dplyr::filter(identifier_value %in% ids), "cfbd", t)
@@ -222,3 +230,26 @@ if (dir.exists("_targets")) {
     )
   }
 }
+
+# NFL play-level tables (nflverse, committed): one game's first plays, so the
+# examples have a real play and its participation to read.
+pbp <- arrow::open_dataset(file.path(
+  data_dir,
+  "national_football_league_play_by_play.parquet"
+))
+game <- dplyr::collect(utils::head(pbp, 1))$game_id
+write(
+  dplyr::collect(dplyr::filter(pbp, game_id == game)) |> utils::head(40),
+  "nflverse",
+  "national_football_league_play_by_play"
+)
+part <- arrow::open_dataset(file.path(
+  data_dir,
+  "national_football_league_participation.parquet"
+))
+write(
+  dplyr::collect(dplyr::filter(part, nflverse_game_id == game)) |>
+    utils::head(40),
+  "nflverse",
+  "national_football_league_participation"
+)
