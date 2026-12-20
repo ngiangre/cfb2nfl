@@ -20,7 +20,7 @@ window, non-negative snaps and snap shares between 0 and 1.
 }
 \examples{
 \dontrun{
-snaps <- example_nfl_snap_counts()
+snaps <- load_fixture("nfl_snap_counts")
 pointblank::all_passed(contract_nfl_snap_counts(snaps, stop_on_fail = FALSE))
 # A repeated player-game breaks the key.
 pointblank::all_passed(contract_nfl_snap_counts(

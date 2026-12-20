@@ -23,7 +23,7 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' team_game_schedule(example_games())
+#' team_game_schedule(load_fixture("games"))
 #' }
 team_game_schedule <- function(games) {
   done <- games |>
@@ -61,8 +61,8 @@ team_game_schedule <- function(games) {
 #' @examples
 #' \dontrun{
 #' universe <- player_season_universe(
-#'   example_target("player_game"),
-#'   example_roster()
+#'   load_fixture("player_game"),
+#'   load_fixture("roster")
 #' )
 #' nrow(universe) # the 14 roster seasons; the stat lines add none
 #' }
@@ -106,12 +106,12 @@ player_season_universe <- function(player_game, roster) {
 #' @examples
 #' \dontrun{
 #' seq <- player_appearance_sequence(
-#'   example_target("player_game"),
-#'   example_roster(),
-#'   example_games()
+#'   load_fixture("player_game"),
+#'   load_fixture("roster"),
+#'   load_fixture("games")
 #' )
-#' # Brooks has a line against LSU but none against Troy a week later.
-#' seq[seq$playerId == "101" & seq$season == 2025, c("gameId", "week", "appeared")]
+#' # Which of a player's games carry a box-score line.
+#' seq[seq$playerId == "3915511" & seq$season == 2019, c("gameId", "week", "appeared")]
 #' }
 player_appearance_sequence <- function(player_game, roster, games) {
   universe <- player_season_universe(player_game, roster)
@@ -173,8 +173,8 @@ player_appearance_sequence <- function(player_game, roster, games) {
 #' @export
 #' @examples
 #' \dontrun{
-#' usage <- example_target("player_usage")
-#' usage[usage$season == 2025 & !is.na(usage$games_appeared), ]
+#' usage <- load_fixture("player_usage")
+#' usage[usage$season == 2019 & !is.na(usage$games_appeared), ]
 #' }
 build_player_usage <- function(player_game, roster, games) {
   seq <- player_appearance_sequence(player_game, roster, games)

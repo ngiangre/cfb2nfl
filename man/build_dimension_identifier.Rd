@@ -38,7 +38,7 @@ any name-only edge (decision 0073).
 }
 \examples{
 \dontrun{
-  out <- build_dimension_identifier(list(picks = example_picks()))
+  out <- build_dimension_identifier(list(picks = load_fixture("picks")))
   out
 }
 }

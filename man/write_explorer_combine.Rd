@@ -21,7 +21,7 @@ about a third smaller gzipped than one object per row.
 \examples{
 \dontrun{
 path <- write_explorer_combine(
-  example_target("explorer_combine"),
+  load_fixture("explorer_combine"),
   dir = tempfile()
 )
 basename(path)

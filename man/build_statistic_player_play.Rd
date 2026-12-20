@@ -21,7 +21,7 @@ athlete namespace, and the copied play context stays on the play fact.
 }
 \examples{
 \dontrun{
-build_statistic_player_play(example_target("play_stats"))
+build_statistic_player_play(load_fixture("play_stats"))
 }
 }
 \seealso{

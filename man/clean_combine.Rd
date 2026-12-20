@@ -27,7 +27,26 @@ that came with them are nulled rather than kept as a wrong-person label.
 }
 \examples{
 \dontrun{
-raw <- example_combine_raw()
+raw <- tibble::tibble(
+  season = c(2026L, 2026L, 2026L),
+  player_name = c("Avery Brooks", "Cole Dupree", "Sam Ortiz"),
+  pos = c("RB", "LB", "DT"),
+  school = c("Alabama", "Louisiana State", "Florida St."),
+  ht = c("5-11", "6-1", "6-3"),
+  wt = c(214, 231, 305),
+  forty = c(4.46, 4.71, 3.2),
+  bench = c(19L, 22L, 31L),
+  vertical = c(36.5, 33, 29),
+  broad_jump = c(124, 116, 104),
+  cone = c(7.01, 7.12, NA),
+  shuttle = c(4.22, 4.31, NA),
+  draft_year = c(2026L, NA, 2019L),
+  draft_round = c(2L, NA, 6L),
+  draft_ovr = c(40L, NA, 201L),
+  draft_team = c("Kansas City Chiefs", NA, "Denver Broncos"),
+  pfr_id = c("BrooAv00", "DuprCo00", "OrtiSa00"),
+  cfb_id = c("avery-brooks-1", "cole-dupree-1", "sam-ortiz-2")
+)
 raw[c("player_name", "ht", "forty", "draft_year")]
 # Height to inches; an impossible 3.2 s forty and a namesake's 2019
 # draft slot become NA.

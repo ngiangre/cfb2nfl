@@ -26,19 +26,23 @@ so the row count is pinned to the coaches table, not merely "bigger."
 }
 \examples{
 \dontrun{
-ps_coach <- example_target("ps_coach")
-ps <- example_target("player_season")
+ps_coach <- load_fixture("ps_coach")
+ps <- load_fixture("player_season")
+coaches <- membership_coaches(
+  load_fixture("fact_membership_season"),
+  load_fixture("dimension_organization")
+)
 pointblank::all_passed(contract_coach_link(
   ps_coach,
   ps,
-  example_coaches(),
+  coaches,
   stop_on_fail = FALSE
 ))
 # A player-season lost in the join fails.
 pointblank::all_passed(contract_coach_link(
   ps_coach[-1, ],
   ps,
-  example_coaches(),
+  coaches,
   stop_on_fail = FALSE
 ))
 }

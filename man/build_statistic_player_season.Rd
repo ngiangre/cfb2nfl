@@ -27,12 +27,10 @@ totals record no team, so those rows leave the organization unresolved
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+org <- load_fixture("dimension_organization")
 build_statistic_player_season(
-  example_player_stats(),
-  example_nfl_player_stats(),
+  load_fixture("player_stats"),
+  load_fixture("nfl_player_stats"),
   org
 )
 }

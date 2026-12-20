@@ -42,16 +42,17 @@ the budget (decision 0046).
 }
 \examples{
 \dontrun{
-teams <- example_target("explorer_teams")
-ts <- example_target("explorer_team_season")
-meta <- example_target("explorer_meta")
-# The page opens on Texas, which the toy world does not have: open on Alabama.
-meta$default_team <- 333L
+teams <- load_fixture("explorer_teams")
+ts <- load_fixture("explorer_team_season")
+meta <- build_explorer_meta(load_fixture("games"))
+# The fixtures hold only the cast's slice of the schedule, so the whole-table
+# checks (games played, colours, logos, Elo) report failures; the full
+# explorer tables pass.
 pointblank::all_passed(contract_explorer_shell(
   teams,
   ts,
   meta,
-  example_games(),
+  load_fixture("games"),
   stop_on_fail = FALSE
 ))
 # A repeated team-season breaks the key.
@@ -59,7 +60,7 @@ pointblank::all_passed(contract_explorer_shell(
   teams,
   rbind(ts, ts[1, ]),
   meta,
-  example_games(),
+  load_fixture("games"),
   stop_on_fail = FALSE
 ))
 }

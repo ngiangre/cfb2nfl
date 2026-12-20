@@ -33,7 +33,7 @@ probability from 0 to 1. With \code{fact_game}, every row's game exists; with
 }
 \examples{
 \dontrun{
-games <- example_games()
+games <- load_fixture("games")
 team_game <- build_fact_team_game(games)
 pointblank::all_passed(contract_fact_team_game(
   team_game,

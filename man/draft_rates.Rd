@@ -20,7 +20,7 @@ and position group) by whatever groups the input is grouped by.
 }
 \examples{
 \dontrun{
-td <- example_target("team_draft")
+td <- load_fixture("team_draft")
 draft_rates(td)
 draft_rates(dplyr::group_by(td, tier_label))
 }
@@ -39,6 +39,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

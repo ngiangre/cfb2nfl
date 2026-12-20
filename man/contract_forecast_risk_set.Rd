@@ -35,10 +35,10 @@ subset of the model table: its row count matches \code{outcomes} filtered to
 \examples{
 \dontrun{
 pointblank::all_passed(contract_forecast_risk_set(
-  example_target("forecast_risk_set"),
-  example_target("model_table"),
-  example_target("person_season"),
-  example_target("outcomes"),
+  load_fixture("forecast_risk_set"),
+  load_fixture("model_table"),
+  load_fixture("person_season"),
+  load_fixture("outcomes"),
   stop_on_fail = FALSE
 ))
 }

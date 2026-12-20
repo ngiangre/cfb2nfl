@@ -302,7 +302,8 @@ test_that("the shipped model declares the game-fact keys", {
   expect_length(keys, length(unique(fk$constraint)))
 })
 
-test_that("the shipped game-fact keys hold on the toy bundle", {
+test_that("the shipped game-fact keys hold on the fixture bundle", {
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
   skip_if_not_installed("DBI")
   skip_if_not_installed("duckdb")
   model <- read_semantic_model()
@@ -310,7 +311,7 @@ test_that("the shipped game-fact keys hold on the toy bundle", {
   model$foreign_keys <- model$foreign_keys[
     model$foreign_keys$table %in% facts,
   ]
-  report <- contract_foreign_keys(example_duckdb(), model, stop_on_fail = FALSE)
+  report <- contract_foreign_keys(fixture_duckdb(), model, stop_on_fail = FALSE)
   # The scan rules for tables outside this subset are not under test.
   checked <- report$tbl
   fk_checks <- checked[startsWith(checked$check, "foreign_key:"), ]

@@ -19,7 +19,7 @@ data refreshes (decision 0005).
 }
 \examples{
 \dontrun{
-roster <- example_roster()
+roster <- load_fixture("roster")
 schema_hash(roster)
 # Same columns and types, different rows: the same hash.
 identical(schema_hash(roster), schema_hash(roster[1:2, ]))

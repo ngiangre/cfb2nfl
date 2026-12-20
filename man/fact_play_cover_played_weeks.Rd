@@ -28,9 +28,9 @@ rows.
 \examples{
 \dontrun{
 fact_play_cover_played_weeks(
-  example_target("fact_play"),
-  example_target("fact_game"),
-  example_target("fact_team_game")
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
 )
 }
 }

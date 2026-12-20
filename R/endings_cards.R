@@ -13,8 +13,8 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+#' endings <- career_endings(load_fixture("outcomes"), roster_pos)
 #' labelled <- label_endings(endings)
 #' labelled[c("player", "group", "ending", "recruited")]
 #' levels(labelled$group)[1:3]
@@ -70,8 +70,8 @@ ending_palette <- function() {
 #' @export
 #' @examples
 #' \dontrun{
-#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+#' endings <- career_endings(load_fixture("outcomes"), roster_pos)
 #' route <- route_incidence(endings, by = NULL)
 #' route[c("time", "route", "estimate", "n_risk")]
 #' }
@@ -110,8 +110,8 @@ route_incidence <- function(endings, by = "group") {
 #' @export
 #' @examples
 #' \dontrun{
-#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+#' endings <- career_endings(load_fixture("outcomes"), roster_pos)
 #' ci <- ending_incidence(endings, by = "group")
 #' # The cards hide groups with fewer than 30 players at risk; every toy group is thin.
 #' thin_position_groups(ci, horizon = 1L)
@@ -177,8 +177,8 @@ leaf_palette <- function() {
 #' @export
 #' @examples
 #' \dontrun{
-#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-#' population_leaves(example_target("outcomes"), roster_pos)
+#' roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+#' population_leaves(load_fixture("outcomes"), roster_pos)
 #' }
 population_leaves <- function(outcomes, roster_pos) {
   # The final season is on the person's own id, so the roster position

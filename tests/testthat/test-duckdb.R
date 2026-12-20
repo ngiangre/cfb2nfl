@@ -163,10 +163,11 @@ test_that("published DuckDB builds reject missing view inputs", {
   expect_false("roster_view" %in% DBI::dbListTables(con))
 })
 
-test_that("the toy bundle carries the three semantic views", {
+test_that("the fixture bundle carries the three semantic views", {
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
   skip_if_not_installed("DBI")
   skip_if_not_installed("duckdb")
-  con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+  con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   listed <- DBI::dbGetQuery(
     con,

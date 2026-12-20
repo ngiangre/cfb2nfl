@@ -23,8 +23,8 @@ transfer's split season is not read as a gap.
 }
 \examples{
 \dontrun{
-usage <- example_target("player_usage")
-rostered_one_team(usage, seasons = 2025L)[c(
+usage <- load_fixture("player_usage")
+rostered_one_team(usage, seasons = 2019L)[c(
   "playerId",
   "team",
   "position_group",
@@ -46,6 +46,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

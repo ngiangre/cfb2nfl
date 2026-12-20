@@ -14,11 +14,11 @@
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' agent <- pointblank::create_agent(example_roster(), label = "roster") |>
+#' agent <- pointblank::create_agent(load_fixture("roster"), label = "roster") |>
 #'   pointblank::col_vals_between("class_year", 1, 5, na_pass = TRUE) |>
 #'   pointblank::interrogate()
 #' enforce_contract(agent, "roster", stop_on_fail = TRUE) # passes: returns the agent
-#' bad <- pointblank::create_agent(example_roster(), label = "roster") |>
+#' bad <- pointblank::create_agent(load_fixture("roster"), label = "roster") |>
 #'   pointblank::col_vals_lt("class_year", 2) |>
 #'   pointblank::interrogate()
 #' try(enforce_contract(bad, "roster", stop_on_fail = TRUE))
@@ -72,7 +72,7 @@ assert_contracts_pass <- function(results) {
 #' @export
 #' @examples
 #' \dontrun{
-#' picks <- example_picks()
+#' picks <- load_fixture("picks")
 #' pointblank::all_passed(contract_picks(picks, stop_on_fail = FALSE))
 #' # A repeated draft slot breaks the (year, round, pick) key.
 #' pointblank::all_passed(contract_picks(
@@ -127,7 +127,7 @@ contract_picks <- function(picks, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' ps <- example_target("player_season")
+#' ps <- load_fixture("player_season")
 #' pointblank::all_passed(contract_player_season(ps, stop_on_fail = FALSE))
 #' # A player-season with no athlete id fails.
 #' pointblank::all_passed(contract_player_season(
@@ -156,7 +156,7 @@ contract_player_season <- function(player_season, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' stats <- example_player_stats()
+#' stats <- load_fixture("player_stats")
 #' pointblank::all_passed(contract_player_stats(stats, stop_on_fail = FALSE))
 #' # A stat line with no athlete id fails.
 #' pointblank::all_passed(contract_player_stats(
@@ -191,7 +191,10 @@ contract_player_stats <- function(player_stats, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' coaches <- example_coaches()
+#' coaches <- membership_coaches(
+#'   load_fixture("fact_membership_season"),
+#'   load_fixture("dimension_organization")
+#' )
 #' pointblank::all_passed(contract_coaches(coaches, stop_on_fail = FALSE))
 #' # A coach-season with no season fails.
 #' pointblank::all_passed(contract_coaches(
@@ -233,8 +236,8 @@ contract_coaches <- function(coaches, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' teams <- example_teams()
-#' ps <- example_target("player_season")
+#' teams <- load_fixture("teams")
+#' ps <- load_fixture("player_season")
 #' vapply(
 #'   contract_teams(teams, ps, stop_on_fail = FALSE),
 #'   pointblank::all_passed,
@@ -348,19 +351,23 @@ contract_teams <- function(teams, player_season, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' ps_coach <- example_target("ps_coach")
-#' ps <- example_target("player_season")
+#' ps_coach <- load_fixture("ps_coach")
+#' ps <- load_fixture("player_season")
+#' coaches <- membership_coaches(
+#'   load_fixture("fact_membership_season"),
+#'   load_fixture("dimension_organization")
+#' )
 #' pointblank::all_passed(contract_coach_link(
 #'   ps_coach,
 #'   ps,
-#'   example_coaches(),
+#'   coaches,
 #'   stop_on_fail = FALSE
 #' ))
 #' # A player-season lost in the join fails.
 #' pointblank::all_passed(contract_coach_link(
 #'   ps_coach[-1, ],
 #'   ps,
-#'   example_coaches(),
+#'   coaches,
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -417,8 +424,8 @@ contract_coach_link <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' ps_tier <- example_target("ps_tier")
-#' ps_coach <- example_target("ps_coach")
+#' ps_tier <- load_fixture("ps_tier")
+#' ps_coach <- load_fixture("ps_coach")
 #' pointblank::all_passed(contract_tier_link(
 #'   ps_tier,
 #'   ps_coach,
@@ -467,8 +474,8 @@ contract_tier_link <- function(ps_tier, ps_coach, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' ps_pop <- example_target("ps_pop")
-#' ps_tier <- example_target("ps_tier")
+#' ps_pop <- load_fixture("ps_pop")
+#' ps_tier <- load_fixture("ps_tier")
 #' pointblank::all_passed(contract_reused_filter(
 #'   ps_pop,
 #'   ps_tier,
@@ -527,8 +534,8 @@ contract_reused_filter <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' changes <- example_target("player_season_changes")
-#' ps_pop <- example_target("ps_pop")
+#' changes <- load_fixture("player_season_changes")
+#' ps_pop <- load_fixture("ps_pop")
 #' pointblank::all_passed(contract_change_features(
 #'   changes,
 #'   ps_pop,
@@ -621,11 +628,11 @@ contract_change_features <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' mt <- example_target("model_table")
+#' mt <- load_fixture("model_table")
 #' backbone <- outcomes_backbone(
-#'   example_target("ps_pop"),
-#'   example_target("roster_enrolled"),
-#'   example_target("career")
+#'   load_fixture("ps_pop"),
+#'   load_fixture("roster_enrolled"),
+#'   load_fixture("career")
 #' )
 #' pointblank::all_passed(contract_model_table(mt, backbone, stop_on_fail = FALSE))
 #' # A duplicated player-season breaks the backbone grain.
@@ -701,8 +708,8 @@ contract_model_table <- function(model_table, backbone, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' ps_recruit <- example_target("ps_recruit")
-#' ps <- example_target("player_season")
+#' ps_recruit <- load_fixture("ps_recruit")
+#' ps <- load_fixture("player_season")
 #' pointblank::all_passed(contract_recruit_link(
 #'   ps_recruit,
 #'   ps,
@@ -765,7 +772,7 @@ contract_recruit_link <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' roster <- example_roster()
+#' roster <- load_fixture("roster")
 #' pointblank::all_passed(contract_roster(roster, stop_on_fail = FALSE))
 #' # An eligibility class of 7 is impossible.
 #' pointblank::all_passed(contract_roster(
@@ -802,8 +809,8 @@ contract_roster <- function(roster, stop_on_fail = TRUE) {
 #' @examples
 #' \dontrun{
 #' flagged <- flag_redshirt(
-#'   example_roster(),
-#'   example_target("statistic_player_season")
+#'   load_fixture("roster"),
+#'   load_fixture("statistic_player_season")
 #' )
 #' pointblank::all_passed(contract_redshirt(flagged, stop_on_fail = FALSE))
 #' # A season with no redshirt verdict fails.
@@ -849,7 +856,7 @@ contract_redshirt <- function(roster_flagged, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' career <- example_target("career")
+#' career <- load_fixture("career")
 #' pointblank::all_passed(contract_career_summary(career, stop_on_fail = FALSE))
 #' # A player with two career rows fails.
 #' pointblank::all_passed(contract_career_summary(
@@ -898,11 +905,11 @@ contract_career_summary <- function(career, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' career <- example_target("career")
+#' career <- load_fixture("career")
 #' ends <- career_end_status(
 #'   career,
-#'   example_target("outcomes"),
-#'   example_target("picks_nfl"),
+#'   load_fixture("outcomes"),
+#'   load_fixture("picks_nfl"),
 #'   last_complete_draft = 2026L
 #' )
 #' pointblank::all_passed(contract_career_end(ends, career, stop_on_fail = FALSE))
@@ -978,7 +985,7 @@ contract_career_end <- function(career_end, career, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' ts <- example_target("team_season")
+#' ts <- load_fixture("team_season")
 #' pointblank::all_passed(contract_team_season(ts, stop_on_fail = FALSE))
 #' # A repeated team-season breaks the key.
 #' pointblank::all_passed(contract_team_season(
@@ -1054,12 +1061,12 @@ contract_team_season <- function(team_season, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' td <- example_target("team_draft")
-#' exits <- example_target("exits")
+#' td <- load_fixture("team_draft")
+#' exits <- load_fixture("exits")
 #' pointblank::all_passed(contract_team_draft(
 #'   td,
 #'   exits,
-#'   example_picks(),
+#'   load_fixture("picks"),
 #'   character(),
 #'   stop_on_fail = FALSE
 #' ))
@@ -1067,7 +1074,7 @@ contract_team_season <- function(team_season, stop_on_fail = TRUE) {
 #' pointblank::all_passed(contract_team_draft(
 #'   rbind(td, td[1, ]),
 #'   exits,
-#'   example_picks(),
+#'   load_fixture("picks"),
 #'   character(),
 #'   stop_on_fail = FALSE
 #' ))
@@ -1142,7 +1149,7 @@ contract_team_draft <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' recruiting <- example_recruiting()
+#' recruiting <- load_fixture("recruiting")
 #' pointblank::all_passed(contract_recruiting(recruiting, stop_on_fail = FALSE))
 #' # Two records for one recruit break the one-per-athlete key.
 #' pointblank::all_passed(contract_recruiting(
@@ -1187,7 +1194,7 @@ contract_recruiting <- function(recruiting, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' picks <- example_nfl_draft_picks()
+#' picks <- load_fixture("nfl_draft_picks")
 #' pointblank::all_passed(contract_nfl_draft_picks(picks, stop_on_fail = FALSE))
 #' # A repeated draft slot breaks the key.
 #' pointblank::all_passed(contract_nfl_draft_picks(
@@ -1233,7 +1240,7 @@ contract_nfl_draft_picks <- function(nfl_draft_picks, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' rosters <- example_nfl_rosters()
+#' rosters <- membership_nfl_roster(load_fixture("fact_membership_season"))
 #' pointblank::all_passed(contract_nfl_rosters(rosters, stop_on_fail = FALSE))
 #' # A repeated player-season breaks the (gsis_id, season) key.
 #' pointblank::all_passed(contract_nfl_rosters(
@@ -1274,7 +1281,7 @@ contract_nfl_rosters <- function(nfl_rosters, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' stats <- example_nfl_player_stats()
+#' stats <- load_fixture("nfl_player_stats")
 #' pointblank::all_passed(contract_nfl_player_stats(stats, stop_on_fail = FALSE))
 #' # A repeated player-season breaks the key.
 #' pointblank::all_passed(contract_nfl_player_stats(
@@ -1323,7 +1330,7 @@ gsis_pattern <- "^00-00[0-9]{5}$"
 #' @export
 #' @examples
 #' \dontrun{
-#' pbp <- example_nfl_pbp()
+#' pbp <- load_fixture("national_football_league_play_by_play")
 #' pointblank::all_passed(contract_nfl_pbp(pbp, stop_on_fail = FALSE))
 #' # A repeated play breaks the (game_id, play_id) key.
 #' pointblank::all_passed(contract_nfl_pbp(
@@ -1370,7 +1377,7 @@ contract_nfl_pbp <- function(nfl_pbp, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' part <- example_nfl_participation()
+#' part <- load_fixture("national_football_league_participation")
 #' pointblank::all_passed(contract_nfl_participation(part, stop_on_fail = FALSE))
 #' # A repeated play breaks the key.
 #' pointblank::all_passed(contract_nfl_participation(
@@ -1413,7 +1420,7 @@ contract_nfl_participation <- function(nfl_participation, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' snaps <- example_nfl_snap_counts()
+#' snaps <- load_fixture("nfl_snap_counts")
 #' pointblank::all_passed(contract_nfl_snap_counts(snaps, stop_on_fail = FALSE))
 #' # A repeated player-game breaks the key.
 #' pointblank::all_passed(contract_nfl_snap_counts(
@@ -1470,7 +1477,7 @@ contract_nfl_snap_counts <- function(nfl_snap_counts, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' weekly <- example_nfl_rosters_weekly()
+#' weekly <- membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
 #' pointblank::all_passed(contract_nfl_rosters_weekly(
 #'   weekly,
 #'   stop_on_fail = FALSE
@@ -1530,10 +1537,10 @@ contract_nfl_rosters_weekly <- function(
 #' @examples
 #' \dontrun{
 #' nfl_bridge_coverage(
-#'   example_target("outcomes"),
-#'   example_nfl_rosters_weekly(),
-#'   example_nfl_snap_counts(),
-#'   example_nfl_players()
+#'   load_fixture("outcomes"),
+#'   membership_nfl_roster_weekly(load_fixture("fact_membership_week")),
+#'   load_fixture("nfl_snap_counts"),
+#'   load_fixture("nfl_players")
 #' )
 #' }
 nfl_bridge_coverage <- function(
@@ -1578,14 +1585,14 @@ nfl_bridge_coverage <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' outcomes <- example_target("outcomes")
-#' weekly <- example_nfl_rosters_weekly()
-#' snaps <- example_nfl_snap_counts()
+#' outcomes <- load_fixture("outcomes")
+#' weekly <- membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
+#' snaps <- load_fixture("nfl_snap_counts")
 #' pointblank::all_passed(contract_nfl_bridge(
 #'   outcomes,
 #'   weekly,
 #'   snaps,
-#'   example_nfl_players(),
+#'   load_fixture("nfl_players"),
 #'   stop_on_fail = FALSE
 #' ))
 #' # With no weekly rosters, the NFL entrants cannot be found there.
@@ -1593,7 +1600,7 @@ nfl_bridge_coverage <- function(
 #'   outcomes,
 #'   weekly[0, ],
 #'   snaps,
-#'   example_nfl_players(),
+#'   load_fixture("nfl_players"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -1637,8 +1644,8 @@ contract_nfl_bridge <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' picks_nfl <- example_target("picks_nfl")
-#' picks <- example_picks()
+#' picks_nfl <- load_fixture("picks_nfl")
+#' picks <- load_fixture("picks")
 #' pointblank::all_passed(contract_nfl_link(
 #'   picks_nfl,
 #'   picks,
@@ -1692,9 +1699,9 @@ contract_nfl_link <- function(picks_nfl, picks, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' combine <- example_target("combine_linked")
-#' # The undrafted-link floor (60%) is sized for real classes; the toy has two
-#' # undrafted invitees, one deliberately unmatched.
+#' combine <- load_fixture("combine")
+#' # The undrafted-link floor (60%) is sized for real classes; the fixture holds
+#' # only the cast's invitees.
 #' pointblank::all_passed(contract_combine(
 #'   combine,
 #'   min_undrafted_rate = 0.5,
@@ -1801,9 +1808,9 @@ contract_combine <- function(
 #' )
 #' spine <- build_player_trajectory(
 #'   subjects,
-#'   example_roster(),
-#'   example_nfl_rosters(),
-#'   example_nfl_draft_picks()
+#'   load_fixture("roster"),
+#'   membership_nfl_roster(load_fixture("fact_membership_season")),
+#'   load_fixture("nfl_draft_picks")
 #' )
 #' pointblank::all_passed(contract_player_trajectory(spine, stop_on_fail = FALSE))
 #' # A season with no stage fails.
@@ -1844,7 +1851,7 @@ contract_player_trajectory <- function(spine, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' stats <- example_target("statistic_player_season")
+#' stats <- load_fixture("statistic_player_season")
 #' vapply(
 #'   contract_stat_taxonomy(stats, stop_on_fail = FALSE),
 #'   pointblank::all_passed,
@@ -1967,7 +1974,7 @@ contract_stat_taxonomy <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' wide <- build_player_season_stats(example_target("statistic_player_season"))
+#' wide <- build_player_season_stats(load_fixture("statistic_player_season"))
 #' pointblank::all_passed(contract_player_season_stats(wide, stop_on_fail = FALSE))
 #' # A repeated player-season-team breaks the key.
 #' pointblank::all_passed(contract_player_season_stats(
@@ -2021,7 +2028,7 @@ contract_player_season_stats <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' games <- example_games()
+#' games <- load_fixture("games")
 #' pointblank::all_passed(contract_games(games, stop_on_fail = FALSE))
 #' # A repeated game id breaks the key.
 #' pointblank::all_passed(contract_games(
@@ -2062,8 +2069,22 @@ contract_games <- function(games, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
+#' game_teams_raw <- tibble::tibble(
+#'   id = 401L,
+#'   teams = list(tibble::tibble(
+#'     teamId = 333L,
+#'     team = "Alabama",
+#'     conference = "SEC",
+#'     homeAway = "away",
+#'     points = 27L,
+#'     stats = list(tibble::tibble(
+#'       category = c("rushingYards", "totalYards"),
+#'       stat = c("187", "402")
+#'     ))
+#'   ))
+#' )
 #' flat <- ingest_flatten_game_team_stats(
-#'   example_game_teams_raw(),
+#'   game_teams_raw,
 #'   2025L,
 #'   10L,
 #'   "regular"
@@ -2111,7 +2132,7 @@ contract_game_team_stats <- function(game_team_stats, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' gps <- example_target("game_player_stats")
+#' gps <- load_fixture("game_player_stats")
 #' pointblank::all_passed(contract_game_player_stats(gps, stop_on_fail = FALSE))
 #' # A repeated player-game-stat row breaks the key.
 #' pointblank::all_passed(contract_game_player_stats(
@@ -2172,15 +2193,15 @@ contract_game_player_stats <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' gps <- example_target("game_player_stats")
-#' # Alabama's toy box score has one ball carrier: the shape of a truncated pull.
+#' gps <- load_fixture("game_player_stats")
+#' # The fixture keeps one ball carrier per team-game: the shape of a truncated pull.
 #' box_scores_list_many_players(gps, min_team_games = 1L)
-#' # Lee also carries the ball: two rushers, as an untruncated pull lists.
-#' lee <- dplyr::mutate(
-#'   gps[gps$playerId == "101" & gps$statType == "CAR", ],
-#'   playerId = "102", player = "Marcus Lee", stat = "6"
+#' # A teammate also carries the ball: two rushers, as an untruncated pull lists.
+#' teammate <- dplyr::mutate(
+#'   gps[gps$statType == "CAR", ],
+#'   playerId = "0", player = "A Teammate", stat = "6"
 #' )
-#' box_scores_list_many_players(dplyr::bind_rows(gps, lee), min_team_games = 1L)
+#' box_scores_list_many_players(dplyr::bind_rows(gps, teammate), min_team_games = 1L)
 #' }
 box_scores_list_many_players <- function(x, min_team_games = 100L) {
   rushers <- x |>
@@ -2206,7 +2227,7 @@ box_scores_list_many_players <- function(x, min_team_games = 100L) {
 #' @export
 #' @examples
 #' \dontrun{
-#' types <- example_target("play_types")
+#' types <- load_fixture("play_types")
 #' pointblank::all_passed(contract_play_dimension(
 #'   types,
 #'   "text",
@@ -2260,8 +2281,12 @@ contract_play_dimension <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' plays <- example_target("plays") # one week's /plays pull: week 10 of 2025
-#' games <- example_games()
+#' plays <- plays_from_facts(
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
+#' ) # one week's /plays pull: week 10 of 2025
+#' games <- load_fixture("games")
 #' pointblank::all_passed(contract_plays(
 #'   plays,
 #'   games[games$week == 10, ],
@@ -2332,8 +2357,12 @@ contract_plays <- function(plays, games, stop_on_fail = TRUE) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' plays <- example_target("plays")
-#' games <- example_games()
+#' plays <- plays_from_facts(
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
+#' )
+#' games <- load_fixture("games")
 #' plays_cover_played_weeks(plays, games[games$week == 10, ])
 #' plays_cover_played_weeks(plays, games) # week 11 of 2025 has no plays
 #' }
@@ -2373,7 +2402,7 @@ plays_cover_played_weeks <- function(plays, games) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' games <- example_games()
+#' games <- load_fixture("games")
 #' fact_game <- build_fact_game(games)
 #' pointblank::all_passed(contract_fact_game(
 #'   fact_game,
@@ -2472,7 +2501,7 @@ contract_fact_game <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' games <- example_games()
+#' games <- load_fixture("games")
 #' team_game <- build_fact_team_game(games)
 #' pointblank::all_passed(contract_fact_team_game(
 #'   team_game,
@@ -2579,9 +2608,9 @@ contract_fact_team_game <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' play <- example_target("fact_play")
-#' fact_game <- example_target("fact_game")
-#' team_game <- example_target("fact_team_game")
+#' play <- load_fixture("fact_play")
+#' fact_game <- load_fixture("fact_game")
+#' team_game <- load_fixture("fact_team_game")
 #' pointblank::all_passed(
 #'   contract_fact_play(play, fact_game, team_game, stop_on_fail = FALSE)
 #' )
@@ -2719,9 +2748,9 @@ contract_fact_play <- function(
 #' @examples
 #' \dontrun{
 #' fact_play_cover_played_weeks(
-#'   example_target("fact_play"),
-#'   example_target("fact_game"),
-#'   example_target("fact_team_game")
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
 #' )
 #' }
 fact_play_cover_played_weeks <- function(
@@ -2772,19 +2801,23 @@ fact_play_cover_played_weeks <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' play_stats <- example_target("play_stats")
-#' plays <- example_target("plays")
+#' play_stats <- load_fixture("play_stats")
+#' plays <- plays_from_facts(
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
+#' )
 #' pointblank::all_passed(contract_play_stats(
 #'   play_stats,
 #'   plays,
-#'   example_roster(),
+#'   load_fixture("roster"),
 #'   stop_on_fail = FALSE
 #' ))
 #' # A repeated athlete-play-stat row breaks the key.
 #' pointblank::all_passed(contract_play_stats(
 #'   rbind(play_stats, play_stats[1, ]),
 #'   plays,
-#'   example_roster(),
+#'   load_fixture("roster"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -2853,19 +2886,19 @@ contract_play_stats <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' pg <- example_target("player_game")
-#' spg <- example_target("statistic_player_game")
+#' pg <- load_fixture("player_game")
+#' spg <- load_fixture("statistic_player_game")
 #' pointblank::all_passed(contract_player_game(
 #'   pg,
 #'   spg,
-#'   example_games(),
+#'   load_fixture("games"),
 #'   stop_on_fail = FALSE
 #' ))
 #' # A repeated player-game breaks the key.
 #' pointblank::all_passed(contract_player_game(
 #'   rbind(pg, pg[1, ]),
 #'   spg,
-#'   example_games(),
+#'   load_fixture("games"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -2997,7 +3030,7 @@ contract_player_game <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' stats <- example_target("statistic_player_season")
+#' stats <- load_fixture("statistic_player_season")
 #' arcs <- build_season_arcs(stats)
 #' pointblank::all_passed(contract_season_arc(arcs, stats, stop_on_fail = FALSE))
 #' # A repeated player-season-stat row breaks the key.
@@ -3085,7 +3118,7 @@ contract_season_arc <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' pg <- example_target("player_game")
+#' pg <- load_fixture("player_game")
 #' prod <- build_game_production(pg)
 #' pointblank::all_passed(contract_game_production(prod, pg, stop_on_fail = FALSE))
 #' # A repeated player-game-stat row breaks the key.
@@ -3177,19 +3210,19 @@ contract_game_production <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' usage <- example_target("player_usage")
-#' pg <- example_target("player_game")
+#' usage <- load_fixture("player_usage")
+#' pg <- load_fixture("player_game")
 #' pointblank::all_passed(contract_player_usage(
 #'   usage,
 #'   pg,
-#'   example_games(),
+#'   load_fixture("games"),
 #'   stop_on_fail = FALSE
 #' ))
 #' # A repeated player-season-team breaks the key.
 #' pointblank::all_passed(contract_player_usage(
 #'   rbind(usage, usage[1, ]),
 #'   pg,
-#'   example_games(),
+#'   load_fixture("games"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -3323,7 +3356,7 @@ contract_player_usage <- function(
 #'   gap_seasons = 0L,
 #'   span_seasons = 4L
 #' )
-#' outcomes <- example_target("outcomes")
+#' outcomes <- load_fixture("outcomes")
 #' pointblank::all_passed(contract_transfer_links(
 #'   links,
 #'   outcomes,
@@ -3416,7 +3449,7 @@ contract_transfer_links <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' out <- build_dimension_identifier(list(picks = example_picks()))
+#' out <- build_dimension_identifier(list(picks = load_fixture("picks")))
 #' pointblank::all_passed(contract_dimension_identifier(out, stop_on_fail = FALSE))
 #' }
 contract_dimension_identifier <- function(
@@ -3553,7 +3586,7 @@ contract_dimension_identifier <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' tables <- list(picks = example_picks())
+#' tables <- list(picks = load_fixture("picks"))
 #' identifier <- build_dimension_identifier(tables)
 #' person <- build_dimension_person(identifier, tables)
 #' pointblank::all_passed(contract_dimension_person(person, identifier, stop_on_fail = FALSE))
@@ -3620,7 +3653,7 @@ contract_dimension_person <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' tables <- list(picks = example_picks(), nfl_draft_picks = example_nfl_draft_picks())
+#' tables <- list(picks = load_fixture("picks"), nfl_draft_picks = load_fixture("nfl_draft_picks"))
 #' identifier <- build_dimension_identifier(tables)
 #' fact <- build_fact_draft_selection(tables$picks, tables$nfl_draft_picks, identifier)
 #' person <- build_dimension_person(identifier, tables)
@@ -3720,13 +3753,13 @@ contract_fact_draft_selection <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' outcomes <- example_target("outcomes")
+#' outcomes <- load_fixture("outcomes")
 #' args <- list(
-#'   example_target("ps_pop"),
-#'   example_target("picks_nfl"),
-#'   example_nfl_draft_picks(),
-#'   example_target("roster_enrolled"),
-#'   example_target("career")
+#'   load_fixture("ps_pop"),
+#'   load_fixture("picks_nfl"),
+#'   load_fixture("nfl_draft_picks"),
+#'   load_fixture("roster_enrolled"),
+#'   load_fixture("career")
 #' )
 #' check <- function(x) {
 #'   do.call(contract_outcomes, c(list(x), args, stop_on_fail = FALSE))
@@ -4056,9 +4089,12 @@ contract_outcomes <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' picks <- example_picks()
-#' roster <- example_roster()
-#' coaches <- example_coaches()
+#' picks <- load_fixture("picks")
+#' roster <- load_fixture("roster")
+#' coaches <- membership_coaches(
+#'   load_fixture("fact_membership_season"),
+#'   load_fixture("dimension_organization")
+#' )
 #' linked <- link_coaches_picks(picks, roster, coaches)
 #' pointblank::all_passed(contract_coaches_picks(
 #'   linked,
@@ -4263,16 +4299,17 @@ required_seasons <- function(sources, min_season = 2010L, date = Sys.Date()) {
 #' @export
 #' @examples
 #' \dontrun{
-#' teams <- example_target("explorer_teams")
-#' ts <- example_target("explorer_team_season")
-#' meta <- example_target("explorer_meta")
-#' # The page opens on Texas, which the toy world does not have: open on Alabama.
-#' meta$default_team <- 333L
+#' teams <- load_fixture("explorer_teams")
+#' ts <- load_fixture("explorer_team_season")
+#' meta <- build_explorer_meta(load_fixture("games"))
+#' # The fixtures hold only the cast's slice of the schedule, so the whole-table
+#' # checks (games played, colours, logos, Elo) report failures; the full
+#' # explorer tables pass.
 #' pointblank::all_passed(contract_explorer_shell(
 #'   teams,
 #'   ts,
 #'   meta,
-#'   example_games(),
+#'   load_fixture("games"),
 #'   stop_on_fail = FALSE
 #' ))
 #' # A repeated team-season breaks the key.
@@ -4280,7 +4317,7 @@ required_seasons <- function(sources, min_season = 2010L, date = Sys.Date()) {
 #'   teams,
 #'   rbind(ts, ts[1, ]),
 #'   meta,
-#'   example_games(),
+#'   load_fixture("games"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -4391,8 +4428,8 @@ contract_explorer_shell <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' tg <- example_target("explorer_team_games")
-#' ts <- example_target("explorer_team_season")
+#' tg <- load_fixture("explorer_team_games")
+#' ts <- load_fixture("explorer_team_season")
 #' pointblank::all_passed(contract_explorer_team_games(
 #'   tg,
 #'   ts,
@@ -4473,19 +4510,23 @@ contract_explorer_team_games <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' ep <- example_target("explorer_plays")
-#' plays <- example_target("plays")
+#' ep <- load_fixture("explorer_plays")
+#' plays <- plays_from_facts(
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
+#' )
 #' pointblank::all_passed(contract_explorer_plays(
 #'   ep,
 #'   plays,
-#'   example_games(),
+#'   load_fixture("games"),
 #'   stop_on_fail = FALSE
 #' ))
 #' # A repeated play breaks the key.
 #' pointblank::all_passed(contract_explorer_plays(
 #'   rbind(ep, ep[1, ]),
 #'   plays,
-#'   example_games(),
+#'   load_fixture("games"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -4561,9 +4602,13 @@ contract_explorer_plays <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' tp <- example_target("explorer_text_players")
-#' plays <- example_target("plays")
-#' spp <- example_target("statistic_player_play")
+#' tp <- load_fixture("explorer_text_players")
+#' plays <- plays_from_facts(
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
+#' )
+#' spp <- load_fixture("statistic_player_play")
 #' pointblank::all_passed(contract_explorer_text_players(
 #'   tp,
 #'   plays,
@@ -4633,7 +4678,7 @@ contract_explorer_text_players <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' ep <- example_target("explorer_plays")
+#' ep <- load_fixture("explorer_plays")
 #' dir <- write_explorer_plays(ep, dir = tempfile())
 #' pointblank::all_passed(contract_explorer_plays_files(
 #'   dir,
@@ -4715,20 +4760,20 @@ contract_explorer_plays_files <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' ps <- example_target("explorer_player_seasons")
+#' ps <- load_fixture("explorer_player_seasons")
 #' paths <- write_explorer_players(ps, dir = tempfile())
 #' pointblank::all_passed(contract_explorer_players(
 #'   ps,
-#'   example_target("statistic_player_season"),
-#'   example_target("roster"),
+#'   load_fixture("statistic_player_season"),
+#'   load_fixture("roster"),
 #'   paths,
 #'   stop_on_fail = FALSE
 #' ))
 #' # A 10-byte cap stands in for a file too large for the page.
 #' pointblank::all_passed(contract_explorer_players(
 #'   ps,
-#'   example_target("statistic_player_season"),
-#'   example_target("roster"),
+#'   load_fixture("statistic_player_season"),
+#'   load_fixture("roster"),
 #'   paths,
 #'   max_bytes = 10,
 #'   stop_on_fail = FALSE
@@ -4846,18 +4891,18 @@ contract_explorer_players <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' ec <- example_target("explorer_combine")
+#' ec <- load_fixture("explorer_combine")
 #' path <- write_explorer_combine(ec, dir = tempfile())
 #' pointblank::all_passed(contract_explorer_combine(
 #'   ec,
-#'   example_target("combine_linked"),
+#'   load_fixture("combine"),
 #'   path,
 #'   stop_on_fail = FALSE
 #' ))
 #' # A 10-byte cap stands in for an asset too large for the page.
 #' pointblank::all_passed(contract_explorer_combine(
 #'   ec,
-#'   example_target("combine_linked"),
+#'   load_fixture("combine"),
 #'   path,
 #'   max_gzip_bytes = 10L,
 #'   stop_on_fail = FALSE
@@ -4925,13 +4970,29 @@ contract_explorer_combine <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' careers <- example_target("explorer_careers")
+#' season <- load_fixture("fact_membership_season")
+#' draft <- build_explorer_draft(
+#'   load_fixture("picks_nfl"),
+#'   membership_nfl_roster(season),
+#'   load_fixture("tiers"),
+#'   load_fixture("explorer_teams"),
+#'   load_fixture("explorer_player_seasons")
+#' )
+#' careers <- build_explorer_careers(
+#'   draft,
+#'   build_explorer_transfers(
+#'     load_fixture("player_season_changes"),
+#'     load_fixture("explorer_teams")
+#'   ),
+#'   transfer_rate(load_fixture("career")),
+#'   membership_nfl_roster(season)
+#' )
 #' path <- write_explorer_careers(careers, dir = tempfile())
 #' check <- function(...) {
 #'   contract_explorer_careers(
 #'     careers,
-#'     example_target("picks_nfl"),
-#'     example_target("player_season_changes"),
+#'     load_fixture("picks_nfl"),
+#'     load_fixture("player_season_changes"),
 #'     2022L,
 #'     path,
 #'     ...,
@@ -5002,7 +5063,7 @@ contract_explorer_careers <- function(
 #' @examples
 #' \dontrun{
 #' pointblank::all_passed(contract_position_mapping(
-#'   list(roster = example_roster()$position),
+#'   list(roster = load_fixture("roster")$position),
 #'   stop_on_fail = FALSE
 #' ))
 #' # A raw code the map does not cover fails.
@@ -5054,18 +5115,18 @@ contract_position_mapping <- function(feeds, stop_on_fail = TRUE) {
 #' @export
 #' @examples
 #' \dontrun{
-#' picks_nfl <- example_target("picks_nfl")
+#' picks_nfl <- load_fixture("picks_nfl")
 #' path <- build_position_path(
-#'   example_roster(),
-#'   example_recruiting(),
-#'   example_target("player_season"),
+#'   load_fixture("roster"),
+#'   load_fixture("recruiting"),
+#'   load_fixture("player_season"),
 #'   picks_nfl,
-#'   example_nfl_draft_picks()
+#'   load_fixture("nfl_draft_picks")
 #' )
 #' counts <- build_position_universe_counts(
-#'   example_roster(),
+#'   load_fixture("roster"),
 #'   picks_nfl,
-#'   recruiting = example_recruiting()
+#'   recruiting = load_fixture("recruiting")
 #' )
 #' # The 95% high-school floor is sized for real data; the toy's one recruiting
 #' # id collision is a quarter of its recruits.
@@ -5203,8 +5264,8 @@ contract_position_path <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' tiers <- example_target("tiers")
-#' stats <- example_target("statistic_player_season")
+#' tiers <- load_fixture("tiers")
+#' stats <- load_fixture("statistic_player_season")
 #' vapply(
 #'   contract_conference_tiers(tiers, stats, stop_on_fail = FALSE),
 #'   pointblank::all_passed,
@@ -5309,9 +5370,9 @@ contract_conference_tiers <- function(
 #' @examples
 #' \dontrun{
 #' pointblank::all_passed(contract_person_season(
-#'   example_target("person_season"),
-#'   example_target("outcomes"),
-#'   example_target("dimension_identifier"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes"),
+#'   load_fixture("dimension_identifier"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -5385,9 +5446,9 @@ contract_person_season <- function(
 #' @examples
 #' \dontrun{
 #' pointblank::all_passed(contract_timing(
-#'   example_target("model_table"),
+#'   load_fixture("model_table"),
 #'   read_features(),
-#'   example_target("outcomes"),
+#'   load_fixture("outcomes"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -5585,8 +5646,7 @@ contract_timing <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
+#' place <- load_fixture("dimension_place")
 #' pointblank::all_passed(contract_dimension_place(place, stop_on_fail = FALSE))
 #' }
 contract_dimension_place <- function(place, stop_on_fail = TRUE) {
@@ -5638,9 +5698,8 @@ contract_dimension_place <- function(place, stop_on_fail = TRUE) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' org <- load_fixture("dimension_organization")
+#' place <- load_fixture("dimension_place")
 #' pointblank::all_passed(
 #'   contract_dimension_organization(org, place, stop_on_fail = FALSE)
 #' )
@@ -5723,8 +5782,8 @@ contract_dimension_organization <- function(
 #' season <- build_dimension_season(
 #'   2025:2026,
 #'   2026L,
-#'   example_games(),
-#'   example_nfl_rosters_weekly()
+#'   load_fixture("games"),
+#'   membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
 #' )
 #' contract_dimension_season(season, required = list(college = 2025:2026))
 #' }
@@ -5821,20 +5880,15 @@ contract_dimension_season <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' org <- load_fixture("dimension_organization")
+#' season <- load_fixture("fact_membership_season")
 #' fact <- build_fact_organization_membership(
 #'   org,
-#'   e$conference_tiers,
-#'   e$coaches,
-#'   tibble::tibble(
-#'     season = 2022L,
-#'     recorded_team_name = "Oregon",
-#'     recorded_conference = "Pac-12"
-#'   )
+#'   load_fixture("tiers"),
+#'   membership_coaches(season, org),
+#'   load_fixture("statistic_player_season")
 #' )
-#' contract_fact_organization_membership(fact, org, 2025L)
+#' contract_fact_organization_membership(fact, org, max(fact$season))
 #' }
 contract_fact_organization_membership <- function(
   membership,
@@ -5903,12 +5957,8 @@ contract_fact_organization_membership <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-#' fact <- build_fact_membership_season(
-#'   e$roster, e$coaches, example_nfl_rosters(), org
-#' )
+#' org <- load_fixture("dimension_organization")
+#' fact <- load_fixture("fact_membership_season")
 #' contract_fact_membership_season(fact, org)
 #' }
 contract_fact_membership_season <- function(
@@ -5978,10 +6028,8 @@ contract_fact_membership_season <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-#' fact <- build_fact_membership_week(example_nfl_rosters_weekly(), org)
+#' org <- load_fixture("dimension_organization")
+#' fact <- load_fixture("fact_membership_week")
 #' contract_fact_membership_week(fact, org)
 #' }
 contract_fact_membership_week <- function(
@@ -6038,10 +6086,10 @@ contract_fact_membership_week <- function(
 #' @examples
 #' \dontrun{
 #' pointblank::all_passed(contract_statistic_player_play(
-#'   example_target("statistic_player_play"),
-#'   example_target("fact_play"),
-#'   example_target("play_stat_types"),
-#'   example_roster(),
+#'   load_fixture("statistic_player_play"),
+#'   load_fixture("fact_play"),
+#'   load_fixture("play_stat_types"),
+#'   load_fixture("roster"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -6131,9 +6179,9 @@ contract_statistic_player_play <- function(
 #' @examples
 #' \dontrun{
 #' pointblank::all_passed(contract_statistic_player_game(
-#'   example_target("statistic_player_game"),
-#'   example_target("fact_game"),
-#'   example_roster(),
+#'   load_fixture("statistic_player_game"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("roster"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -6229,8 +6277,8 @@ contract_statistic_player_game <- function(
 #' @examples
 #' \dontrun{
 #' pointblank::all_passed(contract_statistic_team_game(
-#'   example_target("statistic_team_game"),
-#'   example_target("fact_game"),
+#'   load_fixture("statistic_team_game"),
+#'   load_fixture("fact_game"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -6315,8 +6363,8 @@ contract_statistic_team_game <- function(
 #' @examples
 #' \dontrun{
 #' pointblank::all_passed(contract_statistic_player_season(
-#'   example_target("statistic_player_season"),
-#'   example_roster(),
+#'   load_fixture("statistic_player_season"),
+#'   load_fixture("roster"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -6395,8 +6443,8 @@ contract_statistic_player_season <- function(
 #' @examples
 #' \dontrun{
 #' pointblank::all_passed(contract_statistic_team_season(
-#'   example_target("statistic_team_season"),
-#'   example_target("dimension_organization"),
+#'   load_fixture("statistic_team_season"),
+#'   load_fixture("dimension_organization"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -6465,7 +6513,7 @@ contract_statistic_team_season <- function(
 #' @examples
 #' \dontrun{
 #' pointblank::all_passed(contract_statistic_player_career(
-#'   example_target("statistic_player_career"),
+#'   load_fixture("statistic_player_career"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -6514,13 +6562,13 @@ contract_statistic_player_career <- function(statistics, stop_on_fail = TRUE) {
 #' \dontrun{
 #' pointblank::all_passed(contract_fact_assessment(
 #'   build_fact_assessment(
-#'     example_recruiting(),
-#'     example_combine(),
-#'     example_picks()
+#'     load_fixture("recruiting"),
+#'     load_fixture("combine"),
+#'     load_fixture("picks")
 #'   ),
-#'   example_recruiting(),
-#'   example_combine(),
-#'   example_picks(),
+#'   load_fixture("recruiting"),
+#'   load_fixture("combine"),
+#'   load_fixture("picks"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -6689,8 +6737,8 @@ contract_fact_assessment <- function(
 #' @examples
 #' \dontrun{
 #' concepts <- build_dimension_concept(
-#'   example_target("play_types"),
-#'   example_target("play_stat_types"),
+#'   load_fixture("play_types"),
+#'   load_fixture("play_stat_types"),
 #'   stat_taxonomy()
 #' )
 #' pointblank::all_passed(contract_dimension_concept(concepts, stop_on_fail = FALSE))

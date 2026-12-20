@@ -28,8 +28,8 @@ run in the pipeline and fail fast (decision 0003).
 }
 \examples{
 \dontrun{
-tiers <- example_target("tiers")
-stats <- example_target("statistic_player_season")
+tiers <- load_fixture("tiers")
+stats <- load_fixture("statistic_player_season")
 vapply(
   contract_conference_tiers(tiers, stats, stop_on_fail = FALSE),
   pointblank::all_passed,

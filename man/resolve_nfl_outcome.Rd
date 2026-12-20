@@ -48,9 +48,9 @@ treat their longevity as a ">=" outcome (decision 0014).
 }
 \examples{
 \dontrun{
-picks_nfl <- link_nfl_draft(example_picks(), example_nfl_draft_picks())
-rosters <- example_nfl_rosters()
-stats <- example_target("statistic_player_season")
+picks_nfl <- link_nfl_draft(load_fixture("picks"), load_fixture("nfl_draft_picks"))
+rosters <- membership_nfl_roster(load_fixture("fact_membership_season"))
+stats <- load_fixture("statistic_player_season")
 cols <- c("nfl_status", "nfl_match_method", "gsis_id", "draft_overall")
 # Drafted: bridged by draft slot.
 brooks <- tibble::tibble(

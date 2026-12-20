@@ -25,8 +25,7 @@ one card must carry the question's tag (decision 0058 item 8). Run by
 }
 \examples{
 \dontrun{
-root <- example_card_project()
-check_forecast_specs(root)
+check_forecast_specs(card_root())
 }
 }
 \seealso{
@@ -43,6 +42,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

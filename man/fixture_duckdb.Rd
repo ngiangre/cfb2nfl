@@ -10,8 +10,11 @@ fixture_duckdb()
 The path to the DuckDB file.
 }
 \description{
-Every available fixture as a table, in a temporary file written once per
-session. Read it where an example or test needs a connection.
+The published bundle's tables, built from the fixtures with
+\code{\link[=build_duckdb]{build_duckdb()}} (plus the wide \code{player_season_stats} the app opens first
+and the semantic views), in a temporary file written once per session.
+Read it where an example or test needs a connection. Without the CFBD
+fixtures it holds only the nflverse ones.
 }
 \examples{
 \dontrun{
@@ -28,17 +31,8 @@ Other shared helpers:
 \code{\link[=combine_position_group]{combine_position_group()}},
 \code{\link[=current_season]{current_season()}},
 \code{\link[=data_release_date]{data_release_date()}},
+\code{\link[=data_repo]{data_repo()}},
 \code{\link[=draft_season]{draft_season()}},
-\code{\link[=example_card_project]{example_card_project()}},
-\code{\link[=example_duckdb]{example_duckdb()}},
-\code{\link[=example_game_edge]{example_game_edge()}},
-\code{\link[=example_game_players_raw]{example_game_players_raw()}},
-\code{\link[=example_game_teams_raw]{example_game_teams_raw()}},
-\code{\link[=example_plays_raw]{example_plays_raw()}},
-\code{\link[=example_roster]{example_roster()}},
-\code{\link[=example_roster_raw]{example_roster_raw()}},
-\code{\link[=example_season_plays]{example_season_plays()}},
-\code{\link[=example_target]{example_target()}},
 \code{\link[=fixture_files]{fixture_files()}},
 \code{\link[=fmt]{fmt()}},
 \code{\link[=harmonize_position]{harmonize_position()}},

@@ -20,7 +20,7 @@ bytes (decision 0046).
 }
 \examples{
 \dontrun{
-explorer_json_gzip_bytes(example_target("explorer_team_season"))
+explorer_json_gzip_bytes(load_fixture("explorer_team_season"))
 }
 }
 \seealso{

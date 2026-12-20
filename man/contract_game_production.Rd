@@ -25,7 +25,7 @@ a finite number.
 }
 \examples{
 \dontrun{
-pg <- example_target("player_game")
+pg <- load_fixture("player_game")
 prod <- build_game_production(pg)
 pointblank::all_passed(contract_game_production(prod, pg, stop_on_fail = FALSE))
 # A repeated player-game-stat row breaks the key.

@@ -39,13 +39,13 @@ row counts tie to the sources. An empty table passes.
 \dontrun{
 pointblank::all_passed(contract_fact_assessment(
   build_fact_assessment(
-    example_recruiting(),
-    example_combine(),
-    example_picks()
+    load_fixture("recruiting"),
+    load_fixture("combine"),
+    load_fixture("picks")
   ),
-  example_recruiting(),
-  example_combine(),
-  example_picks(),
+  load_fixture("recruiting"),
+  load_fixture("combine"),
+  load_fixture("picks"),
   stop_on_fail = FALSE
 ))
 }

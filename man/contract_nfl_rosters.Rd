@@ -21,7 +21,7 @@ with the season inside the window and weight in a plausible NFL range.
 }
 \examples{
 \dontrun{
-rosters <- example_nfl_rosters()
+rosters <- membership_nfl_roster(load_fixture("fact_membership_season"))
 pointblank::all_passed(contract_nfl_rosters(rosters, stop_on_fail = FALSE))
 # A repeated player-season breaks the (gsis_id, season) key.
 pointblank::all_passed(contract_nfl_rosters(

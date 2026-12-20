@@ -47,7 +47,7 @@ Run the Shiny Application
 \dontrun{
 # Opens the app in a browser, on the toy bundle; interactive sessions only.
 if (interactive()) {
-  withr::with_envvar(c(CFB2NFL_DB = example_duckdb()), print(run_app()))
+  withr::with_envvar(c(CFB2NFL_DB = fixture_duckdb()), print(run_app()))
 }
 }
 }

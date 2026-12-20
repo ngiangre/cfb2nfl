@@ -19,8 +19,8 @@
 #' @examples
 #' \dontrun{
 #' fit <- fit_draft_model(
-#'   example_target("model_table"),
-#'   example_target("outcomes")
+#'   load_fixture("model_table"),
+#'   load_fixture("outcomes")
 #' )
 #' fit$n_rows
 #' fit$draft_rate
@@ -64,9 +64,9 @@ fit_draft_model <- function(model_table, outcomes) {
 #' @examples
 #' \dontrun{
 #' risk <- build_forecast_risk_set(
-#'   example_target("model_table"),
-#'   example_target("person_season"),
-#'   example_target("outcomes")
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
 #' )
 #' mean(risk$left_data)
 #' }
@@ -109,8 +109,8 @@ build_forecast_risk_set <- function(model_table, person_season, outcomes) {
 #' @examples
 #' \dontrun{
 #' folds <- build_forecast_folds(
-#'   example_target("forecast_risk_set"),
-#'   example_target("outcomes")
+#'   load_fixture("forecast_risk_set"),
+#'   load_fixture("outcomes")
 #' )
 #' table(folds$draft_class, folds$role)
 #' }
@@ -177,9 +177,9 @@ build_forecast_folds <- function(risk_set, outcomes, classes = 2022:2026) {
 #' @examples
 #' \dontrun{
 #' folded <- forecast_folded_rows(
-#'   example_target("model_table"),
-#'   example_target("person_season"),
-#'   example_target("outcomes")
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
 #' )
 #' table(folded$draft_class, folded$role)
 #' }
@@ -226,10 +226,10 @@ forecast_folded_rows <- function(
 #' @examples
 #' \dontrun{
 #' pointblank::all_passed(contract_forecast_risk_set(
-#'   example_target("forecast_risk_set"),
-#'   example_target("model_table"),
-#'   example_target("person_season"),
-#'   example_target("outcomes"),
+#'   load_fixture("forecast_risk_set"),
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -332,9 +332,9 @@ exit_states <- function() {
 #' @examples
 #' \dontrun{
 #' folded <- forecast_folded_rows(
-#'   example_target("model_table"),
-#'   example_target("person_season"),
-#'   example_target("outcomes")
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
 #' )
 #' table(build_exit_state_rows(folded)$state)
 #' }
@@ -382,9 +382,9 @@ build_exit_state_rows <- function(folded) {
 #' @examples
 #' \dontrun{
 #' folded <- forecast_folded_rows(
-#'   example_target("model_table"),
-#'   example_target("person_season"),
-#'   example_target("outcomes")
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
 #' )
 #' head(exit_model_frame(folded))
 #' }
@@ -475,9 +475,9 @@ align_levels <- function(x, train_levels) {
 #' @examples
 #' \dontrun{
 #' folded <- forecast_folded_rows(
-#'   example_target("model_table"),
-#'   example_target("person_season"),
-#'   example_target("outcomes")
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
 #' )
 #' fit_exit_model(build_exit_state_rows(folded))$groups
 #' }
@@ -622,9 +622,9 @@ fit_exit_model <- function(
 #' @examples
 #' \dontrun{
 #' folded <- forecast_folded_rows(
-#'   example_target("model_table"),
-#'   example_target("person_season"),
-#'   example_target("outcomes")
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
 #' )
 #' rows <- build_exit_state_rows(folded)
 #' fit <- fit_exit_model(rows)
@@ -868,7 +868,7 @@ exit_metrics_interval <- function(probs, observed, person, draws = 200L) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' names(example_target("exit_model_scores"))
+#' names(load_fixture("exit_model_scores"))
 #' }
 exit_fold_scores <- function(probs, test, train, draws = 200L) {
   group <- tidyr::replace_na(test$position_group, "(unknown)")
@@ -926,9 +926,9 @@ exit_fold_scores <- function(probs, test, train, draws = 200L) {
 #' @examples
 #' \dontrun{
 #' scores <- build_exit_model_scores(
-#'   example_target("model_table"),
-#'   example_target("person_season"),
-#'   example_target("outcomes")
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
 #' )
 #' scores[scores$scope == "pooled", ]
 #' }
@@ -1050,9 +1050,9 @@ build_exit_model_scores <- function(
 #' @examples
 #' \dontrun{
 #' preds <- build_exit_model_predictions(
-#'   example_target("model_table"),
-#'   example_target("person_season"),
-#'   example_target("outcomes")
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
 #' )
 #' preds[1, c("playerId", "draft_class", "probability_drafted")]
 #' }
@@ -1112,7 +1112,7 @@ build_exit_model_predictions <- function(
 #' @examples
 #' \dontrun{
 #' pointblank::all_passed(contract_exit_scores(
-#'   example_target("exit_model_scores"),
+#'   load_fixture("exit_model_scores"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }
@@ -1217,7 +1217,7 @@ contract_exit_scores <- function(
 #' @examples
 #' \dontrun{
 #' pointblank::all_passed(contract_exit_predictions(
-#'   example_target("exit_model_predictions"),
+#'   load_fixture("exit_model_predictions"),
 #'   stop_on_fail = FALSE
 #' ))
 #' }

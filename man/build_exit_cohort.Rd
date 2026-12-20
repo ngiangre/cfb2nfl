@@ -48,16 +48,16 @@ later for rates. Roster coverage jumps (2022 lists 307 teams versus about
 }
 \examples{
 \dontrun{
-outcomes <- example_target("outcomes")
+outcomes <- load_fixture("outcomes")
 udfa <- outcomes[outcomes$outcome_signed_undrafted_free_agent_next_draft \%in\% TRUE, ]
 undrafted_free_agent <- unique(udfa$playerId)
 exits <- build_exit_cohort(
-  example_roster(),
-  example_picks(),
+  load_fixture("roster"),
+  load_fixture("picks"),
   undrafted_free_agent,
   reused = character()
 )
-# Lee is still playing in 2026, so he has no exit yet.
+# Players still in college have no exit yet.
 exits[c("playerId", "team", "last_season", "drafted", "undrafted_free_agent", "eligible")]
 }
 }

@@ -55,18 +55,22 @@
 #' @export
 #' @examples
 #' \dontrun{
+#' coaches <- membership_coaches(
+#'   load_fixture("fact_membership_season"),
+#'   load_fixture("dimension_organization")
+#' )
 #' d <- player_dossier(
-#'   "201",
-#'   roster = example_roster(),
-#'   coaches = example_coaches(),
-#'   picks_nfl = example_target("picks_nfl"),
-#'   recruiting = example_recruiting(),
-#'   nfl_rosters = example_nfl_rosters(),
-#'   statistic_player_season = example_target("statistic_player_season"),
-#'   career = example_target("career"),
+#'   "3915511",
+#'   roster = load_fixture("roster"),
+#'   coaches = coaches,
+#'   picks_nfl = load_fixture("picks_nfl"),
+#'   recruiting = load_fixture("recruiting"),
+#'   nfl_rosters = membership_nfl_roster(load_fixture("fact_membership_season")),
+#'   statistic_player_season = load_fixture("statistic_player_season"),
+#'   career = load_fixture("career"),
 #'   roster_flags = flag_redshirt(
-#'     example_roster(),
-#'     example_target("statistic_player_season")
+#'     load_fixture("roster"),
+#'     load_fixture("statistic_player_season")
 #'   )
 #' )
 #' names(d)
@@ -340,8 +344,8 @@ player_dossier <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' ros <- example_roster()
-#' stats_positions(ros[ros$playerId == "201", ])
+#' ros <- load_fixture("roster")
+#' stats_positions(ros[ros$playerId == "3915511", ])
 #' }
 stats_positions <- function(ps) {
   pos <- ps$position
@@ -402,18 +406,22 @@ fmt_value <- function(v) {
 #' @export
 #' @examples
 #' \dontrun{
+#' coaches <- membership_coaches(
+#'   load_fixture("fact_membership_season"),
+#'   load_fixture("dimension_organization")
+#' )
 #' d <- player_dossier(
-#'   "201",
-#'   roster = example_roster(),
-#'   coaches = example_coaches(),
-#'   picks_nfl = example_target("picks_nfl"),
-#'   recruiting = example_recruiting(),
-#'   nfl_rosters = example_nfl_rosters(),
-#'   statistic_player_season = example_target("statistic_player_season"),
-#'   career = example_target("career"),
+#'   "3915511",
+#'   roster = load_fixture("roster"),
+#'   coaches = coaches,
+#'   picks_nfl = load_fixture("picks_nfl"),
+#'   recruiting = load_fixture("recruiting"),
+#'   nfl_rosters = membership_nfl_roster(load_fixture("fact_membership_season")),
+#'   statistic_player_season = load_fixture("statistic_player_season"),
+#'   career = load_fixture("career"),
 #'   roster_flags = flag_redshirt(
-#'     example_roster(),
-#'     example_target("statistic_player_season")
+#'     load_fixture("roster"),
+#'     load_fixture("statistic_player_season")
 #'   )
 #' )
 #' print(d)

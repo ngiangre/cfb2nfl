@@ -31,7 +31,7 @@ unfinished class are never published).
 \examples{
 \dontrun{
 pointblank::all_passed(contract_exit_predictions(
-  example_target("exit_model_predictions"),
+  load_fixture("exit_model_predictions"),
   stop_on_fail = FALSE
 ))
 }

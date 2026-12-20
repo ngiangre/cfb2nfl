@@ -80,8 +80,8 @@ game_td_value <- 6.94
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-#' plays <- game_plays(con, 401L)
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' plays <- game_plays(con, 400869631L)
 #' plays[c("id", "offense", "playType", "ppa")]
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
@@ -105,8 +105,8 @@ game_plays <- function(con, game_id) {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-#' game_scrimmage(game_plays(con, 401L))[c("id", "seq", "playType", "yardsToGoal")]
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' game_scrimmage(game_plays(con, 400869631L))[c("id", "seq", "playType", "yardsToGoal")]
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_scrimmage <- function(plays) {
@@ -132,7 +132,12 @@ game_scrimmage <- function(plays) {
 #' @export
 #' @examples
 #' \dontrun{
-#' fit <- game_ep_fit(example_season_plays())
+#' plays <- plays_from_facts(
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
+#' )
+#' fit <- game_ep_fit(plays)
 #' class(fit)
 #' # Expected points on first and 10, from your own 5 to the opponent's 5.
 #' round(game_ep_at(fit, c(95, 75, 50, 25, 5), down = 1, distance = 10), 1)
@@ -198,7 +203,12 @@ game_ep_fit <- function(season_plays) {
 #' @export
 #' @examples
 #' \dontrun{
-#' fit <- game_ep_fit(example_season_plays())
+#' plays <- plays_from_facts(
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
+#' )
+#' fit <- game_ep_fit(plays)
 #' # First and 10 at your own 20 and at the opponent's 20, in one call.
 #' round(game_ep_at(fit, c(80, 20), down = 1, distance = 10), 2)
 #' }
@@ -227,9 +237,9 @@ game_ep_at <- function(fit, yards_to_goal, down, distance) {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-#' scr <- game_scrimmage(game_plays(con, 401L))
-#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 400869631L))
+#' epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
 #' epa[c("id", "playType", "ep_before", "ep_after", "epa_mine", "ppa")]
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
@@ -290,9 +300,9 @@ game_minutes <- function(period, clock_minutes, clock_seconds) {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-#' scr <- game_scrimmage(game_plays(con, 401L))
-#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 400869631L))
+#' epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
 #' game_running(epa)[c("offense", "play_n", "ppa", "cum_ppa", "game_min")]
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
@@ -326,9 +336,9 @@ game_running <- function(epa) {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-#' scr <- game_scrimmage(game_plays(con, 401L))
-#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 400869631L))
+#' epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
 #' game_bands(epa, threshold = 1)[c("id", "quarter", "minute", "ppa", "band")]
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
@@ -387,10 +397,10 @@ last_known <- function(x) {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-#' scr <- game_scrimmage(game_plays(con, 401L))
-#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
-#' drives <- game_drives(epa, game_plays(con, 401L), "LSU", "Alabama")
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 400869631L))
+#' epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
+#' drives <- game_drives(epa, game_plays(con, 400869631L), "Texas", "West Virginia")
 #' drives[c("drive_n", "offense", "start_ytg", "outcome", "drive_epa")]
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
@@ -521,12 +531,12 @@ game_spot_at_snap <- function() {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-#' scr <- game_scrimmage(game_plays(con, 401L))
-#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
-#' plays <- game_plays(con, 401L)
-#' drives <- game_drives(epa, plays, "LSU", "Alabama")
-#' game_drive_arrows(drives, plays, "LSU")[c(
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 400869631L))
+#' epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
+#' plays <- game_plays(con, 400869631L)
+#' drives <- game_drives(epa, plays, "Texas", "West Virginia")
+#' game_drive_arrows(drives, plays, "Texas")[c(
 #'   "drive_n",
 #'   "offense",
 #'   "t0",
@@ -595,7 +605,7 @@ game_drive_arrows <- function(drives, plays, home_team) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
 #' play_log_names(con, "1")
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
@@ -636,10 +646,10 @@ play_log_names <- function(con, identifier_value) {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-#' scr <- game_scrimmage(game_plays(con, 401L))
-#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
-#' inv <- game_involvement(con, 401L, 2025L, epa, c("Alabama", "LSU"))
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 400869631L))
+#' epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
+#' inv <- game_involvement(con, 400869631L, 2016L, epa, c("Texas", "West Virginia"))
 #' inv$involvement[c("id", "player", "label", "share")]
 #' inv$unresolved
 #' DBI::dbDisconnect(con, shutdown = TRUE)
@@ -729,10 +739,10 @@ game_involvement <- function(con, game_id, season, rated, teams) {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-#' scr <- game_scrimmage(game_plays(con, 401L))
-#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
-#' inv <- game_involvement(con, 401L, 2025L, epa, c("Alabama", "LSU"))
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 400869631L))
+#' epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
+#' inv <- game_involvement(con, 400869631L, 2016L, epa, c("Texas", "West Virginia"))
 #' game_players(inv$involvement)[c(
 #'   "player",
 #'   "team",
@@ -780,8 +790,8 @@ game_players <- function(inv) {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-#' inv <- season_involvement(con, 2025L)
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' inv <- season_involvement(con, 2016L)
 #' inv$involvement[c("gameId", "player", "group", "tier_label", "share")]
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
@@ -912,8 +922,8 @@ season_involvement <- function(con, season) {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-#' inv <- season_involvement(con, 2025L)$involvement
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' inv <- season_involvement(con, 2016L)$involvement
 #' # Four plays in one game: every named player clears the regular cut-off.
 #' top <- top_group_players(inv, n = 3L, regular = 0)
 #' top[c("group", "player", "involvements", "per_inv", "rank")]
@@ -987,10 +997,10 @@ top_group_players <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-#' scr <- game_scrimmage(game_plays(con, 401L))
-#' epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
-#' inv <- game_involvement(con, 401L, 2025L, epa, c("Alabama", "LSU"))$involvement
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' scr <- game_scrimmage(game_plays(con, 400869631L))
+#' epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
+#' inv <- game_involvement(con, 400869631L, 2016L, epa, c("Texas", "West Virginia"))$involvement
 #' game_group_typical(inv)[c("player", "group", "epa_side", "typical")]
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }

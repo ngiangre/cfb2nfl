@@ -23,8 +23,8 @@ Count values into the fixed bins
 }
 \examples{
 \dontrun{
-gps <- example_target("statistic_player_game")
-pg <- example_target("player_game")
+gps <- load_fixture("statistic_player_game")
+pg <- load_fixture("player_game")
 values <- game_stat_values(gps, pg, through = 2025L)
 binned <- bin_game_stats(values, game_stat_bins(values), .by = "team")
 binned
@@ -44,6 +44,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

@@ -23,7 +23,7 @@ coerces CFBD's year-valued contamination to NA, decision 0009 precedent).
 }
 \examples{
 \dontrun{
-roster <- example_roster()
+roster <- load_fixture("roster")
 pointblank::all_passed(contract_roster(roster, stop_on_fail = FALSE))
 # An eligibility class of 7 is impossible.
 pointblank::all_passed(contract_roster(

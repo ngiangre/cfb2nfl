@@ -32,9 +32,9 @@ reuse the machinery. Each rung also carries an across-folds row
 \examples{
 \dontrun{
 folded <- forecast_folded_rows(
-  example_target("model_table"),
-  example_target("person_season"),
-  example_target("outcomes")
+  load_fixture("model_table"),
+  load_fixture("person_season"),
+  load_fixture("outcomes")
 )
 table(folded$draft_class, folded$role)
 }

@@ -47,15 +47,15 @@ post would otherwise inline (decision 0015).
 \examples{
 \dontrun{
 subjects <- tibble::tibble(
-  who = c("Avery Brooks", "Cole Dupree"),
-  cfb_athlete_id = c("101", "201"),
-  gsis_id = c("00-0099101", "00-0099201")
+  who = c("Joe Burrow", "Cam Ward"),
+  cfb_athlete_id = c("3915511", "4688380"),
+  gsis_id = c("00-0036442", "00-0040676")
 )
 spine <- build_player_trajectory(
   subjects,
-  example_roster(),
-  example_nfl_rosters(),
-  example_nfl_draft_picks()
+  load_fixture("roster"),
+  membership_nfl_roster(load_fixture("fact_membership_season")),
+  load_fixture("nfl_draft_picks")
 )
 spine[c("who", "season", "team", "stage", "drafted", "draft_overall")]
 }

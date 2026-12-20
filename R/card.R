@@ -19,9 +19,9 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' withr::with_envvar(c(CFB2NFL_ROOT = "/path/to/checkout"), card_root())
-#' card_source("card-toy-share.rmarkdown", root = "/path/to/checkout")
-#' card_thumb_dir("/path/to/checkout")
+#' card_root()
+#' card_source("card-naive-baseline.rmarkdown")
+#' card_thumb_dir()
 #' }
 card_root <- function() {
   root <- Sys.getenv("CFB2NFL_ROOT")
@@ -42,6 +42,50 @@ card_thumb_dir <- function(root = card_root()) {
   file.path(root, "vignettes", "card-thumbs")
 }
 
+#' A throwaway copy of the checkout's card machinery inputs
+#'
+#' Copies what the card functions read (`R/`, the card registries, the
+#' dictionaries, the feature list, the card template and one real card) into
+#' a temporary directory, so an example or test can write thumbnails, start a
+#' card or edit a card without touching the checkout.
+#'
+#' @param card_id The id of the real card to copy.
+#' @param root The checkout root to copy from.
+#' @return The temporary project's root directory.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' root <- card_project_copy("naive-baseline")
+#' list.files(file.path(root, "vignettes"))
+#' }
+card_project_copy <- function(card_id, root = card_root()) {
+  copy <- tempfile("cfb2nfl-cards-")
+  from <- function(...) file.path(root, ...)
+  to <- function(...) file.path(copy, ...)
+  for (d in c("R", "inst", "product", "vignettes", "data")) {
+    dir.create(to(d), recursive = TRUE)
+  }
+  file.copy(from("R"), copy, recursive = TRUE)
+  file.copy(from("inst", "cards"), to("inst"), recursive = TRUE)
+  file.copy(from("inst", "dict"), to("inst"), recursive = TRUE)
+  file.copy(from("product", "features.md"), to("product"))
+  file.copy(
+    from(
+      "vignettes",
+      c("_card-template.qmd", paste0("card-", card_id, ".qmd"))
+    ),
+    to("vignettes")
+  )
+  stamp <- from("data", ".release-date")
+  if (file.exists(stamp)) {
+    file.copy(stamp, to("data"))
+  } else {
+    writeLines(format(Sys.Date()), to("data", ".release-date"))
+  }
+  copy
+}
+
 #' The R code of a card
 #'
 #' The lines inside a card's ```` ```{r} ```` chunks. Front matter and text
@@ -54,9 +98,7 @@ card_thumb_dir <- function(root = card_root()) {
 #' @export
 #' @examples
 #' \dontrun{
-#' root <- example_card_project()
-#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
-#' card_code(card)
+#' card_code(file.path(card_root(), "vignettes", "card-naive-baseline.qmd"))
 #' }
 card_code <- function(card) {
   lines <- readLines(card, warn = FALSE)
@@ -91,10 +133,9 @@ card_code <- function(card) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' root <- example_card_project()
-#' index <- r_function_index(root)
-#' names(index)
-#' index$toy_share$hash
+#' index <- r_function_index(card_root())
+#' head(names(index))
+#' index$theme_card$hash
 #' }
 r_function_index <- function(root = card_root()) {
   files <- list.files(file.path(root, "R"), "[.][Rr]$", full.names = TRUE)
@@ -162,10 +203,9 @@ card_machinery <- c(
 #' @export
 #' @examples
 #' \dontrun{
-#' root <- example_card_project()
-#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
-#' # The card calls toy_share() and card plumbing; only toy_share() shapes it.
-#' card_functions(card, root = root)
+#' card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
+#' # The card's helpers and what they call; the card plumbing is left out.
+#' card_functions(card)
 #' }
 card_functions <- function(
   card,
@@ -200,9 +240,8 @@ card_functions <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' root <- example_card_project()
-#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
-#' str(card_hashes(card, root = root))
+#' card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
+#' str(card_hashes(card))
 #' }
 card_hashes <- function(
   card,
@@ -234,8 +273,8 @@ card_hashes <- function(
 #' ) +
 #'   ggplot2::geom_col() +
 #'   ggplot2::labs(
-#'     title = "What share of the toy players in each position group were drafted?",
-#'     subtitle = "Draft-eligible seasons in the toy world, 2022 to 2026"
+#'     title = "What share of players in each position group were drafted?",
+#'     subtitle = "Draft-eligible seasons, 2010 to 2026"
 #'   ) +
 #'   theme_card()
 #' wrapped <- card_label_wrap(p)
@@ -276,29 +315,29 @@ card_label_wrap <- function(p, title_width = 40, subtitle_width = 55) {
 #' @export
 #' @examples
 #' \dontrun{
-#' root <- example_card_project()
-#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
+#' root <- card_project_copy("naive-baseline")
+#' card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
 #' p <- ggplot2::ggplot(
 #'   tibble::tibble(group = c("Running back", "Linebacker"), share = c(0.5, 0.25)),
 #'   ggplot2::aes(group, share)
 #' ) +
 #'   ggplot2::geom_col() +
 #'   ggplot2::labs(
-#'     title = "What share of the toy players in each position group were drafted?",
-#'     subtitle = "Draft-eligible seasons in the toy world, 2022 to 2026"
+#'     title = "What share of players in each position group were drafted?",
+#'     subtitle = "Draft-eligible seasons, 2010 to 2026"
 #'   ) +
 #'   theme_card()
 #' dir <- file.path(root, "vignettes", "card-thumbs")
 #' png <- card_thumbnail(
 #'   p,
-#'   "toy-share",
+#'   "naive-baseline",
 #'   card = card,
 #'   release = as.Date("2026-11-29"),
 #'   dir = dir,
 #'   root = root
 #' )
 #' basename(list.files(dir))
-#' card_freshness(card, "toy-share", dir = dir, root = root)$status
+#' card_freshness(card, "naive-baseline", dir = dir, root = root)$status
 #' }
 card_thumbnail <- function(
   p,
@@ -359,19 +398,18 @@ card_thumbnail <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' root <- example_card_project()
-#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
+#' root <- card_project_copy("naive-baseline")
+#' card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
 #' dir <- file.path(root, "vignettes", "card-thumbs")
-#' card_freshness(card, "toy-share", dir = dir, root = root)$status # no thumbnail yet
+#' id <- "naive-baseline"
+#' card_freshness(card, id, dir = dir, root = root)$status # no thumbnail yet
 #' p <- ggplot2::ggplot() + theme_card()
-#' card_thumbnail(p, "toy-share", card = card, dir = dir, root = root)
-#' card_freshness(card, "toy-share", dir = dir, root = root)$status
-#' # Editing the function the card calls stales the thumbnail.
-#' writeLines(
-#'   "toy_share <- function(x, n) round(x / n, 2)",
-#'   file.path(root, "R", "toy.R")
-#' )
-#' card_freshness(card, "toy-share", dir = dir, root = root)
+#' card_thumbnail(p, id, card = card, dir = dir, root = root)
+#' card_freshness(card, id, dir = dir, root = root)$status
+#' # Redefining a function the card calls stales the thumbnail.
+#' fn <- card_functions(card, root = root)[1]
+#' writeLines(paste(fn, "<- function(...) NULL"), file.path(root, "R", "zz-edit.R"))
+#' card_freshness(card, id, dir = dir, root = root)
 #' }
 card_freshness <- function(
   card,

@@ -33,8 +33,8 @@ leave the database. Column headers carry dictionary definitions
 }
 \examples{
 \dontrun{
-# The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
-d <- app_data(example_duckdb())
+# The app on a toy DuckDB bundle (fixture_duckdb()) instead of the published one.
+d <- app_data(fixture_duckdb())
 mod_table_browser_ui("tbl_roster")
 shiny::testServer(
   mod_table_browser_server,

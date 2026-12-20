@@ -20,7 +20,7 @@ season (e.g. sitting out) between two schools still counts once.
 }
 \examples{
 \dontrun{
-career <- build_career_summary(example_roster())
+career <- build_career_summary(load_fixture("roster"))
 transfer_rate(career) # one of four players transferred
 }
 }

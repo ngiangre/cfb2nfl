@@ -43,7 +43,7 @@ differ from the position they worked out at (\code{combine_pos}).
 }
 \examples{
 \dontrun{
-cmb <- example_target("explorer_combine")
+cmb <- load_fixture("explorer_combine")
 # Dupree went undrafted but made an NFL roster (the nflverse crosswalk).
 cmb[c("name", "pos", "forty", "outcome", "outcome_label")]
 }

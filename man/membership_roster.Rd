@@ -35,11 +35,13 @@ compatibility views (decision 0071).
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+org <- load_fixture("dimension_organization")
+season <- load_fixture("fact_membership_season")
 fact <- build_fact_membership_season(
-  e$roster, e$coaches, example_nfl_rosters(), org
+  load_fixture("roster"),
+  membership_coaches(season, org),
+  membership_nfl_roster(season),
+  org
 )
 membership_roster(fact, org)
 }

@@ -17,7 +17,7 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' td <- example_target("team_draft")
+#' td <- load_fixture("team_draft")
 #' draft_rates(td)
 #' draft_rates(dplyr::group_by(td, tier_label))
 #' }
@@ -339,7 +339,7 @@ school_record <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' rates <- school_position_rates(example_target("team_draft"))
+#' rates <- school_position_rates(load_fixture("team_draft"))
 #' rates[c(
 #'   "team",
 #'   "position_group",
@@ -379,7 +379,7 @@ school_position_rates <- function(credited) {
 #' @export
 #' @examples
 #' \dontrun{
-#' school_division(example_target("team_season"), last_season = 2025L)
+#' school_division(load_fixture("team_season"), last_season = 2025L)
 #' }
 school_division <- function(team_season, last_season) {
   labels <- c(

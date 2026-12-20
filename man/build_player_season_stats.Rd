@@ -26,7 +26,7 @@ needs wide stats; it is not bundled into the DuckDB asset (decisions 0026,
 }
 \examples{
 \dontrun{
-wide <- build_player_season_stats(example_target("statistic_player_season"))
+wide <- build_player_season_stats(load_fixture("statistic_player_season"))
 wide[c("playerId", "season", "rushing_yds", "rushing_car", "defensive_tot")]
 }
 }

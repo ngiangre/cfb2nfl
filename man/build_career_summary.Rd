@@ -31,8 +31,8 @@ CFBD id reuse across distinct individuals, not one career (decision 0022).
 }
 \examples{
 \dontrun{
-build_career_summary(example_roster())
-# Dupree's two schools count as one transfer.
+build_career_summary(load_fixture("roster"))
+# A player's two schools count as one transfer.
 }
 }
 \seealso{

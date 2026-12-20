@@ -28,9 +28,9 @@ the package root) to keep thumbnails where they are committed.
 }
 \examples{
 \dontrun{
-withr::with_envvar(c(CFB2NFL_ROOT = "/path/to/checkout"), card_root())
-card_source("card-toy-share.rmarkdown", root = "/path/to/checkout")
-card_thumb_dir("/path/to/checkout")
+card_root()
+card_source("card-naive-baseline.rmarkdown")
+card_thumb_dir()
 }
 }
 \seealso{
@@ -47,6 +47,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},
 \code{\link[=check_card_style]{check_card_style()}},

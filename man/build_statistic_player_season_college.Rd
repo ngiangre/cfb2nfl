@@ -24,10 +24,8 @@ half so the model path never touches an NFL source in the pipeline graph
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-build_statistic_player_season_college(example_player_stats(), org)
+org <- load_fixture("dimension_organization")
+build_statistic_player_season_college(load_fixture("player_stats"), org)
 }
 }
 \seealso{

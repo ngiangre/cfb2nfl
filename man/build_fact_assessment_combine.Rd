@@ -19,7 +19,7 @@ assessments stay on the \code{combine} source.
 }
 \examples{
 \dontrun{
-build_fact_assessment_combine(example_combine())
+build_fact_assessment_combine(load_fixture("combine"))
 }
 }
 \seealso{

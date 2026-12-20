@@ -34,18 +34,18 @@ every linked invitee carrying its athlete id, and \code{combine.json} under
 }
 \examples{
 \dontrun{
-ec <- example_target("explorer_combine")
+ec <- load_fixture("explorer_combine")
 path <- write_explorer_combine(ec, dir = tempfile())
 pointblank::all_passed(contract_explorer_combine(
   ec,
-  example_target("combine_linked"),
+  load_fixture("combine"),
   path,
   stop_on_fail = FALSE
 ))
 # A 10-byte cap stands in for an asset too large for the page.
 pointblank::all_passed(contract_explorer_combine(
   ec,
-  example_target("combine_linked"),
+  load_fixture("combine"),
   path,
   max_gzip_bytes = 10L,
   stop_on_fail = FALSE

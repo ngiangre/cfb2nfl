@@ -56,7 +56,6 @@ write(
   "recruiting"
 )
 write(read("outcomes") |> dplyr::filter(playerId %in% ids), "cfbd", "outcomes")
-write(dplyr::bind_rows(member, coach_rows), "cfbd", "fact_membership_season")
 write(stat_game, "cfbd", "statistic_player_game")
 for (t in c("statistic_player_season", "fact_assessment")) {
   write(read(t) |> dplyr::filter(identifier_value %in% ids), "cfbd", t)
@@ -89,6 +88,17 @@ draft <- read("nfl_draft_picks") |>
 gsis <- stats::na.omit(draft$gsis_id)
 pfr <- stats::na.omit(draft$pfr_player_id)
 write(draft, "nflverse", "nfl_draft_picks")
+# The cast's NFL roster seasons (gsis ids) join the college rows.
+nfl_rows <- member_all |>
+  dplyr::filter(
+    role == "national_football_league_player",
+    identifier_value %in% gsis
+  )
+write(
+  dplyr::bind_rows(member, coach_rows, nfl_rows),
+  "cfbd",
+  "fact_membership_season"
+)
 write(
   read("statistic_player_career") |> dplyr::filter(identifier_value %in% gsis),
   "nflverse",

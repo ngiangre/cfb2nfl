@@ -23,7 +23,7 @@ school-by-position beeswarms plot.
 }
 \examples{
 \dontrun{
-rates <- school_position_rates(example_target("team_draft"))
+rates <- school_position_rates(load_fixture("team_draft"))
 rates[c(
   "team",
   "position_group",
@@ -48,6 +48,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

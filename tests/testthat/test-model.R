@@ -253,7 +253,7 @@ test_that("the exit model gives every row a distribution that sums to 1", {
   train <- dplyr::filter(rows, .data$draft_year < 2025L)
   test <- dplyr::filter(rows, .data$draft_year == 2025L)
   # Every group is far below the merge threshold here, so the whole fit is one
-  # Other group: the merge rule is what carries the toy world.
+  # Other group: the merge rule is what carries the fixtures.
   fit <- fit_exit_model(train, min_fit_rows = 20L)
   expect_equal(unique(fit$groups$model_group), "Other")
   probs <- predict_exit_model(fit, test)
@@ -417,9 +417,10 @@ test_that("the exit contracts gate coverage, intervals and distributions", {
 
 test_that("contract_timing gates model terms on labels and accepts features", {
   skip_if_not_installed("pointblank")
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
   ledger <- read_features()
-  model_table <- example_target("model_table")
-  outcomes <- example_target("outcomes")
+  model_table <- load_fixture("model_table")
+  outcomes <- load_fixture("outcomes")
   run <- function(features) {
     pointblank::all_passed(
       contract_timing(model_table, features, outcomes, stop_on_fail = FALSE)

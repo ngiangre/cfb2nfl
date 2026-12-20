@@ -31,19 +31,19 @@ post, not in the contract.
 }
 \examples{
 \dontrun{
-usage <- example_target("player_usage")
-pg <- example_target("player_game")
+usage <- load_fixture("player_usage")
+pg <- load_fixture("player_game")
 pointblank::all_passed(contract_player_usage(
   usage,
   pg,
-  example_games(),
+  load_fixture("games"),
   stop_on_fail = FALSE
 ))
 # A repeated player-season-team breaks the key.
 pointblank::all_passed(contract_player_usage(
   rbind(usage, usage[1, ]),
   pg,
-  example_games(),
+  load_fixture("games"),
   stop_on_fail = FALSE
 ))
 }

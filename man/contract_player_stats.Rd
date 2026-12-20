@@ -19,7 +19,7 @@ Data contract for cleaned long player stats
 }
 \examples{
 \dontrun{
-stats <- example_player_stats()
+stats <- load_fixture("player_stats")
 pointblank::all_passed(contract_player_stats(stats, stop_on_fail = FALSE))
 # A stat line with no athlete id fails.
 pointblank::all_passed(contract_player_stats(

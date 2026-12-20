@@ -24,7 +24,7 @@ one; FCS teams have none), the season-aware conference tier, and \code{win_pct}
 }
 \examples{
 \dontrun{
-build_explorer_team_season(example_games(), example_target("tiers"))
+build_explorer_team_season(load_fixture("games"), load_fixture("tiers"))
 }
 }
 \seealso{

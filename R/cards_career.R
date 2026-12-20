@@ -35,7 +35,7 @@ opponent_band_levels <- c(
 #' @export
 #' @examples
 #' \dontrun{
-#' signature_positions(example_roster())
+#' signature_positions(load_fixture("roster"))
 #' }
 signature_positions <- function(roster) {
   roster |>
@@ -63,9 +63,9 @@ signature_positions <- function(roster) {
 #' @export
 #' @examples
 #' \dontrun{
-#' positions <- signature_positions(example_roster())
+#' positions <- signature_positions(load_fixture("roster"))
 #' values <- signature_season_values(
-#'   build_season_arcs(example_target("statistic_player_season")),
+#'   build_season_arcs(load_fixture("statistic_player_season")),
 #'   positions
 #' )
 #' values
@@ -103,8 +103,8 @@ signature_season_values <- function(sa, positions) {
 #' @export
 #' @examples
 #' \dontrun{
-#' positions <- signature_positions(example_roster())
-#' gp <- build_game_production(example_target("player_game"))
+#' positions <- signature_positions(load_fixture("roster"))
+#' gp <- build_game_production(load_fixture("player_game"))
 #' games <- signature_game_values(gp, positions)
 #' games
 #' }
@@ -146,9 +146,9 @@ signature_game_values <- function(gp, positions) {
 #' @export
 #' @examples
 #' \dontrun{
-#' positions <- signature_positions(example_roster())
+#' positions <- signature_positions(load_fixture("roster"))
 #' values <- signature_season_values(
-#'   build_season_arcs(example_target("statistic_player_season")),
+#'   build_season_arcs(load_fixture("statistic_player_season")),
 #'   positions
 #' )
 #' # The cards require 50 players per career season; the toy has one each.
@@ -412,8 +412,8 @@ residual_spread <- function(games) {
 #' @export
 #' @examples
 #' \dontrun{
-#' usage <- example_target("player_usage")
-#' rostered_one_team(usage, seasons = 2025L)[c(
+#' usage <- load_fixture("player_usage")
+#' rostered_one_team(usage, seasons = 2019L)[c(
 #'   "playerId",
 #'   "team",
 #'   "position_group",
@@ -444,9 +444,9 @@ rostered_one_team <- function(usage, seasons) {
 #' @export
 #' @examples
 #' \dontrun{
-#' usage <- example_target("player_usage")
-#' # Lee and Hollis have no box-score line in the toy games.
-#' stat_line_share(usage, seasons = 2025L)
+#' usage <- load_fixture("player_usage")
+#' # Players with no box-score line count in `player_seasons` but not `any_line`.
+#' stat_line_share(usage, seasons = 2019L)
 #' }
 stat_line_share <- function(usage, seasons) {
   rostered_one_team(usage, seasons) |>
@@ -474,11 +474,11 @@ stat_line_share <- function(usage, seasons) {
 #' @export
 #' @examples
 #' \dontrun{
-#' usage <- example_target("player_usage")
+#' usage <- load_fixture("player_usage")
 #' labelled <- drafted_stat_line(
 #'   usage,
-#'   example_target("outcomes"),
-#'   seasons = 2025L
+#'   load_fixture("outcomes"),
+#'   seasons = 2019L
 #' )
 #' labelled[c("playerId", "position_group", "games_appeared", "drafted")]
 #' }

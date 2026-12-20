@@ -24,7 +24,7 @@ long table keyed by \verb{(playerId, season, category, statType)}.
 }
 \examples{
 \dontrun{
-arcs <- build_season_arcs(example_target("statistic_player_season"))
+arcs <- build_season_arcs(load_fixture("statistic_player_season"))
 dplyr::count(arcs, category, statType)
 }
 }

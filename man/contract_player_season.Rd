@@ -21,7 +21,7 @@ legitimately has two rows for one season — with non-null keys.
 }
 \examples{
 \dontrun{
-ps <- example_target("player_season")
+ps <- load_fixture("player_season")
 pointblank::all_passed(contract_player_season(ps, stop_on_fail = FALSE))
 # A player-season with no athlete id fails.
 pointblank::all_passed(contract_player_season(

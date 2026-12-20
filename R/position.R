@@ -231,7 +231,7 @@ position_group_levels <- function() {
 #' @export
 #' @examples
 #' \dontrun{
-#' roster <- example_roster()
+#' roster <- load_fixture("roster")
 #' dplyr::distinct(roster, position) |>
 #'   dplyr::mutate(group = position_group(position))
 #' position_group(c("EDGE", "ATH", NA))
@@ -285,7 +285,7 @@ position_group <- function(position) {
 #' \dontrun{
 #' # Two eligible seasons, as from eligible_risk_set().
 #' risk <- tibble::tibble(playerId = c("101", "201"), season = 2025L)
-#' add_position_group(risk, example_roster())
+#' add_position_group(risk, load_fixture("roster"))
 #' }
 add_position_group <- function(risk, roster) {
   pos <- roster |>
@@ -311,7 +311,7 @@ add_position_group <- function(risk, roster) {
 #' @export
 #' @examples
 #' \dontrun{
-#' cmb <- example_combine()
+#' cmb <- load_fixture("combine")
 #' tibble::tibble(pos = cmb$pos, group = combine_position_group(cmb$pos))
 #' combine_position_group(c("SAF", "OG", "CB/WR"))
 #' }

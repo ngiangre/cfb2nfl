@@ -32,7 +32,16 @@ the join this table feeds must be name-guarded — see \code{\link[=link_recruit
 }
 \examples{
 \dontrun{
-raw <- example_recruiting_raw() # Pat Quinn has no athlete id
+raw <- tibble::tibble(
+  athleteId = c("301", NA),
+  name = c("Jordan Hollins", "Pat Quinn"),
+  year = c(2022L, 2022L),
+  stars = c(3L, 3L),
+  rating = c(0.8571, 0.8433),
+  ranking = c(1290L, 1622L),
+  position = c("WR", "OT"),
+  committedTo = c("Troy", "Troy")
+) # Pat Quinn has no athlete id
 clean_recruiting(raw)[c(
   "playerId",
   "recruit_name",

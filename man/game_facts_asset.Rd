@@ -43,7 +43,7 @@ paths <- c(
 )
 withr::with_envvar(
   c(CFB2NFL_REFRESH = "true"),
-  game_facts_asset(paths, example_games())
+  game_facts_asset(paths, load_fixture("games"))
 )
 arrow::read_parquet(paths[["fact_game"]])[1:3, 1:4]
 }

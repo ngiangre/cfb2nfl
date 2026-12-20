@@ -24,7 +24,20 @@ table is deduped to one row per player-season defensively.
 }
 \examples{
 \dontrun{
-raw <- example_nfl_rosters_raw() # Brooks appears in two weekly rows
+raw <- tibble::tibble(
+  season = c(2026L, 2026L, 2026L),
+  team = c("KC", "KC", "NO"),
+  position = c("RB", "RB", "LB"),
+  full_name = c("Avery Brooks", "Avery Brooks", "Cole Dupree"),
+  gsis_id = c("00-0099101", "00-0099101", "00-0099201"),
+  status = c("ACT", "ACT", "DEV"),
+  years_exp = c(0L, 0L, 0L),
+  height = c(71, 71, 73),
+  weight = c(215L, 215L, 232L),
+  college = c("Alabama", "Alabama", "LSU"),
+  jersey_number = c(24L, 24L, 48L),
+  rookie_year = c(2026L, 2026L, 2026L)
+) # Brooks appears in two weekly rows
 clean_nfl_rosters(raw)[c(
   "gsis_id",
   "season",

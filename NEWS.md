@@ -1,5 +1,7 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The hand-built toy world (`R/examples.R`) is gone: examples and tests read
+  real fixtures (`load_fixture()`, `fixture_duckdb()`; feature F30 slice 1b).
 - The `data-latest` release moved to a private repository, and the Data page
   no longer links a DuckDB download: CollegeFootballData.com's terms do not
   allow republishing its API data as a bulk download. The page now explains

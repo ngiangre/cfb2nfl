@@ -45,29 +45,29 @@ being knit, resolved to its source under \verb{vignettes/} (\code{\link[=card_so
 }
 \examples{
 \dontrun{
-root <- example_card_project()
-card <- file.path(root, "vignettes", "card-toy-share.qmd")
+root <- card_project_copy("naive-baseline")
+card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
 p <- ggplot2::ggplot(
   tibble::tibble(group = c("Running back", "Linebacker"), share = c(0.5, 0.25)),
   ggplot2::aes(group, share)
 ) +
   ggplot2::geom_col() +
   ggplot2::labs(
-    title = "What share of the toy players in each position group were drafted?",
-    subtitle = "Draft-eligible seasons in the toy world, 2022 to 2026"
+    title = "What share of players in each position group were drafted?",
+    subtitle = "Draft-eligible seasons, 2010 to 2026"
   ) +
   theme_card()
 dir <- file.path(root, "vignettes", "card-thumbs")
 png <- card_thumbnail(
   p,
-  "toy-share",
+  "naive-baseline",
   card = card,
   release = as.Date("2026-11-29"),
   dir = dir,
   root = root
 )
 basename(list.files(dir))
-card_freshness(card, "toy-share", dir = dir, root = root)$status
+card_freshness(card, "naive-baseline", dir = dir, root = root)$status
 }
 }
 \seealso{
@@ -84,6 +84,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},
 \code{\link[=check_card_style]{check_card_style()}},

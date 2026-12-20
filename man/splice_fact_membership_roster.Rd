@@ -28,16 +28,20 @@ replacement.
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-path <- tempfile(fileext = ".parquet")
+org <- load_fixture("dimension_organization")
+season <- load_fixture("fact_membership_season")
 fresh <- build_fact_membership_season(
-  e$roster, e$coaches, e$nfl_rosters, org
+  load_fixture("roster"),
+  membership_coaches(season, org),
+  membership_nfl_roster(season),
+  org
 )
+path <- tempfile(fileext = ".parquet")
 arrow::write_parquet(fresh, path)
 splice_fact_membership_roster(
-  build_college_player_membership(e$roster, org), path, seasons = 2025L
+  build_college_player_membership(load_fixture("roster"), org),
+  path,
+  seasons = 2025L
 )
 }
 }

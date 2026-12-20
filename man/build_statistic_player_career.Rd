@@ -22,7 +22,7 @@ rows.
 }
 \examples{
 \dontrun{
-build_statistic_player_career(example_nfl_draft_picks())
+build_statistic_player_career(load_fixture("nfl_draft_picks"))
 }
 }
 \seealso{

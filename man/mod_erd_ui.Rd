@@ -29,8 +29,8 @@ reports it, and the app opens that table's browser.
 }
 \examples{
 \dontrun{
-# The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
-d <- app_data(example_duckdb())
+# The app on a toy DuckDB bundle (fixture_duckdb()) instead of the published one.
+d <- app_data(fixture_duckdb())
 shiny::testServer(
   mod_erd_server,
   args = list(dict = d$dict, tables = d$tables, n_rows = d$n_rows),

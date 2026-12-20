@@ -19,7 +19,7 @@ and observed (their draft has happened), one per player and draft year.
 }
 \examples{
 \dontrun{
-funnel_population(example_target("outcomes"))
+funnel_population(load_fixture("outcomes"))
 }
 }
 \seealso{

@@ -52,8 +52,7 @@ no_violations <- function() {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' root <- example_card_project()
-#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
+#' card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
 #' fm <- qmd_front_matter(readLines(card))
 #' fm$meta$title
 #' fm$body_start
@@ -83,7 +82,7 @@ qmd_front_matter <- function(lines) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' vocab <- card_vocabulary(example_card_project())
+#' vocab <- card_vocabulary(card_root())
 #' head(vocab$tags)
 #' head(names(vocab$terms))
 #' }
@@ -114,7 +113,7 @@ card_vocabulary <- function(root) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' feature_ids(example_card_project())
+#' feature_ids(card_root())
 #' }
 feature_ids <- function(root) {
   lines <- readLines(file.path(root, "product", "features.md"), warn = FALSE)
@@ -138,8 +137,7 @@ feature_ids <- function(root) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' root <- example_card_project()
-#' check_forecast_specs(root)
+#' check_forecast_specs(card_root())
 #' }
 check_forecast_specs <- function(
   root = card_root(),
@@ -462,13 +460,13 @@ figure_text <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' root <- example_card_project()
-#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
-#' # Only the thumbnail is missing; the card has not been rendered.
+#' root <- card_project_copy("naive-baseline")
+#' card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
+#' # Only the thumbnail is missing; the copy has no rendered figure.
 #' check_card_style(card, root = root)[c("rule", "message")]
 #' # A title that is not a question breaks a rule.
 #' lines <- readLines(card)
-#' lines[2] <- "title: \"Toy drafted share\""
+#' lines[2] <- "title: \"Naive baseline\""
 #' writeLines(lines, card)
 #' check_card_style(card, root = root)[c("rule", "message")]
 #' }
@@ -746,8 +744,7 @@ check_card_style <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' root <- example_card_project()
-#' check_cards_style(root)[c("file", "rule", "severity")]
+#' check_cards_style(card_root())[c("file", "rule", "severity")]
 #' }
 check_cards_style <- function(root = card_root(), release = NULL) {
   cards <- list.files(
@@ -812,10 +809,10 @@ check_cards_style <- function(root = card_root(), release = NULL) {
 #' @export
 #' @examples
 #' \dontrun{
-#' root <- example_card_project()
+#' root <- card_project_copy("naive-baseline")
 #' path <- new_card(
-#'   "toy-recruits",
-#'   "How many toy recruits were rated?",
+#'   "rated-recruits",
+#'   "How many recruits were rated?",
 #'   root = root
 #' )
 #' head(readLines(path), 3)
@@ -861,9 +858,8 @@ new_card <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' root <- example_card_project()
-#' card <- file.path(root, "vignettes", "card-toy-share.qmd")
-#' cat(card_footer(card, root = root))
+#' card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
+#' cat(card_footer(card))
 #' }
 card_footer <- function(card = card_source(root = root), root = card_root()) {
   meta <- qmd_front_matter(readLines(card, warn = FALSE))$meta

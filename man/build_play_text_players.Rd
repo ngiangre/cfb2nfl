@@ -27,11 +27,16 @@ ambiguous mentions are dropped rather than guessed.
 }
 \examples{
 \dontrun{
-directory <- build_play_mention_directory(example_roster(), example_games())
-# Play 40112 has no play-stats rows: its text names the runner and the tackler.
+plays <- plays_from_facts(
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
+)
+directory <- build_play_mention_directory(load_fixture("roster"), load_fixture("games"))
+# Plays with no play-stats rows: their text names the runner and the tackler.
 build_play_text_players(
-  example_target("plays"),
-  example_target("statistic_player_play"),
+  plays,
+  load_fixture("statistic_player_play"),
   directory
 )
 }

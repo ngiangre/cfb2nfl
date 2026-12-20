@@ -31,10 +31,14 @@ what a source recorded (F26 slice 3b).
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-build_fact_membership_season(e$roster, e$coaches, example_nfl_rosters(), org)
+org <- load_fixture("dimension_organization")
+season <- load_fixture("fact_membership_season")
+build_fact_membership_season(
+  load_fixture("roster"),
+  membership_coaches(season, org),
+  membership_nfl_roster(season),
+  org
+)
 }
 }
 \seealso{

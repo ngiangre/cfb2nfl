@@ -24,10 +24,9 @@ figure) is left out: it does not change what the figure shows.
 }
 \examples{
 \dontrun{
-root <- example_card_project()
-card <- file.path(root, "vignettes", "card-toy-share.qmd")
-# The card calls toy_share() and card plumbing; only toy_share() shapes it.
-card_functions(card, root = root)
+card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
+# The card's helpers and what they call; the card plumbing is left out.
+card_functions(card)
 }
 }
 \seealso{
@@ -43,6 +42,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

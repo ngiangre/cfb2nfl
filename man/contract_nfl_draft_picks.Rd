@@ -21,7 +21,7 @@ the season inside the nflverse window and career counts non-negative.
 }
 \examples{
 \dontrun{
-picks <- example_nfl_draft_picks()
+picks <- load_fixture("nfl_draft_picks")
 pointblank::all_passed(contract_nfl_draft_picks(picks, stop_on_fail = FALSE))
 # A repeated draft slot breaks the key.
 pointblank::all_passed(contract_nfl_draft_picks(

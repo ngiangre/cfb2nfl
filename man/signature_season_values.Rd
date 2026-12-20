@@ -21,9 +21,9 @@ Season totals of each player's signature yards
 }
 \examples{
 \dontrun{
-positions <- signature_positions(example_roster())
+positions <- signature_positions(load_fixture("roster"))
 values <- signature_season_values(
-  build_season_arcs(example_target("statistic_player_season")),
+  build_season_arcs(load_fixture("statistic_player_season")),
   positions
 )
 values
@@ -43,6 +43,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

@@ -42,7 +42,7 @@ pre-2004 slots) keep \code{NA}.
 }
 \examples{
 \dontrun{
-  tables <- list(picks = example_picks(), nfl_draft_picks = example_nfl_draft_picks())
+  tables <- list(picks = load_fixture("picks"), nfl_draft_picks = load_fixture("nfl_draft_picks"))
   identifier <- build_dimension_identifier(tables)
   build_fact_draft_selection(tables$picks, tables$nfl_draft_picks, identifier)
 }

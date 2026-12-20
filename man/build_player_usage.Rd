@@ -39,8 +39,8 @@ year are then \code{NA}.
 }
 \examples{
 \dontrun{
-usage <- example_target("player_usage")
-usage[usage$season == 2025 & !is.na(usage$games_appeared), ]
+usage <- load_fixture("player_usage")
+usage[usage$season == 2019 & !is.na(usage$games_appeared), ]
 }
 }
 \seealso{

@@ -18,7 +18,7 @@ Names of each identifier, by source table
 }
 \examples{
 \dontrun{
-  identifier_name_sources(list(picks = example_picks()))
+  identifier_name_sources(list(picks = load_fixture("picks")))
 }
 }
 \seealso{

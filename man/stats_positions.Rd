@@ -19,8 +19,8 @@ identity block (the long statistics record no position).
 }
 \examples{
 \dontrun{
-ros <- example_roster()
-stats_positions(ros[ros$playerId == "201", ])
+ros <- load_fixture("roster")
+stats_positions(ros[ros$playerId == "3915511", ])
 }
 }
 \seealso{

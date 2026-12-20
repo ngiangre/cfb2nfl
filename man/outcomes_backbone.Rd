@@ -26,14 +26,14 @@ of a player in \code{career} (which already excludes recycled ids, decision
 }
 \examples{
 \dontrun{
-ps_pop <- example_target("ps_pop") # stat-line seasons only
+ps_pop <- load_fixture("ps_pop") # stat-line seasons only
 backbone <- outcomes_backbone(
   ps_pop,
-  example_roster(),
-  example_target("career")
+  load_fixture("roster"),
+  load_fixture("career")
 )
-# Lee's 2024 roster season joins with has_stat_line = FALSE.
-backbone[backbone$playerId == "102", ]
+# Burrow's early roster seasons join with has_stat_line = FALSE.
+backbone[backbone$playerId == "3915511", ]
 }
 }
 \seealso{

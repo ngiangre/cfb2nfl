@@ -57,13 +57,13 @@ never candidates.
 }
 \examples{
 \dontrun{
-# Cole Dupree, as if CFBD had given his Troy seasons their own id.
-outcomes <- example_target("outcomes")
-roster <- example_roster()
-troy <- outcomes$playerId == "201" & outcomes$team == "Troy"
-outcomes$playerId[troy] <- "202"
-outcomes$national_football_league_entry_event[troy] <- FALSE
-roster$playerId[roster$playerId == "201" & roster$team == "Troy"] <- "202"
+# Joe Burrow, as if CFBD had given his Ohio State seasons their own id.
+outcomes <- load_fixture("outcomes")
+roster <- load_fixture("roster")
+early <- outcomes$playerId == "3915511" & outcomes$team == "Ohio State"
+outcomes$playerId[early] <- "3915512"
+outcomes$national_football_league_entry_event[early] <- FALSE
+roster$playerId[roster$playerId == "3915511" & roster$team == "Ohio State"] <- "3915512"
 link_transfer_ids(outcomes, roster)
 }
 }

@@ -16,7 +16,7 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' risk <- eligible_risk_set(example_target("outcomes"))
+#' risk <- eligible_risk_set(load_fixture("outcomes"))
 #' risk[c("playerId", "season", "draft_year", "status_end_of_season")]
 #' }
 eligible_risk_set <- function(outcomes) {
@@ -43,7 +43,7 @@ eligible_risk_set <- function(outcomes) {
 #' @export
 #' @examples
 #' \dontrun{
-#' risk <- eligible_risk_set(example_target("outcomes"))
+#' risk <- eligible_risk_set(load_fixture("outcomes"))
 #' outcome_ledger(risk)
 #' }
 outcome_ledger <- function(risk) {
@@ -79,7 +79,7 @@ outcome_ledger <- function(risk) {
 #' @export
 #' @examples
 #' \dontrun{
-#' risk <- eligible_risk_set(example_target("outcomes"))
+#' risk <- eligible_risk_set(load_fixture("outcomes"))
 #' plot_outcome_ledger(outcome_ledger(risk))
 #' }
 plot_outcome_ledger <- function(ledger) {
@@ -170,7 +170,7 @@ running_cast <- function() {
 #' @export
 #' @examples
 #' \dontrun{
-#' population_endings(example_target("outcomes"), example_roster())
+#' population_endings(load_fixture("outcomes"), load_fixture("roster"))
 #' }
 population_endings <- function(outcomes, roster_pos) {
   endings <- career_endings(outcomes, roster_pos) |>
@@ -199,7 +199,7 @@ population_endings <- function(outcomes, roster_pos) {
 #' @export
 #' @examples
 #' \dontrun{
-#' pop <- population_endings(example_target("outcomes"), example_roster())
+#' pop <- population_endings(load_fixture("outcomes"), load_fixture("roster"))
 #' plot_population_flow(pop$endings, pop$never, n_roster = 4)
 #' }
 plot_population_flow <- function(endings, never, n_roster, caption = NULL) {
@@ -489,7 +489,7 @@ plot_population_flow <- function(endings, never, n_roster, caption = NULL) {
 #' @export
 #' @examples
 #' \dontrun{
-#' plot_final_seasons(example_target("outcomes"), example_roster())
+#' plot_final_seasons(load_fixture("outcomes"), load_fixture("roster"))
 #' }
 plot_final_seasons <- function(
   outcomes,
@@ -635,7 +635,7 @@ plot_final_seasons <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' pop <- population_endings(example_target("outcomes"), example_roster())
+#' pop <- population_endings(load_fixture("outcomes"), load_fixture("roster"))
 #' plot_ending_seasons(pop$endings)
 #' }
 plot_ending_seasons <- function(endings, caption = NULL, seasons = 2022:2026) {
@@ -867,7 +867,7 @@ exit_state_palette <- function() {
 #' @export
 #' @examples
 #' \dontrun{
-#' plot_exit_breakdown(example_target("exit_model_predictions"))
+#' plot_exit_breakdown(load_fixture("exit_model_predictions"))
 #' }
 plot_exit_breakdown <- function(rows, caption = NULL) {
   rlang::check_installed(c("ggplot2", "ggiraph"))
@@ -952,7 +952,7 @@ plot_exit_breakdown <- function(rows, caption = NULL) {
 #' @examples
 #' \dontrun{
 #' plot_exit_probabilities(
-#'   example_target("exit_model_predictions"),
+#'   load_fixture("exit_model_predictions"),
 #'   show = "average"
 #' )
 #' }
@@ -1183,7 +1183,7 @@ plot_exit_probabilities <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' plot_exit_calibration(example_target("exit_model_predictions"))
+#' plot_exit_calibration(load_fixture("exit_model_predictions"))
 #' }
 plot_exit_calibration <- function(predictions, caption = NULL) {
   rlang::check_installed(c("ggplot2", "ggiraph"))
@@ -1341,9 +1341,9 @@ plot_exit_calibration <- function(predictions, caption = NULL) {
 #' @examples
 #' \dontrun{
 #' plot_exit_top_n(
-#'   example_target("exit_model_predictions"),
-#'   sizes = c(1, 3),
-#'   classes = 2026
+#'   load_fixture("exit_model_predictions"),
+#'   sizes = 1,
+#'   classes = 2022:2025
 #' )
 #' }
 plot_exit_top_n <- function(

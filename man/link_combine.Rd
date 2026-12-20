@@ -74,12 +74,12 @@ lineman, can only be \code{unmatched}.
 \examples{
 \dontrun{
 out <- link_combine(
-  example_combine(),
-  picks = example_picks(),
-  statistic_player_season = example_target("statistic_player_season"),
-  fact_membership_season = example_target("fact_membership_season"),
-  roster = example_roster(),
-  nfl_draft_picks = example_nfl_draft_picks(),
+  load_fixture("combine"),
+  picks = load_fixture("picks"),
+  statistic_player_season = load_fixture("statistic_player_season"),
+  fact_membership_season = load_fixture("fact_membership_season"),
+  roster = load_fixture("roster"),
+  nfl_draft_picks = load_fixture("nfl_draft_picks"),
   reused = "101"
 )
 # Brooks links by draft slot (his reused id is in college the year before),

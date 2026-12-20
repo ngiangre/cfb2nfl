@@ -25,9 +25,9 @@ additive ablation. \code{position_group} splits the fits, so it rides along.
 \examples{
 \dontrun{
 folded <- forecast_folded_rows(
-  example_target("model_table"),
-  example_target("person_season"),
-  example_target("outcomes")
+  load_fixture("model_table"),
+  load_fixture("person_season"),
+  load_fixture("outcomes")
 )
 head(exit_model_frame(folded))
 }

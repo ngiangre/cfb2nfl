@@ -23,7 +23,7 @@ the season they left it, with that season's conference and tier from
 }
 \examples{
 \dontrun{
-td <- build_team_draft(example_target("exits"), example_target("team_season"))
+td <- build_team_draft(load_fixture("exits"), load_fixture("team_season"))
 td[c("team", "season", "position_group", "n_exits", "n_drafted", "n_udfa")]
 }
 }

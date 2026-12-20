@@ -28,7 +28,7 @@ section 6).
 }
 \examples{
 \dontrun{
-  tables <- list(picks = example_picks())
+  tables <- list(picks = load_fixture("picks"))
   build_dimension_person(build_dimension_identifier(tables), tables)
 }
 }

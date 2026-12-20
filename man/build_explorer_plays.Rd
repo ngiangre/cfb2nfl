@@ -68,7 +68,7 @@ truncated or stale in about 4\% of games), so the final score comes from
 }
 \examples{
 \dontrun{
-plays <- example_target("explorer_plays")
+plays <- load_fixture("explorer_plays")
 plays[c(
   "play_id",
   "game_id",

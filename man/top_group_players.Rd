@@ -43,8 +43,8 @@ ranking are all taken within each split.
 }
 \examples{
 \dontrun{
-con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-inv <- season_involvement(con, 2025L)$involvement
+con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+inv <- season_involvement(con, 2016L)$involvement
 # Four plays in one game: every named player clears the regular cut-off.
 top <- top_group_players(inv, n = 3L, regular = 0)
 top[c("group", "player", "involvements", "per_inv", "rank")]
@@ -65,6 +65,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

@@ -43,20 +43,20 @@ file per group under
 }
 \examples{
 \dontrun{
-ps <- example_target("explorer_player_seasons")
+ps <- load_fixture("explorer_player_seasons")
 paths <- write_explorer_players(ps, dir = tempfile())
 pointblank::all_passed(contract_explorer_players(
   ps,
-  example_target("statistic_player_season"),
-  example_target("roster"),
+  load_fixture("statistic_player_season"),
+  load_fixture("roster"),
   paths,
   stop_on_fail = FALSE
 ))
 # A 10-byte cap stands in for a file too large for the page.
 pointblank::all_passed(contract_explorer_players(
   ps,
-  example_target("statistic_player_season"),
-  example_target("roster"),
+  load_fixture("statistic_player_season"),
+  load_fixture("roster"),
   paths,
   max_bytes = 10,
   stop_on_fail = FALSE

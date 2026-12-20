@@ -23,7 +23,7 @@ TRD, nflverse uses rare codes such as E14, TRT, PUP and SUS.
 }
 \examples{
 \dontrun{
-weekly <- example_nfl_rosters_weekly()
+weekly <- membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
 pointblank::all_passed(contract_nfl_rosters_weekly(
   weekly,
   stop_on_fail = FALSE

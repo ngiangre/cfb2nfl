@@ -24,13 +24,13 @@ cause). A transfer season with no stayed season in its cell is counted in
 }
 \examples{
 \dontrun{
-risk <- eligible_risk_set(example_target("outcomes"))
+risk <- eligible_risk_set(load_fixture("outcomes"))
 moves <- transfer_moves(dplyr::left_join(
   risk,
-  roster_transfers(example_target("roster_enrolled"), example_target("team_season")),
+  roster_transfers(load_fixture("roster_enrolled"), load_fixture("team_season")),
   by = c("playerId", "season")
 ))
-moves <- add_position_group(moves, example_target("roster_enrolled"))
+moves <- add_position_group(moves, load_fixture("roster_enrolled"))
 transfer_expected_drafted(moves)
 }
 }
@@ -48,6 +48,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

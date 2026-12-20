@@ -98,7 +98,7 @@ id_text <- function(x) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#'   identifier_nodes(list(picks = example_picks()))
+#'   identifier_nodes(list(picks = load_fixture("picks")))
 #' }
 #' @param tables Named list of cleaned published tables.
 #' @return Tibble: `namespace`, `identifier_value`, `first_source_table`.
@@ -178,7 +178,7 @@ pair_edges <- function(a_ns, a, b_ns, b, la, lb, fn, kind, table) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#'   identifier_edges(list(picks = example_picks()))
+#'   identifier_edges(list(picks = load_fixture("picks")))
 #' }
 #' @param tables Named list of cleaned published tables.
 #' @param transfer_links Optional transfer links table.
@@ -431,7 +431,7 @@ identifier_roots <- function(n, i, j) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#'   out <- build_dimension_identifier(list(picks = example_picks()))
+#'   out <- build_dimension_identifier(list(picks = load_fixture("picks")))
 #'   out
 #' }
 build_dimension_identifier <- function(tables, transfer_links = NULL) {
@@ -600,7 +600,7 @@ build_dimension_identifier <- function(tables, transfer_links = NULL) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#'   identifier_name_sources(list(picks = example_picks()))
+#'   identifier_name_sources(list(picks = load_fixture("picks")))
 #' }
 #' @param tables Named list of cleaned published tables.
 #' @return Tibble: `namespace`, `identifier_value`, `full_name`, `name_source`,
@@ -769,7 +769,7 @@ identifier_name_sources <- function(tables) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#'   tables <- list(picks = example_picks())
+#'   tables <- list(picks = load_fixture("picks"))
 #'   build_dimension_person(build_dimension_identifier(tables), tables)
 #' }
 build_dimension_person <- function(identifier, tables) {
@@ -839,7 +839,10 @@ build_dimension_person <- function(identifier, tables) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#'   tables <- list(picks = example_picks(), nfl_draft_picks = example_nfl_draft_picks())
+#'   tables <- list(
+#'     picks = load_fixture("picks"),
+#'     nfl_draft_picks = load_fixture("nfl_draft_picks")
+#'   )
 #'   identifier <- build_dimension_identifier(tables)
 #'   build_fact_draft_selection(tables$picks, tables$nfl_draft_picks, identifier)
 #' }

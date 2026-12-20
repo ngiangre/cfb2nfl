@@ -40,7 +40,7 @@ treat them as "≥" outcomes, not completed careers.
 }
 \examples{
 \dontrun{
-out <- link_nfl_draft(example_picks(), example_nfl_draft_picks())
+out <- link_nfl_draft(load_fixture("picks"), load_fixture("nfl_draft_picks"))
 # The 2026 pick matches its nflverse slot and name; the 1985 pick has no slot.
 out[c("year", "overall", "name", "gsis_id", "nfl_games", "nfl_matched")]
 }

@@ -113,8 +113,8 @@ split_measure <- c(
 #' @export
 #' @examples
 #' \dontrun{
-#' gps <- example_target("statistic_player_game")
-#' pg <- example_target("player_game")
+#' gps <- load_fixture("statistic_player_game")
+#' pg <- load_fixture("player_game")
 #' values <- game_stat_values(gps, pg, through = 2025L)
 #' values
 #' }
@@ -190,8 +190,8 @@ game_stat_values <- function(statistic_player_game, player_game, through) {
 #' @export
 #' @examples
 #' \dontrun{
-#' gps <- example_target("statistic_player_game")
-#' pg <- example_target("player_game")
+#' gps <- load_fixture("statistic_player_game")
+#' pg <- load_fixture("player_game")
 #' values <- game_stat_values(gps, pg, through = 2025L)
 #' game_stat_bins(values)
 #' }
@@ -224,8 +224,8 @@ game_stat_bins <- function(values) {
 #' @export
 #' @examples
 #' \dontrun{
-#' gps <- example_target("statistic_player_game")
-#' pg <- example_target("player_game")
+#' gps <- load_fixture("statistic_player_game")
+#' pg <- load_fixture("player_game")
 #' values <- game_stat_values(gps, pg, through = 2025L)
 #' binned <- bin_game_stats(values, game_stat_bins(values), .by = "team")
 #' binned
@@ -345,8 +345,8 @@ game_stat_conference <- function(conference, tier) {
 #' @export
 #' @examples
 #' \dontrun{
-#' gps <- example_target("statistic_player_game")
-#' pg <- example_target("player_game")
+#' gps <- load_fixture("statistic_player_game")
+#' pg <- load_fixture("player_game")
 #' values <- game_stat_values(gps, pg, through = 2025L)
 #' binned <- bin_game_stats(values, game_stat_bins(values), .by = "team")
 #' binned$season <- "All seasons"
@@ -354,7 +354,7 @@ game_stat_conference <- function(conference, tier) {
 #' fig <- game_stat_plotly(
 #'   binned,
 #'   panels = c("Alabama", "LSU"),
-#'   colours = team_color_values(example_teams())[c("Alabama", "LSU")],
+#'   colours = team_color_values(load_fixture("teams"))[c("Alabama", "LSU")],
 #'   title = "Toy box score",
 #'   subtitle = "One game"
 #' )

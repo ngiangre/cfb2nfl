@@ -51,8 +51,8 @@ app_theme <- function() {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
-#' d <- app_data(example_duckdb())
+#' # The app on a toy DuckDB bundle (fixture_duckdb()) instead of the published one.
+#' d <- app_data(fixture_duckdb())
 #' ui <- app_ui()
 #' class(ui)
 #' }

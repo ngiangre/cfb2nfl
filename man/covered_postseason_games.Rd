@@ -27,7 +27,7 @@ game has defensive lines, and every postseason team-game counts.
 \examples{
 \dontrun{
 # Game 401 replayed as a bowl: LSU lists one defender, Alabama none.
-pg <- example_target("player_game")
+pg <- load_fixture("player_game")
 bowl <- transform(pg, gameId = 499L, seasonType = "postseason")
 covered_postseason_games(bowl, min_defenders = 1)
 }

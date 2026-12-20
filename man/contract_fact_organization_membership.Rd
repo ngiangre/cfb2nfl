@@ -40,20 +40,15 @@ the table, not failed.
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+org <- load_fixture("dimension_organization")
+season <- load_fixture("fact_membership_season")
 fact <- build_fact_organization_membership(
   org,
-  e$conference_tiers,
-  e$coaches,
-  tibble::tibble(
-    season = 2022L,
-    recorded_team_name = "Oregon",
-    recorded_conference = "Pac-12"
-  )
+  load_fixture("tiers"),
+  membership_coaches(season, org),
+  load_fixture("statistic_player_season")
 )
-contract_fact_organization_membership(fact, org, 2025L)
+contract_fact_organization_membership(fact, org, max(fact$season))
 }
 }
 \seealso{

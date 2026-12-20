@@ -64,7 +64,7 @@ opponent_elo_band_levels <- c(
 #' @export
 #' @examples
 #' \dontrun{
-#' pg <- example_target("player_game")
+#' pg <- load_fixture("player_game")
 #' prod <- build_game_production(pg)
 #' prod[c(
 #'   "playerId",

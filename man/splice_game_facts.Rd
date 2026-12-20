@@ -47,18 +47,19 @@ files untouched; \code{\link[=game_facts_asset]{game_facts_asset()}} stages and 
 }
 \examples{
 \dontrun{
-games <- example_games()
+games <- load_fixture("games")
 paths <- c(
   fact_game = tempfile(fileext = ".parquet"),
   fact_team_game = tempfile(fileext = ".parquet")
 )
 arrow::write_parquet(build_fact_game(games), paths[["fact_game"]])
 arrow::write_parquet(build_fact_team_game(games), paths[["fact_team_game"]])
+fresh <- games[games$season == 2024, ]
 splice_game_facts(
-  build_fact_game(games),
-  build_fact_team_game(games),
+  build_fact_game(fresh),
+  build_fact_team_game(fresh),
   paths,
-  seasons = 2025:2026
+  seasons = 2024L
 )
 }
 }

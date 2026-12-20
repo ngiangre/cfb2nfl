@@ -23,7 +23,7 @@ location places each team on the Teams map (decision 0047).
 }
 \examples{
 \dontrun{
-build_explorer_teams(example_teams(), example_target("explorer_team_season"))
+build_explorer_teams(load_fixture("teams"), load_fixture("explorer_team_season"))
 }
 }
 \seealso{

@@ -66,7 +66,7 @@ theme_cfb2nfl <- function(base_size = 16, base_family = "") {
 #' @export
 #' @examples
 #' \dontrun{
-#' team_color_values(example_teams())
+#' team_color_values(load_fixture("teams"))
 #' }
 team_color_values <- function(teams) {
   teams |>
@@ -99,7 +99,7 @@ team_color_values <- function(teams) {
 #' )
 #' ggplot2::ggplot(yards, ggplot2::aes(team, rush_yards, fill = team)) +
 #'   ggplot2::geom_col() +
-#'   scale_fill_team(example_teams(), guide = "none") +
+#'   scale_fill_team(load_fixture("teams"), guide = "none") +
 #'   theme_cfb2nfl()
 #' }
 scale_fill_team <- function(teams, na.value = "#6b7280", ...) {
@@ -129,7 +129,7 @@ scale_fill_team <- function(teams, na.value = "#6b7280", ...) {
 #' )
 #' ggplot2::ggplot(yards, ggplot2::aes(team, rush_yards, colour = team)) +
 #'   ggplot2::geom_point(size = 6) +
-#'   scale_color_team(example_teams(), guide = "none") +
+#'   scale_color_team(load_fixture("teams"), guide = "none") +
 #'   theme_cfb2nfl()
 #' }
 scale_color_team <- function(teams, na.value = "#6b7280", ...) {

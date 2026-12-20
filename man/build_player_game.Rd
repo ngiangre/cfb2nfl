@@ -60,10 +60,10 @@ a kicker or punter who only logged special-teams lines still gets a row.
 \examples{
 \dontrun{
 pg <- build_player_game(
-  example_target("statistic_player_game"),
-  example_games(),
-  example_target("statistic_player_season"),
-  example_target("fact_membership_season")
+  load_fixture("statistic_player_game"),
+  load_fixture("games"),
+  load_fixture("statistic_player_season"),
+  load_fixture("fact_membership_season")
 )
 pg[c(
   "playerId",

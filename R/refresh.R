@@ -443,11 +443,11 @@ splice_nfl_play <- function(raw, clean, source, path) {
 #' dir <- tempfile()
 #' dir.create(dir)
 #' arrow::write_parquet(
-#'   example_nfl_pbp(),
+#'   load_fixture("national_football_league_play_by_play"),
 #'   file.path(dir, "national_football_league_play_by_play.parquet")
 #' )
 #' arrow::write_parquet(
-#'   example_nfl_participation(),
+#'   load_fixture("national_football_league_participation"),
 #'   file.path(dir, "national_football_league_participation.parquet")
 #' )
 #' nfl_play_row_counts(dir)
@@ -630,11 +630,13 @@ splice_seasons <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' org <- load_fixture("dimension_organization")
+#' season <- load_fixture("fact_membership_season")
 #' fresh <- build_fact_membership_season(
-#'   e$roster, e$coaches, e$nfl_rosters, org
+#'   load_fixture("roster"),
+#'   membership_coaches(season, org),
+#'   membership_nfl_roster(season),
+#'   org
 #' )
 #' path <- tempfile(fileext = ".parquet")
 #' arrow::write_parquet(fresh, path)
@@ -678,16 +680,20 @@ splice_fact_membership_season <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-#' path <- tempfile(fileext = ".parquet")
+#' org <- load_fixture("dimension_organization")
+#' season <- load_fixture("fact_membership_season")
 #' fresh <- build_fact_membership_season(
-#'   e$roster, e$coaches, e$nfl_rosters, org
+#'   load_fixture("roster"),
+#'   membership_coaches(season, org),
+#'   membership_nfl_roster(season),
+#'   org
 #' )
+#' path <- tempfile(fileext = ".parquet")
 #' arrow::write_parquet(fresh, path)
 #' splice_fact_membership_roster(
-#'   build_college_player_membership(e$roster, org), path, seasons = 2025L
+#'   build_college_player_membership(load_fixture("roster"), org),
+#'   path,
+#'   seasons = 2025L
 #' )
 #' }
 splice_fact_membership_roster <- function(
@@ -757,10 +763,9 @@ splice_fact_membership_roster <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-#' fresh <- build_fact_membership_week(e$nfl_rosters_weekly, org)
+#' org <- load_fixture("dimension_organization")
+#' weekly <- membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
+#' fresh <- build_fact_membership_week(weekly, org)
 #' path <- tempfile(fileext = ".parquet")
 #' arrow::write_parquet(fresh, path)
 #' splice_fact_membership_week(fresh, path, seasons = 2020L)
@@ -957,7 +962,7 @@ parquet_asset <- function(path, build) {
 #' )
 #' withr::with_envvar(
 #'   c(CFB2NFL_REFRESH = "true"),
-#'   game_facts_asset(paths, example_games())
+#'   game_facts_asset(paths, load_fixture("games"))
 #' )
 #' arrow::read_parquet(paths[["fact_game"]])[1:3, 1:4]
 #' }
@@ -1035,18 +1040,19 @@ game_facts_asset <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' games <- example_games()
+#' games <- load_fixture("games")
 #' paths <- c(
 #'   fact_game = tempfile(fileext = ".parquet"),
 #'   fact_team_game = tempfile(fileext = ".parquet")
 #' )
 #' arrow::write_parquet(build_fact_game(games), paths[["fact_game"]])
 #' arrow::write_parquet(build_fact_team_game(games), paths[["fact_team_game"]])
+#' fresh <- games[games$season == 2024, ]
 #' splice_game_facts(
-#'   build_fact_game(games),
-#'   build_fact_team_game(games),
+#'   build_fact_game(fresh),
+#'   build_fact_team_game(fresh),
 #'   paths,
-#'   seasons = 2025:2026
+#'   seasons = 2024L
 #' )
 #' }
 splice_game_facts <- function(
@@ -1150,19 +1156,24 @@ splice_game_facts <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
+#' plays <- plays_from_facts(
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
+#' )
 #' path <- tempfile(fileext = ".parquet")
 #' arrow::write_parquet(
 #'   build_fact_play(
-#'     example_target("plays"),
-#'     example_target("fact_game"),
-#'     example_target("fact_team_game")
+#'     plays,
+#'     load_fixture("fact_game"),
+#'     load_fixture("fact_team_game")
 #'   ),
 #'   path
 #' )
 #' splice_fact_play(
-#'   example_target("plays"),
-#'   example_target("fact_game"),
-#'   example_target("fact_team_game"),
+#'   plays,
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game"),
 #'   path,
 #'   seasons = 2025L
 #' )
@@ -1311,12 +1322,26 @@ play_stats_games_to_pull <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' types <- clean_play_stat_types(example_play_stat_types_raw())
+#' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
+#' types <- clean_play_stat_types(play_stat_types_raw)
 #' path <- tempfile(fileext = ".parquet")
 #' # Nothing published or pulled yet: the empty typed table.
 #' arrow::write_parquet(splice_play_stats(NULL, types, path), path)
 #' # The first pull of game 401 adds its rows.
-#' pulled <- unnest_clock(example_play_stats_raw())
+#' play_stats_raw <- tibble::tibble(
+#'   gameId = 401L,
+#'   season = 2025L,
+#'   week = 10L,
+#'   team = c("Alabama", "LSU"),
+#'   opponent = c("LSU", "Alabama"),
+#'   playId = "40111",
+#'   clock = data.frame(minutes = c(14L, 14L), seconds = c(31L, 31L)),
+#'   athleteId = c("101", "201"),
+#'   athleteName = c("Avery Brooks", "Cole Dupree"),
+#'   statType = c("Rush", "Tackle"),
+#'   stat = c(12L, 1L)
+#' )
+#' pulled <- unnest_clock(play_stats_raw)
 #' first <- splice_play_stats(pulled, types, path)
 #' first[c("gameId", "playId", "athleteId", "statType", "stat")]
 #' arrow::write_parquet(first, path)
@@ -1429,10 +1454,24 @@ build_statistic_player_season_fresh <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' types <- clean_play_stat_types(example_play_stat_types_raw())
+#' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
+#' types <- clean_play_stat_types(play_stat_types_raw)
 #' path <- tempfile(fileext = ".parquet")
 #' arrow::write_parquet(splice_statistic_player_play(NULL, types, path), path)
-#' pulled <- unnest_clock(example_play_stats_raw())
+#' play_stats_raw <- tibble::tibble(
+#'   gameId = 401L,
+#'   season = 2025L,
+#'   week = 10L,
+#'   team = c("Alabama", "LSU"),
+#'   opponent = c("LSU", "Alabama"),
+#'   playId = "40111",
+#'   clock = data.frame(minutes = c(14L, 14L), seconds = c(31L, 31L)),
+#'   athleteId = c("101", "201"),
+#'   athleteName = c("Avery Brooks", "Cole Dupree"),
+#'   statType = c("Rush", "Tackle"),
+#'   stat = c(12L, 1L)
+#' )
+#' pulled <- unnest_clock(play_stats_raw)
 #' first <- splice_statistic_player_play(pulled, types, path)
 #' arrow::write_parquet(first, path)
 #' revised <- dplyr::mutate(pulled, stat = c(14L, 1L))

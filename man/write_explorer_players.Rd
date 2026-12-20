@@ -27,7 +27,7 @@ leaves no stale file.
 \examples{
 \dontrun{
 paths <- write_explorer_players(
-  example_target("explorer_player_seasons"),
+  load_fixture("explorer_player_seasons"),
   dir = tempfile()
 )
 basename(paths)

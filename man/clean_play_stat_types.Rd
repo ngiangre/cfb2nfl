@@ -18,7 +18,8 @@ Clean the play-stat-type dimension
 }
 \examples{
 \dontrun{
-clean_play_stat_types(example_play_stat_types_raw())
+play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
+clean_play_stat_types(play_stat_types_raw)
 }
 }
 \seealso{

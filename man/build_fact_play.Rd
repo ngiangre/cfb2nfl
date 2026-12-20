@@ -35,10 +35,15 @@ matches neither or both of the game's teams.
 }
 \examples{
 \dontrun{
+plays <- plays_from_facts(
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
+)
 build_fact_play(
-  example_target("plays"),
-  example_target("fact_game"),
-  example_target("fact_team_game")
+  plays,
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
 )
 }
 }

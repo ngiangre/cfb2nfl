@@ -29,8 +29,8 @@ across two ids is one player, keyed by his \code{person_identifier} (decision 00
 }
 \examples{
 \dontrun{
-roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-population_leaves(example_target("outcomes"), roster_pos)
+roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+population_leaves(load_fixture("outcomes"), roster_pos)
 }
 }
 \seealso{
@@ -47,6 +47,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

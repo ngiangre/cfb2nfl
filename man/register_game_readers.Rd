@@ -28,7 +28,7 @@ statistic tables, and registers the stat taxonomy as \code{stat_taxonomy}.
 }
 \examples{
 \dontrun{
-con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
 register_game_readers(con)
 DBI::dbGetQuery(con, "SELECT COUNT(*) FROM games")
 DBI::dbDisconnect(con, shutdown = TRUE)
