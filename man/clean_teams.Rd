@@ -76,7 +76,6 @@ Other clean stage:
 \code{\link{combine_ranges}},
 \code{\link[=conference_tier_levels]{conference_tier_levels()}},
 \code{\link[=conform_to_dict]{conform_to_dict()}},
-\code{\link[=label_stats]{label_stats()}},
 \code{\link[=stat_taxonomy]{stat_taxonomy()}},
 \code{\link[=with_cols]{with_cols()}}
 }

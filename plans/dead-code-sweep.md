@@ -51,6 +51,10 @@ in `R/` (`name <- function` at top level, found with `getParseData`).
 |---|---|---|---|
 | `resolve_nfl_outcome` | R/link.R | test-nfl-outcome.R | Its only caller was `player_dossier`. `identity.R` writes the string `"resolve_nfl_outcome"` as a provenance label in the published `link_function` column; that is data, not a call, and stays unchanged |
 
+Fixed point: re-running the rule after round 2 finds no new candidates beyond
+the KEEP table (`bundle_cfbd_fixtures` looks dead only if `data-raw/publish-fixtures.R`
+is skipped as a fixture path; it is called there, so it is live). No round 3.
+
 ## KEEP (unreachable but retained)
 
 | Function | File | Reason |

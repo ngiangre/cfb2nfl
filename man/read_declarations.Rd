@@ -64,7 +64,6 @@ Other link stage:
 \code{\link[=position_code_concepts]{position_code_concepts()}},
 \code{\link[=position_group_concepts]{position_group_concepts()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
-\code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}},
 \code{\link[=roster_status_concepts]{roster_status_concepts()}}
 }
 \concept{link stage}

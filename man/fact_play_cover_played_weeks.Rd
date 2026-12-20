@@ -19,8 +19,7 @@ A single logical: \code{TRUE} when every completed FBS week of the
 plays' seasons has at least one play.
 }
 \description{
-The \code{fact_play} counterpart of \code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}}: a week CFBD
-played with an FBS team in it must have plays, judged on the seasons
+A week CFBD played with an FBS team in it must have plays, judged on the seasons
 present in the plays. A play's week and season type come from its game in
 \code{fact_game}; classification comes from the game's two \code{fact_team_game}
 rows.
@@ -38,12 +37,10 @@ fact_play_cover_played_weeks(
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
 \code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
-\code{\link[=contract_career_end]{contract_career_end()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
 \code{\link[=contract_coach_link]{contract_coach_link()}},
 \code{\link[=contract_coaches]{contract_coaches()}},
-\code{\link[=contract_coaches_picks]{contract_coaches_picks()}},
 \code{\link[=contract_combine]{contract_combine()}},
 \code{\link[=contract_conference_tiers]{contract_conference_tiers()}},
 \code{\link[=contract_dimension_concept]{contract_dimension_concept()}},
@@ -73,9 +70,7 @@ Other contracts:
 \code{\link[=contract_forecast_risk_set]{contract_forecast_risk_set()}},
 \code{\link[=contract_foreign_keys]{contract_foreign_keys()}},
 \code{\link[=contract_game_player_stats]{contract_game_player_stats()}},
-\code{\link[=contract_game_production]{contract_game_production()}},
 \code{\link[=contract_game_team_stats]{contract_game_team_stats()}},
-\code{\link[=contract_games]{contract_games()}},
 \code{\link[=contract_model_table]{contract_model_table()}},
 \code{\link[=contract_nfl_bridge]{contract_nfl_bridge()}},
 \code{\link[=contract_nfl_draft_picks]{contract_nfl_draft_picks()}},
@@ -93,19 +88,15 @@ Other contracts:
 \code{\link[=contract_play_stats]{contract_play_stats()}},
 \code{\link[=contract_player_game]{contract_player_game()}},
 \code{\link[=contract_player_season]{contract_player_season()}},
-\code{\link[=contract_player_season_stats]{contract_player_season_stats()}},
 \code{\link[=contract_player_stats]{contract_player_stats()}},
 \code{\link[=contract_player_trajectory]{contract_player_trajectory()}},
 \code{\link[=contract_player_usage]{contract_player_usage()}},
-\code{\link[=contract_plays]{contract_plays()}},
 \code{\link[=contract_position_mapping]{contract_position_mapping()}},
 \code{\link[=contract_position_path]{contract_position_path()}},
 \code{\link[=contract_recruit_link]{contract_recruit_link()}},
 \code{\link[=contract_recruiting]{contract_recruiting()}},
-\code{\link[=contract_redshirt]{contract_redshirt()}},
 \code{\link[=contract_reused_filter]{contract_reused_filter()}},
 \code{\link[=contract_roster]{contract_roster()}},
-\code{\link[=contract_season_arc]{contract_season_arc()}},
 \code{\link[=contract_season_coverage]{contract_season_coverage()}},
 \code{\link[=contract_semantic_model]{contract_semantic_model()}},
 \code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}},
@@ -123,7 +114,6 @@ Other contracts:
 \code{\link[=contract_transfer_links]{contract_transfer_links()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
-\code{\link[=plays_cover_played_weeks]{plays_cover_played_weeks()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

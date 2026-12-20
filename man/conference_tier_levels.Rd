@@ -47,7 +47,6 @@ Other clean stage:
 \code{\link[=clean_teams]{clean_teams()}},
 \code{\link{combine_ranges}},
 \code{\link[=conform_to_dict]{conform_to_dict()}},
-\code{\link[=label_stats]{label_stats()}},
 \code{\link[=stat_taxonomy]{stat_taxonomy()}},
 \code{\link[=with_cols]{with_cols()}}
 }
