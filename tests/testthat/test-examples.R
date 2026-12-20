@@ -108,6 +108,9 @@ test_that("every example runs without error, offline and without data", {
     CFBD_API_KEY = "",
     CFB2NFL_ROOT = normalizePath(test_path("..", ".."))
   )
+  # R CMD check runs the tests from an installed copy with no vignettes/
+  # (.Rbuildignore), so the card examples have no cards to read there.
+  has_cards <- dir.exists(test_path("..", "..", "vignettes"))
   withr::local_dir(withr::local_tempdir())
   ns <- asNamespace("cfb2nfl")
   timings <- c()
@@ -139,7 +142,9 @@ test_that("every example runs without error, offline and without data", {
     timings[page] <- proc.time()[["elapsed"]] - started
     # CFBD fixtures are built per machine; without them (fork CI) their
     # examples have nothing to read.
-    if (!is.null(err) && !grepl("No fixture", err, fixed = TRUE)) {
+    no_cards <- !has_cards &&
+      grepl("cannot open the connection", err, fixed = TRUE)
+    if (!is.null(err) && !grepl("No fixture", err, fixed = TRUE) && !no_cards) {
       failures[page] <- err
     }
   }
