@@ -2,6 +2,8 @@
 
 Measured 2026-12-19 on `main` at 8ff8408 (after PR #275). Every later
 F30 slice re-measures against these numbers. 0 CFBD calls were made.
+The numbers below are the baseline and are not edited; progress since is
+in "Progress log" at the end.
 
 ## How it was measured
 
@@ -106,3 +108,61 @@ Slowest pages: `analysis` 94 s, `card-game-stat-distributions` 87,
 6. **Cards cost 19 min.** Each starts R, runs `load_all()`, opens the
    DuckDB and computes. The four slowest (76–94 s) are where the card
    architecture pilot should start.
+
+## Progress log
+
+CI step times from the `site.yaml` jobs API, one build job per run. All three
+runs read the data from the private release (decision 0077) with every cache
+warm except where noted. No `R/` code changed between them, so the pipeline
+step is "restore the store, find nothing outdated".
+
+| Run | Change since the previous row | Run pipeline | Render site | Whole job |
+|---|---|---|---|---|
+| Baseline (last 5 runs) | none; cold store, committed freeze | 19.0 to 45.3 min | 22.7 to 33.9 min | about 60 to 80 min |
+| 50563265664 | targets store cached (#277), freeze cache keyed on release date (#278), private release (#280); first run on the new date key, so the freeze cache was cold | 1.0 min | 27.9 min | 31.5 min |
+| 50566861791 | freeze cache warm; `code-link: true` | 1.2 min | 11.5 min | 15.4 min |
+| 50569442306 | `code-link: false` (#281) | 0.9 min | **6.1 min** | **9.6 min** |
+
+What the last two rows show, from the job logs:
+
+- With the freeze cache warm, only `reference` and `pipeline` execute code
+  (they are busted on purpose, about 1.2 min). The other 457 pages render
+  without running R chunks.
+- Quarto's `code-link: true` started a fresh R session per page to run
+  `downlit`: about 1.25 s x 459 pages, 429 warnings ("The downlit and xml2
+  packages are required for code linking", because CI installs neither). It
+  produced no links. Turning it off halved the per-page cost to about 0.62 s
+  and left the output unchanged.
+- The remaining 6.1 min is about 4.7 min of per-page Quarto work (cause not
+  isolated; the man pages still carry an `eval=FALSE` `{r}` chunk, so they
+  still use the knitr engine), about 25 s converting man pages, and about
+  1.2 min for the two busted pages.
+
+What these numbers do not show:
+
+- **A cold build is unmeasured on CI.** The manual `fresh_store` dispatch was
+  cancelled by the concurrency group, so the 38 m 27 s local cold run and the
+  27.9 min cold-freeze render are the cold figures. The F30 criterion "cold
+  under 8 minutes" is not yet met; "warm under 3" is not met either (6.1 min).
+- **A data refresh starts the freeze cache cold, once.** The key carries the
+  release asset's upload date, so every refresh (and every manual re-upload,
+  as on 2026-12-20) invalidates all cards. That is intended: Quarto hashes
+  only a page's source, not the data it reads.
+- **An `R/` change recomputes only what depends on it.** The 1.0 min pipeline
+  step is the no-change case. A change to `build_model_table()` or the like
+  still reruns the 19.9 min model group; slice 5 is where that shrinks.
+
+### Status of the findings above
+
+1. CI built the pipeline cold: **fixed** by #277 (store cached, saved after a
+   failure too).
+2. Model scoring is 57% of compute: **open** (slice 5); hidden in CI by
+   finding 1 unless the model code or its inputs change.
+3. Contracts cost 7 min: **open** (slice 3).
+4. Stale committed freeze cache: **fixed** by #278 for CI; the committed
+   `_quarto/_freeze/` is still stale and CI no longer depends on it.
+5. Man pages: the 10 min was mostly `code-link` per page, not R start-up for
+   `\dontrun{}` examples as first written. **Mostly fixed** by #281; what is
+   left of their cost is the open question above.
+6. Cards cost 19 min cold: **open** (slices 6 and 7); hidden when the freeze
+   cache is warm, but every data refresh pays it once.
