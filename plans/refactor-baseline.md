@@ -84,12 +84,21 @@ Slowest pages: `analysis` 94 s, `card-game-stat-distributions` 87,
    `game_player_stats`, `fact_play`, `explorer_plays`). Generated schema
    contracts that run in DuckDB over the parquet, instead of pointblank over
    collected frames, are the planned fix.
-4. **The freeze cache is not taking effect.** `_quarto/_freeze/` holds
-   committed entries for 78 vignettes and 323 man pages (last updated 10
-   days ago), and `render_docs(freeze = TRUE)` runs, yet CI executes every
-   card and man page. The likely cause is altdoc rewriting or re-copying the
-   sources, so Quarto's hash check misses. Confirm before the card
-   architecture decision: a working cache might be most of the render win.
+4. **The committed freeze cache is stale, so CI re-executes almost
+   everything.** A clone-and-render of `main` with `freeze = TRUE`
+   re-executed 386 of 458 pages and changed 336 freeze files (plus
+   rewrote 29 tracked card thumbnails). Quarto's `freeze: auto` keys an
+   entry on the md5 of the page source. 66 of the 80 committed card entries
+   no longer match their source, because `_quarto/_freeze/` changes only
+   when someone renders locally and commits, and CI discards what it
+   writes. About 270 man-page entries changed without the pages being
+   edited: each page lists every function in its `@family`, so adding one
+   function changes the whole family. altdoc's copy step does not defeat
+   the hash check. Man-page examples are `\dontrun{}`, so executing them is
+   pure overhead (about 10 min). The hash covers only the source, not the
+   data a card reads, so a cached card can show an older data release.
+   Fix: cache `_quarto/_freeze/` in CI keyed on the data release date, and
+   stop executing man pages.
 5. **Man pages cost 10 min** at about 2 s each, mostly R start-up and
    `library(cfb2nfl)` for `\dontrun{}` examples that never execute. Halving
    the function count halves this; rendering them without a knitr engine
