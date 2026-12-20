@@ -137,3 +137,76 @@ fixture_path <- function(name) {
   files <- fixture_files()
   files[tools::file_path_sans_ext(basename(files)) == name]
 }
+
+#' The CFBD fixtures as one release asset
+#'
+#' CFBD fixtures are gitignored, so CI cannot build the derived ones (they are
+#' cut from the local targets store). `bundle_cfbd_fixtures()` packs every
+#' parquet under `inst/extdata/fixtures/cfbd/` into one gzipped tar, which
+#' `data-raw/publish-fixtures.R` uploads to the private `data-latest` release;
+#' `restore_cfbd_fixtures()` downloads it and unpacks it in place (what
+#' `check.yaml` runs). Republish whenever `data-raw/make-fixtures.R` changes.
+#'
+#' @param archive Path of the tar to write (`bundle_cfbd_fixtures()`).
+#' @param repo,token The private data repository and a token that can read it.
+#' @param dest The fixtures directory the `cfbd/` folder is restored into.
+#' @return `bundle_cfbd_fixtures()`: the archive path. `restore_cfbd_fixtures()`:
+#'   the restored parquet paths, invisibly.
+#' @family shared helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' archive <- bundle_cfbd_fixtures(tempfile(fileext = ".tar.gz"))
+#' file.size(archive)
+#' # Needs CFB2NFL_DATA_REPO and a token with read access.
+#' if (nzchar(Sys.getenv("CFB2NFL_DATA_REPO"))) {
+#'   restore_cfbd_fixtures()
+#' }
+#' }
+bundle_cfbd_fixtures <- function(
+  archive = file.path("data", cfbd_fixture_archive),
+  dest = app_sys("extdata", "fixtures")
+) {
+  files <- list.files(file.path(dest, "cfbd"), "\\.parquet$")
+  if (!length(files)) {
+    cli::cli_abort(
+      "No CFBD fixtures in {.path {file.path(dest, 'cfbd')}}: run {.code Rscript data-raw/make-fixtures.R}."
+    )
+  }
+  dir.create(dirname(archive), recursive = TRUE, showWarnings = FALSE)
+  archive <- file.path(normalizePath(dirname(archive)), basename(archive))
+  withr::with_dir(
+    dest,
+    utils::tar(
+      archive,
+      file.path("cfbd", files),
+      compression = "gzip",
+      tar = "internal"
+    )
+  )
+  archive
+}
+
+#' @rdname bundle_cfbd_fixtures
+restore_cfbd_fixtures <- function(
+  repo = data_repo(),
+  token = data_token(),
+  dest = app_sys("extdata", "fixtures")
+) {
+  scratch <- tempfile("fixtures-")
+  dir.create(scratch)
+  on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
+  piggyback::pb_download(
+    file = cfbd_fixture_archive,
+    repo = repo,
+    tag = "data-latest",
+    dest = scratch,
+    overwrite = TRUE,
+    .token = token
+  )
+  dir.create(dest, recursive = TRUE, showWarnings = FALSE)
+  utils::untar(file.path(scratch, cfbd_fixture_archive), exdir = dest)
+  invisible(list.files(file.path(dest, "cfbd"), full.names = TRUE))
+}
+
+cfbd_fixture_archive <- "fixtures-cfbd.tar.gz"

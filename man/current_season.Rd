@@ -28,6 +28,7 @@ current_season(as.Date("2026-08-01"))
 Other shared helpers:
 \code{\link[=add_position_group]{add_position_group()}},
 \code{\link[=and_join]{and_join()}},
+\code{\link[=bundle_cfbd_fixtures]{bundle_cfbd_fixtures()}},
 \code{\link[=card_caption]{card_caption()}},
 \code{\link[=combine_position_group]{combine_position_group()}},
 \code{\link[=data_release_date]{data_release_date()}},

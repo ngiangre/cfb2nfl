@@ -37,6 +37,7 @@ ggplot2::ggplot(yards, ggplot2::aes(team, rush_yards, fill = team)) +
 Other shared helpers:
 \code{\link[=add_position_group]{add_position_group()}},
 \code{\link[=and_join]{and_join()}},
+\code{\link[=bundle_cfbd_fixtures]{bundle_cfbd_fixtures()}},
 \code{\link[=card_caption]{card_caption()}},
 \code{\link[=combine_position_group]{combine_position_group()}},
 \code{\link[=current_season]{current_season()}},
