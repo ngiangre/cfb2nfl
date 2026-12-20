@@ -28,6 +28,25 @@ jobs:
             any::rcmdcheck
             any::testthat
 
+      # CFBD fixtures are not committed (CFBD terms bar redistributing its API
+      # data), so build them from the private data repo: only the 16 small
+      # tables the fixtures read (about 50 MB), into a scratch directory so a
+      # partial data/ never changes which tests skip. Fork PRs have no
+      # secrets; their CFBD-fixture tests skip.
+      - name: Build the CFBD fixtures
+        env:
+          CFB2NFL_DATA_REPO: ${{ vars.CFB2NFL_DATA_REPO }}
+          CFB2NFL_DATA_TOKEN: ${{ secrets.CFB2NFL_DATA_TOKEN }}
+        run: |
+          if [ -z "$CFB2NFL_DATA_TOKEN" ]; then
+            echo "No data token (fork PR): CFBD fixtures skipped."
+            exit 0
+          fi
+          export CFB2NFL_FIXTURE_DATA="$RUNNER_TEMP/fixture-data"
+          mkdir -p "$CFB2NFL_FIXTURE_DATA"
+          Rscript -e 'pkgload::load_all(quiet = TRUE); tables <- c("picks", "player_stats", "recruiting", "outcomes", "fact_membership_season", "statistic_player_game", "statistic_player_season", "statistic_player_career", "fact_assessment", "fact_game", "fact_team_game", "combine", "teams", "nfl_draft_picks", "nfl_player_stats", "nfl_snap_counts"); piggyback::pb_download(paste0(tables, ".parquet"), repo = data_repo(), tag = "data-latest", dest = Sys.getenv("CFB2NFL_FIXTURE_DATA"), .token = data_token())'
+          Rscript data-raw/make-fixtures.R
+
       # Runs R CMD check, which executes the testthat suite. The data contracts
       # are exercised by the contract tests on small in-memory fixtures, so this
       # gate needs no CFBD API key or downloaded data.

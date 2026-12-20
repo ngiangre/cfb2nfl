@@ -6,13 +6,16 @@
 # tables are openly licensed and committed under inst/extdata/fixtures/nflverse/.
 # CFBD tables are NOT redistributed (CFBD terms, section 5): they are written
 # to inst/extdata/fixtures/cfbd/, which is gitignored, and every machine builds
-# them from its own copy of data/. Reads data/ only: 0 CFBD calls.
+# them from its own copy of data/ (or CFB2NFL_FIXTURE_DATA). 0 CFBD calls.
 
 pkgload::load_all(quiet = TRUE)
 
 root <- file.path("inst", "extdata", "fixtures")
+# CI downloads just the needed tables into a scratch directory; locally this
+# is data/.
+data_dir <- Sys.getenv("CFB2NFL_FIXTURE_DATA", "data")
 read <- function(name) {
-  arrow::read_parquet(file.path("data", paste0(name, ".parquet")))
+  arrow::read_parquet(file.path(data_dir, paste0(name, ".parquet")))
 }
 write <- function(x, source, name) {
   dir.create(file.path(root, source), recursive = TRUE, showWarnings = FALSE)

@@ -39,6 +39,7 @@ Other shared helpers:
 \code{\link[=example_season_plays]{example_season_plays()}},
 \code{\link[=example_target]{example_target()}},
 \code{\link[=fixture_duckdb]{fixture_duckdb()}},
+\code{\link[=fixture_files]{fixture_files()}},
 \code{\link[=fmt]{fmt()}},
 \code{\link[=harmonize_position]{harmonize_position()}},
 \code{\link[=last_complete_cfb_season]{last_complete_cfb_season()}},
