@@ -29,6 +29,12 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      # The data release lives in a private repository (CFBD terms bar a public
+      # bulk download). GITHUB_TOKEN cannot reach another repository, so the
+      # Actions variable CFB2NFL_DATA_REPO and secret CFB2NFL_DATA_TOKEN carry
+      # its name and a fine-grained token (Contents: read).
+      CFB2NFL_DATA_REPO: ${{ vars.CFB2NFL_DATA_REPO }}
+      CFB2NFL_DATA_TOKEN: ${{ secrets.CFB2NFL_DATA_TOKEN }}
       # Vignettes read the pipeline from the project root under altdoc's build.
       CFB2NFL_ROOT: ${{ github.workspace }}
     steps:
@@ -57,8 +63,8 @@ jobs:
       # will not create the dest dir and errors ("Failed to open file ...").
       - name: Download data assets
         run: |
-          Rscript -e 'dir.create("data", showWarnings = FALSE); piggyback::pb_download(repo = Sys.getenv("GITHUB_REPOSITORY"), tag = "data-latest", dest = "data")'
-          Rscript -e 'pkgload::load_all(quiet = TRUE); record_release_date("data", repo = Sys.getenv("GITHUB_REPOSITORY"))'
+          Rscript -e 'dir.create("data", showWarnings = FALSE); pkgload::load_all(quiet = TRUE); piggyback::pb_download(repo = data_repo(), tag = "data-latest", dest = "data", .token = data_token())'
+          Rscript -e 'pkgload::load_all(quiet = TRUE); record_release_date("data")'
 
       # Card thumbnails are committed and rendered locally (feature F25); list
       # any drawn from an older data release than this one. A note, not a

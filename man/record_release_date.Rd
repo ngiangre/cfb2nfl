@@ -5,11 +5,7 @@
 \alias{write_release_stamp}
 \title{Record the date of the downloaded data release}
 \usage{
-record_release_date(
-  dest = "data",
-  repo = "ngiangre/cfb2nfl",
-  tag = "data-latest"
-)
+record_release_date(dest = "data", repo = data_repo(), tag = "data-latest")
 
 write_release_stamp(time, dest = "data")
 }
@@ -55,6 +51,7 @@ Other shared helpers:
 \code{\link[=combine_position_group]{combine_position_group()}},
 \code{\link[=current_season]{current_season()}},
 \code{\link[=data_release_date]{data_release_date()}},
+\code{\link[=data_repo]{data_repo()}},
 \code{\link[=draft_season]{draft_season()}},
 \code{\link[=example_card_project]{example_card_project()}},
 \code{\link[=example_duckdb]{example_duckdb()}},

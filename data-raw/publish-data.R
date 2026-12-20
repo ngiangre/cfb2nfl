@@ -4,7 +4,8 @@
 # this script, then re-dispatch `site.yaml` so the track-mode site build picks
 # up the new data.
 
-repo <- "ngiangre/cfb2nfl"
+pkgload::load_all(quiet = TRUE)
+repo <- data_repo()
 
 assets <- list.files(
   "data",
@@ -19,5 +20,6 @@ piggyback::pb_upload(
   file = assets,
   repo = repo,
   tag = "data-latest",
-  overwrite = TRUE
+  overwrite = TRUE,
+  .token = data_token()
 )

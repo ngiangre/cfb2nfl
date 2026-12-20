@@ -10,6 +10,17 @@ their career — pursuing both explanatory (inference) and predictive answers
 
 ## Data
 
+**The data release is private (decision 0077).** `data-latest` lives in a
+private repository, not here: CFBD's terms bar publishing its API data as a
+bulk download. Name it with the Actions variable **`CFB2NFL_DATA_REPO`**
+(`owner/name`) and give CI a fine-grained token as the secret
+**`CFB2NFL_DATA_TOKEN`** (Contents read; write for the refresh workflows);
+`GITHUB_TOKEN` cannot reach another repository. Locally set both in
+`.Renviron`. `data_repo()`/`data_token()` (`R/release.R`) read them, and every
+`piggyback`/`gh` call on the release passes them: the `data-latest` mentions
+below mean that private release.
+
+
 CFBD API (`https://api.collegefootballdata.com`); key in `CFBD_API_KEY`
 (configured in the local environment and as a GitHub Actions repo secret, so
 refresh runs both locally and in CI). All CFBD calls funnel through

@@ -151,7 +151,11 @@ if (publish) {
   # The DuckDB bundles every table, so the local non-NFL parquet must match
   # the release, or the upload would replace newer published tables with a
   # stale local copy. GitHub reports sizes, not checksums: compare those.
-  release <- piggyback::pb_list(repo = "ngiangre/cfb2nfl", tag = "data-latest")
+  release <- piggyback::pb_list(
+    repo = data_repo(),
+    tag = "data-latest",
+    .token = data_token()
+  )
   local <- file.size(others)
   published <- release$size[match(basename(others), release$file_name)]
   stale <- basename(others)[is.na(published) | published != local]
@@ -173,15 +177,22 @@ if (publish) {
   for (f in upload) {
     piggyback::pb_upload(
       f,
-      repo = "ngiangre/cfb2nfl",
+      repo = data_repo(),
       tag = "data-latest",
-      overwrite = TRUE
+      overwrite = TRUE,
+      .token = data_token()
     )
   }
-  id <- gh::gh("GET /repos/ngiangre/cfb2nfl/releases/tags/data-latest")$id
+  id <- gh::gh(
+    "GET /repos/{repo}/releases/tags/data-latest",
+    repo = data_repo(),
+    .token = data_token()
+  )$id
   assets <- gh::gh(
-    "GET /repos/ngiangre/cfb2nfl/releases/{id}/assets",
+    "GET /repos/{repo}/releases/{id}/assets",
+    repo = data_repo(),
     id = id,
+    .token = data_token(),
     .limit = 100
   )
   on_release <- stats::setNames(

@@ -32,6 +32,7 @@ Other shared helpers:
 \code{\link[=card_caption]{card_caption()}},
 \code{\link[=combine_position_group]{combine_position_group()}},
 \code{\link[=current_season]{current_season()}},
+\code{\link[=data_repo]{data_repo()}},
 \code{\link[=draft_season]{draft_season()}},
 \code{\link[=example_card_project]{example_card_project()}},
 \code{\link[=example_duckdb]{example_duckdb()}},
