@@ -24,11 +24,11 @@ line; the static roster weight stays in its plausible range.
 }
 \examples{
 \dontrun{
-mt <- example_target("model_table")
+mt <- load_fixture("model_table")
 backbone <- outcomes_backbone(
-  example_target("ps_pop"),
-  example_target("roster_enrolled"),
-  example_target("career")
+  load_fixture("ps_pop"),
+  load_fixture("roster_enrolled"),
+  load_fixture("career")
 )
 pointblank::all_passed(contract_model_table(mt, backbone, stop_on_fail = FALSE))
 # A duplicated player-season breaks the backbone grain.

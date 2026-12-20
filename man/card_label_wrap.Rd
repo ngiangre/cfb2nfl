@@ -26,8 +26,8 @@ p <- ggplot2::ggplot(
 ) +
   ggplot2::geom_col() +
   ggplot2::labs(
-    title = "What share of the toy players in each position group were drafted?",
-    subtitle = "Draft-eligible seasons in the toy world, 2022 to 2026"
+    title = "What share of players in each position group were drafted?",
+    subtitle = "Draft-eligible seasons, 2010 to 2026"
   ) +
   theme_card()
 wrapped <- card_label_wrap(p)
@@ -47,6 +47,7 @@ Other card helpers:
 \code{\link[=card_functions]{card_functions()}},
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

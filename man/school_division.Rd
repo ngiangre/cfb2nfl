@@ -22,7 +22,7 @@ Each school's division and conference in its latest season
 }
 \examples{
 \dontrun{
-school_division(example_target("team_season"), last_season = 2025L)
+school_division(load_fixture("team_season"), last_season = 2025L)
 }
 }
 \seealso{
@@ -39,6 +39,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

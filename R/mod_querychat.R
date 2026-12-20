@@ -18,7 +18,7 @@
 #' \dontrun{
 #' # Needs a Posit-hosted model (ellmer::chat_posit()); interactive sessions only.
 #' if (interactive()) {
-#'   d <- app_data(example_duckdb())
+#'   d <- app_data(fixture_duckdb())
 #'   qc <- querychat_setup(d$con, d$tables)
 #' }
 #' }

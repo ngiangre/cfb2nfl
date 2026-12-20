@@ -25,8 +25,8 @@ abbreviation its city from the data, the most common pairing winning.
 \examples{
 \dontrun{
 explorer_nfl_team_cities(
-  example_target("picks_nfl"),
-  example_nfl_rosters()
+  load_fixture("picks_nfl"),
+  membership_nfl_roster(load_fixture("fact_membership_season"))
 )
 }
 }

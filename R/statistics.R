@@ -216,7 +216,7 @@ compound_lookup <- function(values, names) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' build_statistic_player_play(example_target("play_stats"))
+#' build_statistic_player_play(load_fixture("play_stats"))
 #' }
 build_statistic_player_play <- function(play_stats) {
   play_stats <- dplyr::collect(play_stats)
@@ -253,8 +253,8 @@ build_statistic_player_play <- function(play_stats) {
 #' @examples
 #' \dontrun{
 #' build_statistic_player_game(
-#'   example_target("game_player_stats"),
-#'   example_nfl_snap_counts()
+#'   load_fixture("game_player_stats"),
+#'   load_fixture("nfl_snap_counts")
 #' )
 #' }
 build_statistic_player_game <- function(game_player_stats, nfl_snap_counts) {
@@ -381,7 +381,7 @@ build_statistic_player_game <- function(game_player_stats, nfl_snap_counts) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' build_statistic_team_game(example_target("game_team_stats"))
+#' build_statistic_team_game(load_fixture("game_team_stats"))
 #' }
 build_statistic_team_game <- function(game_team_stats) {
   gts <- dplyr::collect(game_team_stats)
@@ -475,10 +475,8 @@ build_statistic_team_game <- function(game_team_stats) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-#' build_statistic_player_season_college(example_player_stats(), org)
+#' org <- load_fixture("dimension_organization")
+#' build_statistic_player_season_college(load_fixture("player_stats"), org)
 #' }
 build_statistic_player_season_college <- function(player_stats, organization) {
   dplyr::collect(player_stats) |>
@@ -514,7 +512,7 @@ build_statistic_player_season_college <- function(player_stats, organization) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' build_statistic_player_season_nfl(example_nfl_player_stats())
+#' build_statistic_player_season_nfl(load_fixture("nfl_player_stats"))
 #' }
 build_statistic_player_season_nfl <- function(nfl_player_stats) {
   nfl <- dplyr::collect(nfl_player_stats)
@@ -562,12 +560,10 @@ build_statistic_player_season_nfl <- function(nfl_player_stats) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' org <- load_fixture("dimension_organization")
 #' build_statistic_player_season(
-#'   example_player_stats(),
-#'   example_nfl_player_stats(),
+#'   load_fixture("player_stats"),
+#'   load_fixture("nfl_player_stats"),
 #'   org
 #' )
 #' }
@@ -597,7 +593,7 @@ build_statistic_player_season <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' build_statistic_team_season(example_target("fact_membership_season"))
+#' build_statistic_team_season(load_fixture("fact_membership_season"))
 #' }
 build_statistic_team_season <- function(membership_season) {
   measures <- c(
@@ -649,7 +645,7 @@ build_statistic_team_season <- function(membership_season) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' build_statistic_player_career(example_nfl_draft_picks())
+#' build_statistic_player_career(load_fixture("nfl_draft_picks"))
 #' }
 build_statistic_player_career <- function(nfl_draft_picks) {
   measures <- c(

@@ -22,11 +22,11 @@ table itself. Only draft-eligible seasons with a known outcome are kept.
 }
 \examples{
 \dontrun{
-usage <- example_target("player_usage")
+usage <- load_fixture("player_usage")
 labelled <- drafted_stat_line(
   usage,
-  example_target("outcomes"),
-  seasons = 2025L
+  load_fixture("outcomes"),
+  seasons = 2019L
 )
 labelled[c("playerId", "position_group", "games_appeared", "drafted")]
 }
@@ -45,6 +45,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

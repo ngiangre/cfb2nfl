@@ -20,7 +20,7 @@ one row per statistic — the measures describe the team, not the coach.
 }
 \examples{
 \dontrun{
-build_statistic_team_season(example_target("fact_membership_season"))
+build_statistic_team_season(load_fixture("fact_membership_season"))
 }
 }
 \seealso{

@@ -34,19 +34,19 @@ failed here. Usage counts are non-negative where present.
 }
 \examples{
 \dontrun{
-pg <- example_target("player_game")
-spg <- example_target("statistic_player_game")
+pg <- load_fixture("player_game")
+spg <- load_fixture("statistic_player_game")
 pointblank::all_passed(contract_player_game(
   pg,
   spg,
-  example_games(),
+  load_fixture("games"),
   stop_on_fail = FALSE
 ))
 # A repeated player-game breaks the key.
 pointblank::all_passed(contract_player_game(
   rbind(pg, pg[1, ]),
   spg,
-  example_games(),
+  load_fixture("games"),
   stop_on_fail = FALSE
 ))
 }

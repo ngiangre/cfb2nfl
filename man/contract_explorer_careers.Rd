@@ -42,13 +42,29 @@ summing to \code{\link[=transfer_counts]{transfer_counts()}}, and \code{careers.
 }
 \examples{
 \dontrun{
-careers <- example_target("explorer_careers")
+season <- load_fixture("fact_membership_season")
+draft <- build_explorer_draft(
+  load_fixture("picks_nfl"),
+  membership_nfl_roster(season),
+  load_fixture("tiers"),
+  load_fixture("explorer_teams"),
+  load_fixture("explorer_player_seasons")
+)
+careers <- build_explorer_careers(
+  draft,
+  build_explorer_transfers(
+    load_fixture("player_season_changes"),
+    load_fixture("explorer_teams")
+  ),
+  transfer_rate(load_fixture("career")),
+  membership_nfl_roster(season)
+)
 path <- write_explorer_careers(careers, dir = tempfile())
 check <- function(...) {
   contract_explorer_careers(
     careers,
-    example_target("picks_nfl"),
-    example_target("player_season_changes"),
+    load_fixture("picks_nfl"),
+    load_fixture("player_season_changes"),
     2022L,
     path,
     ...,

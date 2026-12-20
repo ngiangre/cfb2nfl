@@ -21,10 +21,9 @@ the compatibility reader is lossless.
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-build_fact_membership_week(example_nfl_rosters_weekly(), org)
+org <- load_fixture("dimension_organization")
+weekly <- membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
+build_fact_membership_week(weekly, org)
 }
 }
 \seealso{

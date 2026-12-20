@@ -46,9 +46,12 @@ eligible pick population (coverage floor guards against a broken join).
 }
 \examples{
 \dontrun{
-picks <- example_picks()
-roster <- example_roster()
-coaches <- example_coaches()
+picks <- load_fixture("picks")
+roster <- load_fixture("roster")
+coaches <- membership_coaches(
+  load_fixture("fact_membership_season"),
+  load_fixture("dimension_organization")
+)
 linked <- link_coaches_picks(picks, roster, coaches)
 pointblank::all_passed(contract_coaches_picks(
   linked,

@@ -19,7 +19,7 @@ Data contract for cleaned picks
 }
 \examples{
 \dontrun{
-picks <- example_picks()
+picks <- load_fixture("picks")
 pointblank::all_passed(contract_picks(picks, stop_on_fail = FALSE))
 # A repeated draft slot breaks the (year, round, pick) key.
 pointblank::all_passed(contract_picks(

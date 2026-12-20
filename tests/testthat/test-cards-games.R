@@ -84,6 +84,10 @@ test_that("expected points follow field position, not just down and distance", {
 })
 
 test_that("season involvement names log and text players across every game", {
+  skip_if_not(
+    "fact_membership_season" %in% fixture_names(),
+    "CFBD fixtures not built"
+  )
   con <- DBI::dbConnect(duckdb::duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   DBI::dbWriteTable(
@@ -142,7 +146,7 @@ test_that("season involvement names log and text players across every game", {
     position = c("RB", "LB", "QB", "WR")
   )
   fact <- dplyr::bind_rows(
-    example_target("fact_membership_season")[0, ],
+    load_fixture("fact_membership_season")[0, ],
     tibble::tibble(
       identifier_namespace = "college_football_data_athlete",
       identifier_value = roster$playerId,
@@ -268,4 +272,16 @@ test_that("top group players split by tier take the cut-off, typical play and ra
   expect_equal(top$rank, c(1L, 2L, 1L))
   expect_equal(top$typical, c(1, 1, 5 / 3))
   expect_equal(top$min_inv, c(4, 4, 3))
+})
+
+test_that("the fixture season fits an expected-points curve that rises to the goal", {
+  skip_if_not("fact_play" %in% fixture_names(), "CFBD fixtures not built")
+  plays <- plays_from_facts(
+    load_fixture("fact_play"),
+    load_fixture("fact_game"),
+    load_fixture("fact_team_game")
+  )
+  fit <- game_ep_fit(plays)
+  ep <- game_ep_at(fit, c(95, 50, 5), down = 1, distance = 10)
+  expect_true(all(diff(ep) > 0))
 })

@@ -47,18 +47,18 @@ count, and slot-link coverage of CFBD draftees meets a floor.
 }
 \examples{
 \dontrun{
-picks_nfl <- example_target("picks_nfl")
+picks_nfl <- load_fixture("picks_nfl")
 path <- build_position_path(
-  example_roster(),
-  example_recruiting(),
-  example_target("player_season"),
+  load_fixture("roster"),
+  load_fixture("recruiting"),
+  load_fixture("player_season"),
   picks_nfl,
-  example_nfl_draft_picks()
+  load_fixture("nfl_draft_picks")
 )
 counts <- build_position_universe_counts(
-  example_roster(),
+  load_fixture("roster"),
   picks_nfl,
-  recruiting = example_recruiting()
+  recruiting = load_fixture("recruiting")
 )
 # The 95\% high-school floor is sized for real data; the toy's one recruiting
 # id collision is a quarter of its recruits.

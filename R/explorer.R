@@ -15,7 +15,7 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' explorer_default_season(example_games())
+#' explorer_default_season(load_fixture("games"))
 #' }
 explorer_default_season <- function(games) {
   done <- games$season[games$completed %in% TRUE]
@@ -38,7 +38,7 @@ explorer_default_season <- function(games) {
 #' @export
 #' @examples
 #' \dontrun{
-#' explorer_game_sides(example_games())
+#' explorer_game_sides(load_fixture("games"))
 #' }
 explorer_game_sides <- function(games) {
   done <- dplyr::filter(games, .data$completed %in% TRUE)
@@ -75,7 +75,7 @@ explorer_game_sides <- function(games) {
 #' @export
 #' @examples
 #' \dontrun{
-#' build_explorer_team_season(example_games(), example_target("tiers"))
+#' build_explorer_team_season(load_fixture("games"), load_fixture("tiers"))
 #' }
 build_explorer_team_season <- function(games, tiers) {
   explorer_game_sides(games) |>
@@ -148,7 +148,7 @@ build_explorer_team_season <- function(games, tiers) {
 #' @export
 #' @examples
 #' \dontrun{
-#' build_explorer_teams(example_teams(), example_target("explorer_team_season"))
+#' build_explorer_teams(load_fixture("teams"), load_fixture("explorer_team_season"))
 #' }
 build_explorer_teams <- function(teams, team_season) {
   valid <- team_color_values(teams)
@@ -240,7 +240,7 @@ explorer_sources <- function() {
 #' @export
 #' @examples
 #' \dontrun{
-#' meta <- build_explorer_meta(example_games())
+#' meta <- build_explorer_meta(load_fixture("games"))
 #' meta$default_season
 #' names(meta)
 #' }
@@ -326,7 +326,7 @@ explorer_json <- function(x) {
 #' @export
 #' @examples
 #' \dontrun{
-#' explorer_json_gzip_bytes(example_target("explorer_team_season"))
+#' explorer_json_gzip_bytes(load_fixture("explorer_team_season"))
 #' }
 explorer_json_gzip_bytes <- function(x) {
   length(memCompress(charToRaw(explorer_json(x)), "gzip"))
@@ -345,8 +345,8 @@ explorer_json_gzip_bytes <- function(x) {
 #' dir <- tempfile()
 #' paths <- write_explorer_assets(
 #'   list(
-#'     meta = example_target("explorer_meta"),
-#'     teams = example_target("explorer_teams")
+#'     meta = build_explorer_meta(load_fixture("games")),
+#'     teams = load_fixture("explorer_teams")
 #'   ),
 #'   dir = dir
 #' )

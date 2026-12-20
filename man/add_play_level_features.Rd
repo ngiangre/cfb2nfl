@@ -38,15 +38,15 @@ table-shape one.
 \examples{
 \dontrun{
 mt <- build_model_table(
-  example_target("player_season_changes"),
-  example_target("ps_pop"),
-  example_target("roster_enrolled"),
-  example_target("career"),
-  example_target("team_season"),
-  example_target("ps_recruit")
+  load_fixture("player_season_changes"),
+  load_fixture("ps_pop"),
+  load_fixture("roster_enrolled"),
+  load_fixture("career"),
+  load_fixture("team_season"),
+  load_fixture("ps_recruit")
 ) |>
-  add_play_level_features(example_target("statistic_player_play"))
-mt[mt$playerId == "101", c("season", "season_play_rush_yds")]
+  add_play_level_features(load_fixture("statistic_player_play"))
+mt[mt$playerId == "3915511", c("season", "season_play_rush_yds")]
 }
 }
 \seealso{

@@ -22,7 +22,7 @@ release asset, since refresh checkouts start empty.
 }
 \examples{
 \dontrun{
-log <- audit_step(example_roster(), "clean_roster", "clean")
+log <- audit_step(load_fixture("roster"), "clean_roster", "clean")
 path <- tempfile(fileext = ".csv")
 update_schema_history(log, path)
 # Writing the same run again adds nothing; the next day's run appends.

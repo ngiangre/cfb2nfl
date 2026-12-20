@@ -22,7 +22,7 @@ season that has one (the earlier season on a tie).
 }
 \examples{
 \dontrun{
-explorer_player_groups(example_roster())
+explorer_player_groups(load_fixture("roster"))
 }
 }
 \seealso{

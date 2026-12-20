@@ -42,13 +42,13 @@ certified.
 }
 \examples{
 \dontrun{
-# Marcus Lee has no stat line in 2024 but plays on: a redshirt-shaped season.
+# Joe Burrow has no stat line in 2014 or 2015 but plays on: redshirt-shaped seasons.
 flagged <- flag_redshirt(
-  example_roster(),
-  example_target("statistic_player_season")
+  load_fixture("roster"),
+  load_fixture("statistic_player_season")
 )
 flagged[
-  flagged$playerId == "102",
+  flagged$playerId == "3915511",
   c("season", "has_stats", "redshirt_season", "redshirt_career")
 ]
 }

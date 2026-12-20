@@ -26,7 +26,7 @@ the game has play-by-play. Rows match the team-season records exactly.
 }
 \examples{
 \dontrun{
-tg <- example_target("explorer_team_games")
+tg <- load_fixture("explorer_team_games")
 tg[c(
   "team_id",
   "game_id",

@@ -26,8 +26,12 @@ other non-scrimmage plays), \code{yardsToGoal} 0 to 100, \code{period} 1 or more
 }
 \examples{
 \dontrun{
-plays <- example_target("plays") # one week's /plays pull: week 10 of 2025
-games <- example_games()
+plays <- plays_from_facts(
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
+) # one week's /plays pull: week 10 of 2025
+games <- load_fixture("games")
 pointblank::all_passed(contract_plays(
   plays,
   games[games$week == 10, ],

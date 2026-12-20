@@ -32,7 +32,7 @@ served as if it were a shard.
 }
 \examples{
 \dontrun{
-ep <- example_target("explorer_plays")
+ep <- load_fixture("explorer_plays")
 dir <- write_explorer_plays(ep, dir = tempfile())
 pointblank::all_passed(contract_explorer_plays_files(
   dir,

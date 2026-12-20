@@ -27,7 +27,20 @@ entries (e.g. \code{23}) are data-entry errors — so all are coerced to \code{N
 }
 \examples{
 \dontrun{
-raw <- example_roster_raw()
+raw <- tibble::tibble(
+  id = c(102L, 102L, 102L),
+  firstName = c("Marcus", "Marcus", "Marcus"),
+  lastName = c("Lee", "Lee", "Lee"),
+  team = c("Alabama", "Alabama", "Alabama"),
+  position = c("QB", "QB", "QB"),
+  height = c(75L, 75L, 75L),
+  weight = c(0L, 0L, 0L),
+  jersey = c(12L, 12L, 12L),
+  class_year = 1:3,
+  homeCity = c("Tuscaloosa", "Tuscaloosa", "Tuscaloosa"),
+  homeState = c("AL", "AL", "AL"),
+  season = 2024:2026
+)
 roster <- clean_roster(raw)
 # Marcus Lee's placeholder weight of 0 becomes NA.
 roster[roster$playerId == "102", c("playerId", "season", "team", "weight")]

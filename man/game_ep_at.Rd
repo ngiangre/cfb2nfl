@@ -20,7 +20,12 @@ from the fit. Vectorised, so a whole game's plays are scored in one call.
 }
 \examples{
 \dontrun{
-fit <- game_ep_fit(example_season_plays())
+plays <- plays_from_facts(
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
+)
+fit <- game_ep_fit(plays)
 # First and 10 at your own 20 and at the opponent's 20, in one call.
 round(game_ep_at(fit, c(80, 20), down = 1, distance = 10), 2)
 }
@@ -39,6 +44,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

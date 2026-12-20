@@ -22,9 +22,9 @@ field position, and an incompletion on fourth down a turnover on downs.
 }
 \examples{
 \dontrun{
-con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-scr <- game_scrimmage(game_plays(con, 401L))
-epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
+con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+scr <- game_scrimmage(game_plays(con, 400869631L))
+epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
 epa[c("id", "playType", "ep_before", "ep_after", "epa_mine", "ppa")]
 DBI::dbDisconnect(con, shutdown = TRUE)
 }
@@ -43,6 +43,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

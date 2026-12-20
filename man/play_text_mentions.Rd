@@ -26,8 +26,14 @@ taking part in the play's result.
 }
 \examples{
 \dontrun{
-plays <- example_target("plays")
-plays$playText
+# CFBD's jersey style: "#4 J.Burrow" names a player by jersey and surname.
+plays <- tibble::tibble(
+  id = c("1", "2"),
+  playText = c(
+    "#9 J.Burrow pass complete to #1 J.Chase for 20 yards (#33 T.Bolton)",
+    "Joe Burrow run for 5 yds"
+  )
+)
 play_text_mentions(plays)
 }
 }

@@ -19,8 +19,8 @@ One game's plays, in CFBD's id order
 }
 \examples{
 \dontrun{
-con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-plays <- game_plays(con, 401L)
+con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+plays <- game_plays(con, 400869631L)
 plays[c("id", "offense", "playType", "ppa")]
 DBI::dbDisconnect(con, shutdown = TRUE)
 }
@@ -39,6 +39,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

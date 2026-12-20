@@ -3,9 +3,10 @@
 # scheme helpers.
 
 test_that("build_dimension_concept keys one row per scheme and code", {
+  skip_if_not("play_types" %in% fixture_names(), "CFBD fixtures not built")
   concepts <- build_dimension_concept(
-    clean_play_types(example_play_types_raw()),
-    clean_play_stat_types(example_play_stat_types_raw()),
+    load_fixture("play_types"),
+    load_fixture("play_stat_types"),
     stat_taxonomy()
   )
   expect_equal(nrow(concepts), nrow(dplyr::distinct(concepts, scheme, code)))
@@ -27,8 +28,9 @@ test_that("build_dimension_concept keys one row per scheme and code", {
 })
 
 test_that("the play schemes carry the source ids and labels", {
-  play_types <- clean_play_types(example_play_types_raw())
-  play_stat_types <- clean_play_stat_types(example_play_stat_types_raw())
+  skip_if_not("play_types" %in% fixture_names(), "CFBD fixtures not built")
+  play_types <- load_fixture("play_types")
+  play_stat_types <- load_fixture("play_stat_types")
   concepts <- build_dimension_concept(
     play_types,
     play_stat_types,
@@ -51,9 +53,10 @@ test_that("the play schemes carry the source ids and labels", {
 })
 
 test_that("season statistics resolve their phase inside the table", {
+  skip_if_not("play_types" %in% fixture_names(), "CFBD fixtures not built")
   concepts <- build_dimension_concept(
-    clean_play_types(example_play_types_raw()),
-    clean_play_stat_types(example_play_stat_types_raw()),
+    load_fixture("play_types"),
+    load_fixture("play_stat_types"),
     stat_taxonomy()
   )
   phases <- concepts$code[concepts$scheme == "statistic_phase"]
@@ -63,9 +66,10 @@ test_that("season statistics resolve their phase inside the table", {
 })
 
 test_that("the taxonomy label fixes reach the concepts", {
+  skip_if_not("play_types" %in% fixture_names(), "CFBD fixtures not built")
   concepts <- build_dimension_concept(
-    clean_play_types(example_play_types_raw()),
-    clean_play_stat_types(example_play_stat_types_raw()),
+    load_fixture("play_types"),
+    load_fixture("play_stat_types"),
     stat_taxonomy()
   )
   hurries <- dplyr::filter(concepts, grepl("hurries", label))
@@ -134,9 +138,10 @@ test_that("the static schemes are complete and sourced", {
 })
 
 test_that("the contract passes the built table and catches a bad one", {
+  skip_if_not("play_types" %in% fixture_names(), "CFBD fixtures not built")
   concepts <- build_dimension_concept(
-    clean_play_types(example_play_types_raw()),
-    clean_play_stat_types(example_play_stat_types_raw()),
+    load_fixture("play_types"),
+    load_fixture("play_stat_types"),
     stat_taxonomy()
   )
   expect_true(pointblank::all_passed(

@@ -21,8 +21,27 @@ Coerces keys/counts to integer; \code{playerId} is already the string athlete id
 }
 \examples{
 \dontrun{
+game_players_raw <- tibble::tibble(
+  id = 401L,
+  teams = list(tibble::tibble(
+    team = "Alabama",
+    conference = "SEC",
+    homeAway = "away",
+    points = 27L,
+    categories = list(tibble::tibble(
+      name = "rushing",
+      types = list(tibble::tibble(
+        name = c("CAR", "YDS"),
+        athletes = list(
+          tibble::tibble(id = 101L, name = "Avery Brooks", stat = "18"),
+          tibble::tibble(id = 101L, name = "Avery Brooks", stat = "112")
+        )
+      ))
+    ))
+  ))
+)
 flat <- ingest_flatten_game_player_stats(
-  example_game_players_raw(),
+  game_players_raw,
   2025L,
   10L,
   "regular"

@@ -23,7 +23,7 @@ attributes, renamed but otherwise unchanged. Team-side fields live in
 }
 \examples{
 \dontrun{
-build_fact_game(example_games())
+build_fact_game(load_fixture("games"))
 }
 }
 \seealso{

@@ -54,13 +54,11 @@ drop a historical game-only team. Game-only rows never resolve a name
 }
 \examples{
 \dontrun{
-e <- example_game_edge()
-place <- build_dimension_place(e$teams, example_roster(), example_picks())
 build_dimension_organization(
-  e$teams,
-  tibble::tibble(conference = "Coastal"),
-  place,
-  fact_team_game = build_fact_team_game(e$games)
+  load_fixture("teams"),
+  load_fixture("tiers"),
+  load_fixture("dimension_place"),
+  fact_team_game = load_fixture("fact_team_game")
 )
 }
 }

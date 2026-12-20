@@ -15,10 +15,14 @@
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-#' build_fact_membership_season(e$roster, e$coaches, example_nfl_rosters(), org)
+#' org <- load_fixture("dimension_organization")
+#' season <- load_fixture("fact_membership_season")
+#' build_fact_membership_season(
+#'   load_fixture("roster"),
+#'   membership_coaches(season, org),
+#'   membership_nfl_roster(season),
+#'   org
+#' )
 #' }
 build_fact_membership_season <- function(
   roster,
@@ -194,11 +198,13 @@ register_membership_readers <- function(con) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' org <- load_fixture("dimension_organization")
+#' season <- load_fixture("fact_membership_season")
 #' fact <- build_fact_membership_season(
-#'   e$roster, e$coaches, example_nfl_rosters(), org
+#'   load_fixture("roster"),
+#'   membership_coaches(season, org),
+#'   membership_nfl_roster(season),
+#'   org
 #' )
 #' membership_roster(fact, org)
 #' }
@@ -279,10 +285,9 @@ membership_nfl_roster <- function(fact) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-#' build_fact_membership_week(example_nfl_rosters_weekly(), org)
+#' org <- load_fixture("dimension_organization")
+#' weekly <- membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
+#' build_fact_membership_week(weekly, org)
 #' }
 build_fact_membership_week <- function(nfl_rosters_weekly, organization) {
   weekly <- dplyr::collect(nfl_rosters_weekly)
@@ -321,10 +326,9 @@ build_fact_membership_week <- function(nfl_rosters_weekly, organization) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-#' fact <- build_fact_membership_week(example_nfl_rosters_weekly(), org)
+#' org <- load_fixture("dimension_organization")
+#' weekly <- membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
+#' fact <- build_fact_membership_week(weekly, org)
 #' membership_nfl_roster_weekly(fact)
 #' }
 membership_nfl_roster_weekly <- function(fact) {

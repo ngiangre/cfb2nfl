@@ -18,8 +18,7 @@ The YAML between the opening \verb{---} fences, parsed, and the line its body st
 }
 \examples{
 \dontrun{
-root <- example_card_project()
-card <- file.path(root, "vignettes", "card-toy-share.qmd")
+card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
 fm <- qmd_front_matter(readLines(card))
 fm$meta$title
 fm$body_start
@@ -39,6 +38,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

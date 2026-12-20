@@ -21,7 +21,7 @@ NFL window.
 }
 \examples{
 \dontrun{
-part <- example_nfl_participation()
+part <- load_fixture("national_football_league_participation")
 pointblank::all_passed(contract_nfl_participation(part, stop_on_fail = FALSE))
 # A repeated play breaks the key.
 pointblank::all_passed(contract_nfl_participation(

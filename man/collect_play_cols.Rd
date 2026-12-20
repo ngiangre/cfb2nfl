@@ -35,7 +35,7 @@ a legacy name, for \code{\link[=distinct_values]{distinct_values()}}.
 }
 \examples{
 \dontrun{
-fact <- example_target("fact_play")
+fact <- load_fixture("fact_play")
 collect_play_cols(fact, c("id", "gameId", "offense", "ppa"))
 play_column(fact, "id")
 }

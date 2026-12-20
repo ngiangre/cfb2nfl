@@ -20,7 +20,7 @@ falls back on its own.
 }
 \examples{
 \dontrun{
-explorer_default_season(example_games())
+explorer_default_season(load_fixture("games"))
 }
 }
 \seealso{

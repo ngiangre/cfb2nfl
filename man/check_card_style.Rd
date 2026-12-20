@@ -42,13 +42,13 @@ else is an \code{error}.
 }
 \examples{
 \dontrun{
-root <- example_card_project()
-card <- file.path(root, "vignettes", "card-toy-share.qmd")
-# Only the thumbnail is missing; the card has not been rendered.
+root <- card_project_copy("naive-baseline")
+card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
+# Only the thumbnail is missing; the copy has no rendered figure.
 check_card_style(card, root = root)[c("rule", "message")]
 # A title that is not a question breaks a rule.
 lines <- readLines(card)
-lines[2] <- "title: \"Toy drafted share\""
+lines[2] <- "title: \"Naive baseline\""
 writeLines(lines, card)
 check_card_style(card, root = root)[c("rule", "message")]
 }
@@ -67,6 +67,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

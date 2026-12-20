@@ -23,7 +23,7 @@ in \code{\link[=link_recruiting]{link_recruiting()}} (decision 0013), not assert
 }
 \examples{
 \dontrun{
-recruiting <- example_recruiting()
+recruiting <- load_fixture("recruiting")
 pointblank::all_passed(contract_recruiting(recruiting, stop_on_fail = FALSE))
 # Two records for one recruit break the one-per-athlete key.
 pointblank::all_passed(contract_recruiting(

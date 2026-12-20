@@ -19,8 +19,22 @@ One row per team-game-category-stat; keys and period bounds enforced.
 }
 \examples{
 \dontrun{
+game_teams_raw <- tibble::tibble(
+  id = 401L,
+  teams = list(tibble::tibble(
+    teamId = 333L,
+    team = "Alabama",
+    conference = "SEC",
+    homeAway = "away",
+    points = 27L,
+    stats = list(tibble::tibble(
+      category = c("rushingYards", "totalYards"),
+      stat = c("187", "402")
+    ))
+  ))
+)
 flat <- ingest_flatten_game_team_stats(
-  example_game_teams_raw(),
+  game_teams_raw,
   2025L,
   10L,
   "regular"

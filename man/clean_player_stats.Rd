@@ -19,7 +19,18 @@ pivot to position-relevant features happens in the features stage.
 }
 \examples{
 \dontrun{
-stats <- clean_player_stats(example_player_stats_raw())
+player_stats_raw <- tibble::tibble(
+  season = 2022:2025,
+  playerId = c("201", "201", "201", "201"),
+  player = c("Cole Dupree", "Cole Dupree", "Cole Dupree", "Cole Dupree"),
+  position = c("LB", "LB", "LB", "LB"),
+  team = c("Troy", "Troy", "LSU", "LSU"),
+  conference = c("Sun Belt", "Sun Belt", "SEC", "SEC"),
+  category = c("defensive", "defensive", "defensive", "defensive"),
+  statType = c("TOT", "TOT", "TOT", "TOT"),
+  stat = c("38", "71", "64", "88")
+)
+stats <- clean_player_stats(player_stats_raw)
 dplyr::filter(stats, playerId == "201")
 }
 }

@@ -29,15 +29,15 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' roster <- example_roster()
-#' reused_ids(roster) # no toy career is implausibly long
-#' # A 2012 roster row on id 101 makes its span 14 seasons: a reused id.
+#' roster <- load_fixture("roster")
+#' reused_ids(roster) # no cast career is implausibly long
+#' # A 2012 roster row on Joe Burrow's id makes his span 8 seasons: a reused id.
 #' longer <- dplyr::bind_rows(
 #'   roster,
-#'   tibble::tibble(playerId = "101", season = 2012L, team = "Auburn")
+#'   tibble::tibble(playerId = "3915511", season = 2012L, team = "Auburn")
 #' )
 #' reused_ids(longer)
-#' reused_ids(picks = example_picks())
+#' reused_ids(picks = load_fixture("picks"))
 #' }
 reused_ids <- function(roster = NULL, max_span = 7L, picks = NULL) {
   from_roster <- if (is.null(roster)) {
@@ -92,8 +92,8 @@ reused_ids <- function(roster = NULL, max_span = 7L, picks = NULL) {
 #' @export
 #' @examples
 #' \dontrun{
-#' build_career_summary(example_roster())
-#' # Dupree's two schools count as one transfer.
+#' build_career_summary(load_fixture("roster"))
+#' # A player's two schools count as one transfer.
 #' }
 build_career_summary <- function(roster, max_span = 7L) {
   roster |>
@@ -130,8 +130,8 @@ build_career_summary <- function(roster, max_span = 7L) {
 #' @export
 #' @examples
 #' \dontrun{
-#' player_season_changes <- example_target("player_season_changes")
-#' transfer_counts(player_season_changes) # Dupree's 2024 move from Troy to LSU is "up"
+#' player_season_changes <- load_fixture("player_season_changes")
+#' transfer_counts(player_season_changes) # one row per move, by direction
 #' }
 transfer_counts <- function(player_season_changes) {
   player_season_changes |>
@@ -153,7 +153,7 @@ transfer_counts <- function(player_season_changes) {
 #' @export
 #' @examples
 #' \dontrun{
-#' career <- build_career_summary(example_roster())
+#' career <- build_career_summary(load_fixture("roster"))
 #' transfer_rate(career) # one of four players transferred
 #' }
 transfer_rate <- function(career) {
@@ -197,13 +197,13 @@ transfer_rate <- function(career) {
 #' @export
 #' @examples
 #' \dontrun{
-#' # Marcus Lee has no stat line in 2024 but plays on: a redshirt-shaped season.
+#' # Joe Burrow has no stat line in 2014 or 2015 but plays on: redshirt-shaped seasons.
 #' flagged <- flag_redshirt(
-#'   example_roster(),
-#'   example_target("statistic_player_season")
+#'   load_fixture("roster"),
+#'   load_fixture("statistic_player_season")
 #' )
 #' flagged[
-#'   flagged$playerId == "102",
+#'   flagged$playerId == "3915511",
 #'   c("season", "has_stats", "redshirt_season", "redshirt_career")
 #' ]
 #' }
@@ -253,7 +253,7 @@ flag_redshirt <- function(roster, statistic_player_season) {
 #' @export
 #' @examples
 #' \dontrun{
-#' ps <- example_target("ps_tier") # player-seasons with coach and tier
+#' ps <- load_fixture("ps_tier") # player-seasons with coach and tier
 #' out <- add_change_features(ps)
 #' cols <- c(
 #'   "playerId",
@@ -263,7 +263,7 @@ flag_redshirt <- function(roster, statistic_player_season) {
 #'   "transfer_direction",
 #'   "head_coach_changed"
 #' )
-#' out[out$playerId %in% c("101", "201"), cols]
+#' out[out$playerId %in% c("3915511", "4688380"), cols]
 #' }
 add_change_features <- function(player_season) {
   player_season |>
@@ -330,12 +330,12 @@ add_change_features <- function(player_season) {
 #' @export
 #' @examples
 #' \dontrun{
-#' # Dupree left Troy for LSU in 2024: a move up a tier, read from the roster.
+#' # Joe Burrow left Ohio State for LSU in 2018, read from the roster.
 #' moves <- roster_transfers(
-#'   example_target("roster_enrolled"),
-#'   example_target("team_season")
+#'   load_fixture("roster_enrolled"),
+#'   load_fixture("team_season")
 #' )
-#' moves[moves$playerId == "201", c("season", "team", "transfer_direction")]
+#' moves[moves$playerId == "3915511", c("season", "team", "transfer_direction")]
 #' }
 roster_transfers <- function(roster, team_season, person = NULL) {
   tiers <- team_season |>
@@ -460,11 +460,15 @@ roster_transfers <- function(roster, team_season, person = NULL) {
 #' @examples
 #' \dontrun{
 #' transfers <- roster_transfers(
-#'   example_target("roster_enrolled"),
-#'   example_target("team_season")
+#'   load_fixture("roster_enrolled"),
+#'   load_fixture("team_season")
 #' )
-#' out <- coach_change_reading(transfers, example_coaches())
-#' out[out$playerId == "201", c("season", "team", "route")]
+#' coaches <- membership_coaches(
+#'   load_fixture("fact_membership_season"),
+#'   load_fixture("dimension_organization")
+#' )
+#' out <- coach_change_reading(transfers, coaches)
+#' out[out$playerId == "3915511", c("season", "team", "route")]
 #' }
 coach_change_reading <- function(transfers, coaches) {
   heads <- coaches |>
@@ -567,15 +571,15 @@ coach_change_reading <- function(transfers, coaches) {
 #' @examples
 #' \dontrun{
 #' mt <- build_model_table(
-#'   example_target("player_season_changes"),
-#'   example_target("ps_pop"),
-#'   example_target("roster_enrolled"),
-#'   example_target("career"),
-#'   example_target("team_season"),
-#'   example_target("ps_recruit")
+#'   load_fixture("player_season_changes"),
+#'   load_fixture("ps_pop"),
+#'   load_fixture("roster_enrolled"),
+#'   load_fixture("career"),
+#'   load_fixture("team_season"),
+#'   load_fixture("ps_recruit")
 #' )
-#' # Lee's 2024 roster season has no stat line, so its stat features are NA.
-#' mt[mt$playerId == "102", c("season", "has_stat_line", "team", "tier", "weight")]
+#' # Burrow's first two roster seasons have no stat line, so their stat features are NA.
+#' mt[mt$playerId == "3915511", c("season", "has_stat_line", "team", "tier", "weight")]
 #' }
 build_model_table <- function(
   player_season_changes,
@@ -649,7 +653,7 @@ build_model_table <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' college_player_season(example_target("statistic_player_season"))
+#' college_player_season(load_fixture("statistic_player_season"))
 #' }
 college_player_season <- function(statistic_player_season) {
   out <- dplyr::collect(statistic_player_season)
@@ -679,7 +683,7 @@ college_player_season <- function(statistic_player_season) {
 #' @export
 #' @examples
 #' \dontrun{
-#' wide <- build_player_season_stats(example_target("statistic_player_season"))
+#' wide <- build_player_season_stats(load_fixture("statistic_player_season"))
 #' wide[c("playerId", "season", "rushing_yds", "rushing_car", "defensive_tot")]
 #' }
 build_player_season_stats <- function(statistic_player_season) {
@@ -757,15 +761,15 @@ season_stat_features <- function() {
 #' @examples
 #' \dontrun{
 #' mt <- build_model_table(
-#'   example_target("player_season_changes"),
-#'   example_target("ps_pop"),
-#'   example_target("roster_enrolled"),
-#'   example_target("career"),
-#'   example_target("team_season"),
-#'   example_target("ps_recruit")
+#'   load_fixture("player_season_changes"),
+#'   load_fixture("ps_pop"),
+#'   load_fixture("roster_enrolled"),
+#'   load_fixture("career"),
+#'   load_fixture("team_season"),
+#'   load_fixture("ps_recruit")
 #' ) |>
-#'   add_season_stat_features(example_target("statistic_player_season"))
-#' mt[mt$playerId == "102", c("season", "has_stat_line", "season_rushing_yds")]
+#'   add_season_stat_features(load_fixture("statistic_player_season"))
+#' mt[mt$playerId == "3915511", c("season", "has_stat_line", "season_rushing_yds")]
 #' }
 add_season_stat_features <- function(model_table, statistic_player_season) {
   stats <- season_stat_features()
@@ -893,15 +897,15 @@ play_level_first_season <- function() 2024L
 #' @examples
 #' \dontrun{
 #' mt <- build_model_table(
-#'   example_target("player_season_changes"),
-#'   example_target("ps_pop"),
-#'   example_target("roster_enrolled"),
-#'   example_target("career"),
-#'   example_target("team_season"),
-#'   example_target("ps_recruit")
+#'   load_fixture("player_season_changes"),
+#'   load_fixture("ps_pop"),
+#'   load_fixture("roster_enrolled"),
+#'   load_fixture("career"),
+#'   load_fixture("team_season"),
+#'   load_fixture("ps_recruit")
 #' ) |>
-#'   add_play_level_features(example_target("statistic_player_play"))
-#' mt[mt$playerId == "101", c("season", "season_play_rush_yds")]
+#'   add_play_level_features(load_fixture("statistic_player_play"))
+#' mt[mt$playerId == "3915511", c("season", "season_play_rush_yds")]
 #' }
 add_play_level_features <- function(model_table, statistic_player_play) {
   specs <- play_level_features()

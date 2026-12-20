@@ -24,9 +24,11 @@ graduated to. Print it from an \code{output: asis} chunk with \code{cat()}.
 }
 \examples{
 \dontrun{
-root <- example_card_project()
-card <- file.path(root, "vignettes", "card-toy-share.qmd")
-cat(card_footer(card, root = root))
+card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
+# The footer dates the data release, so it needs the downloaded data/ stamp.
+if (file.exists(file.path(card_root(), "data", ".release-date"))) {
+  cat(card_footer(card))
+}
 }
 }
 \seealso{
@@ -42,6 +44,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

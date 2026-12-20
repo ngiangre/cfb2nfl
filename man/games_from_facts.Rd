@@ -40,11 +40,11 @@ game facts.
 }
 \examples{
 \dontrun{
-games_from_facts(example_target("fact_game"), example_target("fact_team_game"))
+games_from_facts(load_fixture("fact_game"), load_fixture("fact_team_game"))
 plays_from_facts(
-  example_target("fact_play"),
-  example_target("fact_game"),
-  example_target("fact_team_game")
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
 )
 }
 }

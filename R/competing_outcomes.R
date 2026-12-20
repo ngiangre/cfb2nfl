@@ -47,8 +47,8 @@ ending_labels <- function() {
 #' @export
 #' @examples
 #' \dontrun{
-#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+#' endings <- career_endings(load_fixture("outcomes"), roster_pos)
 #' endings
 #' }
 career_endings <- function(outcomes, roster_pos) {
@@ -134,9 +134,9 @@ career_endings <- function(outcomes, roster_pos) {
 #' @export
 #' @examples
 #' \dontrun{
-#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
+#' roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
 #' # No toy player reached the NFL before becoming draft-eligible.
-#' never_eligible_entrants(example_target("outcomes"), roster_pos)
+#' never_eligible_entrants(load_fixture("outcomes"), roster_pos)
 #' }
 never_eligible_entrants <- function(outcomes, roster_pos) {
   # The entry row is on the person's own id, so his roster position there
@@ -196,8 +196,8 @@ never_eligible_entrants <- function(outcomes, roster_pos) {
 #' @export
 #' @examples
 #' \dontrun{
-#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+#' endings <- career_endings(load_fixture("outcomes"), roster_pos)
 #' inc <- ending_incidence(endings, by = NULL)
 #' inc[inc$state != "playing", c("time", "state", "estimate", "n_risk")]
 #' }
@@ -281,8 +281,8 @@ ending_incidence <- function(endings, by = "group") {
 #' @export
 #' @examples
 #' \dontrun{
-#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+#' endings <- career_endings(load_fixture("outcomes"), roster_pos)
 #' ending_hazards(endings, by = NULL)
 #' }
 ending_hazards <- function(endings, by = "group") {
@@ -352,8 +352,8 @@ ending_hazards <- function(endings, by = "group") {
 #' @export
 #' @examples
 #' \dontrun{
-#' roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-#' endings <- career_endings(example_target("outcomes"), roster_pos)
+#' roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+#' endings <- career_endings(load_fixture("outcomes"), roster_pos)
 #' # One intercept per ending: four players are too few for season terms.
 #' fit <- ending_multinom(endings, season_terms = FALSE)
 #' fit[c("time", "state", "chance", "cumulative", "n_risk")]

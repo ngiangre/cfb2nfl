@@ -202,3 +202,11 @@ test_that("card_label_wrap breaks long figure titles to fit the thumbnail", {
   expect_match(w$labels$title, "\n", fixed = TRUE)
   expect_equal(w$labels$subtitle, "Short")
 })
+
+test_that("a card project copy holds one real card and passes all but the thumbnail rule", {
+  root <- card_project_copy("naive-baseline")
+  card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
+  expect_true(file.exists(card))
+  expect_equal(check_card_style(card, root = root)$rule, "thumbnail")
+  expect_true(length(card_functions(card, root = root)) > 0L)
+})

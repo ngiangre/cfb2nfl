@@ -24,15 +24,15 @@ than one rusher; the check applies once there are \code{min_team_games}.
 }
 \examples{
 \dontrun{
-gps <- example_target("game_player_stats")
-# Alabama's toy box score has one ball carrier: the shape of a truncated pull.
+gps <- load_fixture("game_player_stats")
+# The fixture keeps one ball carrier per team-game: the shape of a truncated pull.
 box_scores_list_many_players(gps, min_team_games = 1L)
-# Lee also carries the ball: two rushers, as an untruncated pull lists.
-lee <- dplyr::mutate(
-  gps[gps$playerId == "101" & gps$statType == "CAR", ],
-  playerId = "102", player = "Marcus Lee", stat = "6"
+# A teammate also carries the ball: two rushers, as an untruncated pull lists.
+teammate <- dplyr::mutate(
+  gps[gps$statType == "CAR", ],
+  playerId = "0", player = "A Teammate", stat = "6"
 )
-box_scores_list_many_players(dplyr::bind_rows(gps, lee), min_team_games = 1L)
+box_scores_list_many_players(dplyr::bind_rows(gps, teammate), min_team_games = 1L)
 }
 }
 \seealso{

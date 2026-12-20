@@ -36,7 +36,7 @@ only CFBD athlete ids may be recycled.
 }
 \examples{
 \dontrun{
-out <- build_dimension_identifier(list(picks = example_picks()))
+out <- build_dimension_identifier(list(picks = load_fixture("picks")))
 pointblank::all_passed(contract_dimension_identifier(out, stop_on_fail = FALSE))
 }
 }

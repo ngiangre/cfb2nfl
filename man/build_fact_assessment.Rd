@@ -31,9 +31,9 @@ no row.
 \examples{
 \dontrun{
 build_fact_assessment(
-  example_recruiting(),
-  example_combine(),
-  example_picks()
+  load_fixture("recruiting"),
+  load_fixture("combine"),
+  load_fixture("picks")
 )
 }
 }

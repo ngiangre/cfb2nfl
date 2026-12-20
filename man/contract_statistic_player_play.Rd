@@ -39,10 +39,10 @@ the athlete identifier stays in the roster namespace (at least
 \examples{
 \dontrun{
 pointblank::all_passed(contract_statistic_player_play(
-  example_target("statistic_player_play"),
-  example_target("fact_play"),
-  example_target("play_stat_types"),
-  example_roster(),
+  load_fixture("statistic_player_play"),
+  load_fixture("fact_play"),
+  load_fixture("play_stat_types"),
+  load_fixture("roster"),
   stop_on_fail = FALSE
 ))
 }

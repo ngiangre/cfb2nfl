@@ -30,8 +30,8 @@ season-keyed tables) has a season row.
 season <- build_dimension_season(
   2025:2026,
   2026L,
-  example_games(),
-  example_nfl_rosters_weekly()
+  load_fixture("games"),
+  membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
 )
 contract_dimension_season(season, required = list(college = 2025:2026))
 }

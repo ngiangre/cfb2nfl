@@ -24,8 +24,8 @@ status \code{E01}, the season statistics' \code{broader} resolving to a
 \examples{
 \dontrun{
 concepts <- build_dimension_concept(
-  example_target("play_types"),
-  example_target("play_stat_types"),
+  load_fixture("play_types"),
+  load_fixture("play_stat_types"),
   stat_taxonomy()
 )
 pointblank::all_passed(contract_dimension_concept(concepts, stop_on_fail = FALSE))

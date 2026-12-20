@@ -41,14 +41,14 @@ first backfill (2026-11-22: 99.7\% (2,288 of 2,295 entrants; 7 have no
 }
 \examples{
 \dontrun{
-outcomes <- example_target("outcomes")
-weekly <- example_nfl_rosters_weekly()
-snaps <- example_nfl_snap_counts()
+outcomes <- load_fixture("outcomes")
+weekly <- membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
+snaps <- load_fixture("nfl_snap_counts")
 pointblank::all_passed(contract_nfl_bridge(
   outcomes,
   weekly,
   snaps,
-  example_nfl_players(),
+  load_fixture("nfl_players"),
   stop_on_fail = FALSE
 ))
 # With no weekly rosters, the NFL entrants cannot be found there.
@@ -56,7 +56,7 @@ pointblank::all_passed(contract_nfl_bridge(
   outcomes,
   weekly[0, ],
   snaps,
-  example_nfl_players(),
+  load_fixture("nfl_players"),
   stop_on_fail = FALSE
 ))
 }

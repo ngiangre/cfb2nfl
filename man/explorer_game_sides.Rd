@@ -20,7 +20,7 @@ team-season export.
 }
 \examples{
 \dontrun{
-explorer_game_sides(example_games())
+explorer_game_sides(load_fixture("games"))
 }
 }
 \seealso{

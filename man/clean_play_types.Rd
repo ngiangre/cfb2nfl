@@ -20,7 +20,12 @@ those plays' \code{playTypeId}.
 }
 \examples{
 \dontrun{
-clean_play_types(example_play_types_raw())
+play_types_raw <- tibble::tibble(
+  id = c(3L, 5L),
+  text = c("Pass Incompletion", "Rush"),
+  abbreviation = c(NA, "RUSH")
+)
+clean_play_types(play_types_raw)
 }
 }
 \seealso{

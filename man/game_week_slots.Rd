@@ -27,7 +27,7 @@ week with games" (decision 0066). The output always names the type
 }
 \examples{
 \dontrun{
-game_week_slots(example_target("fact_game"), completed_only = TRUE)
+game_week_slots(load_fixture("fact_game"), completed_only = TRUE)
 }
 }
 \seealso{

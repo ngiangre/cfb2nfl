@@ -23,8 +23,8 @@ Write explorer assets
 dir <- tempfile()
 paths <- write_explorer_assets(
   list(
-    meta = example_target("explorer_meta"),
-    teams = example_target("explorer_teams")
+    meta = build_explorer_meta(load_fixture("games")),
+    teams = load_fixture("explorer_teams")
   ),
   dir = dir
 )

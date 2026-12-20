@@ -19,7 +19,7 @@ CFBD ones. A table without a \code{league} column is already college-only.
 }
 \examples{
 \dontrun{
-college_player_season(example_target("statistic_player_season"))
+college_player_season(load_fixture("statistic_player_season"))
 }
 }
 \seealso{

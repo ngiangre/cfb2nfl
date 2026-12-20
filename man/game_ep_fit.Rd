@@ -23,7 +23,12 @@ rows read from one perspective. Used only to show what PPA measures.
 }
 \examples{
 \dontrun{
-fit <- game_ep_fit(example_season_plays())
+plays <- plays_from_facts(
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
+)
+fit <- game_ep_fit(plays)
 class(fit)
 # Expected points on first and 10, from your own 5 to the opponent's 5.
 round(game_ep_at(fit, c(95, 75, 50, 25, 5), down = 1, distance = 10), 1)
@@ -43,6 +48,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

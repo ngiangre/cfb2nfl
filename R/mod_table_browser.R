@@ -234,8 +234,8 @@ dt_sql <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
-#' d <- app_data(example_duckdb())
+#' # The app on a toy DuckDB bundle (fixture_duckdb()) instead of the published one.
+#' d <- app_data(fixture_duckdb())
 #' handler <- dt_ajax_handler(
 #'   d$con,
 #'   "picks",
@@ -367,8 +367,8 @@ header_html <- function(col, col_dict) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' # The app on a toy DuckDB bundle (example_duckdb()) instead of the published one.
-#' d <- app_data(example_duckdb())
+#' # The app on a toy DuckDB bundle (fixture_duckdb()) instead of the published one.
+#' d <- app_data(fixture_duckdb())
 #' mod_table_browser_ui("tbl_roster")
 #' shiny::testServer(
 #'   mod_table_browser_server,

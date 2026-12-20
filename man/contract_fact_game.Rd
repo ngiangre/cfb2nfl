@@ -34,7 +34,7 @@ team-game rows and every team-game row a game.
 }
 \examples{
 \dontrun{
-games <- example_games()
+games <- load_fixture("games")
 fact_game <- build_fact_game(games)
 pointblank::all_passed(contract_fact_game(
   fact_game,

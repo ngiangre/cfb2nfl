@@ -18,8 +18,8 @@ play, since the string ids are not in game order.
 }
 \examples{
 \dontrun{
-con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-game_scrimmage(game_plays(con, 401L))[c("id", "seq", "playType", "yardsToGoal")]
+con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+game_scrimmage(game_plays(con, 400869631L))[c("id", "seq", "playType", "yardsToGoal")]
 DBI::dbDisconnect(con, shutdown = TRUE)
 }
 }
@@ -37,6 +37,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

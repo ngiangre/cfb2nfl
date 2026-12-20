@@ -35,7 +35,7 @@ NA profile so sparsity is attributable to columns, not just counted in bulk.
 }
 \examples{
 \dontrun{
-roster <- example_roster()
+roster <- load_fixture("roster")
 # Filtering out Troy drops the Troy player-season-team keys.
 kept <- roster[roster$team != "Troy", ]
 key_coverage(roster, kept, c("playerId", "season", "team"))

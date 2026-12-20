@@ -51,8 +51,14 @@ name_surname <- function(x) {
 #' @export
 #' @examples
 #' \dontrun{
-#' plays <- example_target("plays")
-#' plays$playText
+#' # CFBD's jersey style: "#4 J.Burrow" names a player by jersey and surname.
+#' plays <- tibble::tibble(
+#'   id = c("1", "2"),
+#'   playText = c(
+#'     "#9 J.Burrow pass complete to #1 J.Chase for 20 yards (#33 T.Bolton)",
+#'     "Joe Burrow run for 5 yds"
+#'   )
+#' )
 #' play_text_mentions(plays)
 #' }
 play_text_mentions <- function(plays) {
@@ -134,10 +140,14 @@ play_text_mentions <- function(plays) {
 #' @export
 #' @examples
 #' \dontrun{
-#' plays <- example_target("plays")
+#' plays <- plays_from_facts(
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
+#' )
 #' mentions <- play_text_mentions(plays)
 #' mentions$gameId <- plays$gameId[match(mentions$id, plays$id)]
-#' directory <- build_play_mention_directory(example_roster(), example_games())
+#' directory <- build_play_mention_directory(load_fixture("roster"), load_fixture("games"))
 #' match_play_mentions(mentions, directory, by = "gameId")
 #' }
 match_play_mentions <- function(mentions, directory, by = character()) {
@@ -186,7 +196,7 @@ match_play_mentions <- function(mentions, directory, by = character()) {
 #' @export
 #' @examples
 #' \dontrun{
-#' build_play_mention_directory(example_roster(), example_games())
+#' build_play_mention_directory(load_fixture("roster"), load_fixture("games"))
 #' }
 build_play_mention_directory <- function(roster, games) {
   sides <- dplyr::bind_rows(
@@ -232,11 +242,16 @@ build_play_mention_directory <- function(roster, games) {
 #' @export
 #' @examples
 #' \dontrun{
-#' directory <- build_play_mention_directory(example_roster(), example_games())
-#' # Play 40112 has no play-stats rows: its text names the runner and the tackler.
+#' plays <- plays_from_facts(
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
+#' )
+#' directory <- build_play_mention_directory(load_fixture("roster"), load_fixture("games"))
+#' # Plays with no play-stats rows: their text names the runner and the tackler.
 #' build_play_text_players(
-#'   example_target("plays"),
-#'   example_target("statistic_player_play"),
+#'   plays,
+#'   load_fixture("statistic_player_play"),
 #'   directory
 #' )
 #' }
@@ -332,15 +347,19 @@ log_role <- function(stat_type) {
 #' @export
 #' @examples
 #' \dontrun{
-#' plays <- example_target("plays")
+#' plays <- plays_from_facts(
+#'   load_fixture("fact_play"),
+#'   load_fixture("fact_game"),
+#'   load_fixture("fact_team_game")
+#' )
 #' mentions <- play_text_mentions(plays)
 #' mentions$gameId <- plays$gameId[match(mentions$id, plays$id)]
-#' directory <- build_play_mention_directory(example_roster(), example_games())
+#' directory <- build_play_mention_directory(load_fixture("roster"), load_fixture("games"))
 #' matched <- match_play_mentions(mentions, directory, by = "gameId")
 #' teams <- dplyr::distinct(directory, gameId, playerId, team)
 #' inv <- build_play_involvement(
 #'   plays,
-#'   example_target("statistic_player_play"),
+#'   load_fixture("statistic_player_play"),
 #'   matched,
 #'   teams
 #' )

@@ -17,7 +17,7 @@ Every distinct id value in the supplied tables
 }
 \examples{
 \dontrun{
-  identifier_nodes(list(picks = example_picks()))
+  identifier_nodes(list(picks = load_fixture("picks")))
 }
 }
 \seealso{

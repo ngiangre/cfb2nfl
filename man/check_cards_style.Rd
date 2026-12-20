@@ -25,8 +25,7 @@ card, and runs \code{\link[=check_forecast_specs]{check_forecast_specs()}} over 
 }
 \examples{
 \dontrun{
-root <- example_card_project()
-check_cards_style(root)[c("file", "rule", "severity")]
+check_cards_style(card_root())[c("file", "rule", "severity")]
 }
 }
 \seealso{
@@ -43,6 +42,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

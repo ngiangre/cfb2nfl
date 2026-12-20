@@ -23,7 +23,7 @@ fails here rather than silently dropping out of the position groups.
 \examples{
 \dontrun{
 pointblank::all_passed(contract_position_mapping(
-  list(roster = example_roster()$position),
+  list(roster = load_fixture("roster")$position),
   stop_on_fail = FALSE
 ))
 # A raw code the map does not cover fails.

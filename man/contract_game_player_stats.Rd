@@ -21,7 +21,7 @@ One row per player-game-category-statType-stat; \code{playerId} must be present
 }
 \examples{
 \dontrun{
-gps <- example_target("game_player_stats")
+gps <- load_fixture("game_player_stats")
 pointblank::all_passed(contract_game_player_stats(gps, stop_on_fail = FALSE))
 # A repeated player-game-stat row breaks the key.
 pointblank::all_passed(contract_game_player_stats(

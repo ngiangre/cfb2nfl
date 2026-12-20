@@ -25,8 +25,8 @@ Replace with the real explanatory + predictive models (VISION §5).
 \examples{
 \dontrun{
 fit <- fit_draft_model(
-  example_target("model_table"),
-  example_target("outcomes")
+  load_fixture("model_table"),
+  load_fixture("outcomes")
 )
 fit$n_rows
 fit$draft_rate

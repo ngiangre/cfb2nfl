@@ -34,10 +34,10 @@ come from the play-stats log, the text, or both.
 }
 \examples{
 \dontrun{
-con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
-scr <- game_scrimmage(game_plays(con, 401L))
-epa <- game_epa_model(scr, game_ep_fit(example_season_plays()))
-inv <- game_involvement(con, 401L, 2025L, epa, c("Alabama", "LSU"))
+con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+scr <- game_scrimmage(game_plays(con, 401635589L))
+epa <- game_epa_model(scr, game_ep_fit(DBI::dbGetQuery(con, "SELECT * FROM plays")))
+inv <- game_involvement(con, 401635589L, 2024L, epa, c("Miami", "Florida A&M"))
 inv$involvement[c("id", "player", "label", "share")]
 inv$unresolved
 DBI::dbDisconnect(con, shutdown = TRUE)
@@ -57,6 +57,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

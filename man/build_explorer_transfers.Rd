@@ -26,8 +26,8 @@ line.
 \examples{
 \dontrun{
 build_explorer_transfers(
-  example_target("player_season_changes"),
-  example_target("explorer_teams")
+  load_fixture("player_season_changes"),
+  load_fixture("explorer_teams")
 )
 }
 }

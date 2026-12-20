@@ -21,11 +21,11 @@ Run a contract and optionally abort
 }
 \examples{
 \dontrun{
-agent <- pointblank::create_agent(example_roster(), label = "roster") |>
+agent <- pointblank::create_agent(load_fixture("roster"), label = "roster") |>
   pointblank::col_vals_between("class_year", 1, 5, na_pass = TRUE) |>
   pointblank::interrogate()
 enforce_contract(agent, "roster", stop_on_fail = TRUE) # passes: returns the agent
-bad <- pointblank::create_agent(example_roster(), label = "roster") |>
+bad <- pointblank::create_agent(load_fixture("roster"), label = "roster") |>
   pointblank::col_vals_lt("class_year", 2) |>
   pointblank::interrogate()
 try(enforce_contract(bad, "roster", stop_on_fail = TRUE))

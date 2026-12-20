@@ -22,7 +22,7 @@ known career block. An empty table passes.
 \examples{
 \dontrun{
 pointblank::all_passed(contract_statistic_player_career(
-  example_target("statistic_player_career"),
+  load_fixture("statistic_player_career"),
   stop_on_fail = FALSE
 ))
 }

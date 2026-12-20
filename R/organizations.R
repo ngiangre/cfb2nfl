@@ -24,8 +24,11 @@
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' build_dimension_place(e$teams, e$roster, e$picks)
+#' build_dimension_place(
+#'   load_fixture("teams"),
+#'   load_fixture("roster"),
+#'   load_fixture("picks")
+#' )
 #' }
 build_dimension_place <- function(
   teams,
@@ -414,13 +417,11 @@ split_school_names <- function(x) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_game_edge()
-#' place <- build_dimension_place(e$teams, example_roster(), example_picks())
 #' build_dimension_organization(
-#'   e$teams,
-#'   tibble::tibble(conference = "Coastal"),
-#'   place,
-#'   fact_team_game = build_fact_team_game(e$games)
+#'   load_fixture("teams"),
+#'   load_fixture("tiers"),
+#'   load_fixture("dimension_place"),
+#'   fact_team_game = load_fixture("fact_team_game")
 #' )
 #' }
 build_dimension_organization <- function(
@@ -537,8 +538,8 @@ build_dimension_organization <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' team_game <- build_fact_team_game(example_game_edge()$games)
-#' game_only_programs(team_game, "college_program|7001")
+#' known <- load_fixture("dimension_organization")$organization_key
+#' game_only_programs(load_fixture("fact_team_game"), known[1:5])
 #' }
 game_only_programs <- function(fact_team_game, known_keys) {
   if (is.null(fact_team_game)) {
@@ -610,9 +611,7 @@ organization_columns <- c(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' org <- load_fixture("dimension_organization")
 #' organization_key_for(c("Texas-El Paso", "Nowhere"), org, "college_program")
 #' }
 organization_key_for <- function(
@@ -675,12 +674,10 @@ organization_key_for <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' org <- load_fixture("dimension_organization")
 #' organization_coverage(
 #'   org,
-#'   list(roster = list(strings = e$roster$team, type = "college_program"))
+#'   list(roster = list(strings = load_fixture("roster")$team, type = "college_program"))
 #' )
 #' }
 organization_coverage <- function(organization, sources) {
@@ -740,8 +737,8 @@ organization_coverage <- function(organization, sources) {
 #' build_dimension_season(
 #'   college_seasons = 2025:2026,
 #'   national_football_league_seasons = 2026L,
-#'   games = example_games(),
-#'   nfl_rosters_weekly = example_nfl_rosters_weekly()
+#'   games = load_fixture("games"),
+#'   nfl_rosters_weekly = membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
 #' )
 #' }
 build_dimension_season <- function(
@@ -875,18 +872,13 @@ nfl_season_type <- function(game_type) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' e <- example_membership_edge()
-#' place <- build_dimension_place(e$teams, e$roster, e$picks)
-#' org <- build_dimension_organization(e$teams, e$conference_tiers, place)
+#' org <- load_fixture("dimension_organization")
+#' season <- load_fixture("fact_membership_season")
 #' build_fact_organization_membership(
 #'   org,
-#'   e$conference_tiers,
-#'   e$coaches,
-#'   tibble::tibble(
-#'     season = 2022L,
-#'     recorded_team_name = "Oregon",
-#'     recorded_conference = "Pac-12"
-#'   )
+#'   load_fixture("tiers"),
+#'   membership_coaches(season, org),
+#'   load_fixture("statistic_player_season")
 #' )
 #' }
 build_fact_organization_membership <- function(

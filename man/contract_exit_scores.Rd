@@ -26,7 +26,7 @@ and each scope's five state probabilities add up to the rows it scored.
 \examples{
 \dontrun{
 pointblank::all_passed(contract_exit_scores(
-  example_target("exit_model_scores"),
+  load_fixture("exit_model_scores"),
   stop_on_fail = FALSE
 ))
 }

@@ -30,7 +30,7 @@ player who began earlier has index 1 at his first season in the data.
 }
 \examples{
 \dontrun{
-arc <- season_arc(example_target("statistic_player_season"), "rushing", "YDS")
+arc <- season_arc(load_fixture("statistic_player_season"), "rushing", "YDS")
 arc[c("playerId", "season", "season_index", "team", "value")]
 }
 }

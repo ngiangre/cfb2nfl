@@ -26,7 +26,7 @@ person.
 }
 \examples{
 \dontrun{
-tables <- list(picks = example_picks())
+tables <- list(picks = load_fixture("picks"))
 identifier <- build_dimension_identifier(tables)
 person <- build_dimension_person(identifier, tables)
 pointblank::all_passed(contract_dimension_person(person, identifier, stop_on_fail = FALSE))

@@ -55,11 +55,15 @@ the input's rows, in the input's order.
 \examples{
 \dontrun{
 transfers <- roster_transfers(
-  example_target("roster_enrolled"),
-  example_target("team_season")
+  load_fixture("roster_enrolled"),
+  load_fixture("team_season")
 )
-out <- coach_change_reading(transfers, example_coaches())
-out[out$playerId == "201", c("season", "team", "route")]
+coaches <- membership_coaches(
+  load_fixture("fact_membership_season"),
+  load_fixture("dimension_organization")
+)
+out <- coach_change_reading(transfers, coaches)
+out[out$playerId == "3915511", c("season", "team", "route")]
 }
 }
 \seealso{

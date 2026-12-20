@@ -40,15 +40,19 @@ play that names no defender gives the defense no credit.
 }
 \examples{
 \dontrun{
-plays <- example_target("plays")
+plays <- plays_from_facts(
+  load_fixture("fact_play"),
+  load_fixture("fact_game"),
+  load_fixture("fact_team_game")
+)
 mentions <- play_text_mentions(plays)
 mentions$gameId <- plays$gameId[match(mentions$id, plays$id)]
-directory <- build_play_mention_directory(example_roster(), example_games())
+directory <- build_play_mention_directory(load_fixture("roster"), load_fixture("games"))
 matched <- match_play_mentions(mentions, directory, by = "gameId")
 teams <- dplyr::distinct(directory, gameId, playerId, team)
 inv <- build_play_involvement(
   plays,
-  example_target("statistic_player_play"),
+  load_fixture("statistic_player_play"),
   matched,
   teams
 )

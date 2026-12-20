@@ -28,8 +28,8 @@
 #' @examples
 #' \dontrun{
 #' concepts <- build_dimension_concept(
-#'   example_target("play_types"),
-#'   example_target("play_stat_types"),
+#'   load_fixture("play_types"),
+#'   load_fixture("play_stat_types"),
 #'   stat_taxonomy()
 #' )
 #' dplyr::count(concepts, scheme)

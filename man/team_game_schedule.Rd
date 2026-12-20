@@ -21,7 +21,7 @@ rows in a season equals its \code{games_played}.
 }
 \examples{
 \dontrun{
-team_game_schedule(example_games())
+team_game_schedule(load_fixture("games"))
 }
 }
 \seealso{

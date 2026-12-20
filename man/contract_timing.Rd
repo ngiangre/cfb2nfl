@@ -49,9 +49,9 @@ term over a label fails, so the forecast cannot read its own answer.
 \examples{
 \dontrun{
 pointblank::all_passed(contract_timing(
-  example_target("model_table"),
+  load_fixture("model_table"),
   read_features(),
-  example_target("outcomes"),
+  load_fixture("outcomes"),
   stop_on_fail = FALSE
 ))
 }

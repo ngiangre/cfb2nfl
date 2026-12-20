@@ -22,7 +22,7 @@ a win in \code{win_pct}.
 }
 \examples{
 \dontrun{
-team_record(example_games())[c(
+team_record(load_fixture("games"))[c(
   "season",
   "team",
   "games_played",

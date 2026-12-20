@@ -37,9 +37,9 @@ and the slot \code{pfr_id} cross-check disagreeing on at most 1\% of drafted row
 }
 \examples{
 \dontrun{
-combine <- example_target("combine_linked")
-# The undrafted-link floor (60\%) is sized for real classes; the toy has two
-# undrafted invitees, one deliberately unmatched.
+combine <- load_fixture("combine")
+# The undrafted-link floor (60\%) is sized for real classes; the fixture holds
+# only the cast's invitees.
 pointblank::all_passed(contract_combine(
   combine,
   min_undrafted_rate = 0.5,

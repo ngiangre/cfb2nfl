@@ -36,7 +36,7 @@ explorer_elo_expectation <- function(elo, opp_elo) {
 #' @export
 #' @examples
 #' \dontrun{
-#' tg <- example_target("explorer_team_games")
+#' tg <- load_fixture("explorer_team_games")
 #' tg[c(
 #'   "team_id",
 #'   "game_id",
@@ -222,7 +222,7 @@ explorer_elapsed <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' plays <- example_target("explorer_plays")
+#' plays <- load_fixture("explorer_plays")
 #' plays[c(
 #'   "play_id",
 #'   "game_id",
@@ -498,7 +498,7 @@ json_rows <- function(df) {
 #' @examples
 #' \dontrun{
 #' paths <- write_explorer_team_games(
-#'   example_target("explorer_team_games"),
+#'   load_fixture("explorer_team_games"),
 #'   dir = tempfile()
 #' )
 #' basename(paths)
@@ -554,7 +554,7 @@ explorer_plays_shard <- function(game_id) {
 #' @export
 #' @examples
 #' \dontrun{
-#' dir <- write_explorer_plays(example_target("explorer_plays"), dir = tempfile())
+#' dir <- write_explorer_plays(load_fixture("explorer_plays"), dir = tempfile())
 #' list.files(dir, recursive = TRUE)
 #' }
 write_explorer_plays <- function(

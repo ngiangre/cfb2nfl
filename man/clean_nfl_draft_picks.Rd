@@ -27,7 +27,43 @@ vocabulary.
 }
 \examples{
 \dontrun{
-picks <- clean_nfl_draft_picks(example_nfl_draft_picks_raw())
+nfl_draft_picks_raw <- tibble::tibble(
+  season = c(2026L, 2026L),
+  round = c(2L, 2L),
+  pick = 40:41,
+  team = c("KC", "BUF"),
+  gsis_id = c("00-0099101", "00-0099777"),
+  pfr_player_id = c("BrooAv00", "SmitJa00"),
+  cfb_player_id = c("avery-brooks-1", "jalen-smith-9"),
+  pfr_player_name = c("Avery Brooks", "Jalen Smith"),
+  position = c("RB", "WR"),
+  side = c("O", "O"),
+  college = c("Alabama", "Oregon"),
+  age = c(22L, 22L),
+  to = c(2026L, 2026L),
+  hof = c(FALSE, FALSE),
+  allpro = c(0L, 0L),
+  probowls = c(0L, 0L),
+  seasons_started = c(0L, 0L),
+  w_av = c(2L, 2L),
+  dr_av = c(2L, 2L),
+  games = 11:10,
+  pass_completions = c(0L, 0L),
+  pass_attempts = c(0L, 0L),
+  pass_yards = c(0L, 0L),
+  pass_tds = c(0L, 0L),
+  pass_ints = c(0L, 0L),
+  rush_atts = c(96L, 2L),
+  rush_yards = c(431L, 9L),
+  rush_tds = c(3L, 0L),
+  receptions = c(14L, 38L),
+  rec_yards = c(102L, 512L),
+  rec_tds = c(0L, 3L),
+  def_solo_tackles = c(0L, 0L),
+  def_ints = c(0L, 0L),
+  def_sacks = c(0, 0)
+)
+picks <- clean_nfl_draft_picks(nfl_draft_picks_raw)
 picks[c("season", "round", "pick", "gsis_id", "pfr_player_name", "games")]
 }
 }

@@ -68,10 +68,10 @@ player_game_stat_map <- tibble::tribble(
 #' @examples
 #' \dontrun{
 #' pg <- build_player_game(
-#'   example_target("statistic_player_game"),
-#'   example_games(),
-#'   example_target("statistic_player_season"),
-#'   example_target("fact_membership_season")
+#'   load_fixture("statistic_player_game"),
+#'   load_fixture("games"),
+#'   load_fixture("statistic_player_season"),
+#'   load_fixture("fact_membership_season")
 #' )
 #' pg[c(
 #'   "playerId",
@@ -381,7 +381,7 @@ build_player_game <- function(
 #' @examples
 #' \dontrun{
 #' # Game 401 replayed as a bowl: LSU lists one defender, Alabama none.
-#' pg <- example_target("player_game")
+#' pg <- load_fixture("player_game")
 #' bowl <- transform(pg, gameId = 499L, seasonType = "postseason")
 #' covered_postseason_games(bowl, min_defenders = 1)
 #' }
@@ -419,7 +419,7 @@ covered_postseason_games <- function(
 #' @examples
 #' \dontrun{
 #' # Game 402 replayed as the title game: Troy and Alabama made the playoff.
-#' games <- example_games()
+#' games <- load_fixture("games")
 #' games$seasonType[games$id == 402] <- "postseason"
 #' playoff_teams(games)
 #' }
@@ -497,10 +497,10 @@ playoff_teams <- function(games) {
 #' @examples
 #' \dontrun{
 #' # Turn game 401 into a bowl in which Avery Brooks (drafted) has no line.
-#' pg <- example_target("player_game")
+#' pg <- load_fixture("player_game")
 #' bowl <- transform(pg, gameId = 499L, seasonType = "postseason")
 #' bowl <- bowl[bowl$playerId != "101", ]
-#' build_postseason_lines(rbind(pg, bowl), example_target("outcomes"), min_defenders = 0)
+#' build_postseason_lines(rbind(pg, bowl), load_fixture("outcomes"), min_defenders = 0)
 #' }
 build_postseason_lines <- function(
   player_game,

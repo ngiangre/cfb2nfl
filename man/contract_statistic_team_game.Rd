@@ -24,8 +24,8 @@ strings are gone — no statistic name still carries a raw "x-y" measure.
 \examples{
 \dontrun{
 pointblank::all_passed(contract_statistic_team_game(
-  example_target("statistic_team_game"),
-  example_target("fact_game"),
+  load_fixture("statistic_team_game"),
+  load_fixture("fact_game"),
   stop_on_fail = FALSE
 ))
 }

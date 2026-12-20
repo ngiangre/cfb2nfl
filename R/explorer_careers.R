@@ -105,7 +105,7 @@ draft_position_code <- function(position) {
 #' @export
 #' @examples
 #' \dontrun{
-#' tiers <- example_target("tiers")
+#' tiers <- load_fixture("tiers")
 #' explorer_tier_at(c("SEC", "Sun Belt", "Ivy"), c(2025L, 2025L, 2025L), tiers)
 #' }
 explorer_tier_at <- function(conference, season, tiers) {
@@ -143,7 +143,13 @@ explorer_tier_at <- function(conference, season, tiers) {
 #' @export
 #' @examples
 #' \dontrun{
-#' draft <- example_target("explorer_draft")
+#' draft <- build_explorer_draft(
+#'   load_fixture("picks_nfl"),
+#'   membership_nfl_roster(load_fixture("fact_membership_season")),
+#'   load_fixture("tiers"),
+#'   load_fixture("explorer_teams"),
+#'   load_fixture("explorer_player_seasons")
+#' )
 #' dplyr::glimpse(draft)
 #' }
 build_explorer_draft <- function(
@@ -232,8 +238,8 @@ build_explorer_draft <- function(
 #' @examples
 #' \dontrun{
 #' build_explorer_transfers(
-#'   example_target("player_season_changes"),
-#'   example_target("explorer_teams")
+#'   load_fixture("player_season_changes"),
+#'   load_fixture("explorer_teams")
 #' )
 #' }
 build_explorer_transfers <- function(player_season_changes, teams) {
@@ -266,11 +272,21 @@ build_explorer_transfers <- function(player_season_changes, teams) {
 #' @export
 #' @examples
 #' \dontrun{
+#' draft <- build_explorer_draft(
+#'   load_fixture("picks_nfl"),
+#'   membership_nfl_roster(load_fixture("fact_membership_season")),
+#'   load_fixture("tiers"),
+#'   load_fixture("explorer_teams"),
+#'   load_fixture("explorer_player_seasons")
+#' )
 #' careers <- build_explorer_careers(
-#'   example_target("explorer_draft"),
-#'   example_target("explorer_transfers"),
-#'   transfer_rate(example_target("career")),
-#'   example_nfl_rosters()
+#'   draft,
+#'   build_explorer_transfers(
+#'     load_fixture("player_season_changes"),
+#'     load_fixture("explorer_teams")
+#'   ),
+#'   transfer_rate(load_fixture("career")),
+#'   membership_nfl_roster(load_fixture("fact_membership_season"))
 #' )
 #' str(careers, max.level = 1)
 #' }
@@ -300,10 +316,24 @@ build_explorer_careers <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' path <- write_explorer_careers(
-#'   example_target("explorer_careers"),
-#'   dir = tempfile()
+#' season <- load_fixture("fact_membership_season")
+#' draft <- build_explorer_draft(
+#'   load_fixture("picks_nfl"),
+#'   membership_nfl_roster(season),
+#'   load_fixture("tiers"),
+#'   load_fixture("explorer_teams"),
+#'   load_fixture("explorer_player_seasons")
 #' )
+#' careers <- build_explorer_careers(
+#'   draft,
+#'   build_explorer_transfers(
+#'     load_fixture("player_season_changes"),
+#'     load_fixture("explorer_teams")
+#'   ),
+#'   transfer_rate(load_fixture("career")),
+#'   membership_nfl_roster(season)
+#' )
+#' path <- write_explorer_careers(careers, dir = tempfile())
 #' basename(path)
 #' }
 write_explorer_careers <- function(

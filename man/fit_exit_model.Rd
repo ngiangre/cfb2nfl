@@ -53,9 +53,9 @@ and exists to show the season-varying terms earn their place.
 \examples{
 \dontrun{
 folded <- forecast_folded_rows(
-  example_target("model_table"),
-  example_target("person_season"),
-  example_target("outcomes")
+  load_fixture("model_table"),
+  load_fixture("person_season"),
+  load_fixture("outcomes")
 )
 fit_exit_model(build_exit_state_rows(folded))$groups
 }

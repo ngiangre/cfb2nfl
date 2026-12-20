@@ -53,7 +53,7 @@ Keys not in the row's group are \code{NA}.
 }
 \examples{
 \dontrun{
-ps <- example_target("explorer_player_seasons")
+ps <- load_fixture("explorer_player_seasons")
 ps[c("pos", "player_id", "name", "season", "team", "tier", "outcome")]
 }
 }

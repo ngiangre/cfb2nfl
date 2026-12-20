@@ -23,8 +23,8 @@ with no roster row is invisible at this grain.
 }
 \examples{
 \dontrun{
-player_season_changes <- example_target("player_season_changes")
-transfer_counts(player_season_changes) # Dupree's 2024 move from Troy to LSU is "up"
+player_season_changes <- load_fixture("player_season_changes")
+transfer_counts(player_season_changes) # one row per move, by direction
 }
 }
 \seealso{

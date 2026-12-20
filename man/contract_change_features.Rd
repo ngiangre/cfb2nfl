@@ -28,8 +28,8 @@ to \code{FALSE} so the flag always agrees with its definition.
 }
 \examples{
 \dontrun{
-changes <- example_target("player_season_changes")
-ps_pop <- example_target("ps_pop")
+changes <- load_fixture("player_season_changes")
+ps_pop <- load_fixture("ps_pop")
 pointblank::all_passed(contract_change_features(
   changes,
   ps_pop,

@@ -22,7 +22,32 @@ the original id for QA.
 }
 \examples{
 \dontrun{
-raw <- example_picks_raw()
+raw <- tibble::tibble(
+  collegeAthleteId = c(101L, 101L),
+  collegeId = c(333L, 2L),
+  nflTeamId = c(12L, 2L),
+  nflAthleteId = c(4430101L, 3101987L),
+  collegeTeam = c("Alabama", "Auburn"),
+  collegeConference = c("SEC", "SEC"),
+  nflTeam = c("Kansas City", "Buffalo"),
+  year = c(2026L, 1985L),
+  overall = c(40L, 87L),
+  round = c(2L, 4L),
+  pick = c(8L, 3L),
+  name = c("Avery Brooks", "Lionel Watts"),
+  position = c("Running Back", "Linebacker"),
+  height = c(71L, 74L),
+  weight = c(215L, 230L),
+  preDraftRanking = c(52L, NA),
+  preDraftPositionRanking = c(4L, NA),
+  preDraftGrade = c(78L, NA),
+  hometownInfo_city = c("Mobile", "Opelika"),
+  hometownInfo_state = c("AL", "AL"),
+  hometownInfo_country = c("USA", "USA"),
+  hometownInfo_latitude = c(30.695, 32.645),
+  hometownInfo_longitude = c(-88.04, -85.378),
+  hometownInfo_countyFips = c("01097", "01081")
+)
 clean_picks(raw)[c("collegeAthleteId", "playerId", "year", "name", "drafted")]
 }
 }

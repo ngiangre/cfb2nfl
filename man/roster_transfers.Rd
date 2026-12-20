@@ -49,12 +49,12 @@ not depend on row order. The dropped id's season reads \code{NA}.
 }
 \examples{
 \dontrun{
-# Dupree left Troy for LSU in 2024: a move up a tier, read from the roster.
+# Joe Burrow left Ohio State for LSU in 2018, read from the roster.
 moves <- roster_transfers(
-  example_target("roster_enrolled"),
-  example_target("team_season")
+  load_fixture("roster_enrolled"),
+  load_fixture("team_season")
 )
-moves[moves$playerId == "201", c("season", "team", "transfer_direction")]
+moves[moves$playerId == "3915511", c("season", "team", "transfer_direction")]
 }
 }
 \seealso{

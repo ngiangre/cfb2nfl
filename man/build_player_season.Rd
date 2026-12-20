@@ -25,9 +25,9 @@ longitudinal change features and the draft outcome attach to.
 }
 \examples{
 \dontrun{
-stats <- example_target("statistic_player_season") # long: one row per stat
+stats <- load_fixture("statistic_player_season") # long: one row per stat
 nrow(stats)
-build_player_season(stats, example_target("fact_membership_season"))
+build_player_season(stats, load_fixture("fact_membership_season"))
 }
 }
 \seealso{

@@ -34,15 +34,15 @@ that is drafted twice in one year (the same reuse, seen on the draft table).
 }
 \examples{
 \dontrun{
-roster <- example_roster()
-reused_ids(roster) # no toy career is implausibly long
-# A 2012 roster row on id 101 makes its span 14 seasons: a reused id.
+roster <- load_fixture("roster")
+reused_ids(roster) # no cast career is implausibly long
+# A 2012 roster row on Joe Burrow's id makes his span 8 seasons: a reused id.
 longer <- dplyr::bind_rows(
   roster,
-  tibble::tibble(playerId = "101", season = 2012L, team = "Auburn")
+  tibble::tibble(playerId = "3915511", season = 2012L, team = "Auburn")
 )
 reused_ids(longer)
-reused_ids(picks = example_picks())
+reused_ids(picks = load_fixture("picks"))
 }
 }
 \seealso{

@@ -51,10 +51,10 @@ the team he played most regular-season games for.
 \examples{
 \dontrun{
 # Turn game 401 into a bowl in which Avery Brooks (drafted) has no line.
-pg <- example_target("player_game")
+pg <- load_fixture("player_game")
 bowl <- transform(pg, gameId = 499L, seasonType = "postseason")
 bowl <- bowl[bowl$playerId != "101", ]
-build_postseason_lines(rbind(pg, bowl), example_target("outcomes"), min_defenders = 0)
+build_postseason_lines(rbind(pg, bowl), load_fixture("outcomes"), min_defenders = 0)
 }
 }
 \seealso{

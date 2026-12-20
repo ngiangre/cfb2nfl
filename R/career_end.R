@@ -97,9 +97,9 @@ career_end_levels <- c(
 #' @examples
 #' \dontrun{
 #' ends <- career_end_status(
-#'   example_target("career"),
-#'   example_target("outcomes"),
-#'   example_target("picks_nfl"),
+#'   load_fixture("career"),
+#'   load_fixture("outcomes"),
+#'   load_fixture("picks_nfl"),
 #'   last_complete_draft = 2026L
 #' )
 #' ends[c(

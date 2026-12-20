@@ -97,16 +97,16 @@
 #' @examples
 #' \dontrun{
 #' outcomes <- build_outcomes(
-#'   example_target("ps_pop"),
-#'   example_target("career"),
-#'   example_recruiting(),
-#'   example_target("picks_nfl"),
-#'   example_nfl_rosters(),
-#'   example_target("statistic_player_season"),
-#'   example_nfl_draft_picks(),
+#'   load_fixture("ps_pop"),
+#'   load_fixture("career"),
+#'   load_fixture("recruiting"),
+#'   load_fixture("picks_nfl"),
+#'   membership_nfl_roster(load_fixture("fact_membership_season")),
+#'   load_fixture("statistic_player_season"),
+#'   load_fixture("nfl_draft_picks"),
 #'   last_complete_draft = 2026L,
-#'   roster = example_target("roster_enrolled"),
-#'   team_season = example_target("team_season")
+#'   roster = load_fixture("roster_enrolled"),
+#'   team_season = load_fixture("team_season")
 #' )
 #' # Each player's latest season: drafted, signed undrafted, eligibility
 #' # exhausted with no NFL, and still playing (censored).
@@ -829,14 +829,14 @@ build_outcomes <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' ps_pop <- example_target("ps_pop") # stat-line seasons only
+#' ps_pop <- load_fixture("ps_pop") # stat-line seasons only
 #' backbone <- outcomes_backbone(
 #'   ps_pop,
-#'   example_roster(),
-#'   example_target("career")
+#'   load_fixture("roster"),
+#'   load_fixture("career")
 #' )
-#' # Lee's 2024 roster season joins with has_stat_line = FALSE.
-#' backbone[backbone$playerId == "102", ]
+#' # Burrow's early roster seasons join with has_stat_line = FALSE.
+#' backbone[backbone$playerId == "3915511", ]
 #' }
 outcomes_backbone <- function(ps_pop, roster = NULL, career = NULL) {
   stat <- dplyr::collect(ps_pop) |>
@@ -880,16 +880,16 @@ outcomes_backbone <- function(ps_pop, roster = NULL, career = NULL) {
 #' @export
 #' @examples
 #' \dontrun{
-#' # CFBD lists Brooks on the 2022 roster, a year before his 2023 class: a
+#' # CFBD lists Joe Burrow on the 2013 roster, a year before his 2014 class: a
 #' # static copy of his later record.
-#' roster <- example_roster()
+#' roster <- load_fixture("roster")
 #' copy <- dplyr::mutate(
-#'   roster[roster$playerId == "101" & roster$season == 2023, ],
-#'   season = 2022L
+#'   roster[roster$playerId == "3915511" & roster$season == 2014, ],
+#'   season = 2013L
 #' )
 #' roster <- dplyr::bind_rows(copy, roster)
-#' pre_enrollment_seasons(roster, example_recruiting())
-#' nrow(roster) - nrow(drop_pre_enrollment(roster, example_recruiting()))
+#' pre_enrollment_seasons(roster, load_fixture("recruiting"))
+#' nrow(roster) - nrow(drop_pre_enrollment(roster, load_fixture("recruiting")))
 #' }
 pre_enrollment_seasons <- function(
   roster,
@@ -1004,8 +1004,8 @@ with_person_id <- function(outcomes) {
 #' @examples
 #' \dontrun{
 #' ps <- build_person_season(
-#'   example_target("outcomes"),
-#'   example_target("dimension_identifier")
+#'   load_fixture("outcomes"),
+#'   load_fixture("dimension_identifier")
 #' )
 #' names(ps)
 #' }

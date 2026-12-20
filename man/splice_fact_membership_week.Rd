@@ -29,10 +29,9 @@ Splice the weekly membership fact by NFL season
 }
 \examples{
 \dontrun{
-e <- example_membership_edge()
-place <- build_dimension_place(e$teams, e$roster, e$picks)
-org <- build_dimension_organization(e$teams, e$conference_tiers, place)
-fresh <- build_fact_membership_week(e$nfl_rosters_weekly, org)
+org <- load_fixture("dimension_organization")
+weekly <- membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
+fresh <- build_fact_membership_week(weekly, org)
 path <- tempfile(fileext = ".parquet")
 arrow::write_parquet(fresh, path)
 splice_fact_membership_week(fresh, path, seasons = 2020L)

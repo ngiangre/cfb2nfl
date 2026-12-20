@@ -41,7 +41,7 @@ conference_tier_levels <- function() {
 #' @export
 #' @examples
 #' \dontrun{
-#' build_conference_tiers(example_target("statistic_player_season"))
+#' build_conference_tiers(load_fixture("statistic_player_season"))
 #' # Realignment: the Pac-12 stops being a Power conference in 2024.
 #' build_conference_tiers(tibble::tibble(
 #'   season = c(2023L, 2024L),

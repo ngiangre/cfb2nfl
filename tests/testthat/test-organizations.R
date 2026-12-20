@@ -1,4 +1,11 @@
-edge_place <- function(..., e = example_membership_edge()) {
+game_edge <- function() {
+  c(
+    raw_game_edge(),
+    list(teams = raw_game_teams(), nfl_rosters_weekly = raw_game_weekly())
+  )
+}
+
+edge_place <- function(..., e = raw_membership_edge()) {
   build_dimension_place(
     teams = e$teams,
     roster = e$roster,
@@ -62,7 +69,7 @@ test_that("conflicting coordinates flag ambiguous_place and are not averaged", {
 })
 
 test_that("an unambiguous stadium keeps exact source coordinates", {
-  e <- example_membership_edge()
+  e <- raw_membership_edge()
   e$teams$latitude[1] <- 36.937856999999994
   e$teams$longitude[1] <- -80.014249922080182
   d <- edge_place(e = e)
@@ -80,7 +87,7 @@ test_that("a hometown with no coordinates keeps NA, never a guess", {
 })
 
 test_that("string coordinates in picks are parsed to numbers", {
-  e <- example_membership_edge()
+  e <- raw_membership_edge()
   e$picks$hometownInfo_latitude <- as.character(e$picks$hometownInfo_latitude)
   e$picks$hometownInfo_longitude <- as.character(e$picks$hometownInfo_longitude)
   d <- edge_place(e = e)
@@ -96,7 +103,7 @@ test_that("NFL club cities are included, one key per city", {
 })
 
 test_that("empty and 'NA' strings are null, not a place", {
-  e <- example_membership_edge()
+  e <- raw_membership_edge()
   e$roster$home_city[1] <- ""
   e$roster$home_city[2] <- "NA"
   e$picks$hometownInfo_city[4] <- " "
@@ -125,7 +132,7 @@ test_that("contract_dimension_place passes on the edge world and catches faults"
 
 # ---- Task 3: organizations -------------------------------------------------
 
-edge_organization <- function(e = example_membership_edge()) {
+edge_organization <- function(e = raw_membership_edge()) {
   build_dimension_organization(
     teams = e$teams,
     conference_tiers = e$conference_tiers,
@@ -155,7 +162,7 @@ test_that("nfl_club_crosswalk is a static one-row-per-abbreviation table", {
 })
 
 test_that("the crosswalk feeds build_dimension_place as nfl_clubs", {
-  e <- example_membership_edge()
+  e <- raw_membership_edge()
   d <- build_dimension_place(
     e$teams,
     e$roster,
@@ -191,7 +198,7 @@ test_that("split_school_names splits ';' strings and trims", {
 })
 
 test_that("every teams row is one college program organization", {
-  e <- example_membership_edge()
+  e <- raw_membership_edge()
   org <- edge_organization(e)
   programs <- org[org$organization_type == "college_program", ]
   expect_equal(nrow(programs), nrow(e$teams))
@@ -211,7 +218,7 @@ test_that("conferences are organizations, one per name, from tiers and teams", {
 })
 
 test_that("program venue and home town point at place rows", {
-  e <- example_membership_edge()
+  e <- raw_membership_edge()
   org <- edge_organization(e)
   place <- edge_place(e = e)
   utep <- org[org$organization_name == "UTEP", ]
@@ -259,7 +266,7 @@ test_that("NFL club abbreviations resolve and a relocation is one key", {
 
 test_that("organization_coverage counts unresolved strings per source", {
   org <- edge_organization()
-  e <- example_membership_edge()
+  e <- raw_membership_edge()
   cov <- organization_coverage(
     org,
     list(
@@ -281,7 +288,7 @@ test_that("organization_coverage counts unresolved strings per source", {
 })
 
 test_that("contract_dimension_organization passes, reports, and catches faults", {
-  e <- example_membership_edge()
+  e <- raw_membership_edge()
   org <- edge_organization(e)
   place <- edge_place(e = e)
   passes <- \(x, ...) {
@@ -312,8 +319,8 @@ season_fixture <- function(as_of = as.Date("2026-12-09")) {
   build_dimension_season(
     college_seasons = 2024:2026,
     national_football_league_seasons = 2025:2026,
-    games = example_games(),
-    nfl_rosters_weekly = example_nfl_rosters_weekly(),
+    games = raw_games(),
+    nfl_rosters_weekly = raw_weekly(2026L, 1:2, "REG", "KC"),
     as_of = as_of
   )
 }
@@ -337,22 +344,31 @@ test_that("dimension_season has one season row per league and season", {
 test_that("week rows exist only where a source has weeks", {
   out <- season_fixture()
   weeks <- out[!is.na(out$week), ]
-  # Toy games: college 2025 weeks 10-11 and 2026 week 1; NFL 2026 weeks 1-2.
-  expect_equal(
-    paste(weeks$league, weeks$season, weeks$season_type, weeks$week),
-    c(
-      "college 2025 regular 10",
-      "college 2025 regular 11",
-      "college 2026 regular 1",
-      "national_football_league 2026 regular 1",
-      "national_football_league 2026 regular 2"
-    )
+  games <- raw_games()
+  expected_college <- unique(paste(
+    "college",
+    games$season,
+    games$seasonType,
+    games$week
+  ))
+  expect_setequal(
+    paste(weeks$league, weeks$season, weeks$season_type, weeks$week)[
+      weeks$league == "college"
+    ],
+    expected_college
   )
+  expect_equal(
+    paste(weeks$league, weeks$season, weeks$season_type, weeks$week)[
+      weeks$league != "college"
+    ],
+    paste("national_football_league 2026 regular", 1:2)
+  )
+  # 2024 is a listed season with no games, so it has no week rows.
   expect_false(any(weeks$league == "college" & weeks$season == 2024))
 })
 
 test_that("regular and postseason weeks with one number are two rows", {
-  e <- example_game_edge()
+  e <- game_edge()
   out <- build_dimension_season(
     college_seasons = 2025:2026,
     national_football_league_seasons = 2025L,
@@ -379,7 +395,7 @@ test_that("regular and postseason weeks with one number are two rows", {
 })
 
 test_that("NFL game types map to regular and postseason, all five codes", {
-  e <- example_game_edge()
+  e <- game_edge()
   out <- build_dimension_season(
     college_seasons = integer(),
     national_football_league_seasons = 2025L,
@@ -400,7 +416,7 @@ test_that("NFL game types map to regular and postseason, all five codes", {
 })
 
 test_that("an unknown season or game type stops the build", {
-  e <- example_game_edge()
+  e <- game_edge()
   weekly <- e$nfl_rosters_weekly
   weekly$game_type[1] <- "PRE"
   expect_error(
@@ -446,8 +462,8 @@ test_that("seasons seen only in games or weekly rosters are still added", {
   out <- build_dimension_season(
     college_seasons = 2026L,
     national_football_league_seasons = integer(),
-    games = example_games(),
-    nfl_rosters_weekly = example_nfl_rosters_weekly(),
+    games = raw_games(),
+    nfl_rosters_weekly = raw_weekly(2026L, 1:2, "REG", "KC"),
     as_of = as.Date("2026-12-09")
   )
   expect_true(all(c(2025L, 2026L) %in% out$season[out$league == "college"]))
@@ -488,15 +504,21 @@ test_that("contract_dimension_season enforces the season-type vocabulary", {
   # The same week in two season types is two keys, not a duplicate.
   both <- rbind(
     out,
-    transform(out[!is.na(out$week), ][1, ], season_type = "postseason")
+    transform(
+      out[out$league == "college" & out$season == 2026L & !is.na(out$week), ][
+        1,
+      ],
+      season_type = "postseason"
+    )
   )
   expect_true(ok(both))
 })
 
 # --- game-only organizations (decision 0066) -------------------------------
 
-game_only_fixture <- function(e = example_game_edge()) {
-  place <- build_dimension_place(e$teams, example_roster(), example_picks())
+game_only_fixture <- function(e = game_edge()) {
+  m <- raw_membership_edge()
+  place <- build_dimension_place(e$teams, m$roster, m$picks)
   list(
     e = e,
     place = place,
@@ -555,7 +577,7 @@ test_that("a game-only namesake never changes name resolution", {
 })
 
 test_that("existing name resolution is unchanged on the membership edge world", {
-  e <- example_membership_edge()
+  e <- raw_membership_edge()
   place <- edge_place(e = e)
   base <- build_dimension_organization(e$teams, e$conference_tiers, place)
   # A game-only program named like a teams program (the Charlotte pattern).
@@ -584,7 +606,7 @@ test_that("the most often recorded name names a game-only program", {
     organization_key = "college_program|9901",
     recorded_team_name = c("Prairie Tech", "Prairie Tech", "Prairie Inst")
   )
-  e <- example_game_edge()
+  e <- game_edge()
   org <- build_dimension_organization(
     e$teams,
     tibble::tibble(conference = character()),
@@ -628,7 +650,7 @@ stat_rows <- function(team, conference, season) {
 }
 
 membership_fixture <- function(player_stats, coaches = NULL, tiers = NULL) {
-  e <- example_membership_edge()
+  e <- raw_membership_edge()
   tiers <- tiers %||% e$conference_tiers
   place <- build_dimension_place(e$teams, e$roster, e$picks)
   organization <- build_dimension_organization(e$teams, tiers, place)
@@ -667,7 +689,7 @@ test_that("membership has one row per program and season, with tier spelled out"
 })
 
 test_that("tiers equal conference_tiers for every program-season (Pac-12 collapse)", {
-  e <- example_membership_edge()
+  e <- raw_membership_edge()
   stats <- dplyr::bind_rows(
     stat_rows("Oregon", "Pac-12", 2022:2025)
   )
@@ -708,7 +730,7 @@ test_that("coaches fill program-seasons with no stat line", {
 })
 
 test_that("a conference that left FBS keeps its earlier rows", {
-  e <- example_membership_edge()
+  e <- raw_membership_edge()
   tiers <- dplyr::bind_rows(
     e$conference_tiers,
     tibble::tibble(
@@ -729,7 +751,7 @@ test_that("a conference that left FBS keeps its earlier rows", {
 })
 
 test_that("seasons before the first conference_tiers season are not kept", {
-  coaches <- example_membership_edge()$coaches
+  coaches <- raw_membership_edge()$coaches
   coaches$season[1] <- 1950L
   out <- membership_fixture(
     stat_rows("Oregon", "Pac-12", 2022:2025),
@@ -781,20 +803,10 @@ test_that("contract_fact_organization_membership checks keys, links and tier cov
 })
 
 test_that("team_display rebuilds the legacy teams shape from the dimensions", {
-  teams <- example_teams()
-  place <- build_dimension_place(teams, example_roster(), example_picks())
-  org <- build_dimension_organization(
-    teams,
-    build_conference_tiers(
-      example_player_stats() |>
-        dplyr::transmute(
-          league = "college_football_data",
-          season,
-          recorded_conference = conference
-        )
-    ),
-    place
-  )
+  m <- raw_membership_edge()
+  teams <- m$teams
+  place <- build_dimension_place(teams, m$roster, m$picks)
+  org <- build_dimension_organization(teams, m$conference_tiers, place)
   db <- withr::local_tempfile(fileext = ".duckdb")
   build_duckdb(list(dimension_organization = org, dimension_place = place), db)
   con <- DBI::dbConnect(duckdb::duckdb(), db, read_only = TRUE)

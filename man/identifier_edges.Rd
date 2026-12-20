@@ -19,7 +19,7 @@ Edges from the existing linkers and the same-row pairs
 }
 \examples{
 \dontrun{
-  identifier_edges(list(picks = example_picks()))
+  identifier_edges(list(picks = load_fixture("picks")))
 }
 }
 \seealso{

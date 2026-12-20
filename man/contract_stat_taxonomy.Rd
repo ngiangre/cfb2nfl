@@ -32,7 +32,7 @@ guard). Intended to run in the pipeline.
 }
 \examples{
 \dontrun{
-stats <- example_target("statistic_player_season")
+stats <- load_fixture("statistic_player_season")
 vapply(
   contract_stat_taxonomy(stats, stop_on_fail = FALSE),
   pointblank::all_passed,

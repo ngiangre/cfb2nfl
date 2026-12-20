@@ -23,9 +23,9 @@ than entering as a class. Any value outside the five states plus
 \examples{
 \dontrun{
 folded <- forecast_folded_rows(
-  example_target("model_table"),
-  example_target("person_season"),
-  example_target("outcomes")
+  load_fixture("model_table"),
+  load_fixture("person_season"),
+  load_fixture("outcomes")
 )
 table(build_exit_state_rows(folded)$state)
 }

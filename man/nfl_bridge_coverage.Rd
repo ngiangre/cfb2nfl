@@ -35,10 +35,10 @@ separately, since they cannot join any NFL table.
 \examples{
 \dontrun{
 nfl_bridge_coverage(
-  example_target("outcomes"),
-  example_nfl_rosters_weekly(),
-  example_nfl_snap_counts(),
-  example_nfl_players()
+  load_fixture("outcomes"),
+  membership_nfl_roster_weekly(load_fixture("fact_membership_week")),
+  load_fixture("nfl_snap_counts"),
+  load_fixture("nfl_players")
 )
 }
 }

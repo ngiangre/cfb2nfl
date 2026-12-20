@@ -25,7 +25,7 @@ are the game's own evidence. Rows follow the games' order.
 }
 \examples{
 \dontrun{
-build_fact_team_game(example_games())
+build_fact_team_game(load_fixture("games"))
 }
 }
 \seealso{

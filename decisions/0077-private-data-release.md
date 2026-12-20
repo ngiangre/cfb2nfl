@@ -36,3 +36,9 @@ operator.
 ## Outcome / what we learned
 
 _Filled in later._
+
+F30 slice 1b: CFBD fixtures ship as a single private release asset,
+`fixtures-cfbd.tar.gz` on `data-latest`, which `check.yaml` restores with
+`restore_cfbd_fixtures()` (one small download, no data tables or targets store
+needed). Republish it with `Rscript data-raw/publish-fixtures.R --yes --publish`
+whenever `data-raw/make-fixtures.R` changes.

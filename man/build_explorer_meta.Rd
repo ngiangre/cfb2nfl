@@ -22,7 +22,7 @@ Explorer page metadata
 }
 \examples{
 \dontrun{
-meta <- build_explorer_meta(example_games())
+meta <- build_explorer_meta(load_fixture("games"))
 meta$default_season
 names(meta)
 }

@@ -21,8 +21,8 @@ Position groups with too few players at risk to show
 }
 \examples{
 \dontrun{
-roster_pos <- dplyr::distinct(example_roster(), playerId, season, position)
-endings <- career_endings(example_target("outcomes"), roster_pos)
+roster_pos <- dplyr::distinct(load_fixture("roster"), playerId, season, position)
+endings <- career_endings(load_fixture("outcomes"), roster_pos)
 ci <- ending_incidence(endings, by = "group")
 # The cards hide groups with fewer than 30 players at risk; every toy group is thin.
 thin_position_groups(ci, horizon = 1L)
@@ -42,6 +42,7 @@ Other card helpers:
 \code{\link[=card_hashes]{card_hashes()}},
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
+\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_vocabulary]{card_vocabulary()}},

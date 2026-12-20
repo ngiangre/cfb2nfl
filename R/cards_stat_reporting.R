@@ -111,15 +111,12 @@ reporting_outcome_palette <- function() {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
 #' cells <- stat_reporting_cells(con)
 #' DBI::dbDisconnect(con, shutdown = TRUE)
-#' # One row per drawn player-season and stat. Each standard score is 0 because
-#' # every toy group-season has a single player to compare with.
-#' cells[
-#'   !is.na(cells$value),
-#'   c("season", "player", "outcome", "label", "value", "z")
-#' ]
+#' # One row per drawn player-season and stat; `value` is NA where the stat is
+#' # not reported.
+#' head(cells[c("season", "player", "outcome", "label", "value", "z")])
 #' }
 stat_reporting_cells <- function(
   con,
@@ -303,7 +300,7 @@ reporting_hover <- function(player, team, label, value, z) {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
 #' cells <- stat_reporting_cells(con)
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' ordered <- seriate_reported_stats(cells)
@@ -380,7 +377,7 @@ seriate_reported_stats <- function(cells, rounds = 3L) {
 #' @export
 #' @examples
 #' \dontrun{
-#' con <- DBI::dbConnect(duckdb::duckdb(), example_duckdb(), read_only = TRUE)
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
 #' cells <- stat_reporting_cells(con)
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' fig <- stat_reporting_plotly(
