@@ -46,23 +46,27 @@ teams <- load_fixture("explorer_teams")
 ts <- load_fixture("explorer_team_season")
 meta <- build_explorer_meta(load_fixture("games"))
 # The fixtures hold only the cast's slice of the schedule, so the whole-table
-# checks (games played, colours, logos, Elo) report failures; the full
-# explorer tables pass.
-pointblank::all_passed(contract_explorer_shell(
+# checks (games played, colours, logos, stadium locations) cannot hold; the
+# full explorer tables pass. The steps that fail:
+shell <- contract_explorer_shell(
   teams,
   ts,
   meta,
   load_fixture("games"),
   stop_on_fail = FALSE
-))
-# A repeated team-season breaks the key.
-pointblank::all_passed(contract_explorer_shell(
+)
+steps <- shell$validation_set
+steps[!steps$all_passed, c("i", "assertion_type")]
+# A repeated team-season breaks the key (step 15) as well.
+repeated <- contract_explorer_shell(
   teams,
   rbind(ts, ts[1, ]),
   meta,
   load_fixture("games"),
   stop_on_fail = FALSE
-))
+)
+steps <- repeated$validation_set
+steps$i[!steps$all_passed]
 }
 }
 \seealso{
