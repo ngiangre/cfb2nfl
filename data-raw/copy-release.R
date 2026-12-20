@@ -38,12 +38,40 @@ cat(sprintf(
   sum(file.size(files)) / 1e6
 ))
 
+# A release needs a commit to point at; a brand-new repo has none (HTTP 422,
+# "Repository is empty"), so seed it with a README.
+has_commits <- tryCatch(
+  length(gh::gh(
+    "GET /repos/{repo}/commits",
+    repo = dest_repo,
+    per_page = 1,
+    .token = token
+  )) >
+    0L,
+  error = function(e) FALSE
+)
+if (!has_commits) {
+  gh::gh(
+    "PUT /repos/{repo}/contents/README.md",
+    repo = dest_repo,
+    message = "Initialize the data repository",
+    content = jsonlite::base64_enc(
+      "Private data release for cfb2nfl (decision 0077). Assets live on the `data-latest` release.\n"
+    ),
+    .token = token
+  )
+}
+
 tags <- tryCatch(
   piggyback::pb_releases(dest_repo, .token = token)$tag_name,
   error = function(e) character()
 )
 if (!tag %in% tags) {
   piggyback::pb_release_create(dest_repo, tag = tag, .token = token)
+  piggyback::.pb_cache_clear()
+  if (!tag %in% piggyback::pb_releases(dest_repo, .token = token)$tag_name) {
+    stop("Could not create the ", tag, " release on ", dest_repo, ".")
+  }
 }
 
 # pb_upload() skips work against a cached release listing (2026-11-22).
