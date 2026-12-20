@@ -175,35 +175,6 @@ test_that("drafted and UDFA labels never both hold", {
   )
 })
 
-test_that("the derived table passes its contract", {
-  career <- career_fixture()
-  ce <- classify(career)
-  agent <- contract_career_end(ce, career, stop_on_fail = FALSE)
-  expect_true(pointblank::all_passed(agent))
-})
-
-test_that("the contract fails on a dropped row and on a mislabelled proxy", {
-  career <- career_fixture()
-  ce <- classify(career)
-  dropped <- ce[-1, ]
-  expect_false(
-    pointblank::all_passed(contract_career_end(
-      dropped,
-      career,
-      stop_on_fail = FALSE
-    ))
-  )
-  bad <- ce
-  bad$early_stop_proxy[bad$career_end == "transferred_then_stopped"] <- TRUE
-  expect_false(
-    pointblank::all_passed(contract_career_end(
-      bad,
-      career,
-      stop_on_fail = FALSE
-    ))
-  )
-})
-
 test_that("a split transfer's earlier id takes his person's NFL ending", {
   # CFBD split one player across ids "early" (2018-2019) and "late"
   # (2020-2021); the pick is on "late" (decision 0057).

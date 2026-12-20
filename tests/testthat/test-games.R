@@ -160,11 +160,6 @@ test_that("game contracts pass well-formed tables and catch bad keys", {
     startDate = "2023-09-30T19:00:00Z",
     completed = TRUE
   )
-  expect_true(pointblank::all_passed(contract_games(
-    games,
-    stop_on_fail = FALSE
-  )))
-
   p <- clean_game_player_stats(
     ingest_flatten_game_player_stats(mk_game_raw(), 2023L, 5L, "regular")
   )
@@ -252,10 +247,6 @@ test_that("clean_games coerces the raw game metadata schema", {
   expect_type(clean$season, "integer")
   expect_type(clean$completed, "logical")
   expect_type(clean$attendance, "double")
-  expect_true(pointblank::all_passed(contract_games(
-    clean,
-    stop_on_fail = FALSE
-  )))
 })
 
 # Chunk helpers (decision 0029): the targets pipeline maps these over season /

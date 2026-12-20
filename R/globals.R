@@ -64,7 +64,7 @@ utils::globalVariables(c(
   "chain",
   "earlier_entrant",
   "earlier_draft",
-  # career_end_status() / contract_career_end() (decision 0039)
+  # career_end_status() (decision 0039)
   "right_censored",
   "early_stop_proxy",
   "in_model_population",

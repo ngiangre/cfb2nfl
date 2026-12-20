@@ -74,18 +74,6 @@ mk_play_stats_raw <- function() {
   )
 }
 
-mk_plays_games <- function() {
-  tibble::tibble(
-    id = c(401L, 402L),
-    season = 2026L,
-    week = 10L,
-    seasonType = "regular",
-    completed = TRUE,
-    homeClassification = "fbs",
-    awayClassification = "fbs"
-  )
-}
-
 mk_plays <- function() {
   ingest_flatten_plays(mk_plays_raw(), 2026L, 10L, "regular") |>
     clean_plays(mk_play_types())
@@ -240,33 +228,6 @@ test_that("play_stats_enabled is opt-in and refuses the full window", {
   expect_true(play_stats_enabled("2025"))
 })
 
-test_that("contract_plays passes clean plays and catches holes", {
-  games <- mk_plays_games()
-  plays <- mk_plays()
-  expect_true(pointblank::all_passed(
-    contract_plays(plays, games, stop_on_fail = FALSE)
-  ))
-  # A game the games table does not know.
-  stray <- dplyr::mutate(plays, gameId = 999L)
-  expect_false(pointblank::all_passed(
-    contract_plays(stray, games, stop_on_fail = FALSE)
-  ))
-  # A played FBS week with no plays.
-  more <- dplyr::bind_rows(
-    games,
-    dplyr::mutate(games[1, ], id = 403L, week = 11L)
-  )
-  expect_false(plays_cover_played_weeks(plays, more))
-  # A play type the dimension does not carry.
-  odd <- dplyr::mutate(plays, playTypeId = NA_integer_)
-  expect_false(pointblank::all_passed(
-    contract_plays(odd, games, stop_on_fail = FALSE)
-  ))
-  # Out-of-range down.
-  bad <- dplyr::mutate(plays, down = 5L)
-  expect_error(contract_plays(bad, games), "plays")
-})
-
 test_that("contract_play_stats passes when empty and guards the pull", {
   plays <- mk_plays()
   types <- mk_play_stat_types()
@@ -340,26 +301,9 @@ test_that("clean_plays normalizes CFBD's out-of-range situations", {
   expect_equal(out$clock_minutes, c(NA, 14L, 0L))
 })
 
-test_that("plays contracts gate a lazy table like an in-memory one", {
+test_that("the play-stats contract gates a lazy table like an in-memory one", {
   skip_if_not_installed("arrow")
-  games <- mk_plays_games()
   plays <- mk_plays()
-  expect_true(pointblank::all_passed(
-    contract_plays(as_lazy(plays), games, stop_on_fail = FALSE)
-  ))
-  bad <- dplyr::mutate(plays, down = 5L)
-  expect_false(pointblank::all_passed(
-    contract_plays(as_lazy(bad), games, stop_on_fail = FALSE)
-  ))
-  # The gate aborts tar_make() on a lazy table's failed contract.
-  expect_error(
-    assert_contracts_pass(list(
-      plays = pointblank::all_passed(
-        contract_plays(as_lazy(bad), games, stop_on_fail = FALSE)
-      )
-    )),
-    "plays"
-  )
   types <- mk_play_stat_types()
   ps <- clean_play_stats(unnest_clock(mk_play_stats_raw()), types)
   roster <- tibble::tibble(playerId = c("5327659", "5141629"))

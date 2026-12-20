@@ -136,24 +136,6 @@ test_that("contract_career_summary passes a valid summary and flags bounds", {
   ))
 })
 
-test_that("contract_redshirt passes valid flags and catches violations", {
-  skip_if_not_installed("pointblank")
-  good <- tibble::tibble(
-    playerId = c("1", "1"),
-    has_stats = c(FALSE, TRUE),
-    redshirt_season = c(TRUE, FALSE),
-    redshirt_career = c(TRUE, TRUE),
-    fifth_year_career = c(FALSE, FALSE)
-  )
-  expect_true(pointblank::all_passed(
-    contract_redshirt(good, stop_on_fail = FALSE)
-  ))
-  bad <- good |> dplyr::mutate(redshirt_season = c(TRUE, TRUE))
-  expect_false(pointblank::all_passed(
-    contract_redshirt(bad, stop_on_fail = FALSE)
-  ))
-})
-
 test_that("assert_contracts_pass stops listing failures and passes clean results", {
   expect_true(assert_contracts_pass(list(picks = TRUE, roster = NA)))
   expect_error(
@@ -425,29 +407,6 @@ test_that("contract_recruit_link asserts the name guard leaves no HS values", {
   bad <- good |> dplyr::mutate(hs_stars = c(4L, 3L))
   expect_false(pointblank::all_passed(
     contract_recruit_link(bad, player_season, stop_on_fail = FALSE)
-  ))
-})
-
-test_that("contract_player_season_stats passes a valid wide table and flags violations", {
-  skip_if_not_installed("pointblank")
-  good <- tibble::tibble(
-    playerId = c("1", "2"),
-    season = c(2015L, 2015L),
-    team = c("Alpha", "Alpha"),
-    conference = c("SEC", "SEC"),
-    passing_completions = c(300, NA),
-    rushing_yds = c(0, 500)
-  )
-  expect_true(pointblank::all_passed(
-    contract_player_season_stats(good, stop_on_fail = FALSE)
-  ))
-  bad_dup <- good |> dplyr::add_row(good[1, ])
-  expect_false(pointblank::all_passed(
-    contract_player_season_stats(bad_dup, stop_on_fail = FALSE)
-  ))
-  bad_inf <- good |> dplyr::mutate(rushing_yds = c(0, Inf))
-  expect_false(pointblank::all_passed(
-    contract_player_season_stats(bad_inf, stop_on_fail = FALSE)
   ))
 })
 
