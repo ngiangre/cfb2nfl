@@ -33,10 +33,10 @@
 #' }
 record_release_date <- function(
   dest = "data",
-  repo = "ngiangre/cfb2nfl",
+  repo = data_repo(),
   tag = "data-latest"
 ) {
-  assets <- piggyback::pb_list(repo = repo, tag = tag)
+  assets <- piggyback::pb_list(repo = repo, tag = tag, .token = data_token())
   ts <- assets$timestamp[assets$file_name == "cfb2nfl.duckdb"]
   write_release_stamp(ts[[1]], dest)
 }
@@ -76,4 +76,39 @@ data_release_date <- function(dir = file.path(card_root(), "data")) {
     ))
   }
   as.Date(readLines(path, n = 1, warn = FALSE))
+}
+
+#' The private repository that holds the data release
+#'
+#' The `data-latest` release lives in its own private repository, because
+#' CFBD's terms bar publishing its API data as a bulk download. Both values come
+#' from the environment, set as the Actions variable `CFB2NFL_DATA_REPO` and
+#' secret `CFB2NFL_DATA_TOKEN` in CI, and in `.Renviron` locally.
+#'
+#' @return `data_repo()`: the repository as `owner/name`. `data_token()`: a
+#'   token with access to it, from `CFB2NFL_DATA_TOKEN`, falling back to the
+#'   token `gh` finds (`GITHUB_PAT`, `GITHUB_TOKEN`).
+#' @family shared helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' Sys.setenv(CFB2NFL_DATA_REPO = "owner/cfb2nfl-data")
+#' data_repo()
+#' }
+data_repo <- function() {
+  repo <- Sys.getenv("CFB2NFL_DATA_REPO")
+  if (!nzchar(repo)) {
+    cli::cli_abort(c(
+      "{.envvar CFB2NFL_DATA_REPO} is not set.",
+      "i" = "Set it to the private data repository, as {.val owner/name}."
+    ))
+  }
+  repo
+}
+
+#' @rdname data_repo
+#' @export
+data_token <- function() {
+  token <- Sys.getenv("CFB2NFL_DATA_TOKEN")
+  if (nzchar(token)) token else gh::gh_token()
 }

@@ -1,0 +1,38 @@
+# 0077 — The data release is private
+
+- **Status:** Proposed
+- **Date:** 2026-12-19
+
+## Context
+
+The public `data-latest` release served 30 assets, including the 569 MB
+`cfb2nfl.duckdb` and raw-shaped CFBD tables, and the Data page told readers to
+download the DuckDB. CFBD's terms (section 5) bar publishing API data as a
+standalone dataset or bulk download; displaying factual data inside a larger
+product and publishing derived outputs are allowed. No written permission was
+asked for.
+
+## Decision
+
+Move the release to a private repository named by the Actions variable
+`CFB2NFL_DATA_REPO`, read and written with a fine-grained token in the secret
+`CFB2NFL_DATA_TOKEN`. The public site keeps rendering derived outputs. Fixtures
+commit only nflverse rows (CFBD fixtures are built locally from `data/`). Not
+chosen: waiting for the operator's permission (can be asked in parallel), a
+split public/private release (kept as a later option for derived tables).
+
+## Hypotheses / expectations
+
+CI works unchanged apart from the token; the site build is no slower.
+
+## Consequences
+
+The token expires and must be rotated; fork PRs get no data. The old public
+assets are deleted only after a site build passes from the private source.
+Readers lose the download and build their own bundle. Whether the Explorer
+assets count as reasonable display is a judgement call to settle with the
+operator.
+
+## Outcome / what we learned
+
+_Filled in later._

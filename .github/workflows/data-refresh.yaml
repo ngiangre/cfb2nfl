@@ -18,6 +18,12 @@ jobs:
     env:
       CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      # The data release lives in a private repository (CFBD terms bar a public
+      # bulk download). GITHUB_TOKEN cannot reach another repository, so the
+      # Actions variable CFB2NFL_DATA_REPO and secret CFB2NFL_DATA_TOKEN carry
+      # its name and a fine-grained token (Contents: read and write).
+      CFB2NFL_DATA_REPO: ${{ vars.CFB2NFL_DATA_REPO }}
+      CFB2NFL_DATA_TOKEN: ${{ secrets.CFB2NFL_DATA_TOKEN }}
       # Refresh mode: the pipeline ingests fresh and writes every asset (dec 0017).
       CFB2NFL_REFRESH: "true"
       # Full window: every season is rebuilt, not spliced (decision 0034).
@@ -44,14 +50,16 @@ jobs:
       - name: Download prior schema history and play stats
         run: |
           Rscript -e '
+            pkgload::load_all(quiet = TRUE)
             dir.create("data", showWarnings = FALSE)
             for (f in c("audit_history.csv", "play_stats.parquet")) {
               try(
                 piggyback::pb_download(
                   f,
-                  repo = Sys.getenv("GITHUB_REPOSITORY"),
+                  repo = data_repo(),
                   tag = "data-latest",
-                  dest = "data"
+                  dest = "data",
+                  .token = data_token()
                 ),
                 silent = TRUE
               )
@@ -69,13 +77,15 @@ jobs:
       - name: Publish data as release asset
         run: |
           Rscript -e '
-            repo <- Sys.getenv("GITHUB_REPOSITORY")
-            tags <- tryCatch(piggyback::pb_releases(repo)$tag_name, error = function(e) character())
-            if (!"data-latest" %in% tags) piggyback::pb_release_create(repo, tag = "data-latest")
+            pkgload::load_all(quiet = TRUE)
+            repo <- data_repo()
+            token <- data_token()
+            tags <- tryCatch(piggyback::pb_releases(repo, .token = token)$tag_name, error = function(e) character())
+            if (!"data-latest" %in% tags) piggyback::pb_release_create(repo, tag = "data-latest", .token = token)
             # Publish the parquet tables and the bundled DuckDB file (decision 0016).
-            piggyback::pb_upload(list.files("data", pattern = "\\.(parquet|duckdb)$", full.names = TRUE), repo = repo, tag = "data-latest", overwrite = TRUE)
+            piggyback::pb_upload(list.files("data", pattern = "\\.(parquet|duckdb)$", full.names = TRUE), repo = repo, tag = "data-latest", overwrite = TRUE, .token = token)
             # Append-only history of per-step schema hashes for drift detection.
             if (file.exists("data/audit_history.csv")) {
-              piggyback::pb_upload("data/audit_history.csv", repo = repo, tag = "data-latest", overwrite = TRUE)
+              piggyback::pb_upload("data/audit_history.csv", repo = repo, tag = "data-latest", overwrite = TRUE, .token = token)
             }
           '

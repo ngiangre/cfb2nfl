@@ -39,6 +39,12 @@ jobs:
       CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The data release lives in a private repository (CFBD terms bar a public
+      # bulk download). GITHUB_TOKEN cannot reach another repository, so the
+      # Actions variable CFB2NFL_DATA_REPO and secret CFB2NFL_DATA_TOKEN carry
+      # its name and a fine-grained token (Contents: read and write).
+      CFB2NFL_DATA_REPO: ${{ vars.CFB2NFL_DATA_REPO }}
+      CFB2NFL_DATA_TOKEN: ${{ secrets.CFB2NFL_DATA_TOKEN }}
       CFB2NFL_REFRESH: "true"
       CFB2NFL_REFRESH_SEASONS: ${{ github.event.inputs.seasons || 'current' }}
       CFB2NFL_CALL_LOG: ${{ github.workspace }}/cfbd-calls.tsv
@@ -62,11 +68,13 @@ jobs:
       - name: Download published data
         run: |
           Rscript -e '
+            pkgload::load_all(quiet = TRUE)
             dir.create("data", showWarnings = FALSE)
             piggyback::pb_download(
-              repo = Sys.getenv("GITHUB_REPOSITORY"),
+              repo = data_repo(),
               tag = "data-latest",
-              dest = "data"
+              dest = "data",
+              .token = data_token()
             )
           '
 
@@ -103,11 +111,13 @@ jobs:
       - name: Publish data as release asset
         run: |
           Rscript -e '
-            repo <- Sys.getenv("GITHUB_REPOSITORY")
+            pkgload::load_all(quiet = TRUE)
+            repo <- data_repo()
+            token <- data_token()
             assets <- list.files("data", pattern = "\\.(parquet|duckdb)$", full.names = TRUE)
-            piggyback::pb_upload(assets, repo = repo, tag = "data-latest", overwrite = TRUE)
+            piggyback::pb_upload(assets, repo = repo, tag = "data-latest", overwrite = TRUE, .token = token)
             if (file.exists("data/audit_history.csv")) {
-              piggyback::pb_upload("data/audit_history.csv", repo = repo, tag = "data-latest", overwrite = TRUE)
+              piggyback::pb_upload("data/audit_history.csv", repo = repo, tag = "data-latest", overwrite = TRUE, .token = token)
             }
           '
 

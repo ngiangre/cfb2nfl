@@ -189,11 +189,28 @@ if (nrow(renames) == 0) {
 }
 ```
 
-## Querying the DuckDB bundle
+## Building and querying the DuckDB bundle
 
 Every cleaned table, and every derived table shared across investigations,
-ships in one SQL-queryable file,
-`data/cfb2nfl.duckdb` (published on the `data-latest` GitHub release):
+goes into one SQL-queryable file, `data/cfb2nfl.duckdb`. The file is not
+published: most of its rows are CollegeFootballData.com API data, and that
+service's terms do not allow republishing its data as a standalone dataset or
+bulk download. The code that builds it is public, so you can make your own
+copy with your own CFBD API key:
+
+```bash
+export CFBD_API_KEY=...            # a CollegeFootballData.com key
+Rscript data-raw/refresh.R         # full build, about 1,060 CFBD calls
+```
+
+The call count matters: the free tier allows 1,000 calls a month, so a full
+build needs a paid tier. The nflverse tables (NFL rosters, play-by-play, snap
+counts, the draft) are openly licensed and need no key. The figures and
+tables on this site are derived outputs and stay public. A small set of real
+rows for a handful of players, `load_fixture()` and `fixture_duckdb()`, covers
+the nflverse tables for trying the code out without a key.
+
+Once built, query it directly:
 
 ```r
 con <- DBI::dbConnect(duckdb::duckdb(), "data/cfb2nfl.duckdb", read_only = TRUE)
@@ -375,7 +392,7 @@ tar_read(audit_log) |>
 ## Schema history
 
 Each refresh appends one row per step (hash, timestamp, git SHA) to a history
-file published on the `data-latest` release, so a change in `schema_hash`
+file kept with the private data release, so a change in `schema_hash`
 between refreshes — schema drift — is detectable rather than only visible as
 an unfamiliar hash in the current log.
 

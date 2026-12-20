@@ -155,7 +155,11 @@ if (publish) {
   # The DuckDB bundles every table, so the local parquet must match the
   # release, or the upload would replace newer published tables with a stale
   # local copy. GitHub reports sizes, not checksums: compare those.
-  release <- piggyback::pb_list(repo = "ngiangre/cfb2nfl", tag = "data-latest")
+  release <- piggyback::pb_list(
+    repo = data_repo(),
+    tag = "data-latest",
+    .token = data_token()
+  )
   local <- stats::setNames(file.size(others), others)
   published <- release$size[match(basename(others), release$file_name)]
   stale <- basename(others)[
@@ -175,10 +179,11 @@ if (publish) {
     dir.create(release_dir)
     piggyback::pb_download(
       file = basename(membership_path),
-      repo = "ngiangre/cfb2nfl",
+      repo = data_repo(),
       tag = "data-latest",
       dest = release_dir,
-      overwrite = TRUE
+      overwrite = TRUE,
+      .token = data_token()
     )
     release_roles <- arrow::read_parquet(file.path(
       release_dir,
@@ -205,18 +210,25 @@ if (publish) {
   for (f in upload) {
     piggyback::pb_upload(
       f,
-      repo = "ngiangre/cfb2nfl",
+      repo = data_repo(),
       tag = "data-latest",
-      overwrite = TRUE
+      overwrite = TRUE,
+      .token = data_token()
     )
   }
-  id <- gh::gh("GET /repos/ngiangre/cfb2nfl/releases/tags/data-latest")$id
+  id <- gh::gh(
+    "GET /repos/{repo}/releases/tags/data-latest",
+    repo = data_repo(),
+    .token = data_token()
+  )$id
   # The asset list lags a fresh upload by a minute or so (2026-11-24: the
   # first check saw the old sizes of files that had landed), so poll.
   for (attempt in 1:6) {
     assets <- gh::gh(
-      "GET /repos/ngiangre/cfb2nfl/releases/{id}/assets",
+      "GET /repos/{repo}/releases/{id}/assets",
+      repo = data_repo(),
       id = id,
+      .token = data_token(),
       .limit = 100
     )
     on_release <- stats::setNames(

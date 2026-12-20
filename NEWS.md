@@ -1,5 +1,10 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The `data-latest` release moved to a private repository, and the Data page
+  no longer links a DuckDB download: CollegeFootballData.com's terms do not
+  allow republishing its API data as a bulk download. The page now explains
+  how to build the same bundle with your own key (decision
+  [0077](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0077-private-data-release.md)).
 - The forecast is now one exit model instead of one model per outcome (feature
   F17, decision
   [0076](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0076-stage-1-exit-model.md)):
