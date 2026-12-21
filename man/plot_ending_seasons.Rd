@@ -107,7 +107,6 @@ Other card helpers:
 \code{\link[=observability_by_position]{observability_by_position()}},
 \code{\link[=outcome_ledger]{outcome_ledger()}},
 \code{\link[=play_log_names]{play_log_names()}},
-\code{\link[=plot_exit_breakdown]{plot_exit_breakdown()}},
 \code{\link[=plot_exit_calibration]{plot_exit_calibration()}},
 \code{\link[=plot_exit_probabilities]{plot_exit_probabilities()}},
 \code{\link[=plot_exit_top_n]{plot_exit_top_n()}},

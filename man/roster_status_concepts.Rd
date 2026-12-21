@@ -54,8 +54,7 @@ Other link stage:
 \code{\link[=position_code_concepts]{position_code_concepts()}},
 \code{\link[=position_group_concepts]{position_group_concepts()}},
 \code{\link[=read_declarations]{read_declarations()}},
-\code{\link[=recruit_link_method]{recruit_link_method()}},
-\code{\link[=resolve_nfl_outcome]{resolve_nfl_outcome()}}
+\code{\link[=recruit_link_method]{recruit_link_method()}}
 }
 \concept{link stage}
 \keyword{internal}

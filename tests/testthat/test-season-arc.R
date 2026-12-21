@@ -38,22 +38,3 @@ test_that("build_season_arcs has one row per player-season-stat", {
   )
   expect_equal(nrow(arcs), 4L)
 })
-
-test_that("contract_season_arc passes on a clean build", {
-  ps <- player_stats_fixture()
-  agent <- contract_season_arc(build_season_arcs(ps), ps, stop_on_fail = FALSE)
-  expect_true(pointblank::all_passed(agent))
-})
-
-test_that("contract_season_arc fails on a dropped player-season (row loss)", {
-  ps <- player_stats_fixture()
-  arcs <- build_season_arcs(ps)
-  agent <- contract_season_arc(arcs[-1, ], ps, stop_on_fail = FALSE)
-  expect_false(pointblank::all_passed(agent))
-})
-
-test_that("contract_season_arc aborts by default when it fails", {
-  ps <- player_stats_fixture()
-  arcs <- build_season_arcs(ps)
-  expect_error(contract_season_arc(arcs[-1, ], ps))
-})

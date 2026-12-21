@@ -185,7 +185,6 @@ test_that("the exit-model figures build on the fixture scores", {
     names(exit_state_palette()),
     unname(exit_state_labels())
   )
-  expect_s3_class(plot_exit_breakdown(predictions), "ggplot")
   calibration <- plot_exit_calibration(predictions)
   expect_s3_class(calibration, "ggplot")
   # One facet per draft class and one line per state, on the reliability axes.

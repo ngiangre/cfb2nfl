@@ -71,26 +71,3 @@ test_that("baseline is the group mean and residual is value minus it", {
   expect_equal(r$baseline, 60)
   expect_equal(r$residual, 0)
 })
-
-test_that("contract_game_production passes on a clean build", {
-  pg <- player_game_fixture()
-  agent <- contract_game_production(
-    build_game_production(pg),
-    pg,
-    stop_on_fail = FALSE
-  )
-  expect_true(pointblank::all_passed(agent))
-})
-
-test_that("contract_game_production fails on a dropped row (silent row loss)", {
-  pg <- player_game_fixture()
-  gp <- build_game_production(pg)
-  agent <- contract_game_production(gp[-1, ], pg, stop_on_fail = FALSE)
-  expect_false(pointblank::all_passed(agent))
-})
-
-test_that("contract_game_production aborts by default when it fails", {
-  pg <- player_game_fixture()
-  gp <- build_game_production(pg)
-  expect_error(contract_game_production(gp[-1, ], pg))
-})

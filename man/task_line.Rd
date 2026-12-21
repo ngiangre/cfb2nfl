@@ -40,13 +40,8 @@ task_line(
 Other developer tools:
 \code{\link[=feature_goals]{feature_goals()}},
 \code{\link[=feature_ids_in]{feature_ids_in()}},
-\code{\link[=fmt_value]{fmt_value()}},
 \code{\link[=goal_labels]{goal_labels()}},
-\code{\link[=paste_hometown]{paste_hometown()}},
-\code{\link[=player_dossier]{player_dossier()}},
-\code{\link[=print.cfb_dossier]{print.cfb_dossier()}},
 \code{\link[=splice_tasks]{splice_tasks()}},
-\code{\link[=stats_positions]{stats_positions()}},
 \code{\link[=sync_feature_tasks]{sync_feature_tasks()}},
 \code{\link[=verify_wikipedia_ratings]{verify_wikipedia_ratings()}},
 \code{\link[=wiki_extract]{wiki_extract()}},

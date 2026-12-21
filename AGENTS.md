@@ -432,7 +432,7 @@ all of it. Years 2010–2026.
   `run_app.R`, `disable_autoreload.R`, `erd.R`), shared helpers
   (`seasons.R`, `release.R`, `position.R`, `format.R`, `viz.R`,
   `examples.R`), developer
-  tools (`feature_tasks.R`, `verify_wikipedia_ratings.R`, `dossier.R`). A
+  tools (`feature_tasks.R`, `verify_wikipedia_ratings.R`). A
   function's layer is what it does, not who calls it: an on-the-fly builder
   a card calls lives in its stage's file. Names keep their **stage verb**
   (`ingest_`, `clean_`, `link_`, `build_`/`add_`, `contract_`, `audit_`,
