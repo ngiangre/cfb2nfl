@@ -159,13 +159,16 @@ running_cast <- function() {
 #'
 #' The preparation the population figures share (F22, F17): [career_endings()]
 #' labelled, the study population (endings with a recorded position), and the
-#' entrants ruled out before they could be draft-eligible.
+#' entrants ruled out before they could be draft-eligible, and the roster
+#' players with no draft-eligible season yet.
 #'
 #' @param outcomes The `outcomes` table.
 #' @param roster_pos One position (and team) per player-season, as the cards
 #'   build it from the roster.
 #'
-#' @return A list with `endings`, `study_pop` and `never`.
+#' @return A list with `endings`, `study_pop`, `never` and `not_yet` (one row
+#'   per person with no eligible season who is not ruled out: `playerId`).
+#'   The three person sets partition the people in `outcomes`.
 #' @family card helpers
 #' @export
 #' @examples
@@ -175,22 +178,34 @@ running_cast <- function() {
 population_endings <- function(outcomes, roster_pos) {
   endings <- career_endings(outcomes, roster_pos) |>
     label_endings()
+  never <- never_eligible_entrants(outcomes, roster_pos)
+  everyone <- unique(with_person_id(outcomes)$person_identifier)
+  not_yet <- tibble::tibble(
+    playerId = setdiff(everyone, c(endings$playerId, never$playerId))
+  )
+  stopifnot(
+    !anyDuplicated(c(endings$playerId, never$playerId, not_yet$playerId)),
+    nrow(endings) + nrow(never) + nrow(not_yet) == length(everyone)
+  )
   list(
     endings = endings,
     study_pop = dplyr::filter(endings, .data$group != "Position not recorded"),
-    never = never_eligible_entrants(outcomes, roster_pos)
+    never = never,
+    not_yet = not_yet
   )
 }
 
 #' Figure: the study population flow
 #'
 #' From every player on a college roster down to the study population, with
-#' side boxes for the players never draft-eligible, ruled out, or with no
+#' side boxes for the players not yet draft-eligible, ruled out, or with no
 #' recorded position, and the study population split into its career endings,
 #' drafted split again by round (F22).
 #'
 #' @param endings Labelled career endings ([population_endings()]).
 #' @param never Ruled-out entrants ([never_eligible_entrants()]).
+#' @param not_yet People with no draft-eligible season yet
+#'   (`population_endings()$not_yet`).
 #' @param n_roster Distinct roster players in `outcomes`.
 #' @param caption The figure caption.
 #'
@@ -200,9 +215,20 @@ population_endings <- function(outcomes, roster_pos) {
 #' @examples
 #' \dontrun{
 #' pop <- population_endings(load_fixture("outcomes"), load_fixture("roster"))
-#' plot_population_flow(pop$endings, pop$never, n_roster = 4)
+#' plot_population_flow(
+#'   pop$endings,
+#'   pop$never,
+#'   pop$not_yet,
+#'   n_roster = nrow(pop$endings) + nrow(pop$never) + nrow(pop$not_yet)
+#' )
 #' }
-plot_population_flow <- function(endings, never, n_roster, caption = NULL) {
+plot_population_flow <- function(
+  endings,
+  never,
+  not_yet,
+  n_roster,
+  caption = NULL
+) {
   rlang::check_installed("ggplot2")
   study_pop <- dplyr::filter(endings, .data$group != "Position not recorded")
   state_fill <- ending_palette()
@@ -210,6 +236,8 @@ plot_population_flow <- function(endings, never, n_roster, caption = NULL) {
   n_players <- nrow(endings)
   n_no_pos <- sum(endings$group == "Position not recorded")
   n_awaiting <- sum(study_pop$time == 0)
+  n_not_yet <- nrow(not_yet)
+  stopifnot(n_players + nrow(never) + n_not_yet == n_roster)
   step <- 3
   trunk_x <- -1.9
   flow_main <- tibble::tibble(
@@ -232,9 +260,9 @@ plot_population_flow <- function(endings, never, n_roster, caption = NULL) {
   flow_side <- tibble::tibble(
     label = c(
       sprintf(
-        "Never draft-eligible\n%s (%s)",
-        fmt(n_roster - n_players - nrow(never)),
-        pct((n_roster - n_players - nrow(never)) / n_roster)
+        "Not yet draft-eligible\n%s (%s)",
+        fmt(n_not_yet),
+        pct(n_not_yet / n_roster)
       ),
       sprintf(
         "Ruled out: reached the NFL\nbefore he could be eligible\n%s (%s)",
@@ -899,8 +927,8 @@ plot_exit_probabilities <- function(
       state = "status_end_of_season"
     ) |>
     dplyr::select(
-      .data$class_label,
-      .data$state,
+      "class_label",
+      "state",
       dplyr::starts_with("probability_")
     ) |>
     tidyr::pivot_longer(

@@ -4,12 +4,15 @@
 \alias{plot_population_flow}
 \title{Figure: the study population flow}
 \usage{
-plot_population_flow(endings, never, n_roster, caption = NULL)
+plot_population_flow(endings, never, not_yet, n_roster, caption = NULL)
 }
 \arguments{
 \item{endings}{Labelled career endings (\code{\link[=population_endings]{population_endings()}}).}
 
 \item{never}{Ruled-out entrants (\code{\link[=never_eligible_entrants]{never_eligible_entrants()}}).}
+
+\item{not_yet}{People with no draft-eligible season yet
+(\code{population_endings()$not_yet}).}
 
 \item{n_roster}{Distinct roster players in \code{outcomes}.}
 
@@ -20,14 +23,19 @@ A ggplot.
 }
 \description{
 From every player on a college roster down to the study population, with
-side boxes for the players never draft-eligible, ruled out, or with no
+side boxes for the players not yet draft-eligible, ruled out, or with no
 recorded position, and the study population split into its career endings,
 drafted split again by round (F22).
 }
 \examples{
 \dontrun{
 pop <- population_endings(load_fixture("outcomes"), load_fixture("roster"))
-plot_population_flow(pop$endings, pop$never, n_roster = 4)
+plot_population_flow(
+  pop$endings,
+  pop$never,
+  pop$not_yet,
+  n_roster = nrow(pop$endings) + nrow(pop$never) + nrow(pop$not_yet)
+)
 }
 }
 \seealso{

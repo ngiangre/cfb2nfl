@@ -13,12 +13,15 @@ population_endings(outcomes, roster_pos)
 build it from the roster.}
 }
 \value{
-A list with \code{endings}, \code{study_pop} and \code{never}.
+A list with \code{endings}, \code{study_pop}, \code{never} and \code{not_yet} (one row
+per person with no eligible season who is not ruled out: \code{playerId}).
+The three person sets partition the people in \code{outcomes}.
 }
 \description{
 The preparation the population figures share (F22, F17): \code{\link[=career_endings]{career_endings()}}
 labelled, the study population (endings with a recorded position), and the
-entrants ruled out before they could be draft-eligible.
+entrants ruled out before they could be draft-eligible, and the roster
+players with no draft-eligible season yet.
 }
 \examples{
 \dontrun{

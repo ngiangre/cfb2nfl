@@ -121,7 +121,7 @@ test_that("population_leaves puts every roster player on one leaf of the flow ch
   expect_equal(
     as.character(out$leaf[order(out$playerId)]),
     c(
-      "Never draft-eligible",
+      "Not yet draft-eligible",
       "Ruled out",
       "Position not recorded",
       "Drafted",

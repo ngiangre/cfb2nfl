@@ -121,6 +121,7 @@ test_that("the analysis-page population builders return figures on the fixtures"
     plot_population_flow(
       pop$endings,
       pop$never,
+      pop$not_yet,
       n_roster = dplyr::n_distinct(outcomes$person_identifier)
     ),
     "ggplot"

@@ -153,7 +153,7 @@ leaf_palette <- function() {
     )],
     "Position not recorded" = "#E5E7EB",
     "Ruled out" = "#4B5563",
-    "Never draft-eligible" = "#9CA3AF"
+    "Not yet draft-eligible" = "#9CA3AF"
   )
 }
 
@@ -166,7 +166,7 @@ leaf_palette <- function() {
 #' dated by the player's final season on a college roster. The
 #' position group is the first eligible season's for eligible players (as in
 #' [career_endings()]), the NFL entry season's for those ruled out, and the
-#' final roster season's for the never eligible. A transfer CFBD split
+#' final roster season's for the not yet eligible. A transfer CFBD split
 #' across two ids is one player, keyed by his `person_identifier` (decision 0057).
 #'
 #' @inheritParams career_endings
@@ -216,7 +216,7 @@ population_leaves <- function(outcomes, roster_pos) {
     dplyr::transmute(
       .data$playerId,
       group = position_group(.data$position),
-      leaf = "Never draft-eligible"
+      leaf = "Not yet draft-eligible"
     )
   out <- dplyr::bind_rows(endings, ruled_out, never) |>
     dplyr::inner_join(final, by = "playerId") |>

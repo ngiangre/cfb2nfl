@@ -19,7 +19,8 @@ draft-eligible season (key \code{playerId}): \code{player}, \code{group} and \co
 \description{
 Players who were drafted or signed before their first draft-eligible
 season by the clock (early entrants, or an estimated high-school year that
-runs late). They enter no risk set, so the ending curves leave them out.
+runs late), and who never declared early (a declaration makes them
+eligible, so they are in \code{\link[=career_endings]{career_endings()}} instead). They enter no risk set, so the ending curves leave them out.
 A transfer CFBD split across two ids is one player, keyed by his
 \code{person_identifier} (decision 0057).
 }
@@ -36,6 +37,8 @@ Other outcomes stage:
 \code{\link[=build_person_season]{build_person_season()}},
 \code{\link[=career_end_status]{career_end_status()}},
 \code{\link[=career_endings]{career_endings()}},
+\code{\link[=declared_or_clock_eligible]{declared_or_clock_eligible()}},
+\code{\link[=eligible_rows]{eligible_rows()}},
 \code{\link[=ending_hazards]{ending_hazards()}},
 \code{\link[=ending_incidence]{ending_incidence()}},
 \code{\link[=ending_labels]{ending_labels()}},
