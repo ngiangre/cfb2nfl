@@ -584,7 +584,7 @@ build_explorer_player_seasons <- function(
     # A stat season whose roster row is missing (CFBD roster gaps) still
     # lists: the player's nearby roster position decides his group.
     dplyr::group_by(.data$playerId) |>
-    tidyr::fill(.data$group, .data$position, .direction = "downup") |>
+    tidyr::fill("group", "position", .direction = "downup") |>
     dplyr::ungroup() |>
     dplyr::inner_join(groups, by = "group", relationship = "many-to-one")
 

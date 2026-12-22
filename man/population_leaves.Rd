@@ -24,7 +24,7 @@ single category (the round is kept for the flow chart's round boxes),
 dated by the player's final season on a college roster. The
 position group is the first eligible season's for eligible players (as in
 \code{\link[=career_endings]{career_endings()}}), the NFL entry season's for those ruled out, and the
-final roster season's for the never eligible. A transfer CFBD split
+final roster season's for the not yet eligible. A transfer CFBD split
 across two ids is one player, keyed by his \code{person_identifier} (decision 0057).
 }
 \examples{

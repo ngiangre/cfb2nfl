@@ -53,7 +53,7 @@ ending_labels <- function() {
 #' }
 career_endings <- function(outcomes, roster_pos) {
   elig <- with_person_id(outcomes) |>
-    dplyr::filter(.data$draft_eligible) |>
+    eligible_rows() |>
     dplyr::arrange(.data$person_identifier, .data$season)
   # The first eligible season can be on a split transfer's earlier id.
   first_pos <- elig |>
@@ -118,11 +118,61 @@ career_endings <- function(outcomes, roster_pos) {
   out
 }
 
+#' Rows where a player counts as draft-eligible
+#'
+#' A season is eligible when the eligibility clock says so (`draft_eligible`)
+#' or the player declared early for that season's draft (`declared_early`,
+#' decision 0072): a declaration makes an underclassman eligible. Without the
+#' `declared_early` column, only the clock counts.
+#'
+#' @param outcomes The `outcomes` table (or a subset of its rows).
+#' @return A logical vector, one value per row.
+#' @family outcomes stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' declared_or_clock_eligible(load_fixture("outcomes"))
+#' }
+declared_or_clock_eligible <- function(outcomes) {
+  declared <- if ("declared_early" %in% names(outcomes)) {
+    outcomes$declared_early %in% TRUE
+  } else {
+    FALSE
+  }
+  (outcomes$draft_eligible %in% TRUE) | declared
+}
+
+#' The eligible rows of `outcomes`, with the eligible-season count
+#'
+#' Keeps the rows `declared_or_clock_eligible()` accepts and recounts
+#' `eligible_season_index` over them per person, so a declared underclassman's
+#' first season is eligible season 1.
+#'
+#' @param outcomes The `outcomes` table with a `person_identifier` column
+#'   ([with_person_id()]).
+#' @return The eligible rows of `outcomes`, with `eligible_season_index`
+#'   recounted per person.
+#' @family outcomes stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' eligible_rows(with_person_id(load_fixture("outcomes")))
+#' }
+eligible_rows <- function(outcomes) {
+  outcomes[declared_or_clock_eligible(outcomes), ] |>
+    dplyr::arrange(.data$person_identifier, .data$season) |>
+    dplyr::mutate(
+      eligible_season_index = dplyr::row_number(),
+      .by = "person_identifier"
+    )
+}
+
 #' NFL entrants the eligibility clock never makes eligible
 #'
 #' Players who were drafted or signed before their first draft-eligible
 #' season by the clock (early entrants, or an estimated high-school year that
-#' runs late). They enter no risk set, so the ending curves leave them out.
+#' runs late), and who never declared early (a declaration makes them
+#' eligible, so they are in [career_endings()] instead). They enter no risk set, so the ending curves leave them out.
 #' A transfer CFBD split across two ids is one player, keyed by his
 #' `person_identifier` (decision 0057).
 #'
@@ -143,9 +193,10 @@ never_eligible_entrants <- function(outcomes, roster_pos) {
   # joins on it.
   outcomes <- with_person_id(outcomes)
   outcomes$playerId <- outcomes$person_identifier
+  outcomes$eligible_row <- declared_or_clock_eligible(outcomes)
   never <- outcomes |>
     dplyr::summarise(
-      eligible = any(.data$draft_eligible),
+      eligible = any(.data$eligible_row),
       entry_season = dplyr::first(
         .data$season[
           .data$outcome_national_football_league_entry_next_draft %in% TRUE

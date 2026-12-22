@@ -67,7 +67,7 @@ overall-pick:
   definition: "A player's place in the whole draft order, counting every round: pick 1 is the first selection of round 1."
 career-eligible-season:
   label: Eligible season (career endings)
-  definition: "A season on a college roster after which the next NFL draft could select the player, at least three years after high school. Season 1 is his first such season: for a player who enrolled straight from high school, his third college season, redshirt or not. His high-school year comes from his recruiting record or, when none can be matched, is estimated as the year of his first college season."
+  definition: "A season on a college roster after which the next NFL draft could select the player, at least three years after high school, or any earlier season he declared early for. Season 1 is his first such season: for a player who enrolled straight from high school, his third college season, redshirt or not. His high-school year comes from his recruiting record or, when none can be matched, is estimated as the year of his first college season."
 career-drafted:
   label: Drafted (career endings)
   definition: "Selected in the NFL draft after that season, or after a later season off every roster."
@@ -88,7 +88,7 @@ study-population:
   definition: "Every draft-eligible player whose position is recorded; every curve, rate and count on the career-endings cards describes them."
 ruled-out:
   label: Ruled out
-  definition: "Drafted or signed before his first eligible season by the clock, which the NFL's three-year rule does not allow, so the data has missed part of his college career. Left out of the study population."
+  definition: "Drafted or signed before his first eligible season by the clock, without a recorded early declaration, so the data has missed part of his college career. Left out of the study population."
 missed-season:
   label: Missed season
   definition: "A season off every college roster in the data (a medical retirement, a transfer to a program the data does not cover) followed by a return; not an ending, and it does not advance the clock."
@@ -376,9 +376,9 @@ standard-deviation:
   label: Standard deviation
   definition: "A typical distance of a value from the average; when values are roughly bell-shaped, about two thirds fall within one standard deviation either side of the mean."
 # ---- population leaves by season ----
-never-draft-eligible:
-  label: Never draft-eligible
-  definition: "On a college roster in the data, but never in a season after which the NFL draft could select the player: an underclassman still playing, or a player who left college or the data before then. Grouped by the position of the final college season."
+not-yet-draft-eligible:
+  label: Not yet draft-eligible
+  definition: "On a college roster in the data, but with no season in the window that the eligibility clock counts as draft-eligible, no early declaration, and not an early NFL entrant (those are ruled out). Mostly underclassmen who are not eligible yet, plus players who left the roster or the data first. Grouped by the position of the final college season."
 final-college-season:
   label: Final college season
   definition: "The last season a player is on a college roster in the data; for a player still playing, the season under way. Each player counts once, in that season."

@@ -4,7 +4,9 @@
   "code_hash": "a9eb73581a81f9a54f0d24dcb36b1d9c",
   "functions": {
     "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "career_endings": "0e77b8343796ae3c2c86a94b835e03b1",
+    "career_endings": "4571cdcf1a7e0986a03507338074d949",
+    "declared_or_clock_eligible": "f4ad9a8a115419125b4ab78f5a23a665",
+    "eligible_rows": "a6187f5c3644d1b3b02cdf4ab3ae24fe",
     "ending_incidence": "0ff847f04597913c0df54952a0b6a33c",
     "ending_labels": "a8c203f53e4b8a836d097dc0afdb9dfe",
     "ending_multinom": "252f3592b57cac59b41612a3d9c9562c",

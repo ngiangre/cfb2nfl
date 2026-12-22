@@ -1,5 +1,16 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The population flow's "Never draft-eligible" box is now "Not yet draft-eligible"
+  and is counted from an explicit list (`population_endings()$not_yet`, passed
+  to `plot_population_flow()`) instead of a subtraction; the figure stops if
+  eligible, ruled out and not yet eligible do not add up to the roster. Players
+  who declared early (`declared_early`, decision
+  [0072](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0072-nfl-underclassmen-lists-licensing.md))
+  now count as draft-eligible in `career_endings()` and
+  `never_eligible_entrants()`, so they are no longer ruled out or set aside as
+  not yet eligible. The glossary terms are updated to match, and the
+  `.data`-in-tidyselect warnings in `plot_exit_probabilities()` and the
+  explorer players build are fixed.
 - The hand-built toy world (`R/examples.R`) is gone: examples and tests read
   real fixtures (`load_fixture()`, `fixture_duckdb()`; feature F30 slice 1b). The CFBD fixtures ship as one
   private release asset (`data-raw/publish-fixtures.R`) that CI downloads.

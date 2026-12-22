@@ -54,8 +54,12 @@ pop <- population_endings(outcomes, roster_pos)
 p_flow <- plot_population_flow(
   pop$endings,
   pop$never,
+  pop$not_yet,
   n_roster = dplyr::n_distinct(outcomes$person_identifier),
-  caption = card_caption(release)
+  caption = paste0(
+    card_caption(release),
+    "; 2023-2026 draft classes, seasons 2022-2025"
+  )
 )
 card_interactive(p_flow, height_svg = 9.5)
 ```
@@ -426,7 +430,7 @@ pop_table <- players |>
         "Eligibility ended, undrafted",
       .data$ending %in% "left_data" ~ "Left the data",
       .data$ending %in% "censored" ~ "Still playing",
-      !.data$entry %in% TRUE ~ "Never draft-eligible",
+      !.data$entry %in% TRUE ~ "Not yet draft-eligible",
       TRUE ~ "Ruled out: reached the NFL before eligible"
     ),
     journey_html = dplyr::coalesce(.data$journey_html.x, .data$journey_html.y),
@@ -501,7 +505,7 @@ pop_table <- players |>
             .data$draft_year
           ))
         ),
-      .default = "Never draft-eligible"
+      .default = "Not yet draft-eligible"
     ),
     outcome_html = dplyr::if_else(
       is.na(.data$first_code),
