@@ -151,9 +151,11 @@ check_forecast_specs <- function(
     "information_set",
     "evaluation"
   )
-  out <- list()
+  # flag() appends to this environment rather than `<<-` into the caller.
+  found <- new.env(parent = emptyenv())
+  found$rows <- list()
   flag <- function(rule, message) {
-    out[[length(out) + 1L]] <<- tibble::tibble(
+    found$rows[[length(found$rows) + 1L]] <- tibble::tibble(
       file = "questions.yml",
       line = NA_integer_,
       rule = rule,
@@ -241,7 +243,7 @@ check_forecast_specs <- function(
       )
     }
   }
-  dplyr::bind_rows(no_violations(), out)
+  dplyr::bind_rows(no_violations(), found$rows)
 }
 
 #' Which lines are R chunk code
@@ -479,9 +481,11 @@ check_card_style <- function(
   index = r_function_index(root)
 ) {
   lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
-  out <- list()
+  # flag() appends to this environment rather than `<<-` into the caller.
+  found <- new.env(parent = emptyenv())
+  found$rows <- list()
   flag <- function(rule, message, line = NA_integer_, severity = "error") {
-    out[[length(out) + 1L]] <<- tibble::tibble(
+    found$rows[[length(found$rows) + 1L]] <- tibble::tibble(
       file = basename(path),
       line = as.integer(line),
       rule = rule,
@@ -495,7 +499,7 @@ check_card_style <- function(
   fm <- qmd_front_matter(lines)
   if (is.null(fm)) {
     flag("front_matter", "No YAML front matter at the top of the file.")
-    return(dplyr::bind_rows(no_violations(), out))
+    return(dplyr::bind_rows(no_violations(), found$rows))
   }
   meta <- fm$meta
   title <- meta$title %||% ""
@@ -724,7 +728,7 @@ check_card_style <- function(
   for (i in grep("\u2014", lines, fixed = TRUE)) {
     flag("em_dash", "No em dashes.", i)
   }
-  dplyr::bind_rows(no_violations(), out)
+  dplyr::bind_rows(no_violations(), found$rows)
 }
 
 #' Check every figure card

@@ -383,11 +383,14 @@ identifier_edges <- function(tables, transfer_links = NULL) {
 #' @param i,j Integer node indices joined by each edge.
 #' @return Integer vector of length `n`: each node's component root.
 identifier_roots <- function(n, i, j) {
-  parent <- seq_len(n)
+  # find() compresses paths in place, so the forest lives in an environment
+  # shared with the loop rather than being written back with `<<-`.
+  forest <- new.env(parent = emptyenv())
+  forest$parent <- seq_len(n)
   find <- function(x) {
-    while (parent[x] != x) {
-      parent[x] <<- parent[parent[x]]
-      x <- parent[x]
+    while (forest$parent[x] != x) {
+      forest$parent[x] <- forest$parent[forest$parent[x]]
+      x <- forest$parent[x]
     }
     x
   }
@@ -395,7 +398,7 @@ identifier_roots <- function(n, i, j) {
     a <- find(i[k])
     b <- find(j[k])
     if (a != b) {
-      parent[max(a, b)] <- min(a, b)
+      forest$parent[max(a, b)] <- min(a, b)
     }
   }
   vapply(seq_len(n), find, integer(1))
