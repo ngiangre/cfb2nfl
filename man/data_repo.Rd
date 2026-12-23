@@ -22,8 +22,10 @@ secret \code{CFB2NFL_DATA_TOKEN} in CI, and in \code{.Renviron} locally.
 }
 \examples{
 \dontrun{
-Sys.setenv(CFB2NFL_DATA_REPO = "owner/cfb2nfl-data")
-data_repo()
+withr::with_envvar(
+  c(CFB2NFL_DATA_REPO = "owner/cfb2nfl-data"),
+  data_repo()
+)
 }
 }
 \seealso{

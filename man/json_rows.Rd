@@ -67,6 +67,8 @@ Other explorer assets:
 \code{\link[=read_foreign_key]{read_foreign_key()}},
 \code{\link[=read_semantic_model]{read_semantic_model()}},
 \code{\link[=semantic_map_overview]{semantic_map_overview()}},
+\code{\link[=sql_line_aliases]{sql_line_aliases()}},
+\code{\link[=sql_line_join_pair]{sql_line_join_pair()}},
 \code{\link[=write_explorer_assets]{write_explorer_assets()}},
 \code{\link[=write_explorer_careers]{write_explorer_careers()}},
 \code{\link[=write_explorer_combine]{write_explorer_combine()}},

@@ -235,7 +235,6 @@ plot_population_flow <- function(
   state_lab <- c(ending_labels(), playing = "Still playing")
   n_players <- nrow(endings)
   n_no_pos <- sum(endings$group == "Position not recorded")
-  n_awaiting <- sum(study_pop$time == 0)
   n_not_yet <- nrow(not_yet)
   stopifnot(n_players + nrow(never) + n_not_yet == n_roster)
   step <- 3

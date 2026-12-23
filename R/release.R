@@ -92,8 +92,10 @@ data_release_date <- function(dir = file.path(card_root(), "data")) {
 #' @export
 #' @examples
 #' \dontrun{
-#' Sys.setenv(CFB2NFL_DATA_REPO = "owner/cfb2nfl-data")
-#' data_repo()
+#' withr::with_envvar(
+#'   c(CFB2NFL_DATA_REPO = "owner/cfb2nfl-data"),
+#'   data_repo()
+#' )
 #' }
 data_repo <- function() {
   repo <- Sys.getenv("CFB2NFL_DATA_REPO")

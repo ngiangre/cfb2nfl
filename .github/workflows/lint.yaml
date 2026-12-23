@@ -1,0 +1,36 @@
+# Semantic lint (lintr). .lintr enables only linters about what code does
+# (undesirable functions/operators, complexity); air owns formatting and is
+# checked separately by format-check.yaml. object_usage_linter is off: its
+# global-binding check duplicates R CMD check, and its unused-variable check
+# misfires on locals used inside case_when() formulas and cli {} strings.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+name: lint.yaml
+
+permissions: read-all
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::lintr, any::cyclocomp, local::.
+          needs: lint
+
+      - name: Lint
+        run: lintr::lint_package()
+        shell: Rscript {0}
+        env:
+          LINTR_ERROR_ON_LINT: true

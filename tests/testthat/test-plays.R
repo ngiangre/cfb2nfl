@@ -92,19 +92,23 @@ test_that("ingest_flatten_plays unnests the clock and stamps the pull period", {
 
 test_that("ingest_plays_chunk makes one /plays call and flattens it", {
   withr::local_envvar(CFBD_API_KEY = "test-key")
-  seen <- list()
+  calls <- new.env(parent = emptyenv())
+  calls$seen <- list()
   testthat::local_mocked_bindings(
     cfbd_game_get = function(endpoint, query = list()) {
-      seen[[length(seen) + 1L]] <<- list(endpoint = endpoint, query = query)
+      calls$seen[[length(calls$seen) + 1L]] <- list(
+        endpoint = endpoint,
+        query = query
+      )
       mk_plays_raw()
     },
     .env = asNamespace("cfb2nfl")
   )
   out <- ingest_plays_chunk(2026L, 10L, "regular")
-  expect_length(seen, 1L)
-  expect_equal(seen[[1]]$endpoint, "/plays")
+  expect_length(calls$seen, 1L)
+  expect_equal(calls$seen[[1]]$endpoint, "/plays")
   expect_equal(
-    seen[[1]]$query,
+    calls$seen[[1]]$query,
     list(year = 2026L, week = 10L, seasonType = "regular")
   )
   expect_equal(out$clock_minutes, c(15L, 14L, 15L))
@@ -113,10 +117,14 @@ test_that("ingest_plays_chunk makes one /plays call and flattens it", {
 
 test_that("ingest_play_stats_chunk makes one call per game", {
   withr::local_envvar(CFBD_API_KEY = "test-key")
-  seen <- list()
+  calls <- new.env(parent = emptyenv())
+  calls$seen <- list()
   testthat::local_mocked_bindings(
     cfbd_game_get = function(endpoint, query = list()) {
-      seen[[length(seen) + 1L]] <<- list(endpoint = endpoint, query = query)
+      calls$seen[[length(calls$seen) + 1L]] <- list(
+        endpoint = endpoint,
+        query = query
+      )
       # A game CFBD has no attribution for returns an empty body.
       if (query$gameId == 402L) {
         return(tibble::tibble())
@@ -126,9 +134,9 @@ test_that("ingest_play_stats_chunk makes one call per game", {
     .env = asNamespace("cfb2nfl")
   )
   out <- ingest_play_stats_chunk(c(401L, 402L, 401L))
-  expect_length(seen, 2L)
-  expect_equal(seen[[1]]$endpoint, "/plays/stats")
-  expect_equal(seen[[1]]$query, list(gameId = 401L))
+  expect_length(calls$seen, 2L)
+  expect_equal(calls$seen[[1]]$endpoint, "/plays/stats")
+  expect_equal(calls$seen[[1]]$query, list(gameId = 401L))
   expect_equal(nrow(out), 2L)
   expect_equal(out$clock_seconds, c(59L, 59L))
 })
