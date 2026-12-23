@@ -16,8 +16,24 @@ rd_pages <- function() {
   db
 }
 
+# Rd accessors on the public Rd_tag attribute (instead of tools:::.Rd_get_*).
+rd_section <- function(rd, tag) {
+  hit <- Filter(\(s) identical(attr(s, "Rd_tag"), paste0("\\", tag)), rd)
+  if (!length(hit)) {
+    return(NULL)
+  }
+  section <- hit[[1]]
+  class(section) <- "Rd"
+  section
+}
+
+rd_metadata <- function(rd, tag) {
+  hit <- Filter(\(s) identical(attr(s, "Rd_tag"), paste0("\\", tag)), rd)
+  vapply(hit, \(s) trimws(paste(unlist(s), collapse = "")), "")
+}
+
 rd_layer <- function(rd) {
-  paste(tools:::.Rd_get_metadata(rd, "concept"), collapse = " ")
+  paste(rd_metadata(rd, "concept"), collapse = " ")
 }
 
 rd_example_code <- function(rd) {
@@ -29,7 +45,7 @@ rd_example_code <- function(rd) {
 # The \usage body as R code: drop the "\usage{" ... "}" wrapper and write S3
 # methods as plain calls.
 rd_usage_exprs <- function(rd) {
-  parts <- as.character(tools:::.Rd_get_section(rd, "usage"))
+  parts <- as.character(rd_section(rd, "usage"))
   if (!length(parts)) {
     return(expression())
   }
@@ -52,7 +68,13 @@ rd_usage_args <- function(rd) {
 }
 
 rd_argument_names <- function(rd) {
-  items <- tools:::.Rd_get_argument_names(rd)
+  args <- rd_section(rd, "arguments")
+  is_item <- vapply(args, \(s) identical(attr(s, "Rd_tag"), "\\item"), TRUE)
+  items <- vapply(
+    args[is_item],
+    \(s) paste(unlist(s[[1]]), collapse = ""),
+    ""
+  )
   trimws(unlist(strsplit(items, ",")))
 }
 
@@ -71,7 +93,7 @@ test_that("every man page is fully documented", {
   problems <- character()
   for (page in names(db)) {
     rd <- db[[page]]
-    has <- function(section) length(tools:::.Rd_get_section(rd, section)) > 0
+    has <- function(section) length(rd_section(rd, section)) > 0
     if (!nzchar(rd_layer(rd))) {
       problems <- c(problems, paste0(page, ": no @family"))
     }
@@ -193,7 +215,7 @@ test_that("every function in R/ has a man page", {
       vapply(exprs[is_fn], \(e) deparse(e[[2]]), "")
     }
   ))
-  aliases <- unlist(lapply(rd_pages(), tools:::.Rd_get_metadata, "alias"))
+  aliases <- unlist(lapply(rd_pages(), rd_metadata, "alias"))
   missing <- setdiff(defined, aliases)
   expect(
     length(missing) == 0,

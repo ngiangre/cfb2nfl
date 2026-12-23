@@ -59,13 +59,14 @@ test_that("parquet_asset ingests and writes in refresh mode", {
   path <- tempfile(fileext = ".parquet")
   on.exit(unlink(path), add = TRUE)
 
-  built <- FALSE
+  state <- new.env(parent = emptyenv())
+  state$built <- FALSE
   out <- parquet_asset(path, function() {
-    built <<- TRUE
+    state$built <- TRUE
     data.frame(x = 1:3)
   })
 
-  expect_true(built)
+  expect_true(state$built)
   expect_equal(out, path)
   expect_equal(nrow(arrow::read_parquet(path)), 3L)
 })
