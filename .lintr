@@ -1,6 +1,5 @@
 linters: linters_with_defaults(
     defaults = list(),
-    object_usage_linter(),
     undesirable_function_linter(
       fun = list(
         sapply = "use purrr::map_*() or vapply() for a stable type",

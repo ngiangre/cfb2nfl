@@ -1,6 +1,8 @@
 # Semantic lint (lintr). .lintr enables only linters about what code does
-# (object usage, undesirable functions/operators, complexity); air owns
-# formatting and is checked separately by format-check.yaml.
+# (undesirable functions/operators, complexity); air owns formatting and is
+# checked separately by format-check.yaml. object_usage_linter is off: its
+# global-binding check duplicates R CMD check, and its unused-variable check
+# misfires on locals used inside case_when() formulas and cli {} strings.
 on:
   push:
     branches: [main, master]
