@@ -1,5 +1,15 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Code is now linted in CI (`lint.yaml`, blocking): a `.lintr` enables only
+  semantic linters (undesirable functions such as `sapply`/`library`, the
+  `<<-` and `:::` operators, cyclomatic complexity); air still owns formatting
+  (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274)). To pass it,
+  `<<-` is replaced by explicit environments, the tests read Rd pages without
+  `tools:::` internals, and `check_card_style()`, `build_outcomes()`,
+  `name_variant()` and `parse_query_joins()` are split into smaller helpers
+  with unchanged output. The `data_repo()` example no longer leaves
+  `CFB2NFL_DATA_REPO` set in the session.
+
 - The population flow's "Never draft-eligible" box is now "Not yet draft-eligible"
   and is counted from an explicit list (`population_endings()$not_yet`, passed
   to `plot_population_flow()`) instead of a subtraction; the figure stops if
