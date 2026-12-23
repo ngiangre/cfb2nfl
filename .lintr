@@ -1,0 +1,16 @@
+linters: linters_with_defaults(
+    defaults = list(),
+    object_usage_linter(),
+    undesirable_function_linter(
+      fun = list(
+        sapply = "use purrr::map_*() or vapply() for a stable type",
+        library = "namespace calls with pkg::fn()",
+        require = "namespace calls with pkg::fn()",
+        setwd = "use withr::local_dir() or pass paths",
+        browser = "remove debugging calls"
+      )
+    ),
+    undesirable_operator_linter(),
+    cyclocomp_linter(complexity_limit = 25L)
+  )
+exclusions: list("tests/testthat/_snaps", "docs", "_quarto", "_targets", "vignettes", "data-raw", "altdoc", "parity", "app.R", "inst/scripts", "tests/testthat.R")

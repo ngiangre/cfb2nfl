@@ -34,3 +34,4 @@
 ^\.playwright-mcp$
 ^parity$
 ^\$0$
+^\.lintr$
