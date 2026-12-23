@@ -58,6 +58,7 @@ Other link stage:
 \code{\link[=build_player_season]{build_player_season()}},
 \code{\link[=build_player_trajectory]{build_player_trajectory()}},
 \code{\link[=conference_tier_concepts]{conference_tier_concepts()}},
+\code{\link[=given_name_variant]{given_name_variant()}},
 \code{\link[=id_text]{id_text()}},
 \code{\link[=identifier_columns]{identifier_columns()}},
 \code{\link[=identifier_edges]{identifier_edges()}},
@@ -82,6 +83,8 @@ Other link stage:
 \code{\link[=position_group_concepts]{position_group_concepts()}},
 \code{\link[=read_declarations]{read_declarations()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
-\code{\link[=roster_status_concepts]{roster_status_concepts()}}
+\code{\link[=roster_status_concepts]{roster_status_concepts()}},
+\code{\link[=surname_variant]{surname_variant()}},
+\code{\link[=token_variant]{token_variant()}}
 }
 \concept{link stage}

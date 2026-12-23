@@ -33,6 +33,4 @@ jobs:
         run: lintr::lint_package()
         shell: Rscript {0}
         env:
-          # Report-only while the existing backlog is cleared (issue #274);
-          # flip to true once lint_package() returns no lints.
-          LINTR_ERROR_ON_LINT: false
+          LINTR_ERROR_ON_LINT: true

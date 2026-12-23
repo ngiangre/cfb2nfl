@@ -217,12 +217,6 @@ normalize_name <- function(x) {
 #' name_variant("Mo Hurst", "Maurice Hurst", initials = FALSE)
 #' }
 name_variant <- function(a, b, initials = TRUE) {
-  compatible <- function(x, y, max_dist) {
-    x == y ||
-      startsWith(x, y) ||
-      startsWith(y, x) ||
-      utils::adist(x, y)[1, 1] <= max_dist
-  }
   mapply(
     function(a, b) {
       if (is.na(a) || is.na(b)) {
@@ -233,20 +227,73 @@ name_variant <- function(a, b, initials = TRUE) {
       if (length(ta) == 0 || length(tb) == 0) {
         return(FALSE)
       }
-      la <- ta[length(ta)]
-      lb <- tb[length(tb)]
-      last_ok <- compatible(la, lb, 1L) || la %in% tb || lb %in% ta
-      first_ok <- compatible(ta[1], tb[1], 2L) ||
-        (initials && substr(ta[1], 1, 1) == substr(tb[1], 1, 1)) ||
-        nickname_of(ta[1], tb[1]) ||
-        any(utils::head(ta, -1) %in% tb) ||
-        any(utils::head(tb, -1) %in% ta)
-      last_ok && first_ok
+      surname_variant(ta, tb) && given_name_variant(ta, tb, initials)
     },
     a,
     b,
     USE.NAMES = FALSE
   )
+}
+
+#' Are two name tokens close enough to be one spelling?
+#'
+#' Equal, one a prefix of the other, or within `max_dist` edits.
+#'
+#' @param x,y Single name tokens.
+#' @param max_dist Largest edit distance still counted as a variant.
+#' @return `TRUE` or `FALSE`.
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' token_variant("chris", "christopher", 2L)
+#' }
+token_variant <- function(x, y, max_dist) {
+  x == y ||
+    startsWith(x, y) ||
+    startsWith(y, x) ||
+    utils::adist(x, y)[1, 1] <= max_dist
+}
+
+#' Do two normalized names share a surname?
+#'
+#' The last tokens are one spelling, or either last token appears anywhere in
+#' the other name (a dropped or added hyphenated surname).
+#'
+#' @param ta,tb Normalized name tokens.
+#' @return `TRUE` or `FALSE`.
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' surname_variant(c("justin", "evans", "jenkins"), c("justin", "evans"))
+#' }
+surname_variant <- function(ta, tb) {
+  la <- ta[length(ta)]
+  lb <- tb[length(tb)]
+  token_variant(la, lb, 1L) || la %in% tb || lb %in% ta
+}
+
+#' Do two normalized names share a given name?
+#'
+#' The first tokens are one spelling, share an initial (when `initials`), are
+#' a known nickname pair, or a non-final token of one appears in the other.
+#'
+#' @param ta,tb Normalized name tokens.
+#' @param initials Accept first names that only share an initial?
+#' @return `TRUE` or `FALSE`.
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' given_name_variant(c("mo", "hurst"), c("maurice", "hurst"), FALSE)
+#' }
+given_name_variant <- function(ta, tb, initials) {
+  token_variant(ta[1], tb[1], 2L) ||
+    (initials && substr(ta[1], 1, 1) == substr(tb[1], 1, 1)) ||
+    nickname_of(ta[1], tb[1]) ||
+    any(utils::head(ta, -1) %in% tb) ||
+    any(utils::head(tb, -1) %in% ta)
 }
 
 #' Do two sources' names agree on one person?

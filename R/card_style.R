@@ -481,225 +481,413 @@ check_card_style <- function(
   index = r_function_index(root)
 ) {
   lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
-  # flag() appends to this environment rather than `<<-` into the caller.
-  found <- new.env(parent = emptyenv())
-  found$rows <- list()
-  flag <- function(rule, message, line = NA_integer_, severity = "error") {
-    found$rows[[length(found$rows) + 1L]] <- tibble::tibble(
-      file = basename(path),
-      line = as.integer(line),
-      rule = rule,
-      severity = severity,
-      message = message
-    )
-  }
   id <- sub("^card-(.+)[.]qmd$", "\\1", basename(path))
-
-  # ---- Front matter ----
   fm <- qmd_front_matter(lines)
   if (is.null(fm)) {
-    flag("front_matter", "No YAML front matter at the top of the file.")
-    return(dplyr::bind_rows(no_violations(), found$rows))
-  }
-  meta <- fm$meta
-  title <- meta$title %||% ""
-  if (!grepl("[?]$", title)) {
-    flag("title", "`title:` must be the card's question, ending in `?`.")
-  }
-  if (!identical(meta$image, paste0("card-thumbs/", id, ".png"))) {
-    flag(
-      "image",
-      paste0(
-        "`image:` must be `card-thumbs/",
-        id,
-        ".png` (the id is the file name)."
-      )
+    found <- card_violation(
+      "front_matter",
+      "No YAML front matter at the top of the file."
+    )
+  } else {
+    body <- seq_along(lines) >= fm$body_start
+    in_chunk <- body & chunk_lines(lines)
+    code_rows <- which(in_chunk & !grepl("^\\s*```", lines))
+    found <- dplyr::bind_rows(
+      card_front_matter_violations(fm$meta, id, vocab, features),
+      card_code_violations(lines[code_rows], path, id, root, release, index),
+      card_expression_violations(lines[code_rows], code_rows),
+      card_layout_violations(lines, body, in_chunk)
     )
   }
-  alt <- meta[["image-alt"]] %||% ""
-  if (length(strsplit(trimws(alt), "\\s+")[[1]]) < 8L) {
-    flag(
-      "image_alt",
-      "`image-alt:` must describe the figure in words (8 or more); search reads it."
-    )
-  }
-  if (!isTRUE(meta$status %in% card_status_values)) {
-    flag("status", "`status:` must be sketch, investigation or graduated.")
-  }
-  if (
-    identical(meta$status, "graduated") && !nzchar(meta$graduated_to %||% "")
-  ) {
-    flag(
-      "graduated_to",
-      "A graduated card names where it went in `graduated_to:`."
-    )
-  }
+  dplyr::bind_rows(no_violations(), found) |>
+    dplyr::mutate(file = basename(path))
+}
 
-  # ---- Tags and follow-ups ----
+#' One card-rule violation
+#'
+#' @param rule Rule id.
+#' @param message What to fix.
+#' @param line Line number, or `NA` for a whole-file rule.
+#' @param severity `"error"` or `"note"`.
+#' @return A tibble with `line`, `rule`, `severity` and `message`; one row,
+#'   or as many as `line` (zero for `integer()`).
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' card_violation("em_dash", "No em dashes.", 12L)
+#' }
+card_violation <- function(
+  rule,
+  message,
+  line = NA_integer_,
+  severity = "error"
+) {
+  tibble::tibble(
+    line = as.integer(line),
+    rule = rule,
+    severity = severity,
+    message = message
+  )
+}
+
+#' Front-matter, tag and follow-up violations of a card
+#'
+#' @param meta Parsed YAML front matter (from [qmd_front_matter()]).
+#' @param id The card id (its file name without `card-` and `.qmd`).
+#' @param vocab Card registries ([card_vocabulary()]).
+#' @param features Registered feature ids ([feature_ids()]).
+#' @return Violations as from [card_violation()].
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' meta <- list(title = "Naive baseline", status = "sketch")
+#' card_front_matter_violations(
+#'   meta,
+#'   "naive-baseline",
+#'   card_vocabulary(card_root()),
+#'   feature_ids(card_root())
+#' )
+#' }
+card_front_matter_violations <- function(meta, id, vocab, features) {
+  alt <- meta[["image-alt"]] %||% ""
   tags <- unlist(meta$categories)
   q_tags <- grep("^Question: ", tags, value = TRUE)
-  for (t in setdiff(q_tags, vocab$question_tags)) {
-    flag(
-      "question_tag",
-      paste0("`", t, "` has no entry in inst/cards/questions.yml.")
-    )
-  }
-  for (t in setdiff(setdiff(tags, q_tags), vocab$tags)) {
-    flag(
-      "tags",
-      paste0("`", t, "` is not an approved tag (inst/cards/tags.yml).")
-    )
-  }
-  for (t in setdiff(unlist(meta$terms), names(vocab$terms))) {
-    flag(
-      "terms",
-      paste0("Term `", t, "` is not in the glossary (inst/cards/terms.yml).")
-    )
-  }
-  for (f in meta$followups) {
-    link <- f$link %||% ""
-    ok <- link %in% vocab$question_tags || link %in% features
-    if (!ok) {
-      flag(
-        "followup_link",
+  links <- vapply(meta$followups, \(f) f$link %||% "", "")
+  bad_links <- meta$followups[
+    !(links %in% vocab$question_tags | links %in% features)
+  ]
+  dplyr::bind_rows(
+    if (!grepl("[?]$", meta$title %||% "")) {
+      card_violation(
+        "title",
+        "`title:` must be the card's question, ending in `?`."
+      )
+    },
+    if (!identical(meta$image, paste0("card-thumbs/", id, ".png"))) {
+      card_violation(
+        "image",
         paste0(
-          "Follow-up \"",
-          f$text %||% f,
-          "\" must link to a registered `Question: <tag>` or a feature id."
+          "`image:` must be `card-thumbs/",
+          id,
+          ".png` (the id is the file name)."
         )
       )
-    }
-  }
+    },
+    if (length(strsplit(trimws(alt), "\\s+")[[1]]) < 8L) {
+      card_violation(
+        "image_alt",
+        "`image-alt:` must describe the figure in words (8 or more); search reads it."
+      )
+    },
+    if (!isTRUE(meta$status %in% card_status_values)) {
+      card_violation(
+        "status",
+        "`status:` must be sketch, investigation or graduated."
+      )
+    },
+    if (
+      identical(meta$status, "graduated") && !nzchar(meta$graduated_to %||% "")
+    ) {
+      card_violation(
+        "graduated_to",
+        "A graduated card names where it went in `graduated_to:`."
+      )
+    },
+    card_violation(
+      "question_tag",
+      paste0(
+        "`",
+        setdiff(q_tags, vocab$question_tags),
+        "` has no entry in inst/cards/questions.yml.",
+        recycle0 = TRUE
+      )
+    ),
+    card_violation(
+      "tags",
+      paste0(
+        "`",
+        setdiff(setdiff(tags, q_tags), vocab$tags),
+        "` is not an approved tag (inst/cards/tags.yml).",
+        recycle0 = TRUE
+      )
+    ),
+    card_violation(
+      "terms",
+      paste0(
+        "Term `",
+        setdiff(unlist(meta$terms), names(vocab$terms)),
+        "` is not in the glossary (inst/cards/terms.yml).",
+        recycle0 = TRUE
+      )
+    ),
+    card_violation(
+      "followup_link",
+      vapply(
+        bad_links,
+        \(f) {
+          paste0(
+            "Follow-up \"",
+            f$text %||% f,
+            "\" must link to a registered `Question: <tag>` or a feature id."
+          )
+        },
+        ""
+      )
+    )
+  )
+}
 
-  # ---- Code ----
-  body <- seq_along(lines) >= fm$body_start
-  in_chunk <- body & chunk_lines(lines)
-  code_rows <- which(in_chunk & !grepl("^\\s*```", lines))
-  code <- lines[code_rows]
+#' Required-call and thumbnail violations of a card's code
+#'
+#' @param code The card's code lines (chunk fences removed).
+#' @param path Path to the card `.qmd`.
+#' @param id The card id.
+#' @param root The checkout root.
+#' @param release The current data release date, or `NULL`.
+#' @param index Parsed `R/` functions ([r_function_index()]).
+#' @return Violations as from [card_violation()].
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' card_code_violations(
+#'   "x <- 1",
+#'   "card-x.qmd",
+#'   "x",
+#'   card_root(),
+#'   NULL,
+#'   list()
+#' )
+#' }
+card_code_violations <- function(code, path, id, root, release, index) {
   code_text <- paste(code, collapse = "\n")
-  has_thumb <- grepl("card_thumbnail(", code_text, fixed = TRUE)
-  if (!has_thumb) {
-    flag(
-      "no_figure",
-      "A card saves its figure with `card_thumbnail()`; no card is only a table."
-    )
-  }
-  if (!grepl("card_interactive(", code_text, fixed = TRUE)) {
-    flag(
-      "no_interactive",
-      "Show the interactive figure with `card_interactive()`."
-    )
-  }
-  if (!grepl("card_caption(", code_text, fixed = TRUE)) {
-    flag(
-      "release_date",
-      "Draw the source and data release into the figure with `card_caption()`."
-    )
-  }
-  if (!grepl("cfb2nfl.duckdb", code_text, fixed = TRUE)) {
-    flag(
-      "duckdb",
-      "Read the data from `cfb2nfl.duckdb` in the visible setup code."
-    )
-  }
-  if (has_thumb) {
-    fresh <- card_freshness(
-      path,
-      id,
-      dir = file.path(root, "vignettes", "card-thumbs"),
-      release = release,
-      index = index
-    )
-    msg <- switch(
-      fresh$status,
-      missing = "No thumbnail; render the card to save it.",
-      stale_code = "The card's code changed since its thumbnail was saved; re-render it.",
-      stale_r = paste0(
-        "R functions changed since the thumbnail was saved (",
-        and_join(fresh$changed),
-        "); re-render it."
-      ),
-      stale_data = "A newer data release is out; re-render the card to update its thumbnail.",
-      NULL
-    )
-    if (!is.null(msg)) {
-      flag(
-        "thumbnail",
-        msg,
-        severity = if (fresh$status == "stale_data") "note" else "error"
+  calls <- function(fn) grepl(fn, code_text, fixed = TRUE)
+  has_thumb <- calls("card_thumbnail(")
+  dplyr::bind_rows(
+    if (!has_thumb) {
+      card_violation(
+        "no_figure",
+        "A card saves its figure with `card_thumbnail()`; no card is only a table."
       )
+    },
+    if (!calls("card_interactive(")) {
+      card_violation(
+        "no_interactive",
+        "Show the interactive figure with `card_interactive()`."
+      )
+    },
+    if (!calls("card_caption(")) {
+      card_violation(
+        "release_date",
+        "Draw the source and data release into the figure with `card_caption()`."
+      )
+    },
+    if (!calls("cfb2nfl.duckdb")) {
+      card_violation(
+        "duckdb",
+        "Read the data from `cfb2nfl.duckdb` in the visible setup code."
+      )
+    },
+    if (has_thumb) {
+      card_thumbnail_violation(card_freshness(
+        path,
+        id,
+        dir = file.path(root, "vignettes", "card-thumbs"),
+        release = release,
+        index = index
+      ))
     }
+  )
+}
+
+#' Thumbnail violation from a card's freshness
+#'
+#' @param fresh A [card_freshness()] result: `status` and `changed`.
+#' @return Violations as from [card_violation()]: none when fresh, a `note`
+#'   for a newer data release, else an `error`.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' card_thumbnail_violation(list(status = "missing", changed = character()))
+#' }
+card_thumbnail_violation <- function(fresh) {
+  msg <- switch(
+    fresh$status,
+    missing = "No thumbnail; render the card to save it.",
+    stale_code = "The card's code changed since its thumbnail was saved; re-render it.",
+    stale_r = paste0(
+      "R functions changed since the thumbnail was saved (",
+      and_join(fresh$changed),
+      "); re-render it."
+    ),
+    stale_data = "A newer data release is out; re-render the card to update its thumbnail.",
+    NULL
+  )
+  if (is.null(msg)) {
+    return(NULL)
   }
-  for (k in seq_along(code)) {
-    i <- code_rows[k]
-    helper_def <- paste0(
-      "^\\s*(",
-      paste(card_shared_helpers, collapse = "|"),
-      ")\\s*(<-|=)\\s*function"
+  severity <- if (fresh$status == "stale_data") "note" else "error"
+  card_violation("thumbnail", msg, severity = severity)
+}
+
+#' Line and parsed-expression violations of a card's code
+#'
+#' Per line: a redefined shared helper, a stock palette that reuses the
+#' outcome colours, a pie chart. Over the parsed code: uncaptioned or
+#' unheaded `kable()` tables, typed numbers in titles and column names in
+#' figure or table text.
+#'
+#' @param code The card's code lines (chunk fences removed).
+#' @param code_rows Each code line's line number in the file.
+#' @return Violations as from [card_violation()].
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' card_expression_violations("ggplot2::coord_polar()", 10L)
+#' }
+card_expression_violations <- function(code, code_rows) {
+  helper_def <- paste0(
+    "^\\s*(",
+    paste(card_shared_helpers, collapse = "|"),
+    ")\\s*(<-|=)\\s*function"
+  )
+  # Viridis and the qualitative ColorBrewer sets reuse drafted green,
+  # undrafted purple or quarterback orange; sequential sets are fine.
+  stock <- "viridis|scale_(colour|color|fill)_brewer\\([^)]*(Dark2|Paired|Set1|Set2|Set3|Accent|Pastel1|Pastel2)"
+  # Amber reads as the quarterback orange on every card.
+  amber <- "(?i)#(b45309|f59e0b|d97706|fbbf24|f97316)\\b"
+  per_line <- lapply(seq_along(code), \(k) {
+    dplyr::bind_rows(
+      if (grepl(helper_def, code[k])) {
+        card_violation(
+          "helper_redefined",
+          "This redefines a shared helper in R/; call it instead.",
+          code_rows[k]
+        )
+      },
+      if (grepl(stock, code[k]) || grepl(amber, code[k], perl = TRUE)) {
+        card_violation(
+          "palette",
+          "Stock palette that reuses the outcome colours; use position_palette(), the team scales or greys.",
+          code_rows[k]
+        )
+      },
+      if (grepl("coord_polar|\\bpie\\(", code[k])) {
+        card_violation(
+          "pie_chart",
+          "No pie charts; use ordered horizontal bars.",
+          code_rows[k]
+        )
+      }
     )
-    if (grepl(helper_def, code[k])) {
-      flag(
-        "helper_redefined",
-        "This redefines a shared helper in R/; call it instead.",
-        i
-      )
-    }
-    # Viridis and the qualitative ColorBrewer sets reuse drafted green,
-    # undrafted purple or quarterback orange; sequential sets are fine.
-    stock <- "viridis|scale_(colour|color|fill)_brewer\\([^)]*(Dark2|Paired|Set1|Set2|Set3|Accent|Pastel1|Pastel2)"
-    # Amber reads as the quarterback orange on every card.
-    amber <- "(?i)#(b45309|f59e0b|d97706|fbbf24|f97316)\\b"
-    if (grepl(stock, code[k]) || grepl(amber, code[k], perl = TRUE)) {
-      flag(
-        "palette",
-        "Stock palette that reuses the outcome colours; use position_palette(), the team scales or greys.",
-        i
-      )
-    }
-    if (grepl("coord_polar|\\bpie\\(", code[k])) {
-      flag("pie_chart", "No pie charts; use ordered horizontal bars.", i)
-    }
-  }
+  })
   exprs <- tryCatch(parse(text = code, keep.source = FALSE), error = \(e) NULL)
-  if (!is.null(exprs)) {
+  dplyr::bind_rows(per_line, card_figure_text_violations(exprs))
+}
+
+#' Table and figure-text violations of parsed card code
+#'
+#' @param exprs Parsed card code, or `NULL` when it does not parse (no
+#'   violations).
+#' @return Violations as from [card_violation()].
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' card_figure_text_violations(parse(text = "knitr::kable(x)"))
+#' }
+card_figure_text_violations <- function(exprs) {
+  if (is.null(exprs)) {
+    return(NULL)
+  }
+  # Walk the parsed calls, so text built with paste() or ggtitle() and
+  # kable() headers are read too.
+  text <- figure_text(exprs)
+  column_like <- "\\b[a-z][a-z0-9]*_[a-z0-9_]+\\b"
+  dplyr::bind_rows(
     if (n_kable_without(exprs, "caption") > 0L) {
-      flag("kable_caption", "Every `kable()` needs a `caption`.")
-    }
+      card_violation("kable_caption", "Every `kable()` needs a `caption`.")
+    },
     if (n_kable_without(exprs, "col.names") > 0L) {
-      flag(
+      card_violation(
         "column_name",
         "Give every `kable()` reader-facing headers with `col.names`."
       )
-    }
-    # Walk the parsed calls, so text built with paste() or ggtitle() and
-    # kable() headers are read too.
-    text <- figure_text(exprs)
+    },
     if (any(grepl("[0-9]", text$titles))) {
-      flag(
+      card_violation(
         "numeric_title",
         "A number in a figure title or subtitle is typed in; compute it from the data."
       )
-    }
-    if (
-      any(grepl(
-        "\\b[a-z][a-z0-9]*_[a-z0-9_]+\\b",
-        c(text$labels, text$headers)
-      ))
-    ) {
-      flag(
+    },
+    if (any(grepl(column_like, c(text$labels, text$headers)))) {
+      card_violation(
         "column_name",
         "Figure or table text shows a column name; use a reader-facing label."
       )
     }
-  }
+  )
+}
 
-  # ---- Footer ----
-  # card_footer() returns markdown, so its chunk must print it as is.
+#' Footer, prose and em-dash violations of a card
+#'
+#' @param lines The card's lines.
+#' @param body Logical per line: after the front matter.
+#' @param in_chunk Logical per line: inside a code chunk.
+#' @return Violations as from [card_violation()].
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' lines <- c("---", "title: x?", "---", "Some prose.")
+#' card_layout_violations(lines, seq_along(lines) > 3, rep(FALSE, 4))
+#' }
+card_layout_violations <- function(lines, body, in_chunk) {
+  allowed <- grepl("^\\s*$|^#{1,6}\\s|^\\s*[-*+]\\s|^:::|^<!--", lines)
+  dplyr::bind_rows(
+    if (!card_has_footer(lines, body)) {
+      card_violation(
+        "footer",
+        "End with the template's footer chunk: `#| output: asis` and `cat(card_footer())`."
+      )
+    },
+    card_violation(
+      "prose",
+      "Cards carry no narrative prose; move it into the figure, its caption or a table.",
+      which(body & !in_chunk & !allowed)
+    ),
+    card_violation(
+      "em_dash",
+      "No em dashes.",
+      grep("\u2014", lines, fixed = TRUE)
+    )
+  )
+}
+
+#' Does a card end with the footer chunk printed as markdown?
+#'
+#' `card_footer()` returns markdown, so its chunk must set `output: asis`;
+#' an unclosed chunk runs to the end of the file and can't be the footer.
+#'
+#' @param lines The card's lines.
+#' @param body Logical per line: after the front matter.
+#' @return `TRUE` or `FALSE`.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' lines <- c("```{r}", "#| output: asis", "cat(card_footer())", "```")
+#' card_has_footer(lines, rep(TRUE, 4))
+#' }
+card_has_footer <- function(lines, body) {
   starts <- which(body & grepl("^\\s*```+\\s*\\{r", lines))
   footer_ok <- FALSE
   for (st in starts) {
     end <- st + which(grepl("^\\s*```+\\s*$", lines[-seq_len(st)]))[1]
-    # An unclosed chunk runs to the end of the file; it can't be a footer.
     unclosed <- is.na(end)
     if (unclosed) {
       end <- length(lines)
@@ -709,26 +897,7 @@ check_card_style <- function(
       footer_ok <- !unclosed && any(grepl("^#\\|\\s*output:\\s*asis", chunk))
     }
   }
-  if (!footer_ok) {
-    flag(
-      "footer",
-      "End with the template's footer chunk: `#| output: asis` and `cat(card_footer())`."
-    )
-  }
-
-  # ---- Text ----
-  allowed <- grepl("^\\s*$|^#{1,6}\\s|^\\s*[-*+]\\s|^:::|^<!--", lines)
-  for (i in which(body & !in_chunk & !allowed)) {
-    flag(
-      "prose",
-      "Cards carry no narrative prose; move it into the figure, its caption or a table.",
-      i
-    )
-  }
-  for (i in grep("\u2014", lines, fixed = TRUE)) {
-    flag("em_dash", "No em dashes.", i)
-  }
-  dplyr::bind_rows(no_violations(), found$rows)
+  footer_ok
 }
 
 #' Check every figure card

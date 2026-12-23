@@ -4,6 +4,111 @@
 # dependent variable directly — no further derivation at model time. NFL labels
 # are outcomes only, never model inputs (leakage; decision 0014).
 
+#' Map CFBD ids to the person their labels are built on
+#'
+#' A transfer's earlier id folds into his linked NFL id (decision 0057);
+#' every other id maps to itself.
+#'
+#' @param id_links Transfer id links ([link_transfer_ids()]): `playerId`,
+#'   `linked_id`; `NULL` or zero rows for none.
+#' @return A function from a character vector of ids to person ids.
+#' @family outcomes stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' links <- tibble::tibble(playerId = "4567218", linked_id = "4426338")
+#' transfer_person_map(links)(c("4567218", "1"))
+#' }
+transfer_person_map <- function(id_links) {
+  if (is.null(id_links) || nrow(id_links) == 0) {
+    return(identity)
+  }
+  function(id) {
+    dplyr::coalesce(id_links$linked_id[match(id, id_links$playerId)], id)
+  }
+}
+
+#' Matched early declarations as distinct person-draft-year pairs
+#'
+#' Feature F28 (decision 0072): unmatched declarations (no `playerId`) drop,
+#' and each id is folded to its person.
+#'
+#' @param declarations Matched declarations ([link_declarations()]):
+#'   `playerId`, `draft_year`; `NULL` or zero rows for none.
+#' @param to_person An id map ([transfer_person_map()]).
+#' @return A tibble of distinct `playerId`, `draft_year` (integer), or `NULL`
+#'   when there are no declarations.
+#' @family outcomes stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' decl <- tibble::tibble(playerId = c("1", NA), draft_year = c(2024, 2024))
+#' declared_person_years(decl, identity)
+#' }
+declared_person_years <- function(declarations, to_person) {
+  if (is.null(declarations)) {
+    return(NULL)
+  }
+  declarations <- dplyr::collect(declarations)
+  if (nrow(declarations) == 0) {
+    return(NULL)
+  }
+  declarations |>
+    dplyr::filter(!is.na(.data$playerId)) |>
+    dplyr::mutate(
+      playerId = to_person(.data$playerId),
+      draft_year = as.integer(.data$draft_year)
+    ) |>
+    dplyr::distinct(.data$playerId, .data$draft_year)
+}
+
+#' One display name per player for the outcome name guards
+#'
+#' The stat-line name first; a roster-only player is named by his latest
+#' roster row, else his latest pick. Players left without a name skip every
+#' name-guarded match.
+#'
+#' @param ps_pop Stat-line player-seasons: `playerId`, `player`.
+#' @param roster Optional roster: `playerId`, `season`, `first_name`,
+#'   `last_name`.
+#' @param picks_nfl Bridged picks: `playerId`, `year`, optional `name`.
+#' @return A tibble of distinct `playerId`, `player`.
+#' @family outcomes stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' outcomes_player_names(
+#'   load_fixture("ps_pop"),
+#'   load_fixture("roster_enrolled"),
+#'   load_fixture("picks_nfl")
+#' )
+#' }
+outcomes_player_names <- function(ps_pop, roster, picks_nfl) {
+  has_roster_names <- !is.null(roster) &&
+    all(c("first_name", "last_name") %in% names(roster))
+  roster_names <- if (has_roster_names) {
+    roster |>
+      dplyr::filter(!is.na(.data$first_name), !is.na(.data$last_name)) |>
+      dplyr::arrange(dplyr::desc(.data$season)) |>
+      dplyr::transmute(
+        .data$playerId,
+        player = paste(.data$first_name, .data$last_name)
+      )
+  }
+  pick_names <- if ("name" %in% names(picks_nfl)) {
+    picks_nfl |>
+      dplyr::filter(!is.na(.data$playerId), !is.na(.data$name)) |>
+      dplyr::arrange(dplyr::desc(.data$year)) |>
+      dplyr::transmute(.data$playerId, player = .data$name)
+  }
+  dplyr::bind_rows(
+    dplyr::distinct(ps_pop, .data$playerId, .data$player),
+    roster_names,
+    pick_names
+  ) |>
+    dplyr::distinct(.data$playerId, .keep_all = TRUE)
+}
+
 #' Build the person-period outcome table
 #'
 #' Assembles the modeling labels at the player-season grain. Given `roster`,
@@ -146,12 +251,9 @@ build_outcomes <- function(
   # transfer's earlier id folded into his NFL id (decision 0057).
   row_ids <- outcomes_backbone(ps_pop, roster, career) |>
     dplyr::select("playerId", "season")
-  row_ids$person_identifier <- row_ids$playerId
+  to_person <- transfer_person_map(id_links)
+  row_ids$person_identifier <- to_person(row_ids$playerId)
   if (!is.null(id_links) && nrow(id_links) > 0) {
-    to_person <- function(id) {
-      dplyr::coalesce(id_links$linked_id[match(id, id_links$playerId)], id)
-    }
-    row_ids$person_identifier <- to_person(row_ids$playerId)
     # One person on two rows in a season is two people, not a transfer.
     stopifnot(!anyDuplicated(row_ids[c("person_identifier", "season")]))
     ps_pop$playerId <- to_person(ps_pop$playerId)
@@ -173,50 +275,16 @@ build_outcomes <- function(
   }
   # Early declarations (decision 0072 / feature F28): matched (person, draft
   # year) pairs; the folded id is the person the labels are built on.
-  has_decls <- !is.null(declarations) && nrow(dplyr::collect(declarations)) > 0
-  if (has_decls) {
-    declared <- dplyr::collect(declarations) |>
-      dplyr::filter(!is.na(.data$playerId)) |>
-      dplyr::mutate(draft_year = as.integer(.data$draft_year))
-    if (!is.null(id_links) && nrow(id_links) > 0) {
-      declared$playerId <- to_person(declared$playerId)
-    }
-    declared <- dplyr::distinct(declared, .data$playerId, .data$draft_year)
-    decl_lo <- min(declared$draft_year)
-    decl_hi <- max(declared$draft_year)
-  } else {
-    declared <- NULL
-    decl_lo <- NA_integer_
-    decl_hi <- NA_integer_
-  }
+  declared <- declared_person_years(declarations, to_person)
+  has_decls <- !is.null(declared)
+  decl_lo <- if (has_decls) min(declared$draft_year) else NA_integer_
+  decl_hi <- if (has_decls) max(declared$draft_year) else NA_integer_
 
-  backbone <- outcomes_backbone(ps_pop, roster, career)
-
-  # A roster-only player has no stat-line name: the roster names him, else a
-  # pick on his id. Rows left without a name skip every name-guarded match.
-  roster_names <- if (
-    !is.null(roster) && all(c("first_name", "last_name") %in% names(roster))
-  ) {
-    roster |>
-      dplyr::filter(!is.na(.data$first_name), !is.na(.data$last_name)) |>
-      dplyr::arrange(dplyr::desc(.data$season)) |>
-      dplyr::transmute(
-        .data$playerId,
-        player = paste(.data$first_name, .data$last_name)
-      )
-  }
-  player_names <- dplyr::bind_rows(
-    dplyr::distinct(ps_pop, .data$playerId, .data$player),
-    roster_names,
-    if ("name" %in% names(picks_nfl)) {
-      picks_nfl |>
-        dplyr::filter(!is.na(.data$playerId), !is.na(.data$name)) |>
-        dplyr::arrange(dplyr::desc(.data$year)) |>
-        dplyr::transmute(.data$playerId, player = .data$name)
-    }
-  ) |>
-    dplyr::distinct(.data$playerId, .keep_all = TRUE)
-  backbone <- dplyr::left_join(backbone, player_names, by = "playerId")
+  backbone <- outcomes_backbone(ps_pop, roster, career) |>
+    dplyr::left_join(
+      outcomes_player_names(ps_pop, roster, picks_nfl),
+      by = "playerId"
+    )
 
   players <- backbone |>
     dplyr::group_by(.data$playerId) |>

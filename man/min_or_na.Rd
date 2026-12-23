@@ -35,6 +35,7 @@ Other outcomes stage:
 \code{\link[=career_end_status]{career_end_status()}},
 \code{\link[=career_endings]{career_endings()}},
 \code{\link[=declared_or_clock_eligible]{declared_or_clock_eligible()}},
+\code{\link[=declared_person_years]{declared_person_years()}},
 \code{\link[=eligible_rows]{eligible_rows()}},
 \code{\link[=ending_hazards]{ending_hazards()}},
 \code{\link[=ending_incidence]{ending_incidence()}},
@@ -42,7 +43,9 @@ Other outcomes stage:
 \code{\link[=ending_multinom]{ending_multinom()}},
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}},
+\code{\link[=outcomes_player_names]{outcomes_player_names()}},
 \code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}},
+\code{\link[=transfer_person_map]{transfer_person_map()}},
 \code{\link[=with_person_id]{with_person_id()}}
 }
 \concept{outcomes stage}

@@ -892,46 +892,11 @@ parse_query_joins <- function(queries) {
       if (grepl("\\bJOIN\\b", line, ignore.case = TRUE)) {
         active <- TRUE
       }
-      # FROM/JOIN <table> [AS] [alias], so a pair's alias resolves to a table
-      alias_matches <- regmatches(
-        line,
-        gregexec(
-          "(?i)\\b(?:FROM|JOIN)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s+(?:AS\\s+)?([A-Za-z_][A-Za-z0-9_]*))?",
-          line,
-          perl = TRUE
-        )
-      )
-      if (length(alias_matches) && is.matrix(alias_matches[[1]])) {
-        for (j in seq_len(ncol(alias_matches[[1]]))) {
-          m <- alias_matches[[1]][, j]
-          if (
-            length(m) >= 3 &&
-              nzchar(m[3]) &&
-              !toupper(m[3]) %in%
-                c("ON", "WHERE", "GROUP", "ORDER", "LEFT", "INNER", "SET", "AS")
-          ) {
-            aliases[[m[3]]] <- m[2]
-          }
-        }
-      }
+      aliases <- utils::modifyList(aliases, sql_line_aliases(line))
       if (!active) {
         next
       }
-      m <- regmatches(
-        line,
-        regexec(
-          "([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)",
-          line
-        )
-      )[[1]]
-      if (length(m) == 5) {
-        pairs[[length(pairs) + 1]] <- tibble::tibble(
-          a_table = aliases[[m[2]]] %||% m[2],
-          a_col = m[3],
-          b_table = aliases[[m[4]]] %||% m[4],
-          b_col = m[5]
-        )
-      }
+      pairs[[length(pairs) + 1]] <- sql_line_join_pair(line, aliases)
       if (grepl(";", line)) {
         active <- FALSE
       }
@@ -946,6 +911,67 @@ parse_query_joins <- function(queries) {
     ))
   }
   dplyr::bind_rows(pairs)
+}
+
+#' Table aliases declared on one SQL line
+#'
+#' Reads `FROM|JOIN <table> [AS] [alias]`, so a join pair's alias resolves to
+#' its table.
+#'
+#' @param line One line of SQL.
+#' @return A named list: alias -> table name (empty when none).
+#' @family explorer assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' sql_line_aliases("FROM plays p JOIN games AS g")
+#' }
+sql_line_aliases <- function(line) {
+  hits <- regmatches(
+    line,
+    gregexec(
+      "(?i)\\b(?:FROM|JOIN)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s+(?:AS\\s+)?([A-Za-z_][A-Za-z0-9_]*))?",
+      line,
+      perl = TRUE
+    )
+  )[[1]]
+  if (!is.matrix(hits) || nrow(hits) < 3) {
+    return(list())
+  }
+  keywords <- c("ON", "WHERE", "GROUP", "ORDER", "LEFT", "INNER", "SET", "AS")
+  keep <- nzchar(hits[3, ]) & !toupper(hits[3, ]) %in% keywords
+  as.list(stats::setNames(hits[2, keep], hits[3, keep]))
+}
+
+#' The join pair on one SQL line
+#'
+#' @param line One line of SQL.
+#' @param aliases Named list of alias -> table ([sql_line_aliases()]).
+#' @return A one-row tibble (`a_table`, `a_col`, `b_table`, `b_col`), or
+#'   `NULL` when the line has no `<a>.<x> = <b>.<y>` comparison.
+#' @family explorer assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' sql_line_join_pair("ON p.gameId = g.id", list(p = "plays", g = "games"))
+#' }
+sql_line_join_pair <- function(line, aliases) {
+  m <- regmatches(
+    line,
+    regexec(
+      "([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)",
+      line
+    )
+  )[[1]]
+  if (length(m) != 5) {
+    return(NULL)
+  }
+  tibble::tibble(
+    a_table = aliases[[m[2]]] %||% m[2],
+    a_col = m[3],
+    b_table = aliases[[m[4]]] %||% m[4],
+    b_col = m[5]
+  )
 }
 
 #' Read the feature and label definitions
