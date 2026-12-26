@@ -85,74 +85,6 @@ test_that("contract_forecast_risk_set checks the count, keys and flag", {
 
 # ---- folds, the naive baseline and the scores (issue #230, decision 0074) ----
 
-synth_risk_set <- function(n = 400, seed = 1) {
-  set.seed(seed)
-  teams <- c("Alpha", "Bravo", "Charlie", "Delta")
-  tibble::tibble(
-    playerId = as.character(seq_len(n)),
-    season = sample(2014:2025, n, TRUE),
-    position_group = sample(
-      c("Quarterback", "Running Back", "Line"),
-      n,
-      TRUE
-    ),
-    recruiting_status = sample(c("rated", "unrated", "absent"), n, TRUE),
-    hs_stars = sample(c(NA, 2:5), n, TRUE, prob = c(0.3, rep(0.175, 4))),
-    tier = sample(1:3, n, TRUE),
-    team = sample(teams, n, TRUE),
-    eligible_season_index = sample(1:4, n, TRUE),
-    draft_eligible = TRUE,
-    left_data = FALSE
-  ) |>
-    dplyr::arrange(.data$playerId, .data$season)
-}
-
-# The observed-outcome table the folds join: draft_year = season + 1, and the
-# truth leans on stars and team so the fit has something to find.
-synth_outcomes <- function(risk_set, seed = 2) {
-  set.seed(seed)
-  risk_set |>
-    dplyr::mutate(
-      draft_year = .data$season + 1L,
-      person_identifier = .data$playerId,
-      eligible_season_index = .data$eligible_season_index,
-      outcome_observed_next_draft = .data$draft_year <= 2026L,
-      outcome_drafted_next_draft = dplyr::if_else(
-        .data$outcome_observed_next_draft,
-        (dplyr::coalesce(.data$hs_stars, 0L) >= 3L &
-          .data$team %in% c("Alpha", "Bravo")) &
-          runif(dplyr::n()) < 0.5,
-        NA
-      ),
-      outcome_national_football_league_entry_next_draft = .data$outcome_drafted_next_draft,
-      outcome_signed_undrafted_free_agent_next_draft = dplyr::if_else(
-        .data$outcome_observed_next_draft,
-        !(.data$outcome_drafted_next_draft %in% TRUE) &
-          .data$team == "Charlie" &
-          runif(dplyr::n()) < 0.4,
-        NA
-      ),
-      outcome_draft_round_group_next_draft = dplyr::case_when(
-        !.data$outcome_observed_next_draft ~ NA_character_,
-        .data$outcome_drafted_next_draft %in% TRUE ~ "round_1",
-        TRUE ~ "undrafted"
-      )
-    ) |>
-    # The exit model's response, set after the labels it reads.
-    dplyr::mutate(
-      status_end_of_season = dplyr::case_when(
-        !.data$outcome_observed_next_draft ~ "censored",
-        .data$outcome_drafted_next_draft %in% TRUE ~ "drafted",
-        .data$outcome_signed_undrafted_free_agent_next_draft %in% TRUE ~
-          "signed_undrafted_free_agent",
-        stats::runif(dplyr::n()) < 0.05 ~ "left_data",
-        stats::runif(dplyr::n()) < 0.5 ~ "continuing",
-        TRUE ~ "final_roster_season_without_national_football_league_entry"
-      )
-    ) |>
-    dplyr::select(-"left_data")
-}
-
 test_that("build_forecast_folds splits on draft_year and no row straddles", {
   risk <- synth_risk_set(60)
   oc <- synth_outcomes(risk)
@@ -195,27 +127,6 @@ test_that("build_forecast_folds leaves unobserved rows out of both sides", {
 
 # ---- the exit model (stage 1, F17, decision 0076) --------------------------
 
-synth_exit_world <- function(n = 600, seed = 1) {
-  risk <- synth_risk_set(n, seed)
-  list(risk = risk, outcomes = synth_outcomes(risk, seed + 1L))
-}
-
-synth_exit_rows <- function(n = 600, seed = 1) {
-  world <- synth_exit_world(n, seed)
-  world$risk |>
-    dplyr::inner_join(
-      dplyr::select(
-        world$outcomes,
-        "playerId",
-        "season",
-        "status_end_of_season",
-        "draft_year"
-      ),
-      by = c("playerId", "season")
-    ) |>
-    build_exit_state_rows()
-}
-
 synth_model_table <- function(risk) {
   dplyr::select(risk, -"draft_eligible", -"left_data", -"eligible_season_index")
 }
@@ -246,50 +157,6 @@ test_that("build_exit_state_rows drops censoring and labels the five states", {
     folded,
     -status_end_of_season
   )))
-})
-
-test_that("the exit model gives every row a distribution that sums to 1", {
-  rows <- synth_exit_rows()
-  train <- dplyr::filter(rows, .data$draft_year < 2025L)
-  test <- dplyr::filter(rows, .data$draft_year == 2025L)
-  # Every group is far below the merge threshold here, so the whole fit is one
-  # Other group: the merge rule is what carries the fixtures.
-  fit <- fit_exit_model(train, min_fit_rows = 20L)
-  expect_equal(unique(fit$groups$model_group), "Other")
-  probs <- predict_exit_model(fit, test)
-  expect_equal(names(probs), exit_states())
-  expect_true(all(abs(rowSums(probs) - 1) < 1e-8))
-  expect_true(all(as.matrix(probs) >= 0 & as.matrix(probs) <= 1))
-})
-
-test_that("predict_exit_model scores unseen levels at the reference", {
-  rows <- synth_exit_rows(800)
-  train <- dplyr::filter(rows, .data$draft_year < 2025L)
-  test <- dplyr::filter(rows, .data$draft_year == 2025L)
-  fit <- fit_exit_model(train, min_fit_rows = 20L)
-  new <- test[1:4, ]
-  new$team <- "Zulu"
-  unseen <- predict_exit_model(fit, new)
-  expect_true(all(is.finite(as.matrix(unseen))))
-  # A position group the fit never met lands on Other, not an error.
-  other <- test[1:2, ]
-  other$position_group <- "Long snapper"
-  expect_true(all(is.finite(as.matrix(predict_exit_model(fit, other)))))
-  # An unseen level scores as the fit's reference level, not another team.
-  new$team <- fit$fits[["Other"]]$levels$team[1L]
-  expect_equal(predict_exit_model(fit, new), unseen)
-})
-
-test_that("the additive variant fits and is not identical to the full one", {
-  rows <- synth_exit_rows(800)
-  train <- dplyr::filter(rows, .data$draft_year < 2025L)
-  test <- dplyr::filter(rows, .data$draft_year == 2025L)
-  full <- fit_exit_model(train, variant = "full", min_fit_rows = 20L)
-  add <- fit_exit_model(train, variant = "additive", min_fit_rows = 20L)
-  p_full <- predict_exit_model(full, test)
-  p_add <- predict_exit_model(add, test)
-  expect_true(all(abs(rowSums(p_add) - 1) < 1e-8))
-  expect_false(isTRUE(all.equal(p_full, p_add, tolerance = 1e-6)))
 })
 
 test_that("exit_metrics reads the joint loss, the exits and the ranking", {

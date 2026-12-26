@@ -1061,14 +1061,14 @@ acceptance criteria.
   - [ ] Reader-facing outputs survive the refactor: every card URL (and
     alias) resolves, each card's computed numbers and figure match the
     pre-refactor render or the diff is reviewed, every man page keeps its
-    example, and `fit_draft_model()` and `fit_exit_model()` reproduce the
+    example, and `fit_draft_model()` and `fit_exit_workflow()` reproduce the
     pre-refactor out-of-time metrics on the same split.
   - [ ] Modeling functions take the **formula** (and the model spec, e.g.
     family, engine, weights, the time split) as arguments, so one function
     returns the same type for any data frame that carries the formula's
     columns: the same function piped the same data with a different
     formula, or different data with the same formula, gives comparable
-    fits (`fit_draft_model()` and `fit_exit_model()` stop building their
+    fits (`fit_draft_model()` and `fit_exit_workflow()` stop building their
     formulas internally). It validates that the formula's variables exist
     in the data and the out-of-time guard still holds.
   - [ ] Every example and test runs on real data, a fixture slice of the

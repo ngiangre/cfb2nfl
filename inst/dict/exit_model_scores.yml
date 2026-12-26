@@ -26,7 +26,7 @@ columns:
     description: >
       Which model was scored: full (the shipped model) or additive (the
       season-term ablation, reported as a diagnostic and not a gate).
-    provenance: derived (fit_exit_model())
+    provenance: derived (fit_exit_workflow())
   - name: scope
     type: string
     description: pooled (every scored row of the fold) or position_group (one group's rows).
