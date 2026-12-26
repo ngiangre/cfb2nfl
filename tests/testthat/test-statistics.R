@@ -238,11 +238,11 @@ test_that("build_statistic_player_game tolerates a season with no compound stats
     team = "GNB",
     opponent = "CHI",
     offense_snaps = 10L,
-    offense_pct = "100%",
+    offense_pct = 1,
     defense_snaps = 0L,
-    defense_pct = "0%",
+    defense_pct = 0,
     st_snaps = 0L,
-    st_pct = "0%"
+    st_pct = 0
   ))
   out <- build_statistic_player_game(empty_gps, snaps)
   expect_true(all(out$league == "national_football_league"))

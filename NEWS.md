@@ -3,7 +3,8 @@
 - Code is now linted in CI (`lint.yaml`, blocking): a `.lintr` enables only
   semantic linters (undesirable functions such as `sapply`/`library`, the
   `<<-` and `:::` operators, cyclomatic complexity); air still owns formatting
-  (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274)). To pass it,
+  (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274); decision
+  [0078](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0078-semantic-linting.md)). To pass it,
   `<<-` is replaced by explicit environments, the tests read Rd pages without
   `tools:::` internals, and `check_card_style()`, `build_outcomes()`,
   `name_variant()` and `parse_query_joins()` are split into smaller helpers
