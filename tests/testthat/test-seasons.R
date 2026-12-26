@@ -632,11 +632,11 @@ test_that("refresh_nfl_statistic_player_game splices the NFL seasons", {
     team = "GNB",
     opponent = "CHI",
     offense_snaps = 10L,
-    offense_pct = "100%",
+    offense_pct = 1,
     defense_snaps = 0L,
-    defense_pct = "0%",
+    defense_pct = 0,
     st_snaps = 0L,
-    st_pct = "0%"
+    st_pct = 0
   )
   arrow::write_parquet(snaps, "data/nfl_snap_counts.parquet")
   old <- data.frame(

@@ -284,7 +284,7 @@ build_statistic_player_game <- function(game_player_stats, nfl_snap_counts) {
       compound_player_statistics[[stat_type]]
     )
     parts[[stat_type]] <- slice |>
-      dplyr::inner_join(lookup, by = "stat", multiple = "all")
+      dplyr::inner_join(lookup, by = "stat", relationship = "many-to-many")
   }
   # bind_rows(list()) is a 0-row, 0-col tibble (not NULL), so the empty
   # fallback must fire on row count: a season with no compound statistics
@@ -397,7 +397,7 @@ build_statistic_team_game <- function(game_team_stats) {
     spec <- compound_team_statistics[[category]]
     lookup <- compound_lookup(slice$stat, paste0(spec[1], "_", spec[2:3]))
     parts[[category]] <- slice |>
-      dplyr::inner_join(lookup, by = "stat", multiple = "all") |>
+      dplyr::inner_join(lookup, by = "stat", relationship = "many-to-many") |>
       dplyr::mutate(statistic_category = statistic_name(.env$category))
   }
   compound <- dplyr::bind_rows(parts) %||%
