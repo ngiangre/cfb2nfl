@@ -417,90 +417,166 @@ exit_model_frame <- function(rows) {
   )
 }
 
-#' Map unseen factor levels onto the training reference
+#' The exit model's recipe
 #'
-#' A level the training data never saw enters with all its dummies zero, so it
-#' is scored as the reference level rather than erroring or borrowing another
-#' level's effect.
+#' The recipe behind [fit_exit_workflow()]: the same design the hand-written
+#' formulas of decision 0076 produce. Categorical terms (`team`, `tier`,
+#' `recruiting_status`, and for `full` the season clock as a factor) become
+#' treatment dummies with the alphabetically first level as the reference, a
+#' level unseen in training lands on that reference (`step_novel()` makes a
+#' dummy that `step_zv()` then drops, so an unseen team scores as every dummy
+#' zero), and `full` interacts the star rating with the season dummies. The
+#' `additive` variant enters the clock as a capped number with no interaction.
 #'
-#' @param x The values to align.
-#' @param train_levels The levels the fit stored.
-#'
-#' @return `x` as a factor over `train_levels`.
-#' @family model stage
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' align_levels(c("Alpha", "Zulu"), c("Alpha", "Bravo"))
-#' }
-align_levels <- function(x, train_levels) {
-  x <- as.character(x)
-  unseen <- !x %in% train_levels
-  x[unseen] <- train_levels[1L]
-  factor(x, levels = train_levels)
-}
-
-#' Fit the exit model
-#'
-#' One `nnet::multinom` per position group (decision 0076): the states are
-#' mutually exclusive, so a joint fit replaces the per-rung binomials (a round
-#' 1 pick was positive for several rungs at once). Every term is fully
-#' interacted with the position group by fitting each group separately. Groups
-#' thinner than `min_group` training rows merge into `Other`; a merged or tiny
-#' group that cannot carry a fit is predicted at its training share instead,
-#' and the states a group never sees are reported rather than guessed. The
-#' `full` variant enters the season clock as a factor and interacts it with
-#' the star rating (a five-star's edge may fade as eligibility runs out); the
-#' `additive` variant enters the clock as a capped number with no interaction
-#' and exists to show the season-varying terms earn their place.
-#'
-#' @param train The training rows: the state rows ([build_exit_state_rows()])
-#'   of every season whose label settled before the fold's draft class.
+#' @param data The group's training rows from [exit_workflow_frame()].
 #' @param variant `full` (the scored model) or `additive` (the ablation).
-#' @param min_group Position groups below this many training rows merge into
-#'   `Other`. Measured on the 2013-2026 risk set: the smallest group trains on
-#'   2,698 rows, so no group merges today (decision 0076).
-#' @param min_fit_rows A group with fewer rows than this is predicted at its
-#'   training share rather than fitted.
-#' @param decay The `nnet` weight decay, fixed across folds so they are
-#'   comparable. Measured on the 2022 fold: 0.001 1.03, 0.01 0.95, 0.05 0.91,
-#'   0.2 0.88, 0.5 0.87, 1 0.86, 2 0.86, 10 0.87 (out-of-time log loss), so 1
-#'   sits on the plateau and fits in about half the time (decision 0076).
-#' @param maxit The optimiser's iteration cap.
 #'
-#' @return A `cfb_exit_model`: the per-group fits, the group map, the states
-#'   each group's training saw and the states it never saw.
+#' @return An unprepared [recipes::recipe()].
 #' @family model stage
 #' @export
 #' @examples
 #' \dontrun{
-#' folded <- forecast_folded_rows(
+#' rows <- build_exit_state_rows(forecast_folded_rows(
 #'   load_fixture("model_table"),
 #'   load_fixture("person_season"),
 #'   load_fixture("outcomes")
-#' )
-#' fit_exit_model(build_exit_state_rows(folded))$groups
+#' ))
+#' exit_recipe(exit_workflow_frame(rows))
 #' }
-fit_exit_model <- function(
-  train,
-  variant = c("full", "additive"),
-  min_group = 1000L,
-  min_fit_rows = 50L,
-  decay = 1,
-  maxit = 200L
-) {
+exit_recipe <- function(data, variant = c("full", "additive")) {
   variant <- match.arg(variant)
+  rlang::check_installed(c("recipes"), reason = "for the exit workflow.")
+  if (variant == "full") {
+    recipes::recipe(
+      state ~ team + tier + recruiting_status + hs_stars + season_factor,
+      data = data
+    ) |>
+      recipes::step_novel(recipes::all_nominal_predictors()) |>
+      recipes::step_dummy(recipes::all_nominal_predictors()) |>
+      recipes::step_zv(recipes::all_predictors()) |>
+      recipes::step_interact(
+        ~ hs_stars:tidyselect::starts_with("season_factor_")
+      )
+  } else {
+    recipes::recipe(
+      state ~ team + tier + recruiting_status + hs_stars + season_index,
+      data = data
+    ) |>
+      recipes::step_novel(recipes::all_nominal_predictors()) |>
+      recipes::step_dummy(recipes::all_nominal_predictors()) |>
+      recipes::step_zv(recipes::all_predictors())
+  }
+}
+
+#' The exit workflow's model frame
+#'
+#' [exit_model_frame()] with the categorical columns as character (so each
+#' group's recipe sees only the levels its own rows carry), the position group
+#' the fits split on, and the `state` response when the rows carry one.
+#'
+#' @param rows Rows with the risk-set feature columns, and optionally `state`.
+#'
+#' @return A tibble: `position_group`, the encoded features and, when `rows`
+#'   has it, `state` as a factor over [exit_states()].
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' rows <- build_exit_state_rows(forecast_folded_rows(
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
+#' ))
+#' head(exit_workflow_frame(rows))
+#' }
+exit_workflow_frame <- function(rows) {
+  frame <- exit_model_frame(rows)
+  frame$season_factor <- as.character(frame$season_factor)
+  if ("state" %in% names(rows)) {
+    frame$state <- factor(as.character(rows$state), levels = exit_states())
+  }
+  frame
+}
+
+#' The exit model's parsnip specification
+#'
+#' A multinomial logit on the `nnet` engine. `penalty` is nnet's weight decay
+#' (`decay`); the default is the plateau measured in decision 0076.
+#'
+#' @param penalty The weight decay, fixed across folds so they are comparable.
+#' @param maxit The optimiser's iteration cap.
+#'
+#' @return A [parsnip::multinom_reg()] specification.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' exit_model_spec()
+#' }
+exit_model_spec <- function(penalty = 1, maxit = 200L) {
+  rlang::check_installed("parsnip", reason = "for the exit workflow.")
+  parsnip::multinom_reg(penalty = penalty) |>
+    parsnip::set_engine("nnet", MaxNWts = 1e6, maxit = maxit, trace = FALSE) |>
+    parsnip::set_mode("classification")
+}
+
+#' Fit the exit model as one tidymodels workflow per position group
+#'
+#' One multinomial fit per position group (decisions 0076 and 0079): the
+#' states are mutually exclusive, so a joint fit replaces per-rung binomials,
+#' and fitting each group separately interacts every term with the group. The
+#' recipe and the model specification are arguments, so one function serves
+#' the `full` and `additive` designs and any later feature set or engine.
+#' Groups thinner than `min_group` training rows merge
+#' into `Other`; a group with fewer than `min_fit_rows` rows, fewer than two
+#' observed states, no `continuing` state, or a failed fit is predicted at its
+#' training share instead.
+#'
+#' @param train The training rows ([build_exit_state_rows()]), with `state`.
+#' @param recipe_fn A function of one group's training frame
+#'   ([exit_workflow_frame()]) returning an unprepared recipe (default
+#'   [exit_recipe()], the `full` design). It must predict `state`.
+#' @param spec A parsnip classification specification (default
+#'   [exit_model_spec()]).
+#' @param min_group Position groups below this many training rows merge into
+#'   `Other`.
+#' @param min_fit_rows A group with fewer rows than this is predicted at its
+#'   training share rather than fitted.
+#'
+#' @return A `cfb_exit_workflow`: the per-group fits (a fitted workflow, or a
+#'   constant share), the group map, the states and the states each group
+#'   never saw.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' rows <- build_exit_state_rows(forecast_folded_rows(
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
+#' ))
+#' fit_exit_workflow(rows, min_group = 1L, min_fit_rows = 5L)$groups
+#' }
+fit_exit_workflow <- function(
+  train,
+  recipe_fn = exit_recipe,
+  spec = exit_model_spec(),
+  min_group = 1000L,
+  min_fit_rows = 50L
+) {
+  rlang::check_installed(
+    c("recipes", "parsnip", "workflows"),
+    reason = "for the exit workflow."
+  )
   if (!"state" %in% names(train)) {
     cli::cli_abort(c(
-      "{.fn fit_exit_model} needs {.val state}:",
+      "{.fn fit_exit_workflow} needs {.val state}:",
       "i" = "Build the response with {.fn build_exit_state_rows} first."
     ))
   }
-  frame <- exit_model_frame(train)
-  frame$state <- factor(as.character(train$state), levels = exit_states())
+  frame <- exit_workflow_frame(train)
   na_cols <- names(frame)[vapply(frame, anyNA, logical(1))]
   if (length(na_cols)) {
-    # multinom drops NA rows silently; refuse rather than lose rows.
     cli::cli_abort("Missing values in {.val {na_cols}} would drop rows.")
   }
   sizes <- table(frame$position_group)
@@ -518,75 +594,42 @@ fit_exit_model <- function(
   frame$model_group <- groups$model_group[
     match(frame$position_group, groups$position_group)
   ]
-  form <- if (variant == "full") {
-    stats::as.formula(
-      "state ~ team + tier + recruiting_status + hs_stars + season_factor +
-       hs_stars:season_factor"
-    )
-  } else {
-    stats::as.formula(
-      "state ~ team + tier + recruiting_status + hs_stars + season_index"
-    )
+  constant <- function(share, n) {
+    list(kind = "constant", share = share, states = names(share), n = n)
   }
-  factor_cols <- c("team", "tier", "recruiting_status", "season_factor")
   fit_one <- function(rows) {
-    rows <- droplevels(rows)
-    rows[factor_cols] <- lapply(rows[factor_cols], factor)
-    levels <- lapply(rows[factor_cols], levels)
-    seen <- levels(droplevels(rows$state))
+    rows$state <- droplevels(rows$state)
+    seen <- levels(rows$state)
     share <- prop.table(table(rows$state))
     if (
       nrow(rows) < min_fit_rows ||
         length(seen) < 2L ||
         !"continuing" %in% seen
     ) {
-      return(list(
-        kind = "constant",
-        share = share,
-        levels = levels,
-        states = names(share),
-        n = nrow(rows)
-      ))
+      return(constant(share, nrow(rows)))
     }
+    wf <- workflows::workflow() |>
+      workflows::add_recipe(recipe_fn(rows)) |>
+      workflows::add_model(spec)
     fit <- tryCatch(
-      suppressWarnings(nnet::multinom(
-        form,
-        data = rows,
-        MaxNWts = 1e6,
-        decay = decay,
-        maxit = maxit,
-        trace = FALSE
-      )),
+      suppressWarnings(parsnip::fit(wf, data = rows)),
       error = function(e) NULL
     )
     if (is.null(fit)) {
-      return(list(
-        kind = "constant",
-        share = share,
-        levels = levels,
-        states = names(share),
-        n = nrow(rows)
-      ))
+      return(constant(share, nrow(rows)))
     }
-    list(
-      kind = "multinom",
-      fit = fit,
-      levels = levels,
-      states = seen,
-      n = nrow(rows)
-    )
+    list(kind = "workflow", fit = fit, states = seen, n = nrow(rows))
   }
   fits <- lapply(split(frame, frame$model_group), fit_one)
   state_levels <- exit_states()
   missing_states <- purrr::map_dfr(names(fits), function(g) {
-    seen <- fits[[g]]$states
     tibble::tibble(
       model_group = g,
-      state = setdiff(state_levels, seen)
+      state = setdiff(state_levels, fits[[g]]$states)
     )
   })
   cli::cli_inform(
-    "Fitted the {.val {variant}} exit model on {sum(sizes)} row{?s} in
+    "Fitted the exit workflow on {sum(sizes)} row{?s} in
      {length(fits)} position group{?s}."
   )
   structure(
@@ -594,44 +637,47 @@ fit_exit_model <- function(
       fits = fits,
       groups = groups,
       states = state_levels,
-      variant = variant,
-      formula = form,
-      min_group = min_group,
-      decay = decay,
       missing_states = missing_states
     ),
-    class = "cfb_exit_model"
+    class = "cfb_exit_workflow"
   )
 }
 
-#' Predict from a fitted exit model
+#' Predict from a fitted exit workflow
 #'
-#' Scores rows with the fold's fitted exit model, one probability per state
-#' that sum to 1. Each row is scored by its own position group's fit (or
-#' `Other` for a group the fit never met); an unseen team, tier or clock level
-#' is scored as the training reference ([align_levels()]). A state a group's
-#' training never saw keeps probability 0: the model cannot predict what it
-#' never observed.
+#' Scores rows with [fit_exit_workflow()]'s per-group fits, one probability
+#' per state summing to 1. A group the fit never met scores with `Other`; a
+#' state a group never saw keeps probability 0.
 #'
-#' @param fit A fit from [fit_exit_model()].
+#' @param fit A fit from [fit_exit_workflow()].
 #' @param new The rows to score, with the risk-set feature columns.
 #'
-#' @return A tibble with one column per state ([exit_states()]).
+#' @return A tibble with one column per state ([exit_states()]), one row per
+#'   row of `new`, in order.
 #' @family model stage
 #' @export
 #' @examples
 #' \dontrun{
-#' folded <- forecast_folded_rows(
+#' rows <- build_exit_state_rows(forecast_folded_rows(
 #'   load_fixture("model_table"),
 #'   load_fixture("person_season"),
 #'   load_fixture("outcomes")
-#' )
-#' rows <- build_exit_state_rows(folded)
-#' fit <- fit_exit_model(rows)
-#' head(predict_exit_model(fit, rows))
+#' ))
+#' fit <- fit_exit_workflow(rows, min_group = 1L, min_fit_rows = 5L)
+#' head(predict_exit_workflow(fit, rows))
 #' }
-predict_exit_model <- function(fit, new) {
-  frame <- exit_model_frame(new)
+predict_exit_workflow <- function(fit, new) {
+  frame <- exit_workflow_frame(new)
+  states <- fit$states
+  probs <- matrix(
+    0,
+    nrow = nrow(frame),
+    ncol = length(states),
+    dimnames = list(NULL, states)
+  )
+  if (!nrow(frame)) {
+    return(tibble::as_tibble(probs))
+  }
   assigned <- fit$groups$model_group[
     match(frame$position_group, fit$groups$position_group)
   ]
@@ -644,40 +690,84 @@ predict_exit_model <- function(fit, new) {
     }
     assigned[is.na(assigned)] <- "Other"
   }
-  states <- fit$states
-  probs <- matrix(
-    0,
-    nrow = nrow(frame),
-    ncol = length(states),
-    dimnames = list(NULL, states)
-  )
   for (g in unique(assigned)) {
-    rows <- frame[assigned == g, , drop = FALSE]
+    at <- assigned == g
     one <- fit$fits[[g]]
     if (identical(one$kind, "constant")) {
       p <- matrix(
-        rep(one$share, each = nrow(rows)),
-        nrow = nrow(rows),
+        rep(one$share, each = sum(at)),
+        nrow = sum(at),
         dimnames = list(NULL, names(one$share))
       )
     } else {
-      rows[names(one$levels)] <- Map(
-        align_levels,
-        rows[names(one$levels)],
-        one$levels
-      )
-      p <- stats::predict(one$fit, newdata = rows, type = "probs")
-      if (is.null(dim(p))) {
-        p <- matrix(p, nrow = 1L, dimnames = list(NULL, names(p)))
+      pred <- stats::predict(one$fit, new_data = frame[at, ], type = "prob")
+      p <- as.matrix(pred)
+      named <- paste0(".pred_", one$states)
+      if (!all(colnames(p) %in% named)) {
+        # With two observed states parsnip returns the engine's single
+        # probability vector (the second state's) as one wide row.
+        second <- as.numeric(p)
+        p <- cbind(1 - second, second)
+        colnames(p) <- one$states
+      } else {
+        colnames(p) <- sub("^\\.pred_", "", colnames(p))
       }
     }
-    probs[assigned == g, colnames(p)] <- p
+    probs[at, colnames(p)] <- p
   }
   total <- rowSums(probs)
   if (any(!is.finite(total) | total <= 0)) {
-    cli::cli_abort("The exit model produced rows that do not sum to 1.")
+    cli::cli_abort("The exit workflow produced rows that do not sum to 1.")
   }
   tibble::as_tibble(probs / total)
+}
+
+#' The forecast folds as an rsample resampling set
+#'
+#' One split per draft class, trained on the rows the fold marks `train` and
+#' assessed on its `test` rows, so the out-of-time rule of
+#' [build_forecast_folds()] carries into `rsample`. A class with no training
+#' or no test rows has no split.
+#'
+#' @param rows The stacked fold rows ([build_exit_state_rows()]), with
+#'   `draft_class` and `role` (`train`/`test`).
+#'
+#' @return An `rset` with one split per scored draft class, ids `class_<year>`.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' rows <- build_exit_state_rows(forecast_folded_rows(
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
+#' ))
+#' exit_forecast_rset(rows)
+#' }
+exit_forecast_rset <- function(rows) {
+  rlang::check_installed("rsample", reason = "for the forecast folds.")
+  needed <- c("draft_class", "role")
+  if (!all(needed %in% names(rows))) {
+    cli::cli_abort("{.fn exit_forecast_rset} needs {.val {needed}}.")
+  }
+  classes <- sort(unique(rows$draft_class))
+  folds <- lapply(classes, function(cls) rows[rows$draft_class == cls, ])
+  keep <- vapply(
+    folds,
+    function(f) any(f$role == "train") && any(f$role == "test"),
+    logical(1)
+  )
+  folds <- folds[keep]
+  splits <- lapply(folds, function(f) {
+    rsample::make_splits(
+      list(
+        analysis = which(f$role == "train"),
+        assessment = which(f$role == "test")
+      ),
+      data = f
+    )
+  })
+  rsample::manual_rset(splits, paste0("class_", classes[keep]))
 }
 
 #' Logistic recalibration of one event's probabilities
@@ -727,7 +817,7 @@ exit_calibration <- function(prob, truth) {
 #' with N the real entrant count. Metrics that do not apply to a row are `NA`,
 #' never a fabricated number.
 #'
-#' @param probs The predicted state probabilities ([predict_exit_model()]).
+#' @param probs The predicted state probabilities ([predict_exit_workflow()]).
 #' @param observed The observed `state` factor.
 #'
 #' @return A tibble, one row per state plus the entry ranking and `joint`.
@@ -913,9 +1003,9 @@ exit_fold_scores <- function(probs, test, train, draws = 200L) {
 #' @param outcomes The outcome table ([build_outcomes()]).
 #' @param classes Draft classes to score (default 2022-2026).
 #' @param min_group Position groups below this many training rows merge into
-#'   `Other` ([fit_exit_model()]).
+#'   `Other` ([fit_exit_workflow()]).
 #' @param min_fit_rows A group below this many rows is predicted at its
-#'   training share ([fit_exit_model()]).
+#'   training share ([fit_exit_workflow()]).
 #' @param draws Bootstrap resamples per metric interval.
 #' @param seed Seed for the bootstrap, so a rerun stores the same intervals.
 #'
@@ -964,13 +1054,13 @@ build_exit_model_scores <- function(
       return(NULL)
     }
     purrr::map_dfr(c("full", "additive"), function(variant) {
-      fit <- fit_exit_model(
+      fit <- fit_exit_workflow(
         train,
-        variant = variant,
+        recipe_fn = \(d) exit_recipe(d, variant = variant),
         min_group = min_group,
         min_fit_rows = min_fit_rows
       )
-      probs <- predict_exit_model(fit, test)
+      probs <- predict_exit_workflow(fit, test)
       exit_fold_scores(probs, test, train, draws) |>
         dplyr::mutate(
           draft_class = draft_class,
@@ -1040,9 +1130,9 @@ build_exit_model_scores <- function(
 #' @param outcomes The outcome table ([build_outcomes()]).
 #' @param classes Draft classes to score (default 2022-2026).
 #' @param min_group Position groups below this many training rows merge into
-#'   `Other` ([fit_exit_model()]).
+#'   `Other` ([fit_exit_workflow()]).
 #' @param min_fit_rows A group below this many rows is predicted at its
-#'   training share ([fit_exit_model()]).
+#'   training share ([fit_exit_workflow()]).
 #'
 #' @return A tibble, one row per `(playerId, season, draft_class)`.
 #' @family model stage
@@ -1073,13 +1163,12 @@ build_exit_model_predictions <- function(
     if (!nrow(train) || !nrow(test)) {
       return(NULL)
     }
-    fit <- fit_exit_model(
+    fit <- fit_exit_workflow(
       train,
-      variant = "full",
       min_group = min_group,
       min_fit_rows = min_fit_rows
     )
-    probs <- predict_exit_model(fit, test)
+    probs <- predict_exit_workflow(fit, test)
     names(probs) <- paste0("probability_", names(probs))
     probs$probability_national_football_league_entry <-
       probs$probability_drafted + probs$probability_signed_undrafted_free_agent

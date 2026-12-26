@@ -1,5 +1,20 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The stage-1 exit model is fit with tidymodels (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274); decision
+  [0079](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0079-tidymodels-exit-model.md)).
+  `fit_exit_workflow()` and `predict_exit_workflow()` fit one multinomial
+  workflow per position group from a recipe (`exit_recipe()`) and a parsnip
+  specification (`exit_model_spec()`), and `exit_forecast_rset()` exposes the
+  out-of-time folds as an `rsample` set. On the real 2022-2026 folds the
+  predictions match the hand-written `nnet` fits to 3e-11, so the published
+  `exit_model_predictions` and the scores' point estimates and the figures do
+  not change; the scores' bootstrap intervals move within resampling noise,
+  because the fits no longer draw from the seeded random stream in the same
+  order. `fit_exit_model()`, `predict_exit_model()` and `align_levels()` are
+  removed. New dependencies: `recipes`, `parsnip`, `workflows`, `rsample`
+  and `tidyselect` (`yardstick` for tests).
+
 - Code is now linted in CI (`lint.yaml`, blocking): a `.lintr` enables only
   semantic linters (undesirable functions such as `sapply`/`library`, the
   `<<-` and `:::` operators, cyclomatic complexity); air still owns formatting

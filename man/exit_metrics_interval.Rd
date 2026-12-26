@@ -38,7 +38,6 @@ exit_metrics_interval(probs, c("drafted", "continuing"), c("a", "b"), 9L)
 }
 \seealso{
 Other model stage:
-\code{\link[=align_levels]{align_levels()}},
 \code{\link[=build_exit_model_predictions]{build_exit_model_predictions()}},
 \code{\link[=build_exit_model_scores]{build_exit_model_scores()}},
 \code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
@@ -46,14 +45,18 @@ Other model stage:
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
 \code{\link[=exit_calibration]{exit_calibration()}},
 \code{\link[=exit_fold_scores]{exit_fold_scores()}},
+\code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_model_frame]{exit_model_frame()}},
+\code{\link[=exit_model_spec]{exit_model_spec()}},
+\code{\link[=exit_recipe]{exit_recipe()}},
 \code{\link[=exit_states]{exit_states()}},
+\code{\link[=exit_workflow_frame]{exit_workflow_frame()}},
 \code{\link[=fit_draft_model]{fit_draft_model()}},
-\code{\link[=fit_exit_model]{fit_exit_model()}},
+\code{\link[=fit_exit_workflow]{fit_exit_workflow()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
 \code{\link[=forecast_folded_rows]{forecast_folded_rows()}},
-\code{\link[=predict_exit_model]{predict_exit_model()}},
+\code{\link[=predict_exit_workflow]{predict_exit_workflow()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}}

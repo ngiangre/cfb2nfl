@@ -45,25 +45,25 @@ columns:
   - name: probability_continuing
     type: double
     description: Predicted probability the player stayed in college (the reference state).
-    provenance: derived (predict_exit_model())
+    provenance: derived (predict_exit_workflow())
   - name: probability_drafted
     type: double
     description: Predicted probability the player was drafted.
-    provenance: derived (predict_exit_model())
+    provenance: derived (predict_exit_workflow())
   - name: probability_signed_undrafted_free_agent
     type: double
     description: Predicted probability the player signed as an undrafted free agent.
-    provenance: derived (predict_exit_model())
+    provenance: derived (predict_exit_workflow())
   - name: probability_final_roster_season_without_national_football_league_entry
     type: double
     description: >
       Predicted probability the season was the player's last on a college
       roster without an NFL entry (eligibility ended or he left undrafted).
-    provenance: derived (predict_exit_model())
+    provenance: derived (predict_exit_workflow())
   - name: probability_left_data
     type: double
     description: Predicted probability the player vanished off the roster without a settled outcome.
-    provenance: derived (predict_exit_model())
+    provenance: derived (predict_exit_workflow())
   - name: probability_national_football_league_entry
     type: double
     description: >
