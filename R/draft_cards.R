@@ -773,11 +773,14 @@ plot_ending_seasons <- function(endings, caption = NULL, seasons = 2022:2026) {
   ) +
     ggiraph::geom_line_interactive(
       ggplot2::aes(data_id = .data$outcome),
-      linewidth = 0.9
+      linewidth = 0.9,
+      # NA counts (zero or empty cells) are dropped by design on a log scale.
+      na.rm = TRUE
     ) +
     ggiraph::geom_point_interactive(
       ggplot2::aes(tooltip = .data$tooltip, data_id = .data$outcome),
-      size = 1.8
+      size = 1.8,
+      na.rm = TRUE
     ) +
     ggplot2::facet_grid(
       rows = ggplot2::vars(.data$group),
@@ -1409,10 +1412,12 @@ plot_exit_top_n <- function(
       group = .data$pos_group
     )
   ) +
-    ggplot2::geom_line(linewidth = 1) +
+    # na.rm: sizes beyond the x limits below are cropped by design.
+    ggplot2::geom_line(linewidth = 1, na.rm = TRUE) +
     ggiraph::geom_point_interactive(
       ggplot2::aes(tooltip = .data$tip),
-      size = 1.2
+      size = 1.2,
+      na.rm = TRUE
     ) +
     # One panel per route (down) and draft class (across).
     ggplot2::facet_grid(route ~ class_label) +
