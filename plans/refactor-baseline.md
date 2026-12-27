@@ -457,3 +457,12 @@ Callers of the R builders: targets `career`, `team_season`, `team_draft`; `caree
 Input mismatch to resolve before deleting either side: the R builders read `roster_enrolled` (pre-enrollment seasons dropped, `drop_pre_enrollment()`), while the SQL reads `fact_membership_season` directly. Parity holds on fixtures only. `team_draft` needs R-built `exits` (`build_exit_cohort()`), and SQL `team_draft` reads `picks` and `outcomes`, so `outcomes` is a dependency in SQL but `career` is upstream of `outcomes` (a cycle risk for a SQL-only `career`).
 
 Environment reads in `R/` (non-doc): `R/refresh.R` 7 (`CFB2NFL_REFRESH_SEASONS` x5 as argument defaults at 186, 298, 333, 359, 1248, 1585; `CFB2NFL_REFRESH` 877; `CFB2NFL_PLAYS_STATS` 1250); `R/ingest.R` 2 (`CFBD_API_KEY` 58, `CFB2NFL_CALL_LOG` 116); `R/release.R` 2 (`CFB2NFL_DATA_REPO`, `CFB2NFL_DATA_TOKEN`); `R/card.R` 1 (`CFB2NFL_ROOT`); `R/app_data.R` 1 (`CFB2NFL_DB`); `R/mod_table_browser.R` 2 (`DT_DEBUG*`, debug only). Scripts: `data-raw/` reads `CFBD_API_KEY`, `GITHUB_PAT`, `CFB2NFL_FIXTURE_DATA`, `CFB2NFL_CALL_LOG`. Only the `refresh.R` group is in scope for step 5.
+
+### Slice 4 results
+
+Decision 0081 is accepted. Functions in `R/`: 628 on `main`, 620 on the
+branch (same grep count). Slice 3 oracle: 0 parquet and 0 contract
+differences. Slice 4 oracle: `career`, `team_season` and `team_draft` row
+counts and content unchanged, as targets and as views. Cold build time was
+not remeasured. A track-mode `tar_make()` logged 2 CFBD calls (`/roster`,
+`/teams`) that are not yet traced.

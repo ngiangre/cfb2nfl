@@ -1102,7 +1102,7 @@ acceptance criteria.
 - **Progress (2026-12-27):** slices 0 to 3 are merged and slice 4 is on a
   branch. No acceptance criterion is met yet. Measured so far: 218 target
   calls in `_targets.R` against 236 at baseline (goal at least 40% fewer),
-  620 functions in `R/` against 661 at the start (goal about 350), and
+  slice 4 cut 8 functions from `R/` (628 to 620 by one grep count; the 661 baseline used another count, goal about 350), and
   `test-examples.R` about 72 s (goal under 30 s). Cold build and site render
   are not remeasured since slice 0. Not started: the design check, formula-
   parameterized models and the card architecture.
