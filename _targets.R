@@ -858,27 +858,29 @@ list(
   ),
   tar_target(
     ok_play_types,
-    pointblank::all_passed(
-      contract_play_dimension(
-        play_types,
-        "text",
-        "play_types",
-        min_rows = 40L,
-        stop_on_fail = FALSE
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          play_types,
+          source_spec_list$play_types,
+          stop_on_fail = FALSE
+        )
       )
-    )
+    }
   ),
   tar_target(
     ok_play_stat_types,
-    pointblank::all_passed(
-      contract_play_dimension(
-        play_stat_types,
-        "name",
-        "play_stat_types",
-        min_rows = 25L,
-        stop_on_fail = FALSE
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          play_stat_types,
+          source_spec_list$play_stat_types,
+          stop_on_fail = FALSE
+        )
       )
-    )
+    }
   ),
   tar_target(
     ok_fact_game,
@@ -1091,13 +1093,14 @@ list(
   ),
   tar_target(
     ok_combine,
-    pointblank::all_passed(
-      contract_combine(
-        combine,
-        n_expected = if (refresh_enabled()) nrow(raw_combine),
-        stop_on_fail = FALSE
-      )
-    )
+    {
+      dict_files
+      # A refresh must keep every ingested invitee (no row lost in the link).
+      pointblank::all_passed(
+        contract_schema(combine, source_spec_list$combine, stop_on_fail = FALSE)
+      ) &&
+        (!refresh_enabled() || nrow(combine) == nrow(raw_combine))
+    }
   ),
   tar_target(
     ok_nfl_link,

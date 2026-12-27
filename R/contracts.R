@@ -35,7 +35,8 @@ enforce_contract <- function(agent, label, stop_on_fail) {
 #' Builds one pointblank agent from the table's `inst/dict` entry (decision
 #' 0080): every dictionary column must exist; a column marked `not_null` must
 #' have no missing values; a column with a `range` must fall inside it (missing
-#' values pass only when `na_pass` is true); and the `key_columns` must be
+#' values pass only when `na_pass` is true); a column with `values` must be one
+#' of them; and the `key_columns` must be
 #' distinct. Rules a dictionary cannot express (comparing columns, other
 #' tables) are named functions in `spec$contract_hooks`, each taking the agent
 #' and returning it before it is interrogated.
@@ -87,6 +88,13 @@ contract_schema <- function(data, spec, stop_on_fail = TRUE) {
       na_pass = isTRUE(col$na_pass)
     )
   }
+  for (col in Filter(\(col) !is.null(col$values), cols)) {
+    agent <- pointblank::col_vals_in_set(
+      agent,
+      columns = col$name,
+      set = unlist(col$values)
+    )
+  }
   if (length(dict$key_columns)) {
     agent <- pointblank::rows_distinct(
       agent,
@@ -108,6 +116,8 @@ contract_schema <- function(data, spec, stop_on_fail = TRUE) {
 #' [contract_schema()]: each takes the agent before interrogation and returns
 #' it with one more step. The `games` columns of the nflverse tables must not
 #' be negative; draft picks leave it missing for players with no career line.
+#' The CFBD play dimensions must keep a minimum row count, and the combine's
+#' athlete links must be consistent and mostly complete.
 #'
 #' @param agent A pointblank agent.
 #' @return The agent with the step added.
@@ -129,6 +139,58 @@ hook_nfl_draft_picks_games <- function(agent) {
 #' @rdname contract_hooks
 hook_nfl_player_stats_games <- function(agent) {
   pointblank::col_vals_gte(agent, "games", 0)
+}
+
+# CFBD's play dimensions are small and complete: a short pull is a failure.
+#' @rdname contract_hooks
+hook_play_types_min_rows <- function(agent) {
+  pointblank::specially(
+    agent,
+    fn = function(x) nrow(x) >= 40L,
+    label = "at least 40 rows"
+  )
+}
+
+#' @rdname contract_hooks
+hook_play_stat_types_min_rows <- function(agent) {
+  pointblank::specially(
+    agent,
+    fn = function(x) nrow(x) >= 25L,
+    label = "at least 25 rows"
+  )
+}
+
+#' @rdname contract_hooks
+hook_combine_linking <- function(agent) {
+  # The athlete id exists exactly when the link method is not "unmatched"; a
+  # linked id belongs to one invitee per season; most drafted (2013 on) and
+  # undrafted (2011 on) invitees link; the PFR cross-check rarely disagrees.
+  step <- function(agent, label, fn) {
+    pointblank::specially(agent, fn = fn, label = label)
+  }
+  rate <- function(x, rows) {
+    if (!any(rows)) {
+      return(1)
+    }
+    mean(!is.na(x$athlete_id[rows]))
+  }
+  agent |>
+    step("athlete id present iff linked", \(x) {
+      all(is.na(x$athlete_id) == (x$link_method == "unmatched"))
+    }) |>
+    step("linked ids unique within a season", \(x) {
+      !anyDuplicated(x[!is.na(x$athlete_id), c("season", "athlete_id")])
+    }) |>
+    step("at least 95% of drafted invitees (2013 on) linked", \(x) {
+      rate(x, !is.na(x$draft_ovr) & x$draft_year >= 2013L) >= 0.95
+    }) |>
+    step("at least 60% of undrafted invitees (2011 on) linked", \(x) {
+      rate(x, is.na(x$draft_ovr) & x$season >= 2011L) >= 0.6
+    }) |>
+    step("PFR slot cross-check disagrees on at most 1%", \(x) {
+      slot <- !is.na(x$pfr_agrees)
+      (if (any(slot)) mean(!x$pfr_agrees[slot]) else 0) <= 0.01
+    })
 }
 
 #' Enforce contract results in the pipeline
@@ -1423,114 +1485,6 @@ contract_nfl_link <- function(picks_nfl, picks, stop_on_fail = TRUE) {
   enforce_contract(agent, "nfl_link", stop_on_fail)
 }
 
-#' Data contract for the linked NFL combine table
-#'
-#' Guards [clean_combine()] + [link_combine()] (decision 0043): one row per
-#' invitee on `(season, player_name, school, pos)`, measurables inside
-#' [combine_ranges], `link_method` in its three values with `athlete_id` set
-#' exactly when linked, an id linked at most once per combine, link-rate
-#' floors (drafted invitees from draft year 2013 on, the window where CFBD
-#' picks carry ids, at `min_drafted_rate`; undrafted invitees from 2011 on,
-#' when their final season is in the CFBD window, at `min_undrafted_rate`),
-#' and the slot `pfr_id` cross-check disagreeing on at most 1% of drafted rows.
-#'
-#' @param combine Linked combine table (the published `combine` parquet).
-#' @param n_expected Optional pre-link row count (the ingested rows); when
-#'   given, the link must preserve it exactly.
-#' @param min_drafted_rate,min_undrafted_rate Link-rate floors.
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' combine <- load_fixture("combine")
-#' # The undrafted-link floor (60%) is sized for real classes; the fixture holds
-#' # only the cast's invitees.
-#' pointblank::all_passed(contract_combine(
-#'   combine,
-#'   min_undrafted_rate = 0.5,
-#'   stop_on_fail = FALSE
-#' ))
-#' # A repeated invitee breaks the key.
-#' pointblank::all_passed(contract_combine(
-#'   rbind(combine, combine[1, ]),
-#'   min_undrafted_rate = 0.5,
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_combine <- function(
-  combine,
-  n_expected = NULL,
-  min_drafted_rate = 0.95,
-  min_undrafted_rate = 0.6,
-  stop_on_fail = TRUE
-) {
-  rlang::check_installed("pointblank")
-  rate <- function(rows) {
-    if (!any(rows)) {
-      return(1)
-    }
-    mean(!is.na(combine$athlete_id[rows]))
-  }
-  drafted <- !is.na(combine$draft_ovr) & combine$draft_year >= 2013L
-  undrafted <- is.na(combine$draft_ovr) & combine$season >= 2011L
-  slot <- !is.na(combine$pfr_agrees)
-  linked <- combine[!is.na(combine$athlete_id), c("season", "athlete_id")]
-  check <- combine |>
-    dplyr::mutate(
-      n = nrow(combine),
-      id_iff_linked = is.na(.data$athlete_id) ==
-        (.data$link_method == "unmatched"),
-      drafted_rate = rate(drafted),
-      undrafted_rate = rate(undrafted),
-      pfr_disagree = if (any(slot)) mean(!combine$pfr_agrees[slot]) else 0,
-      ids_unique = !anyDuplicated(linked)
-    )
-  agent <- pointblank::create_agent(check, label = "combine") |>
-    pointblank::col_exists(c(
-      "season",
-      "player_name",
-      "school",
-      "pos",
-      "athlete_id",
-      "link_method",
-      "pfr_agrees"
-    )) |>
-    pointblank::col_vals_not_null(pointblank::vars(season, player_name)) |>
-    pointblank::rows_distinct(pointblank::vars(
-      season,
-      player_name,
-      school,
-      pos
-    )) |>
-    pointblank::col_vals_between("season", 2010, 2026)
-  for (col in names(combine_ranges)) {
-    agent <- pointblank::col_vals_between(
-      agent,
-      dplyr::all_of(col),
-      combine_ranges[[col]][1],
-      combine_ranges[[col]][2],
-      na_pass = TRUE
-    )
-  }
-  agent <- agent |>
-    pointblank::col_vals_in_set(
-      "link_method",
-      c("draft_slot", "name_school", "unmatched")
-    ) |>
-    pointblank::col_vals_equal("id_iff_linked", TRUE) |>
-    pointblank::col_vals_equal("ids_unique", TRUE) |>
-    pointblank::col_vals_gte("drafted_rate", min_drafted_rate) |>
-    pointblank::col_vals_gte("undrafted_rate", min_undrafted_rate) |>
-    pointblank::col_vals_lte("pfr_disagree", 0.01)
-  if (!is.null(n_expected)) {
-    agent <- pointblank::col_vals_equal(agent, "n", n_expected)
-  }
-  agent <- pointblank::interrogate(agent)
-  enforce_contract(agent, "combine", stop_on_fail)
-}
-
 #' Data contract for the college->NFL trajectory spine
 #'
 #' Guards [build_player_trajectory()] output: every spine row must carry a resolved
@@ -1853,60 +1807,6 @@ box_scores_list_many_players <- function(x, min_team_games = 100L) {
     dplyr::filter(.data$category == "rushing", .data$statType == "CAR") |>
     dplyr::count(.data$gameId, .data$team, name = "n_players")
   nrow(rushers) < min_team_games || mean(rushers$n_players > 1L) >= 0.5
-}
-
-#' Data contract for a play-by-play dimension
-#'
-#' Shared by `play_types` and `play_stat_types` (decision 0031): a non-null,
-#' unique integer `id`, a label column, and at least `min_rows` rows, so an
-#' empty or truncated dimension fails before the plays lose their labels.
-#'
-#' @param dim Cleaned dimension ([clean_play_types()] or
-#'   [clean_play_stat_types()]).
-#' @param label_col The label column (`"text"` or `"name"`).
-#' @param label Dataset label.
-#' @param min_rows Smallest plausible row count.
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' types <- load_fixture("play_types")
-#' pointblank::all_passed(contract_play_dimension(
-#'   types,
-#'   "text",
-#'   "play_types",
-#'   min_rows = 3L,
-#'   stop_on_fail = FALSE
-#' ))
-#' # A repeated type id breaks the dimension's key.
-#' pointblank::all_passed(contract_play_dimension(
-#'   rbind(types, types[1, ]),
-#'   "text",
-#'   "play_types",
-#'   min_rows = 3L,
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_play_dimension <- function(
-  dim,
-  label_col,
-  label,
-  min_rows,
-  stop_on_fail = TRUE
-) {
-  rlang::check_installed("pointblank")
-  agent <- pointblank::create_agent(dim, label = label) |>
-    pointblank::col_exists(dplyr::all_of(c("id", label_col))) |>
-    pointblank::col_vals_not_null(dplyr::all_of(c("id", label_col))) |>
-    pointblank::rows_distinct(pointblank::vars(id)) |>
-    pointblank::specially(
-      fn = function(x) nrow(x) >= min_rows,
-      label = paste("at least", min_rows, "rows")
-    ) |>
-    pointblank::interrogate()
-  enforce_contract(agent, label, stop_on_fail)
 }
 
 #' Data contract for the game fact

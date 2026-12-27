@@ -278,21 +278,14 @@ test_that("contract_play_stats passes when empty and guards the pull", {
   ))
 })
 
-test_that("contract_play_dimension checks keys and size", {
-  expect_true(pointblank::all_passed(contract_play_dimension(
-    mk_play_types(),
-    "text",
-    "play_types",
-    min_rows = 3L,
-    stop_on_fail = FALSE
-  )))
-  expect_false(pointblank::all_passed(contract_play_dimension(
-    mk_play_types(),
-    "text",
-    "play_types",
-    min_rows = 40L,
-    stop_on_fail = FALSE
-  )))
+test_that("contract_schema checks the play dimensions' keys and size", {
+  full <- dict_rows("play_types", n = 40L)
+  expect_true(passes(full, "play_types"))
+  expect_false(passes(dict_rows("play_types", n = 3L), "play_types"))
+  expect_false(passes(dplyr::mutate(full, id = 1L), "play_types"))
+  expect_false(passes(dplyr::mutate(full, text = NA_character_), "play_types"))
+  expect_true(passes(dict_rows("play_stat_types", n = 25L), "play_stat_types"))
+  expect_false(passes(dict_rows("play_stat_types", n = 24L), "play_stat_types"))
 })
 
 test_that("clean_plays normalizes CFBD's out-of-range situations", {

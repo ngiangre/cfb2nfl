@@ -2,6 +2,7 @@ dataset: play_types
 source: CFBD /plays/types (one call)
 grain: one row per play type
 key: id
+key_columns: [id]
 description: >
   The play-type vocabulary (49 types): outcomes such as Rush, Pass Reception,
   Punt, Field Goal Good, Penalty, Timeout. Display dimension for plays, joined
@@ -12,10 +13,12 @@ columns:
     type: int32
     description: CFBD play-type id; joins plays.playTypeId.
     provenance: raw
+    not_null: true
   - name: text
     type: string
     description: Play-type label (the text plays.playType carries).
     provenance: raw
+    not_null: true
   - name: abbreviation
     type: string
     description: Short label (NA for many types).

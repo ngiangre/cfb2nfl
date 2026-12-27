@@ -26,12 +26,14 @@
   path: data/play_types.parquet
   dict: play_types
   clean_hook: clean_play_types
+  contract_hooks: [hook_play_types_min_rows]
 - name: play_stat_types
   provider: cfbd
   endpoint: /plays/stats/types
   path: data/play_stat_types.parquet
   dict: play_stat_types
   clean_hook: clean_play_stat_types
+  contract_hooks: [hook_play_stat_types_min_rows]
 - name: player_stats
   provider: cfbd
   endpoint: /stats/player/season
@@ -115,3 +117,4 @@
   path: data/combine.parquet
   dict: combine
   clean_hook: clean_combine
+  contract_hooks: [hook_combine_linking]

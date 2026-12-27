@@ -504,8 +504,9 @@ clean_nfl_draft_picks <- function(nfl_draft_picks) {
 #' Plausible ranges for combine measurables
 #'
 #' Bounds used by [clean_combine()] to coerce data-entry errors to `NA` and by
-#' [contract_combine()] to enforce the same ranges (the roster weight/height
-#' precedent, decision 0009). Units: inches, pounds, seconds, repetitions.
+#' the `range` fields of `inst/dict/combine.yml`, which [contract_schema()]
+#' enforces (a test keeps the two equal; the roster weight/height precedent,
+#' decision 0009). Units: inches, pounds, seconds, repetitions.
 #'
 #' @family clean stage
 #' @keywords internal

@@ -2,6 +2,7 @@ dataset: play_stat_types
 source: CFBD /plays/stats/types (one call)
 grain: one row per play-stat type
 key: id
+key_columns: [id]
 description: >
   The athlete-attribution vocabulary (31 types) used by play_stats: passing
   (Target, Completion, Reception, Incompletion, Pass Breakup, Interception),
@@ -12,7 +13,9 @@ columns:
     type: int32
     description: CFBD play-stat-type id; joins play_stats.statTypeId.
     provenance: raw
+    not_null: true
   - name: name
     type: string
     description: Stat-type label (the text play_stats.statType carries).
     provenance: raw
+    not_null: true

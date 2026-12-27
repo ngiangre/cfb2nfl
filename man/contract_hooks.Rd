@@ -4,11 +4,20 @@
 \alias{contract_hooks}
 \alias{hook_nfl_draft_picks_games}
 \alias{hook_nfl_player_stats_games}
+\alias{hook_play_types_min_rows}
+\alias{hook_play_stat_types_min_rows}
+\alias{hook_combine_linking}
 \title{Contract hooks for rules a dictionary cannot express}
 \usage{
 hook_nfl_draft_picks_games(agent)
 
 hook_nfl_player_stats_games(agent)
+
+hook_play_types_min_rows(agent)
+
+hook_play_stat_types_min_rows(agent)
+
+hook_combine_linking(agent)
 }
 \arguments{
 \item{agent}{A pointblank agent.}
@@ -21,6 +30,8 @@ Named in a source's \code{contract_hooks} (\code{inst/sources.yml}) and applied 
 \code{\link[=contract_schema]{contract_schema()}}: each takes the agent before interrogation and returns
 it with one more step. The \code{games} columns of the nflverse tables must not
 be negative; draft picks leave it missing for players with no career line.
+The CFBD play dimensions must keep a minimum row count, and the combine's
+athlete links must be consistent and mostly complete.
 }
 \examples{
 \dontrun{
@@ -36,7 +47,6 @@ Other contracts:
 \code{\link[=contract_change_features]{contract_change_features()}},
 \code{\link[=contract_coach_link]{contract_coach_link()}},
 \code{\link[=contract_coaches]{contract_coaches()}},
-\code{\link[=contract_combine]{contract_combine()}},
 \code{\link[=contract_conference_tiers]{contract_conference_tiers()}},
 \code{\link[=contract_dimension_concept]{contract_dimension_concept()}},
 \code{\link[=contract_dimension_identifier]{contract_dimension_identifier()}},
@@ -76,7 +86,6 @@ Other contracts:
 \code{\link[=contract_nfl_snap_counts]{contract_nfl_snap_counts()}},
 \code{\link[=contract_outcomes]{contract_outcomes()}},
 \code{\link[=contract_person_season]{contract_person_season()}},
-\code{\link[=contract_play_dimension]{contract_play_dimension()}},
 \code{\link[=contract_play_stats]{contract_play_stats()}},
 \code{\link[=contract_player_game]{contract_player_game()}},
 \code{\link[=contract_player_season]{contract_player_season()}},

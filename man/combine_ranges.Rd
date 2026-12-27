@@ -8,8 +8,9 @@ combine_ranges
 }
 \description{
 Bounds used by \code{\link[=clean_combine]{clean_combine()}} to coerce data-entry errors to \code{NA} and by
-\code{\link[=contract_combine]{contract_combine()}} to enforce the same ranges (the roster weight/height
-precedent, decision 0009). Units: inches, pounds, seconds, repetitions.
+the \code{range} fields of \code{inst/dict/combine.yml}, which \code{\link[=contract_schema]{contract_schema()}}
+enforces (a test keeps the two equal; the roster weight/height precedent,
+decision 0009). Units: inches, pounds, seconds, repetitions.
 }
 \examples{
 \dontrun{
