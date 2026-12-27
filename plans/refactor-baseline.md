@@ -467,3 +467,94 @@ counts and content unchanged, as targets and as views. Cold build time was
 not remeasured. A track-mode `tar_make()` made 0 CFBD calls; the two
 `/roster` and `/teams` log entries came from `test-ingest.R`, which calls
 `cfbd_log_call()` while the call log variable was set.
+
+## F30 slice 5 baseline (cold build at `f97d5b68`, slice 4 merged)
+
+Measured 2026-12-27, same method as slice 0 (scratch copy without
+`_targets/`, published `data/` kept, track mode, `CFBD_API_KEY` and
+`CFB2NFL_REFRESH*` unset). Apple Silicon, 10 cores, 16 GB RAM. The machine was
+not idle: load average 2.9 at the start and 2.8 at the end. Per-target
+metadata is in `parity/slice5-baseline-meta.rds`.
+
+| Measure | Slice 0 | Slice 3 | Slice 5 baseline |
+|---|---|---|---|
+| Wall time | 38 m 27 s | 42 m 15 s | **94 m 45 s** |
+| User CPU | not recorded | 40 m 32 s | 29 m 42 s |
+| Summed target time | 34.7 min | not recorded | 82.2 min |
+| Targets (`tar_meta` rows) | 1,140 | 1,150 | 1,824 incl. branches and helpers |
+| Store size | not recorded | not recorded | 257 MB |
+| CFBD calls | 0 | 0 | 0 (call log never created) |
+| Errors | 0 | 0 | 0 |
+| Parquet before vs after build | identical | identical | identical (28 files, sha256) |
+
+Wall time is about three times the user CPU, so most of the run was waiting
+(I/O, memory or the other load), not computing. Groups (summed minutes):
+
+| Group | Slice 0 | Slice 5 baseline |
+|---|---|---|
+| Model (3 targets) | 19.9 | 11.9 |
+| Contracts (`ok_*`, gate) | 7.0 | 27.0 |
+| Explorer assets | 2.6 | 20.6 |
+| Audit (`audit_log`, `schema_history`) | 0.5 | 17.5 |
+| DuckDB build | 0.3 | 0.3 |
+
+Slowest targets (seconds): `explorer_player_seasons` 1,140, `audit_log`
+1,050, `ok_outcomes` 746, `ok_dimension_identifier` 436,
+`exit_model_scores` 410, `exit_model_predictions` 175, `model_table` 125,
+`ok_roster` 101, `dimension_identifier` 83, `outcomes_unlinked` 75.
+
+Reading: the model group fell by 8 minutes since slice 0 (the tidymodels
+workflow), so it is no longer the bottleneck. Four I/O-heavy targets
+(`explorer_player_seasons`, `audit_log`, `ok_outcomes`,
+`ok_dimension_identifier`) went from under a minute each to 7 to 19 minutes.
+Whether that is a real regression or contention from the other load on the
+machine is checked by the isolated re-time below.
+
+### Isolated re-time of the slow targets (2026-12-27)
+
+Each target invalidated and rebuilt alone in the scratch store (upstream up to
+date), load average 1.3 to 2.3, same machine:
+
+| Target | Cold run (s) | Isolated (s) | Slice 0 (s) |
+|---|---|---|---|
+| `ok_outcomes` | 746 | 50 | about 48 |
+| `explorer_player_seasons` | 1,140 | 56 | about 48 |
+| `audit_log` | 1,050 | 58 | about 30 |
+
+The isolated times match slice 0, so the 5x to 20x slowdown in the cold run was
+contention (the build waited, user CPU was a third of wall time), not a code
+regression from slices 3 and 4. What caused the waiting during the cold run is
+not identified; memory pressure from other processes on the 16 GB machine is
+the first suspect. Consequence for the plan: the cold wall time is only
+comparable when the machine is idle, so the real baseline for slice 5 is the
+summed isolated cost (not yet measured for every target), and a re-measure
+needs a quiet machine and `vm_stat`/`uptime` samples during the run.
+
+### Quiet re-run of the cold build (2026-12-27)
+
+Same scratch copy, store removed, `vm_stat`/`uptime` sampled every 30 s
+(`parity/slice5-baseline-quiet-meta.rds`). Load stayed 1.4 to 1.9 (the user's
+idle session), peak 3.8.
+
+| Measure | Result |
+|---|---|
+| Wall time | 2,480 s (**41 m 20 s**) |
+| User CPU | 2,400 s |
+| Summed target time | 37.4 min |
+| Errors / CFBD calls | 0 / 0 |
+| Swap | flat at 800 MB |
+| Compressor | 4.2 GB at start, peak about 7.2 GB |
+
+This is the slice 5 baseline (slice 0: 38 m 27 s; slice 3: 42 m 15 s; slice 4
+did not move it). The earlier 94 m 45 s run was contention, not memory
+thrashing. Slowest targets (s): `exit_model_scores` 858, `exit_model_predictions`
+306, `model_table` 129, `outcomes_unlinked` 75, `dimension_identifier` 72,
+`ok_statistic_player_game` 68, `explorer_plays` 58, `ok_outcomes` 53,
+`ok_game_player_stats` 52, `explorer_player_seasons` 51.
+
+Reading: the two exit-model targets are 1,164 s (19 min), about half of the
+37 min summed, and `exit_model_scores` alone is 14 min. The model group went
+UP relative to the contended run's 410 s for the scores target, so it is
+sensitive to something other than CPU alone. Decision: slice 5 prioritises
+refactoring how the exit model is fit and scored; contracts and explorer
+stragglers are secondary (each under about 1 min).
