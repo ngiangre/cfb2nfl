@@ -1,10 +1,11 @@
 specs <- source_specs()
 
 test_that("a plain cfbd source makes one call and unnests", {
-  calls <- list()
+  seen <- new.env()
+  seen$calls <- list()
   local_mocked_bindings(
     cfbd_get = function(endpoint, query = list(), ...) {
-      calls[[length(calls) + 1L]] <<- list(endpoint, query)
+      seen$calls <- c(seen$calls, list(list(endpoint, query)))
       tibble::tibble(
         id = 1L,
         hometownInfo = tibble::tibble(city = "A", state = "B")
@@ -12,21 +13,22 @@ test_that("a plain cfbd source makes one call and unnests", {
     }
   )
   out <- ingest_source(specs$picks)
-  expect_length(calls, 1L)
-  expect_identical(calls[[1]][[1]], "/draft/picks")
+  expect_length(seen$calls, 1L)
+  expect_identical(seen$calls[[1]][[1]], "/draft/picks")
   expect_named(out, c("id", "hometownInfo_city", "hometownInfo_state"))
 })
 
 test_that("a season-keyed cfbd source makes one call per season", {
-  years <- integer()
+  seen <- new.env()
+  seen$years <- integer()
   local_mocked_bindings(
     cfbd_get = function(endpoint, query = list(), ...) {
-      years <<- c(years, query$year)
+      seen$years <- c(seen$years, query$year)
       tibble::tibble(id = query$year, year = 2L)
     }
   )
   out <- ingest_source(specs$roster, 2023:2025)
-  expect_identical(years, 2023:2025)
+  expect_identical(seen$years, 2023:2025)
   expect_identical(out$season, 2023:2025)
   expect_true("class_year" %in% names(out))
 })
@@ -55,14 +57,14 @@ test_that("nflverse sources clamp, split and filter seasons", {
     most_recent_season = \(...) 2024L,
     .package = "nflreadr"
   )
-  seen <- list()
+  seen <- new.env()
   local_mocked_bindings(
     load_snap_counts = function(seasons) {
-      seen$snap <<- seasons
+      seen$snap <- seasons
       tibble::tibble(season = seasons)
     },
     load_participation = function(seasons) {
-      seen$part <<- c(seen$part, seasons)
+      seen$part <- c(seen$part, seasons)
       tibble::tibble(season = seasons[seasons < 2024])
     },
     load_combine = function() tibble::tibble(season = 2020:2026),

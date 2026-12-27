@@ -2,20 +2,44 @@
 % Please edit documentation in R/sources.R
 \name{validate_source_spec}
 \alias{validate_source_spec}
+\alias{is_spec_string}
+\alias{check_spec_provider}
+\alias{check_spec_shape}
+\alias{check_spec_paths}
 \title{Validate a source spec}
 \usage{
 validate_source_spec(spec)
+
+is_spec_string(x)
+
+check_spec_provider(spec, fail)
+
+check_spec_shape(spec, fail)
+
+check_spec_paths(spec, fail)
 }
 \arguments{
 \item{spec}{A list with the fields of \code{\link[=new_source_spec]{new_source_spec()}}.}
+
+\item{x}{Any object, tested by \code{is_spec_string()} for a single non-empty
+string.}
+
+\item{fail}{A function taking a cli message that aborts with the spec's
+label; built by \code{validate_source_spec()}.}
 }
 \value{
-\code{spec}, invisibly.
+\code{spec}, invisibly, from \code{validate_source_spec()}; the checkers
+return nothing and abort through \code{fail}; \code{is_spec_string()} returns
+\code{TRUE} or \code{FALSE}.
 }
 \description{
 Checks field types and the provider rules, and signals a classed
 \code{cfb2nfl_error_spec} error naming the source and the broken field. Called by
 \code{\link[=new_source_spec]{new_source_spec()}}; it returns its input so it composes in a pipe.
+}
+\details{
+\code{check_spec_provider()}, \code{check_spec_shape()} and \code{check_spec_paths()} are
+the three groups of checks it runs, split to keep each small.
 }
 \examples{
 \dontrun{

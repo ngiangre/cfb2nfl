@@ -73,9 +73,18 @@ new_source_spec <- function(
 #' `cfb2nfl_error_spec` error naming the source and the broken field. Called by
 #' [new_source_spec()]; it returns its input so it composes in a pipe.
 #'
-#' @param spec A list with the fields of [new_source_spec()].
+#' `check_spec_provider()`, `check_spec_shape()` and `check_spec_paths()` are
+#' the three groups of checks it runs, split to keep each small.
 #'
-#' @return `spec`, invisibly.
+#' @param spec A list with the fields of [new_source_spec()].
+#' @param fail A function taking a cli message that aborts with the spec's
+#'   label; built by `validate_source_spec()`.
+#' @param x Any object, tested by `is_spec_string()` for a single non-empty
+#'   string.
+#'
+#' @return `spec`, invisibly, from `validate_source_spec()`; the checkers
+#'   return nothing and abort through `fail`; `is_spec_string()` returns
+#'   `TRUE` or `FALSE`.
 #' @family link stage
 #' @examples
 #' \dontrun{
@@ -83,40 +92,53 @@ new_source_spec <- function(
 #' }
 #' @export
 validate_source_spec <- function(spec) {
+  label <- if (is_spec_string(spec$name)) spec$name else "<unnamed>"
   fail <- function(msg, env = rlang::caller_env()) {
     cli::cli_abort(
       c("Invalid source spec {.val {label}}.", x = msg),
       class = "cfb2nfl_error_spec",
-      .envir = env
+      .envir = rlang::env(env, label = label)
     )
   }
-  is_string <- \(x) is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
-  is_flag <- \(x) is.logical(x) && length(x) == 1L && !is.na(x)
-  null_or_string <- \(x) is.null(x) || is_string(x)
+  check_spec_provider(spec, fail)
+  check_spec_shape(spec, fail)
+  check_spec_paths(spec, fail)
+  invisible(spec)
+}
 
-  label <- if (is_string(spec$name)) spec$name else "<unnamed>"
-  if (!is_string(spec$name)) {
+#' @rdname validate_source_spec
+is_spec_string <- function(x) {
+  is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
+}
+
+#' @rdname validate_source_spec
+check_spec_provider <- function(spec, fail) {
+  if (!is_spec_string(spec$name)) {
     fail("{.field name} must be a single non-empty string.")
   }
   providers <- c("cfbd", "nflverse")
-  if (!is_string(spec$provider) || !spec$provider %in% providers) {
+  if (!is_spec_string(spec$provider) || !spec$provider %in% providers) {
     fail("{.field provider} must be one of {.val {providers}}.")
   }
   if (spec$provider == "cfbd") {
-    if (!is_string(spec$endpoint) || !startsWith(spec$endpoint, "/")) {
+    if (!is_spec_string(spec$endpoint) || !startsWith(spec$endpoint, "/")) {
       fail("A {.val cfbd} source needs an {.field endpoint} starting with `/`.")
     }
     if (!is.null(spec$loader)) {
       fail("A {.val cfbd} source takes no {.field loader}.")
     }
   } else {
-    if (!is_string(spec$loader)) {
+    if (!is_spec_string(spec$loader)) {
       fail("An {.val nflverse} source needs a {.field loader}.")
     }
     if (!is.null(spec$endpoint)) {
       fail("An {.val nflverse} source takes no {.field endpoint}.")
     }
   }
+}
+
+#' @rdname validate_source_spec
+check_spec_shape <- function(spec, fail) {
   if (
     !is.list(spec$params) ||
       (length(spec$params) && is.null(names(spec$params)))
@@ -124,13 +146,21 @@ validate_source_spec <- function(spec) {
     fail("{.field params} must be a named list.")
   }
   for (flag in c("season_keyed", "lazy")) {
-    if (!is_flag(spec[[flag]])) {
+    value <- spec[[flag]]
+    if (!(is.logical(value) && length(value) == 1L && !is.na(value))) {
       fail("{.field {flag}} must be TRUE or FALSE.")
     }
   }
-  if (spec$season_keyed && !is_string(spec$season_column)) {
+  if (spec$season_keyed && !is_spec_string(spec$season_column)) {
     fail("A season-keyed source needs a {.field season_column}.")
   }
+  if (!is.character(spec$contract_hooks)) {
+    fail("{.field contract_hooks} must be a character vector.")
+  }
+}
+
+#' @rdname validate_source_spec
+check_spec_paths <- function(spec, fail) {
   for (field in c(
     "path",
     "dict",
@@ -138,7 +168,7 @@ validate_source_spec <- function(spec) {
     "clean_hook",
     "season_column"
   )) {
-    if (!null_or_string(spec[[field]])) {
+    if (!(is.null(spec[[field]]) || is_spec_string(spec[[field]]))) {
       fail("{.field {field}} must be a single string or NULL.")
     }
   }
@@ -148,10 +178,6 @@ validate_source_spec <- function(spec) {
   if (!is.null(spec$path) && is.null(spec$dict)) {
     fail("A source with a {.field path} needs a {.field dict}.")
   }
-  if (!is.character(spec$contract_hooks)) {
-    fail("{.field contract_hooks} must be a character vector.")
-  }
-  invisible(spec)
 }
 
 #' Read the source specs
