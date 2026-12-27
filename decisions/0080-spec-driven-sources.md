@@ -1,6 +1,6 @@
 # 0080 — Spec-driven sources with S3 provider dispatch (F30, #274)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
 
 ## Context

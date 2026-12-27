@@ -373,6 +373,47 @@ What these numbers do not show:
   step is the no-change case. A change to `build_model_table()` or the like
   still reruns the 19.9 min model group; slice 5 is where that shrinks.
 
+### F30 slice 3 re-measure (step 10, #274)
+
+Taken on the branch tip after step 9 (`ba51c8e0`) against the oracle at
+`6f5307f3`. Track mode, `CFBD_API_KEY` blank, old store moved aside so the
+build was cold. The machine was not fully idle (load average about 2 from
+other work), so the times are indicative.
+
+| Check | Result |
+|---|---|
+| `tar_validate()` | passes; 246 targets in the manifest |
+| Cold `tar_make()` | 1,150 completed, 0 skipped, 0 errored; 42 min 15 s wall (40 min 32 s user) |
+| `contract_gate` | passes; every `ok_*` has the same TRUE as the oracle |
+| `tar_outdated()` | empty |
+| Parquet vs oracle | 0 differences (sha256, rows, schema hash, all 28 files) |
+| Parquet before vs after build | identical (track mode writes none) |
+| CFBD calls | none (call log never created) |
+| Contracts | 13 report "checks differ": they now run through `contract_schema()`, so the pointblank steps changed; pass/fail unchanged |
+| `air format . --check` | clean |
+| `devtools::test()` equivalent | 6 min 37 s; one failure, below |
+
+Size, before (`6f5307f3`) to after:
+
+| Measure | Before | After |
+|---|---|---|
+| `_targets.R` lines | 2,751 | 2,724 |
+| `R/contracts.R` lines | 6,150 | 5,746 |
+| Functions defined in `R/` | 631 | 616 |
+| `tar_target`-family calls in `_targets.R` | 236 | 218 (the factory adds 28 targets from 7 specs) |
+| Man pages | 615 | 593 |
+
+Known failure: `test-examples.R:188` caps the whole examples pass at 120 s.
+In the full suite it took 135 s; alone it took 65.8 s and passed. The earlier
+35 s figure was lower, so the examples pass is slower now than when measured
+in step 9 (cause not isolated; the machine was loaded). The cap is
+load-sensitive and was not changed.
+
+What is still not verified: refresh mode, and `ingest_source()` against a real
+CFBD or nflverse pull (the old `ingest_*()` functions were deleted without a
+side-by-side real pull). The contract time (7 min) was not re-measured
+separately.
+
 ### Status of the findings above
 
 1. CI built the pipeline cold: **fixed** by #277 (store cached, saved after a
