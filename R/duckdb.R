@@ -107,7 +107,7 @@ build_duckdb <- function(
       }
       next
     }
-    DBI::dbExecute(con, sprintf("CREATE VIEW %s AS %s", name, view$sql))
+    create_semantic_view(con, view)
   }
 
   # Materialize first: dbWriteTable takes its value argument lazily, and its
@@ -280,11 +280,12 @@ build_meta <- function(as_of = Sys.Date()) {
 #'
 #' Small helpers that [semantic_views()] composes into the `career_summary`,
 #' `team_season` and `team_draft` queries: position-group and name-normalising
-#' SQL fragments, the shared roster CTEs, and one builder per view.
+#' SQL fragments, the shared roster CTEs, `tbl_roster_enrolled()` (those CTEs as a lazy
+#' dbplyr table) and one builder per view still written as SQL.
 #'
 #' @name semantic_sql
-#' @aliases sql_position_group sql_normalize_name sql_roster_ctes sql_career_summary sql_team_season_ctes sql_team_season sql_team_draft
-#' @return A character string of SQL.
+#' @aliases sql_position_group sql_normalize_name sql_roster_ctes tbl_roster_enrolled sql_team_season_ctes sql_team_season sql_team_draft
+#' @return A character string of SQL; a lazy table for `tbl_roster_enrolled()`.
 #' @family data assets
 #' @keywords internal
 #' @examples

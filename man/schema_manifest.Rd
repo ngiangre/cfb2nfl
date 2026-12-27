@@ -33,6 +33,8 @@ schema_manifest(c("roster", "scratch_table"))
 Other data assets:
 \code{\link[=build_duckdb]{build_duckdb()}},
 \code{\link[=build_meta]{build_meta()}},
+\code{\link[=compute_derived]{compute_derived()}},
+\code{\link[=create_semantic_view]{create_semantic_view()}},
 \code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
 \code{\link{lazy_arrow}},
 \code{\link{semantic_sql}},

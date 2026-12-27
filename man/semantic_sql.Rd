@@ -5,18 +5,19 @@
 \alias{sql_position_group}
 \alias{sql_normalize_name}
 \alias{sql_roster_ctes}
-\alias{sql_career_summary}
+\alias{tbl_roster_enrolled}
 \alias{sql_team_season_ctes}
 \alias{sql_team_season}
 \alias{sql_team_draft}
 \title{SQL builders behind the semantic DuckDB views}
 \value{
-A character string of SQL.
+A character string of SQL; a lazy table for \code{tbl_roster_enrolled()}.
 }
 \description{
 Small helpers that \code{\link[=semantic_views]{semantic_views()}} composes into the \code{career_summary},
 \code{team_season} and \code{team_draft} queries: position-group and name-normalising
-SQL fragments, the shared roster CTEs, and one builder per view.
+SQL fragments, the shared roster CTEs, \code{tbl_roster_enrolled()} (those CTEs as a lazy
+dbplyr table) and one builder per view still written as SQL.
 }
 \examples{
 \dontrun{
@@ -27,6 +28,8 @@ cat(sql_position_group("position"))
 Other data assets:
 \code{\link[=build_duckdb]{build_duckdb()}},
 \code{\link[=build_meta]{build_meta()}},
+\code{\link[=compute_derived]{compute_derived()}},
+\code{\link[=create_semantic_view]{create_semantic_view()}},
 \code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
 \code{\link{lazy_arrow}},
 \code{\link[=schema_manifest]{schema_manifest()}},

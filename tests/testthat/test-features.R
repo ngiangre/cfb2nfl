@@ -41,7 +41,7 @@ test_that("build_career_summary counts seasons, gaps, and transfers per player",
     season = c(2018L, 2019L, 2021L, 2019L, 2020L, 2022L),
     team = c("IU", "IU", "Miami", "IU", "IU", "IU")
   )
-  out <- build_career_summary(roster)
+  out <- compute_derived(build_career_summary, roster = roster)
   expect_equal(nrow(out), 3L)
   p1 <- out[out$playerId == "1", ]
   expect_equal(p1$seasons, 3L)
@@ -58,7 +58,7 @@ test_that("build_career_summary handles duplicate player-season rows", {
     season = rep(2020L, 3),
     team = rep("IU", 3)
   )
-  out <- build_career_summary(roster)
+  out <- compute_derived(build_career_summary, roster = roster)
   expect_equal(out$seasons, 1L)
   expect_equal(out$transfers, 0L)
 })
@@ -70,7 +70,7 @@ test_that("reused_ids flags spans beyond a plausible career and career_summary d
     team = c("Cal", "Cal", "IU")
   )
   expect_equal(reused_ids(roster), "1")
-  out <- build_career_summary(roster)
+  out <- compute_derived(build_career_summary, roster = roster)
   expect_equal(out$playerId, "2")
 })
 
@@ -163,7 +163,7 @@ test_that("build_model_table keys on every roster player-season, one row each", 
     position = c("QB", "QB", "QB", "OT", "OT"),
     weight = c(210L, 210L, 210L, 310L, 310L)
   )
-  career <- build_career_summary(roster)
+  career <- compute_derived(build_career_summary, roster = roster)
   team_season <- tibble::tibble(
     team = c("IU", "IU", "IU", "OSU", "OSU"),
     season = c(2019L, 2020L, 2021L, 2020L, 2021L),
@@ -218,7 +218,7 @@ test_that("build_model_table adds the roster/recruiting/team tier columns", {
   roster <- ps_pop |>
     dplyr::mutate(team = c("IU", "OSU"), position = "OT", weight = 300L)
   roster$position <- c("QB", "OT")
-  career <- build_career_summary(roster)
+  career <- compute_derived(build_career_summary, roster = roster)
   team_season <- dplyr::tibble(
     team = c("IU", "OSU"),
     season = 2020L,

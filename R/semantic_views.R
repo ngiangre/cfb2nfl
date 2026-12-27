@@ -107,33 +107,16 @@ roster_enrolled AS (
   )
 }
 
-sql_career_summary <- function(max_span = 7L) {
-  paste0(
-    "WITH ",
-    sql_roster_ctes(max_span),
-    ",
-career_reused AS (
-  SELECT playerId FROM roster_enrolled
-  WHERE playerId IS NOT NULL
-  GROUP BY playerId
-  HAVING max(season) - min(season) + 1 > ",
-    max_span,
-    "
-),
-agg AS (
-  SELECT playerId,
-         CAST(count(DISTINCT season) AS INTEGER) AS seasons,
-         CAST(min(season) AS INTEGER) AS first_season,
-         CAST(max(season) AS INTEGER) AS last_season,
-         CAST(count(DISTINCT team) AS INTEGER) AS teams
-  FROM roster_enrolled
-  WHERE playerId NOT IN (SELECT playerId FROM career_reused)
-  GROUP BY playerId
-)
-SELECT playerId, seasons, first_season, last_season, teams,
-       CAST(last_season - first_season + 1 - seasons AS INTEGER) AS gap_seasons,
-       CAST(teams - 1 AS INTEGER) AS transfers
-FROM agg"
+# The enrolled roster as a lazy table: the CTE chain above as a subquery.
+# A bridge until the chain is ported to dbplyr with the team views (slice 4).
+tbl_roster_enrolled <- function(con, max_span = 7L) {
+  dplyr::tbl(
+    con,
+    dbplyr::sql(paste0(
+      "WITH ",
+      sql_roster_ctes(max_span),
+      " SELECT * FROM roster_enrolled"
+    ))
   )
 }
 
@@ -394,11 +377,14 @@ LEFT JOIN tiered t ON t.team = a.team AND t.season = a.season"
 #' [build_career_summary()], [build_team_season()] and [build_team_draft()]
 #' (with [build_exit_cohort()]): roster, coaches, games and tier lookup are
 #' rebuilt in CTEs from `fact_membership_season`, `fact_game` and friends, so
-#' a view needs only its `requires` tables. The caller wraps each `sql` in
-#' `CREATE VIEW`.
+#' a view needs only its `requires` tables. [create_semantic_view()] wraps each
+#' `sql` in `CREATE VIEW`. `career_summary` is a dbplyr function of the
+#' connection (decision 0081); the other two are still SQL strings until the
+#' rest of slice 4.
 #'
 #' @return A named list, one element per view, each a list with `name`, `sql`
-#'   (a full `SELECT` statement) and `requires` (base tables it reads).
+#'   (a full `SELECT` statement, or a function of the connection that returns
+#'   a lazy query) and `requires` (base tables it reads).
 #' @family data assets
 #' @keywords internal
 #' @examples
@@ -411,7 +397,7 @@ semantic_views <- function() {
   list(
     career_summary = list(
       name = "career_summary",
-      sql = sql_career_summary(),
+      sql = \(con) build_career_summary(tbl_roster_enrolled(con)),
       requires = c(
         "fact_membership_season",
         "dimension_organization",
@@ -448,4 +434,76 @@ semantic_views <- function() {
       )
     )
   )
+}
+
+#' Create one semantic view in a DuckDB connection
+#'
+#' A view's `sql` is either a SELECT string or a function of the connection
+#' that returns a lazy dbplyr query over the tables already in `con`, which
+#' is rendered with [dbplyr::sql_render()] (decision 0081).
+#'
+#' @param con An open DBI connection to DuckDB that holds the view's
+#'   `requires` tables.
+#' @param view One element of [semantic_views()].
+#' @return The view's name, invisibly. The view exists in `con`.
+#' @family data assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' DBI::dbGetQuery(con, "SELECT count(*) FROM career_summary")
+#' DBI::dbDisconnect(con, shutdown = TRUE)
+#' }
+create_semantic_view <- function(con, view) {
+  sql <- if (is.function(view$sql)) {
+    as.character(dbplyr::sql_render(view$sql(con)))
+  } else {
+    view$sql
+  }
+  DBI::dbExecute(con, sprintf("CREATE VIEW %s AS %s", view$name, sql))
+  invisible(view$name)
+}
+
+#' Run a dbplyr derived-table builder on in-memory data
+#'
+#' Registers each data frame (or Arrow dataset) in `...` in a throwaway
+#' in-memory DuckDB without copying, calls `.fn` with them as lazy tables, and
+#' collects the result once. Other arguments (a `max_span`, say) pass through
+#' unchanged. This is how the pipeline and the tests run the builders that the
+#' DuckDB views also render (decision 0081).
+#'
+#' @param .fn A builder taking lazy tables and returning a lazy table, such as
+#'   [build_career_summary()].
+#' @param ... Named arguments for `.fn`. Data frames and Arrow datasets become
+#'   lazy tables; anything else is passed as is.
+#' @return A tibble, the collected result of `.fn`.
+#' @family data assets
+#' @export
+#' @examples
+#' \dontrun{
+#' compute_derived(build_career_summary, roster = load_fixture("roster"))
+#' }
+compute_derived <- function(.fn, ...) {
+  args <- rlang::list2(...)
+  if (length(args) && !rlang::is_named(args)) {
+    cli::cli_abort("Every argument in {.arg ...} must be named.")
+  }
+  con <- DBI::dbConnect(duckdb::duckdb())
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+  lazy <- Map(
+    \(name, x) {
+      if (is.data.frame(x)) {
+        duckdb::duckdb_register(con, name, x)
+        dplyr::tbl(con, name)
+      } else if (inherits(x, "Dataset")) {
+        duckdb::duckdb_register_arrow(con, name, x)
+        dplyr::tbl(con, name)
+      } else {
+        x
+      }
+    },
+    names(args),
+    args
+  )
+  dplyr::collect(rlang::exec(.fn, !!!lazy))
 }

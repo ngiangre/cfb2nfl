@@ -8,7 +8,8 @@ semantic_views()
 }
 \value{
 A named list, one element per view, each a list with \code{name}, \code{sql}
-(a full \code{SELECT} statement) and \code{requires} (base tables it reads).
+(a full \code{SELECT} statement, or a function of the connection that returns
+a lazy query) and \code{requires} (base tables it reads).
 }
 \description{
 \code{career_summary}, \code{team_season} and \code{team_draft} as plain \code{SELECT} queries
@@ -16,8 +17,10 @@ over base tables of the bundle (F26 slice 10). They reproduce
 \code{\link[=build_career_summary]{build_career_summary()}}, \code{\link[=build_team_season]{build_team_season()}} and \code{\link[=build_team_draft]{build_team_draft()}}
 (with \code{\link[=build_exit_cohort]{build_exit_cohort()}}): roster, coaches, games and tier lookup are
 rebuilt in CTEs from \code{fact_membership_season}, \code{fact_game} and friends, so
-a view needs only its \code{requires} tables. The caller wraps each \code{sql} in
-\verb{CREATE VIEW}.
+a view needs only its \code{requires} tables. \code{\link[=create_semantic_view]{create_semantic_view()}} wraps each
+\code{sql} in \verb{CREATE VIEW}. \code{career_summary} is a dbplyr function of the
+connection (decision 0081); the other two are still SQL strings until the
+rest of slice 4.
 }
 \examples{
 \dontrun{
@@ -30,6 +33,8 @@ views$career_summary$requires
 Other data assets:
 \code{\link[=build_duckdb]{build_duckdb()}},
 \code{\link[=build_meta]{build_meta()}},
+\code{\link[=compute_derived]{compute_derived()}},
+\code{\link[=create_semantic_view]{create_semantic_view()}},
 \code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
 \code{\link{lazy_arrow}},
 \code{\link[=schema_manifest]{schema_manifest()}},

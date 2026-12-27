@@ -39,7 +39,10 @@ test_that("build_career_summary dict matches build_career_summary() output schem
     season = c(2015L, 2016L, 2015L),
     team = c("Alpha", "Beta", "Alpha")
   )
-  check_dict("career_summary", build_career_summary(roster))
+  check_dict(
+    "career_summary",
+    compute_derived(build_career_summary, roster = roster)
+  )
 })
 
 test_that("player_season_changes dict matches add_change_features() output schema", {

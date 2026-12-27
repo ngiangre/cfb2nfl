@@ -80,37 +80,50 @@ reused_ids <- function(roster = NULL, max_span = 7L, picks = NULL) {
 #' Ids whose roster span exceeds `max_span` are excluded: a span that long is
 #' CFBD id reuse across distinct individuals, not one career (decision 0022).
 #'
-#' @param roster Cleaned roster from [clean_roster()] with `playerId`, `season`,
-#'   `team`.
+#' The one implementation of the `career` target and the `career_summary`
+#' DuckDB view (decision 0081): it takes a lazy table and returns a lazy
+#' table. Run it on data frames with [compute_derived()]. Missing teams do
+#' not count towards `teams` (SQL `COUNT(DISTINCT)`).
+#'
+#' @param roster A lazy table of the enrolled roster with `playerId`, `season`
+#'   and `team`.
 #' @param max_span Maximum plausible career span in seasons (see
 #'   [reused_ids()]).
 #'
-#' @return A tibble, one row per `playerId` (reused ids excluded): `seasons`,
-#'   `first_season`, `last_season`, `teams`, `gap_seasons` and `transfers`
-#'   (distinct teams minus one).
+#' @return A lazy table, one row per `playerId` (reused ids excluded), ordered
+#'   by `playerId`: `seasons`, `first_season`, `last_season`, `teams`,
+#'   `gap_seasons` and `transfers` (distinct teams minus one).
 #' @family features stage
 #' @export
 #' @examples
 #' \dontrun{
-#' build_career_summary(load_fixture("roster"))
+#' compute_derived(build_career_summary, roster = load_fixture("roster"))
 #' # A player's two schools count as one transfer.
 #' }
 build_career_summary <- function(roster, max_span = 7L) {
   roster |>
-    dplyr::filter(!.data$playerId %in% reused_ids(roster, max_span)) |>
     dplyr::group_by(.data$playerId) |>
     dplyr::summarise(
       seasons = dplyr::n_distinct(.data$season),
-      first_season = min(.data$season),
-      last_season = max(.data$season),
+      first_season = min(.data$season, na.rm = TRUE),
+      last_season = max(.data$season, na.rm = TRUE),
       teams = dplyr::n_distinct(.data$team),
       .groups = "drop"
     ) |>
+    dplyr::filter(
+      .data$last_season - .data$first_season + 1L <= .env$max_span
+    ) |>
     dplyr::mutate(
-      gap_seasons = .data$last_season - .data$first_season + 1L - .data$seasons,
-      transfers = .data$teams - 1L,
-      .after = "teams"
-    )
+      seasons = as.integer(.data$seasons),
+      first_season = as.integer(.data$first_season),
+      last_season = as.integer(.data$last_season),
+      teams = as.integer(.data$teams),
+      gap_seasons = as.integer(
+        .data$last_season - .data$first_season + 1L - .data$seasons
+      ),
+      transfers = as.integer(.data$teams - 1L)
+    ) |>
+    dplyr::arrange(.data$playerId)
 }
 
 #' Count transfers by season and tier direction
@@ -153,7 +166,7 @@ transfer_counts <- function(player_season_changes) {
 #' @export
 #' @examples
 #' \dontrun{
-#' career <- build_career_summary(load_fixture("roster"))
+#' career <- compute_derived(build_career_summary, roster = load_fixture("roster"))
 #' transfer_rate(career) # one of four players transferred
 #' }
 transfer_rate <- function(career) {

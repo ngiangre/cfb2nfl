@@ -1601,7 +1601,10 @@ list(
   # Career grain (Explore questions 4/5/12). A DERIVED table: bundled into the
   # DuckDB asset and documented in inst/dict like stat_taxonomy, but not
   # published as parquet; it rebuilds from roster in any mode (decision 0021).
-  tar_target(career, build_career_summary(roster_enrolled)),
+  tar_target(
+    career,
+    compute_derived(build_career_summary, roster = roster_enrolled)
+  ),
   # Player x game grain (decision 0035): one row per (playerId, gameId) with a
   # stat line; the shared base for per-game usage and opponent-adjusted
   # performance. Derived like career, not published parquet.

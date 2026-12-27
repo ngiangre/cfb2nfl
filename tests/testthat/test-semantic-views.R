@@ -32,7 +32,7 @@ fixture_con <- function(tables, env = parent.frame()) {
   views <- semantic_views()
   for (v in views) {
     expect_true(all(v$requires %in% names(tables)))
-    DBI::dbExecute(con, sprintf("CREATE VIEW %s AS %s", v$name, v$sql))
+    create_semantic_view(con, v)
   }
   con
 }
@@ -83,7 +83,7 @@ builder_outputs <- function(tables) {
   ])
   exits <- build_exit_cohort(roster, tables$picks, udfa, reused)
   list(
-    career_summary = build_career_summary(roster),
+    career_summary = compute_derived(build_career_summary, roster = roster),
     team_season = team_season,
     team_draft = build_team_draft(exits, team_season)
   )
