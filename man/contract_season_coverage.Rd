@@ -106,6 +106,7 @@ Other contracts:
 \code{\link[=contract_recruiting]{contract_recruiting()}},
 \code{\link[=contract_reused_filter]{contract_reused_filter()}},
 \code{\link[=contract_roster]{contract_roster()}},
+\code{\link[=contract_schema]{contract_schema()}},
 \code{\link[=contract_semantic_model]{contract_semantic_model()}},
 \code{\link[=contract_stat_taxonomy]{contract_stat_taxonomy()}},
 \code{\link[=contract_statistic_player_career]{contract_statistic_player_career()}},

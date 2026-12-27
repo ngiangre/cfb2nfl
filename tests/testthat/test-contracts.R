@@ -601,3 +601,101 @@ test_that("contract_team_draft flags NA tiers, empty tables, and bad groups", {
     stop_on_fail = FALSE
   )))
 })
+
+# A tibble that satisfies a dictionary: every column, typed from the dict.
+dict_rows <- function(name, n = 3L) {
+  cols <- read_dict(name)$columns
+  fill <- list(
+    int32 = \(i) seq_len(n) + 0L,
+    double = \(i) seq_len(n) + 0.5,
+    string = \(i) as.character(seq_len(n)),
+    logical = \(i) rep(TRUE, n)
+  )
+  out <- lapply(cols, \(col) fill[[col$type]](col))
+  out <- stats::setNames(out, vapply(cols, \(col) col$name, character(1)))
+  out <- tibble::as_tibble(out)
+  for (col in cols) {
+    if (!is.null(col$range)) {
+      out[[col$name]] <- rep(as.integer(col$range[[1]]), n)
+    }
+  }
+  out
+}
+
+passes <- \(data, name) {
+  pointblank::all_passed(
+    contract_schema(data, source_specs()[[name]], stop_on_fail = FALSE)
+  )
+}
+
+test_that("contract_schema passes dictionary-shaped data and names failures", {
+  skip_if_not_installed("pointblank")
+  picks <- dict_rows("picks") |>
+    dplyr::mutate(year = c(2001L, 2002L, 2003L), round = 1L, pick = 1:3)
+  expect_true(passes(picks, "picks"))
+
+  # Missing dictionary column, out-of-range year, null in a range column
+  # without na_pass, and a duplicated slot each fail.
+  expect_false(passes(dplyr::select(picks, -nflTeam), "picks"))
+  expect_false(passes(dplyr::mutate(picks, year = 1900L), "picks"))
+  expect_false(passes(dplyr::mutate(picks, year = NA_integer_), "picks"))
+  expect_true(passes(dplyr::mutate(picks, round = NA_integer_), "picks"))
+  expect_false(passes(dplyr::mutate(picks, year = 2001L, pick = 1L), "picks"))
+
+  stats <- dict_rows("player_stats") |> dplyr::mutate(season = 2020L)
+  expect_true(passes(stats, "player_stats"))
+  expect_false(passes(
+    dplyr::mutate(stats, playerId = NA_character_),
+    "player_stats"
+  ))
+  expect_false(passes(dplyr::mutate(stats, season = 2009L), "player_stats"))
+})
+
+test_that("contract_schema aborts, and runs spec hooks on the agent", {
+  skip_if_not_installed("pointblank")
+  picks <- dict_rows("picks") |> dplyr::mutate(year = 1900L)
+  expect_error(contract_schema(picks, source_specs()$picks), "picks")
+  expect_error(
+    contract_schema(picks, source_specs()$coaches),
+    class = "cfb2nfl_error_spec"
+  )
+
+  hooked <- source_specs()$picks
+  hook_overall_positive <- \(agent) {
+    pointblank::col_vals_gt(agent, "overall", 100)
+  }
+  hooked$contract_hooks <- list(hook_overall_positive)
+  good <- dplyr::mutate(picks, year = 2001L)
+  expect_false(pointblank::all_passed(
+    contract_schema(good, hooked, stop_on_fail = FALSE)
+  ))
+})
+
+test_that("contract_schema agrees with the hand-written contracts", {
+  skip_if_not_installed("pointblank")
+  skip_without_checkout()
+  data_file <- \(x) checkout_path("data", x)
+  skip_if(!file.exists(data_file("picks.parquet")), "No published picks.")
+  picks <- tibble::as_tibble(arrow::read_parquet(data_file("picks.parquet")))
+  old <- \(x) pointblank::all_passed(contract_picks(x, stop_on_fail = FALSE))
+  for (data in list(
+    picks,
+    dplyr::mutate(picks, year = replace(year, 1, 1900L)),
+    dplyr::bind_rows(picks, utils::head(picks, 1))
+  )) {
+    expect_equal(passes(data, "picks"), old(data))
+  }
+  stats <- tibble::as_tibble(arrow::read_parquet(data_file(
+    "player_stats.parquet"
+  )))
+  oldps <- \(x) {
+    pointblank::all_passed(contract_player_stats(x, stop_on_fail = FALSE))
+  }
+  for (data in list(
+    stats,
+    dplyr::mutate(stats, season = replace(season, 1, 2009L)),
+    dplyr::mutate(stats, playerId = replace(playerId, 1, NA))
+  )) {
+    expect_equal(passes(data, "player_stats"), oldps(data))
+  }
+})

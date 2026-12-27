@@ -12,10 +12,13 @@ columns:
     type: int32
     description: Season year.
     provenance: raw
+    not_null: true
+    range: [2010, 2026]
   - name: playerId
     type: string
     description: CFBD athlete id (string); canonical player key.
     provenance: raw
+    not_null: true
   - name: player
     type: string
     description: Player display name (display only, do not join on name).

@@ -51,6 +51,7 @@ Other link stage:
 \code{\link[=pair_edges]{pair_edges()}},
 \code{\link[=position_code_concepts]{position_code_concepts()}},
 \code{\link[=read_declarations]{read_declarations()}},
+\code{\link[=read_dict]{read_dict()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=roster_status_concepts]{roster_status_concepts()}},
 \code{\link[=source_specs]{source_specs()}},

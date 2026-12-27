@@ -2,6 +2,7 @@ dataset: picks
 source: CFBD /draft/picks
 grain: one NFL draft pick (draft slot)
 key: "(year, round, pick). collegeAthleteId (int, coerced to string playerId) is the player join key but is NOT unique: CFBD recycles ids across people, even within one draft year, and ids are absent for most pre-2004 picks."
+key_columns: [year, round, pick]
 description: >
   Historical NFL draft picks, the modeling outcome (drafted). Joins to player
   stats and roster on the shared athlete-id namespace once coerced to string.
@@ -41,6 +42,7 @@ columns:
     type: int32
     description: Draft year.
     provenance: raw
+    range: [1936, 2027]
   - name: overall
     type: int32
     description: Overall pick number.
@@ -49,6 +51,8 @@ columns:
     type: int32
     description: Draft round.
     provenance: raw
+    range: [1, 30]
+    na_pass: true
   - name: pick
     type: int32
     description: Pick number within the round.

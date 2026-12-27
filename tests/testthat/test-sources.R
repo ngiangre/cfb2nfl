@@ -79,3 +79,8 @@ test_that("source_specs rejects duplicates, unknown keys and missing dicts", {
     class = "cfb2nfl_error_spec"
   )
 })
+
+test_that("read_dict reads a dictionary and fails on an unknown one", {
+  expect_equal(read_dict("picks")$key_columns, c("year", "round", "pick"))
+  expect_error(read_dict("no_such_dict"), class = "cfb2nfl_error_spec")
+})

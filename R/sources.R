@@ -203,3 +203,31 @@ source_specs <- function(
   }
   specs
 }
+
+#' Read a table's data dictionary
+#'
+#' Reads `inst/dict/<name>.yml`. Besides `name`, `type`, `description` and
+#' `provenance`, a column may carry the contract fields [contract_schema()]
+#' reads: `not_null`, `range` (`[lo, hi]`) and `na_pass`. The table may list
+#' its key as `key_columns`; the prose `key` is documentation only.
+#'
+#' @param name File stem under `inst/dict`.
+#' @param dict_dir The dictionary directory. Defaults to `inst/dict`.
+#'
+#' @return The parsed dictionary, a list.
+#' @family link stage
+#' @examples
+#' \dontrun{
+#' read_dict("picks")$key_columns
+#' }
+#' @export
+read_dict <- function(name, dict_dir = app_sys("dict")) {
+  path <- file.path(dict_dir, paste0(name, ".yml"))
+  if (!file.exists(path)) {
+    cli::cli_abort(
+      "No dictionary {.file {name}.yml} in {.path {dict_dir}}.",
+      class = "cfb2nfl_error_spec"
+    )
+  }
+  yaml::read_yaml(path)
+}

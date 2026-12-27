@@ -209,6 +209,61 @@ targets and get a spec row for dict and contract only. Open question:
 intermediates, so I suggest they get `ingest`/`clean` from the spec and keep
 a hand-written file target.
 
+## Contract inventory (F30 slice 3, step 4)
+
+Pointblank verbs used by each existing source contract (counted from the
+function bodies) against what `inst/dict/*.yml` records. A dict column holds
+only `name`, `type`, `description`, `provenance`; the table-level `key:` is
+free prose (for example "(year, round, pick). collegeAthleteId ... is NOT
+unique"). No dict carries a range, a value set, a pattern or a machine-readable
+key.
+
+| Source | exists | not_null | between | distinct | other | Dict file |
+|---|---|---|---|---|---|---|
+| picks | 2 | 0 | 2 | 1 | | yes |
+| teams | 1 | 2 | 2 | 1 | equal 1, 3 agents, needs `player_season` | yes |
+| coaches | 1 | 1 | 1 | 0 | | no |
+| play_types, play_stat_types | 1 | 1 | 0 | 1 | `specially` 1 | yes |
+| player_stats | 1 | 1 | 1 | 0 | | yes |
+| recruiting | 1 | 1 | 3 | 1 | | yes |
+| roster | 1 | 1 | 4 | 1 | | no |
+| nfl_draft_picks | 1 | 1 | 1 | 1 | gte 1 | yes |
+| nfl_player_stats | 1 | 1 | 1 | 1 | gte 1 | yes |
+| nfl_pbp | 0 | 1 | 2 | 1 | in_set 1, regex 1 | yes |
+| nfl_participation | 0 | 1 | 1 | 1 | | yes |
+| nfl_snap_counts | 0 | 1 | 2 | 1 | gte 1, in_set 1 | yes |
+| nfl_rosters | 1 | 1 | 3 | 1 | | no |
+| nfl_rosters_weekly | 0 | 1 | 1 | 1 | regex 2 | yes |
+| combine | 1 | 1 | 2 | 1 | equal 3, gte 2, lte 1, in_set 1 | yes |
+
+### Gaps and design
+
+- `col_exists` and column types come free from the dict (all 47 dicts list
+  every column), so the generic contract can assert the whole schema, a
+  stricter check than today's hand-picked lists.
+- Not-null, ranges, value sets, patterns and keys are not in the dict. Add
+  optional per-column fields `range: [lo, hi]`, `na_pass: true`,
+  `values: [...]`, `pattern: <regex>`, `not_null: true`, and make table-level
+  `key:` a list of column names, moving the prose to `key_note:`.
+- `col_vals_equal`, `gte`/`lte` against other columns, `specially` and the
+  `teams` coverage check are cross-column or cross-table. They stay as named
+  `contract_hooks` in the spec (a short hand-written function per table).
+- `coaches`, `roster` and `nfl_rosters` have no dict (they feed the membership
+  facts). Either add a dict for each (they publish no parquet, so decision
+  0018 does not require one) or keep their contracts hand-written. Proposal:
+  keep them hand-written; the generic path covers the 11 sources with dicts.
+- Oracle: step 2 recorded every check per `ok_*` target, so the generated
+  contract is compared against it on pass/fail and on injected failures
+  (plan step 3b).
+
+Design: `contract_schema(data, spec, dict = read_dict(spec$dict))` is a plain
+function. It builds one pointblank agent: `col_exists` for every dict column,
+`col_vals_not_null`/`between`/`in_set`/`regex` from the column fields,
+`rows_distinct` on the key list, label from `spec$name`; it then applies
+`spec$contract_hooks` (each takes and returns the agent) and
+`interrogate()`s, ending in `enforce_contract()`. It returns the agent
+invisibly like today's contracts, so `ok_*` targets keep their shape.
+
 ## Slice 3 regression oracle (step 2)
 
 Taken at `6f5307f3` from a clean track-mode `tar_make()` (`CFBD_API_KEY`

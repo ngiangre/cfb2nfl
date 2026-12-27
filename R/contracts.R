@@ -30,6 +30,78 @@ enforce_contract <- function(agent, label, stop_on_fail) {
   invisible(agent)
 }
 
+#' Generic data contract from a source's dictionary
+#'
+#' Builds one pointblank agent from the table's `inst/dict` entry (decision
+#' 0080): every dictionary column must exist; a column marked `not_null` must
+#' have no missing values; a column with a `range` must fall inside it (missing
+#' values pass only when `na_pass` is true); and the `key_columns` must be
+#' distinct. Rules a dictionary cannot express (comparing columns, other
+#' tables) are named functions in `spec$contract_hooks`, each taking the agent
+#' and returning it before it is interrogated.
+#'
+#' @param data The cleaned table.
+#' @param spec A source spec (see [new_source_spec()]) with a `dict`.
+#' @param stop_on_fail Abort on failure (default `TRUE`)?
+#' @return The interrogated pointblank agent, invisibly, so
+#'   `all_passed(contract_schema(data, spec, FALSE))` reads like the per-table
+#'   contracts.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' picks <- load_fixture("picks")
+#' spec <- source_specs()$picks
+#' pointblank::all_passed(contract_schema(picks, spec, stop_on_fail = FALSE))
+#' }
+contract_schema <- function(data, spec, stop_on_fail = TRUE) {
+  rlang::check_installed("pointblank")
+  if (is.null(spec$dict)) {
+    cli::cli_abort(
+      "Source {.val {spec$name}} has no {.field dict} to build a contract from.",
+      class = "cfb2nfl_error_spec"
+    )
+  }
+  dict <- read_dict(spec$dict)
+  cols <- dict$columns
+  field <- function(col, name) col[[name]]
+  names_of <- function(keep) {
+    vapply(Filter(keep, cols), \(col) col$name, character(1))
+  }
+
+  agent <- pointblank::create_agent(data, label = spec$name) |>
+    pointblank::col_exists(names_of(\(col) TRUE))
+  not_null <- names_of(\(col) isTRUE(field(col, "not_null")))
+  if (length(not_null)) {
+    agent <- pointblank::col_vals_not_null(
+      agent,
+      columns = dplyr::all_of(not_null)
+    )
+  }
+  for (col in Filter(\(col) !is.null(col$range), cols)) {
+    agent <- pointblank::col_vals_between(
+      agent,
+      columns = col$name,
+      left = col$range[[1]],
+      right = col$range[[2]],
+      na_pass = isTRUE(col$na_pass)
+    )
+  }
+  if (length(dict$key_columns)) {
+    agent <- pointblank::rows_distinct(
+      agent,
+      columns = dplyr::all_of(unlist(dict$key_columns))
+    )
+  }
+  for (hook in spec$contract_hooks) {
+    # Specs name hooks as strings; tests may pass the function itself.
+    hook_fn <- if (is.function(hook)) hook else get(hook, mode = "function")
+    agent <- hook_fn(agent)
+  }
+  agent <- pointblank::interrogate(agent)
+  enforce_contract(agent, spec$name, stop_on_fail)
+}
+
 #' Enforce contract results in the pipeline
 #'
 #' Stops the build when any contract's pass/fail record is `FALSE` (decision
