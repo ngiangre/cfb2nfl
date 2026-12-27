@@ -464,5 +464,6 @@ Decision 0081 is accepted. Functions in `R/`: 628 on `main`, 620 on the
 branch (same grep count). Slice 3 oracle: 0 parquet and 0 contract
 differences. Slice 4 oracle: `career`, `team_season` and `team_draft` row
 counts and content unchanged, as targets and as views. Cold build time was
-not remeasured. A track-mode `tar_make()` logged 2 CFBD calls (`/roster`,
-`/teams`) that are not yet traced.
+not remeasured. A track-mode `tar_make()` made 0 CFBD calls; the two
+`/roster` and `/teams` log entries came from `test-ingest.R`, which calls
+`cfbd_log_call()` while the call log variable was set.
