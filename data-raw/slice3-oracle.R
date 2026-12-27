@@ -72,6 +72,7 @@ oracle_contracts <- function() {
     captured <- list()
     expr <- parse(text = man$command[i])[[1]]
     env <- new.env(parent = ns)
+    assign("refresh", refresh_config(), env)
     for (d in intersect(all.vars(expr), all_targets)) {
       val <- tryCatch(targets::tar_read_raw(d), error = \(e) e)
       if (inherits(val, "error")) {
