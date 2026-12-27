@@ -10,14 +10,19 @@ tar_source_table(spec)
 \item{spec}{A \code{cfb2nfl_source} from \code{\link[=source_specs]{source_specs()}}, with a \code{path}.}
 }
 \value{
-A list of three targets.
+A list of four targets.
 }
 \description{
 The target factory of decision 0080. For a source spec it returns the three
-targets every plain published table has: \verb{raw_<name>} (the pull by
+targets every plain published table has, plus its audit record:
+\verb{raw_<name>} (the pull by
 \code{\link[=ingest_source]{ingest_source()}}, refresh mode only), \verb{<name>_file} (the cleaned parquet
 through \code{\link[=parquet_asset]{parquet_asset()}}, spliced by season when the spec is season-keyed)
-and \verb{<name>} (the table read back, an Arrow dataset when the spec is lazy).
+\verb{<name>} (the table read back, an Arrow dataset when the spec is lazy) and
+\verb{audit_<name>} (one \code{\link[=audit_step]{audit_step()}} row, keyed on the dictionary's
+\code{key_columns} (or the spec's \code{params$audit_keys}, for a long table whose
+dictionary has no unique key) and carrying the \verb{ok_<name>} contract result). The
+\code{audit_log} target binds those rows.
 Names are explicit, not suffixed, so downstream targets and the audit keep
 their stable names; that is why the factory is mapped with \code{lapply()} rather
 than \code{tarchetypes::tar_map()}, which always suffixes.

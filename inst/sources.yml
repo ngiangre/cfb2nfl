@@ -38,7 +38,7 @@
 - name: player_stats
   provider: cfbd
   endpoint: /stats/player/season
-  params: {season_param: year}
+  params: {season_param: year, audit_keys: [playerId, season]}
   season_keyed: true
   season_column: season
   path: data/player_stats.parquet

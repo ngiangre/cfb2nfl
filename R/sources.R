@@ -245,10 +245,15 @@ read_dict <- function(name, dict_dir = app_sys("dict")) {
 #' Build the ingest, file and table targets for one source
 #'
 #' The target factory of decision 0080. For a source spec it returns the three
-#' targets every plain published table has: `raw_<name>` (the pull by
+#' targets every plain published table has, plus its audit record:
+#' `raw_<name>` (the pull by
 #' [ingest_source()], refresh mode only), `<name>_file` (the cleaned parquet
 #' through [parquet_asset()], spliced by season when the spec is season-keyed)
-#' and `<name>` (the table read back, an Arrow dataset when the spec is lazy).
+#' `<name>` (the table read back, an Arrow dataset when the spec is lazy) and
+#' `audit_<name>` (one [audit_step()] row, keyed on the dictionary's
+#' `key_columns` (or the spec's `params$audit_keys`, for a long table whose
+#' dictionary has no unique key) and carrying the `ok_<name>` contract result). The
+#' `audit_log` target binds those rows.
 #' Names are explicit, not suffixed, so downstream targets and the audit keep
 #' their stable names; that is why the factory is mapped with `lapply()` rather
 #' than `tarchetypes::tar_map()`, which always suffixes.
@@ -260,7 +265,7 @@ read_dict <- function(name, dict_dir = app_sys("dict")) {
 #'
 #' @param spec A `cfb2nfl_source` from [source_specs()], with a `path`.
 #'
-#' @return A list of three targets.
+#' @return A list of four targets.
 #' @family link stage
 #' @examples
 #' \dontrun{
@@ -297,6 +302,20 @@ tar_source_table <- function(spec) {
   }
   file_name <- paste0(name, "_file")
   file_sym <- as.name(file_name)
+  audit <- targets::tar_target_raw(
+    paste0("audit_", name),
+    rlang::expr(
+      audit_step(
+        !!as.name(name),
+        !!(spec$clean_hook %||% "clean_source"),
+        "clean",
+        !!raw,
+        keys = !!(unlist(spec$params$audit_keys) %||%
+          unlist(read_dict(spec$dict)$key_columns)),
+        contract_passed = !!as.name(paste0("ok_", name))
+      )
+    )
+  )
   list(
     targets::tar_target_raw(
       paste0("raw_", name),
@@ -320,6 +339,7 @@ tar_source_table <- function(spec) {
         name,
         rlang::expr(arrow::read_parquet(!!file_sym))
       )
-    }
+    },
+    audit
   )
 }

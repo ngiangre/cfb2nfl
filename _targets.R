@@ -2210,22 +2210,13 @@ list(
   tar_target(
     audit_log,
     dplyr::bind_rows(
-      audit_step(
-        picks,
-        "clean_picks",
-        "clean",
-        raw_picks,
-        keys = c("year", "round", "pick"),
-        contract_passed = ok_picks
-      ),
-      audit_step(
-        player_stats,
-        "clean_player_stats",
-        "clean",
-        raw_player_stats,
-        keys = c("playerId", "season"),
-        contract_passed = ok_player_stats
-      ),
+      audit_picks,
+      audit_player_stats,
+      audit_teams,
+      audit_play_types,
+      audit_play_stat_types,
+      audit_nfl_draft_picks,
+      audit_nfl_player_stats,
       audit_step(
         coaches,
         "clean_coaches",
@@ -2251,14 +2242,6 @@ list(
         contract_passed = ok_recruiting
       ),
       audit_step(
-        teams,
-        "clean_teams",
-        "clean",
-        raw_teams,
-        keys = "team",
-        contract_passed = ok_teams
-      ),
-      audit_step(
         game_team_stats,
         "clean_game_team_stats",
         "clean",
@@ -2273,22 +2256,6 @@ list(
         raw_game_player_stats,
         keys = c("gameId", "playerId", "category", "statType"),
         contract_passed = ok_game_player_stats
-      ),
-      audit_step(
-        play_types,
-        "clean_source",
-        "clean",
-        raw_play_types,
-        keys = "id",
-        contract_passed = ok_play_types
-      ),
-      audit_step(
-        play_stat_types,
-        "clean_source",
-        "clean",
-        raw_play_stat_types,
-        keys = "id",
-        contract_passed = ok_play_stat_types
       ),
       audit_step(
         play_stats,
@@ -2403,28 +2370,12 @@ list(
         contract_passed = ok_recruit_link
       ),
       audit_step(
-        nfl_draft_picks,
-        "clean_nfl_draft_picks",
-        "clean",
-        raw_nfl_draft_picks,
-        keys = c("season", "round", "pick"),
-        contract_passed = ok_nfl_draft_picks
-      ),
-      audit_step(
         nfl_rosters,
         "clean_nfl_rosters",
         "clean",
         raw_nfl_rosters,
         keys = c("gsis_id", "season"),
         contract_passed = ok_nfl_rosters
-      ),
-      audit_step(
-        nfl_player_stats,
-        "clean_nfl_player_stats",
-        "clean",
-        raw_nfl_player_stats,
-        keys = c("gsis_id", "season"),
-        contract_passed = ok_nfl_player_stats
       ),
       audit_step(
         statistic_player_play,
