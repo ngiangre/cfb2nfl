@@ -109,6 +109,172 @@ Slowest pages: `analysis` 94 s, `card-game-stat-distributions` 87,
    DuckDB and computes. The four slowest (76–94 s) are where the card
    architecture pilot should start.
 
+## Source inventory (F30 slice 3, step 1)
+
+Read-only inventory of every source in `_targets.R` (2,751 lines). Every
+source has a `raw_*` target (`if (refresh_enabled()) ingest_*()`, NULL in
+track mode). "Splice" is how refresh merges into the published parquet.
+`ok_*` is the contract target. Sources marked *no file* feed the membership
+facts and publish no parquet of their own.
+
+### (a) Whole-table CFBD (one call, no splice)
+
+| Source | Ingest | Clean | File / reader | Contract | Notes |
+|---|---|---|---|---|---|
+| picks | `ingest_picks` | `clean_picks` | `picks_file`, read_parquet | `ok_picks` | |
+| teams | `ingest_teams` | `clean_teams` | `teams_file`, read_parquet | `ok_teams` | contract also takes `player_season` |
+| coaches | `ingest_coaches` | `clean_coaches` | *no file* (`coaches_cleaned`) | `ok_coaches` | `coaches` is rebuilt from `fact_membership_season` |
+| play_types | `ingest_play_types` | `clean_play_types` | `play_types_file`, read_parquet | `ok_play_types` | `contract_play_dimension` |
+| play_stat_types | `ingest_play_stat_types` | `clean_play_stat_types` | `play_stat_types_file`, read_parquet | `ok_play_stat_types` | `contract_play_dimension` |
+
+### (b) Season-keyed CFBD (`refresh_seasons(source=)` + `splice_seasons()`)
+
+| Source | Ingest | Clean | File / reader | Splice key | Contract | Notes |
+|---|---|---|---|---|---|---|
+| player_stats | `ingest_player_stats` | `clean_player_stats` | `player_stats_file`, read_parquet | `season` | `ok_player_stats` | long stats |
+| recruiting | `ingest_recruiting` | `clean_recruiting` | `recruiting_file`, read_parquet | `hs_class` | `ok_recruiting` | `dedupe = clean_recruiting_duplicates` hook; name guard lives downstream |
+| roster | `ingest_roster` | `clean_roster` | *no file* (`roster_cleaned`) | via membership splice | `ok_roster` | weight 100-500 rule; `roster` is rebuilt from the membership fact |
+
+### (c) Chunked CFBD (dynamic branching, decisions 0029/0031/0045)
+
+| Source | Ingest (per branch) | Clean | File / reader | Splice | Contract | Lazy |
+|---|---|---|---|---|---|---|
+| games -> fact_game, fact_team_game | `ingest_games_chunk` (games_grid) | `clean_games` | `game_facts_file` (one target, two parquet) | `game_facts_asset` / `splice_game_facts` | `ok_fact_game`, `ok_fact_team_game` | no |
+| game_team_stats | `ingest_game_team_stats_chunk` (week_grid) | `clean_game_team_stats` | `game_team_stats_file` | `splice_seasons` | `ok_game_team_stats` | no |
+| game_player_stats | `ingest_game_player_stats_chunk` (week_grid) | `clean_game_player_stats` | `game_player_stats_file` | `splice_seasons` | `ok_game_player_stats` | yes |
+| plays -> fact_play | `ingest_plays_chunk` (week_grid) | `clean_plays` (needs play_types) | `fact_play_file` | `splice_fact_play` (needs fact_game, fact_team_game) | `ok_fact_play` | yes |
+| play_stats | `ingest_play_stats_chunk` (play_stats_grid, per game) | `clean_play_stats` inside `splice_play_stats` | `play_stats_file` | `splice_play_stats` (per game, decision 0045) | `ok_play_stats` | yes |
+
+### (d) nflverse (no CFBD calls)
+
+| Source | Ingest | Clean | File / reader | Splice | Contract | Lazy |
+|---|---|---|---|---|---|---|
+| nfl_draft_picks | `ingest_nfl_draft_picks` | `clean_nfl_draft_picks` | `nfl_draft_picks_file` | none (whole table) | `ok_nfl_draft_picks` | no |
+| nfl_player_stats | `ingest_nfl_player_stats` | `clean_nfl_player_stats` | `nfl_player_stats_file` | none (whole table) | `ok_nfl_player_stats` | no |
+| nfl_pbp | `ingest_nfl_pbp` | `clean_nfl_pbp` | `nfl_pbp_file` | `splice_nfl_play` | `ok_nfl_pbp` | yes |
+| nfl_participation | `ingest_nfl_participation` | `clean_nfl_participation` | `nfl_participation_file` | `splice_nfl_play` | `ok_nfl_participation` | yes |
+| nfl_snap_counts | `ingest_nfl_snap_counts` | `clean_nfl_snap_counts` | `nfl_snap_counts_file` | `splice_nfl_play` | `ok_nfl_snap_counts` | no |
+| nfl_rosters | `ingest_nfl_rosters` | `clean_nfl_rosters` | *no file* (`nfl_rosters_cleaned`) | via membership splice | `ok_nfl_rosters` | no |
+| nfl_rosters_weekly | `ingest_nfl_rosters_weekly` | `clean_nfl_rosters_weekly` | *no file* (`nfl_rosters_weekly_cleaned`) | via `splice_fact_membership_week` | `ok_nfl_rosters_weekly` | no |
+| combine | `ingest_combine` | `clean_combine` + `link_combine` | `combine_file` | none (whole table) | `ok_combine` | no |
+| nfl_players (crosswalk) | `ingest_nfl_players` | none | no parquet; always ingested, both modes | none | `ok_nfl_bridge` | no |
+
+Whole-table nflverse sources take a `seasons = 2010:2026` default but the
+targets never pass a selector. `combine` is a hybrid: its published parquet
+is built from five other targets (picks, statistic_player_season,
+fact_membership_season, roster, nfl_draft_picks) plus `reused`.
+
+### (e) Multi-table assets (custom targets stay)
+
+| Asset | Builds | Why it stays custom |
+|---|---|---|
+| `game_facts_file` | `fact_game` + `fact_team_game` | one target owns two files, published as a pair |
+| `fact_membership_season_file` | roster + coaches + nfl_rosters -> one fact | three sources, `splice_fact_membership_season` |
+| `fact_membership_week_file` | nfl_rosters_weekly -> `fact_membership_week` | `splice_fact_membership_week`, returns NULL in track mode |
+| `fact_play_file`, `play_stats_file` | see (c) | cross-table splice inputs |
+
+### Out of scope: derived published tables
+
+`statistic_*` (six), `fact_assessment` and the identity/organization
+dimensions are `build_*()` products of the sources above. They use
+`parquet_asset()` (some with `splice_seasons(within = "league")`) but have no
+ingest or clean step, so they are not source rows. Their `ok_*` contracts
+remain hand-written.
+
+### Observations that shape scope
+
+- The 17 sources in groups (a), (b) and (d) each have their own `ingest_*`
+  and `clean_*` pair (except `nfl_players`, which has no clean step); the
+  `_file` plus reader pair is the same boilerplate in all of them. The only variation is the splice call, the reader
+  (`read_parquet` vs lazy `open_dataset`) and the contract arguments.
+- Contracts are not uniform: `ok_teams`, `ok_roster`, `ok_coaches`,
+  `ok_combine`, `ok_fact_play` and `ok_play_stats` take other tables as
+  arguments (cross-table), so a dict-driven `contract_schema()` covers only
+  their per-table part; the rest becomes the short semantic list.
+- `*_cleaned` intermediates (coaches, roster, nfl_rosters,
+  nfl_rosters_weekly) have no reader of their own and only run in refresh
+  mode. The factory needs a "no file" option for these.
+- Season selector names do not always equal the table name
+  (`source = "plays"` for fact_play, `"games"` for the game facts,
+  `statistic_refresh_seasons()` for pooled tables).
+
+### Proposed scope
+
+In this slice: (a) picks, teams, play_types, play_stat_types, coaches; (b)
+player_stats, recruiting, roster; (d) nfl_draft_picks, nfl_player_stats,
+nfl_pbp, nfl_participation, nfl_snap_counts, nfl_rosters,
+nfl_rosters_weekly, combine, nfl_players. Group (c) and (e) keep their custom
+targets and get a spec row for dict and contract only. Open question:
+`coaches`, `roster`, `nfl_rosters` and `nfl_rosters_weekly` are refresh-only
+intermediates, so I suggest they get `ingest`/`clean` from the spec and keep
+a hand-written file target.
+
+## Slice 3 regression oracle (step 2)
+
+Taken at `6f5307f3` from a clean track-mode `tar_make()` (`CFBD_API_KEY`
+blank, `CFB2NFL_CALL_LOG` set). The build finished: 178 targets built, 914
+skipped, 2 h 42 min wall but only about 39 min CPU, so the wall time is not
+comparable with the 38 min baseline above (the machine was probably asleep or
+starved part of the time; not verified). Re-time in step 10 on an idle
+machine.
+
+- **CFBD calls: none.** The call log file was never created, which is what
+  the logger does when no call is made.
+- **Track mode left the published parquet untouched.** sha256 of all 28
+  `data/*.parquet` files is identical before and after the build.
+- **Contracts: 75 `ok_*` targets, all `TRUE`, 1,051 pointblank checks.**
+  Every `ok_*` target ran at least one check. Contracts that return several
+  agents are `ok_teams` (3), `ok_tiers` (2) and `ok_stat_taxonomy` (2).
+- **Files** (kept out of git, `parity/` is ignored): `parity/slice3-oracle.rds`
+  (parquet sha256, size, rows and schema hash, plus every contract's result
+  and check rows), `parity/slice3-parquet-after-build.sha256` (full hashes),
+  `parity/slice3-build.log`. Script: `data-raw/slice3-oracle.R`
+  (`--out` to snapshot, `--diff a.rds b.rds` to compare). The `.rds` is
+  rebuilt by rerunning the script on a finished build.
+
+| Parquet | sha256 (first 12) | Rows | Schema hash |
+|---|---|---|---|
+| combine | 947783f88a59 | 5,710 | 182a27ee |
+| fact_assessment | 99da28937783 | 152,674 | 8f2324cf |
+| fact_game | 3de7a97e3088 | 37,249 | 0f15b437 |
+| fact_membership_season | 415869928f2b | 395,565 | f43f592c |
+| fact_membership_week | 7915c877cb1c | 221,788 | 35b4e30b |
+| fact_play | 45c77aa491a2 | 3,179,942 | b42f73c5 |
+| fact_team_game | e77996199e4f | 74,498 | 9df42883 |
+| game_player_stats | 1ab7493939bd | 6,707,283 | 8bb747ee |
+| game_team_stats | ac0a1fc70b40 | 1,064,485 | c7b0107f |
+| national_football_league_participation | 0b5d82e6f796 | 187,421 | bf617786 |
+| national_football_league_play_by_play | 6d55d5964ad9 | 234,114 | 5d735482 |
+| nfl_draft_picks | feaab1d5405f | 4,350 | c23dc995 |
+| nfl_player_stats | 365e53ce7105 | 32,362 | 003b115b |
+| nfl_snap_counts | 9290751452f1 | 125,846 | 98154e2e |
+| outcomes | f6eff6e5c5fd | 336,230 | 4f29799e |
+| picks | 98707ebd3bb2 | 13,080 | 8df1fe5e |
+| play_stat_types | fe0b7b8b2209 | 31 | e51e23e8 |
+| play_stats | 0bf54709d3bc | 1,090,901 | 85751d15 |
+| play_types | 5e156ac97b16 | 49 | 28570f65 |
+| player_stats | 6b0c3af739ce | 1,527,424 | 8672cd27 |
+| recruiting | a40328401ac3 | 37,163 | a4659017 |
+| statistic_player_career | 2ee2c58121c3 | 74,055 | c52a2a34 |
+| statistic_player_game | d6c48701f594 | 7,217,504 | b0b75b77 |
+| statistic_player_play | a151a21476c5 | 1,090,901 | 2d7c77f7 |
+| statistic_player_season | 195f987dbfe1 | 2,045,216 | 0b949cd6 |
+| statistic_team_game | e2ec231387a1 | 1,209,649 | a63d77c7 |
+| statistic_team_season | de99a9d84553 | 69,257 | 09285c24 |
+| teams | 6b0dc96e250c | 1,868 | 25203bbf |
+
+Caveats:
+
+- Because track mode does not rewrite the parquet, these hashes prove the
+  published files did not change, not that a new clean or ingest step would
+  reproduce them. Step 5 and 6 equivalence needs the raw-to-clean comparison
+  on fixtures (and `clean_*` outputs compared with the published parquet).
+- `ok_season_coverage` records one check. The `season` and
+  `nfl_play_min_season` names the oracle skipped are `$season` accessors and
+  a constant in its command, not target dependencies, so nothing was lost.
+- 75 `ok_*` targets, not the 76 the plan mentions; the earlier count was
+  approximate.
+
 ## Progress log
 
 CI step times from the `site.yaml` jobs API, one build job per run. All three
