@@ -240,7 +240,9 @@ list(
   # store, and each consumer reads only the columns it needs (collect_cols()).
   tar_target(
     picks_file,
-    parquet_asset("data/picks.parquet", function() clean_picks(raw_picks)),
+    parquet_asset("data/picks.parquet", function() {
+      clean_source(raw_picks, source_spec_list$picks)
+    }),
     format = "file"
   ),
   tar_target(picks, arrow::read_parquet(picks_file)),
@@ -248,7 +250,7 @@ list(
     player_stats_file,
     parquet_asset("data/player_stats.parquet", function() {
       splice_seasons(
-        clean_player_stats(raw_player_stats),
+        clean_source(raw_player_stats, source_spec_list$player_stats),
         "data/player_stats.parquet",
         "season",
         refresh_seasons(source = "player_stats"),
@@ -412,7 +414,9 @@ list(
     nfl_draft_picks_file,
     parquet_asset(
       "data/nfl_draft_picks.parquet",
-      function() clean_nfl_draft_picks(raw_nfl_draft_picks)
+      function() {
+        clean_source(raw_nfl_draft_picks, source_spec_list$nfl_draft_picks)
+      }
     ),
     format = "file"
   ),

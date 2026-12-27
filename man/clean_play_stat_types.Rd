@@ -45,6 +45,7 @@ Other clean stage:
 \code{\link[=clean_recruiting]{clean_recruiting()}},
 \code{\link[=clean_recruiting_duplicates]{clean_recruiting_duplicates()}},
 \code{\link[=clean_roster]{clean_roster()}},
+\code{\link[=clean_source]{clean_source()}},
 \code{\link[=clean_teams]{clean_teams()}},
 \code{\link{combine_ranges}},
 \code{\link[=conference_tier_levels]{conference_tier_levels()}},

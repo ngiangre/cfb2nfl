@@ -3,6 +3,79 @@
 # tibbles. Keep transformations minimal and legible so the audit layer
 # (decision 0005) can attribute every row change.
 
+#' Clean a source from its dictionary
+#'
+#' Builds the cleaned table of a source spec from its dictionary
+#' (`inst/dict/<dict>.yml`): one output column per dictionary column, in
+#' dictionary order, cast to the column's `type`. A column reads the raw column
+#' of the same name unless it names another in `from` (`nfl_team` reads `team`);
+#' `constant: true` fills the column with `TRUE` (`picks.drafted`). Raw columns
+#' the dictionary does not list are dropped, so an unexpected raw column cannot
+#' reach the published parquet. Extra attributes on `data` (nflverse's pull
+#' timestamp and type) carry over. A source whose spec names a `clean_hook` is
+#' cleaned by that function instead.
+#'
+#' @param data The raw source tibble.
+#' @param spec A source spec from [source_specs()].
+#' @param dict_dir The dictionary directory. Defaults to `inst/dict`.
+#'
+#' @return A tibble with the dictionary's columns, same rows as `data`.
+#'   Aborts when a raw column the dictionary needs is missing.
+#' @family clean stage
+#' @export
+#' @examples
+#' \dontrun{
+#' raw <- tibble::tibble(
+#'   season = 2024,
+#'   playerId = 201,
+#'   player = "Cole Dupree",
+#'   position = "LB",
+#'   team = "LSU",
+#'   conference = "SEC",
+#'   category = "defensive",
+#'   statType = "TOT",
+#'   stat = "88",
+#'   extra = "dropped"
+#' )
+#' clean_source(raw, source_specs()[["player_stats"]])
+#' }
+clean_source <- function(data, spec, dict_dir = app_sys("dict")) {
+  if (!is.null(spec$clean_hook)) {
+    return(match.fun(spec$clean_hook)(data))
+  }
+  cols <- read_dict(spec$dict, dict_dir)$columns
+  casters <- list(
+    int32 = as.integer,
+    double = as.double,
+    string = as.character,
+    logical = as.logical
+  )
+  out <- lapply(cols, \(col) {
+    cast <- casters[[col$type]]
+    if (is.null(cast)) {
+      cli::cli_abort("Dictionary type {.val {col$type}} has no cast.")
+    }
+    if (isTRUE(col$constant)) {
+      return(cast(rep(TRUE, nrow(data))))
+    }
+    from <- col$from %||% col$name
+    if (!from %in% names(data)) {
+      cli::cli_abort(
+        "Raw {.field {spec$name}} lacks column {.field {from}} (for {.field {col$name}})."
+      )
+    }
+    cast(data[[from]])
+  })
+  names(out) <- vapply(cols, \(col) col$name, character(1))
+  out <- tibble::as_tibble(out)
+  # nflverse stamps its pulls (timestamp, type); the published parquet keeps
+  # them as schema metadata, as the hand-written cleaners did.
+  extra <- attributes(data)
+  extra <- extra[setdiff(names(extra), c("names", "row.names", "class"))]
+  attributes(out)[names(extra)] <- extra
+  out
+}
+
 #' Clean draft picks
 #'
 #' Coerces the (int) `collegeAthleteId` to a string `playerId` so picks join

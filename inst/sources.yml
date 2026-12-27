@@ -9,7 +9,6 @@
   endpoint: /draft/picks
   path: data/picks.parquet
   dict: picks
-  clean_hook: clean_picks
 - name: teams
   provider: cfbd
   endpoint: /teams
@@ -42,7 +41,6 @@
   season_column: season
   path: data/player_stats.parquet
   dict: player_stats
-  clean_hook: clean_player_stats
 - name: recruiting
   provider: cfbd
   endpoint: /recruiting/players
@@ -64,7 +62,6 @@
   loader: load_draft_picks
   path: data/nfl_draft_picks.parquet
   dict: nfl_draft_picks
-  clean_hook: clean_nfl_draft_picks
   contract_hooks: [hook_nfl_draft_picks_games]
 - name: nfl_player_stats
   provider: nflverse

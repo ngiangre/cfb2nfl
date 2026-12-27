@@ -6,7 +6,7 @@ key_columns: [year, round, pick]
 description: >
   Historical NFL draft picks, the modeling outcome (drafted). Joins to player
   stats and roster on the shared athlete-id namespace once coerced to string.
-  clean_picks passes every raw column through and adds playerId and drafted.
+  clean_source() casts each raw column to its type here and adds playerId and drafted.
   The 1988 and 1996 drafts are absent from the CFBD feed entirely (every other
   year 1967 on is present); those slots cannot be joined to a college player.
 columns:
@@ -112,8 +112,10 @@ columns:
   - name: playerId
     type: string
     description: collegeAthleteId coerced to string; join key.
-    provenance: derived (clean_picks)
+    provenance: derived (clean_source)
+    from: collegeAthleteId
   - name: drafted
     type: logical
     description: Always TRUE here; the positive outcome label.
-    provenance: derived (clean_picks)
+    provenance: derived (clean_source)
+    constant: true
