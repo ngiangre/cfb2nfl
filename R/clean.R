@@ -47,6 +47,7 @@ clean_source <- function(data, spec, dict_dir = app_sys("dict")) {
   }
   dict <- read_dict(spec$dict, dict_dir)
   cols <- dict$columns
+  empty <- is.null(data)
   data <- tibble::as_tibble(data %||% tibble::tibble())
   casters <- list(
     int32 = as.integer,
@@ -63,7 +64,7 @@ clean_source <- function(data, spec, dict_dir = app_sys("dict")) {
       return(cast(rep(TRUE, nrow(data))))
     }
     from <- col$from %||% col$name
-    if (!from %in% names(data) && isTRUE(col$optional)) {
+    if (!from %in% names(data) && (empty || isTRUE(col$optional))) {
       return(cast(rep(NA, nrow(data))))
     }
     if (!from %in% names(data)) {
@@ -86,103 +87,12 @@ clean_source <- function(data, spec, dict_dir = app_sys("dict")) {
   out
 }
 
-#' Clean draft picks
-#'
-#' Coerces the (int) `collegeAthleteId` to a string `playerId` so picks join
-#' directly to `player_stats.playerId` / `roster.id` (decision 0003). Retains
-#' the original id for QA.
-#'
-#' @param picks Raw picks tibble from [ingest_picks()].
-#'
-#' @return `picks` with the same rows plus `playerId` (text; `NA` where
-#'   `collegeAthleteId` is missing) and `drafted = TRUE`. Grain: one row per
-#'   pick, key `year`, `round`, `pick`; `playerId` is not unique (ids are
-#'   reused across eras, decision 0022).
-#' @family clean stage
-#' @export
-#' @examples
-#' \dontrun{
-#' raw <- tibble::tibble(
-#'   collegeAthleteId = c(101L, 101L),
-#'   collegeId = c(333L, 2L),
-#'   nflTeamId = c(12L, 2L),
-#'   nflAthleteId = c(4430101L, 3101987L),
-#'   collegeTeam = c("Alabama", "Auburn"),
-#'   collegeConference = c("SEC", "SEC"),
-#'   nflTeam = c("Kansas City", "Buffalo"),
-#'   year = c(2026L, 1985L),
-#'   overall = c(40L, 87L),
-#'   round = c(2L, 4L),
-#'   pick = c(8L, 3L),
-#'   name = c("Avery Brooks", "Lionel Watts"),
-#'   position = c("Running Back", "Linebacker"),
-#'   height = c(71L, 74L),
-#'   weight = c(215L, 230L),
-#'   preDraftRanking = c(52L, NA),
-#'   preDraftPositionRanking = c(4L, NA),
-#'   preDraftGrade = c(78L, NA),
-#'   hometownInfo_city = c("Mobile", "Opelika"),
-#'   hometownInfo_state = c("AL", "AL"),
-#'   hometownInfo_country = c("USA", "USA"),
-#'   hometownInfo_latitude = c(30.695, 32.645),
-#'   hometownInfo_longitude = c(-88.04, -85.378),
-#'   hometownInfo_countyFips = c("01097", "01081")
-#' )
-#' clean_picks(raw)[c("collegeAthleteId", "playerId", "year", "name", "drafted")]
-#' }
-clean_picks <- function(picks) {
-  picks |>
-    dplyr::mutate(
-      playerId = dplyr::if_else(
-        is.na(.data$collegeAthleteId),
-        NA_character_,
-        as.character(.data$collegeAthleteId)
-      ),
-      drafted = TRUE
-    )
-}
-
-#' Clean player season stats
-#'
-#' Ensures key column types on the long player-season stats. Stays long; the
-#' pivot to position-relevant features happens in the features stage.
-#'
-#' @param player_stats Raw long stats tibble from [ingest_player_stats()].
-#'
-#' @return `player_stats` with the same rows, `playerId` as text and `season`
-#'   as integer. Long grain: one row per player-season-category-statType.
-#' @family clean stage
-#' @export
-#' @examples
-#' \dontrun{
-#' player_stats_raw <- tibble::tibble(
-#'   season = 2022:2025,
-#'   playerId = c("201", "201", "201", "201"),
-#'   player = c("Cole Dupree", "Cole Dupree", "Cole Dupree", "Cole Dupree"),
-#'   position = c("LB", "LB", "LB", "LB"),
-#'   team = c("Troy", "Troy", "LSU", "LSU"),
-#'   conference = c("Sun Belt", "Sun Belt", "SEC", "SEC"),
-#'   category = c("defensive", "defensive", "defensive", "defensive"),
-#'   statType = c("TOT", "TOT", "TOT", "TOT"),
-#'   stat = c("38", "71", "64", "88")
-#' )
-#' stats <- clean_player_stats(player_stats_raw)
-#' dplyr::filter(stats, playerId == "201")
-#' }
-clean_player_stats <- function(player_stats) {
-  player_stats |>
-    dplyr::mutate(
-      playerId = as.character(.data$playerId),
-      season = as.integer(.data$season)
-    )
-}
-
 #' Clean coaches
 #'
 #' Renames the unnested `seasons_*` columns to a tidy head-coach-season schema
 #' and builds the `(school, season)` key used to join coaches to player-seasons.
 #'
-#' @param coaches Raw coaches tibble from [ingest_coaches()].
+#' @param coaches Raw coaches tibble from [ingest_source()].
 #'
 #' @return A tibble, one row per head-coach-season (same rows as `coaches`),
 #'   with `coach_id`, `coach_name`, `school`, `conference`, `season` and the
@@ -308,7 +218,7 @@ clean_teams <- function(teams) {
 #' entries (e.g. `23`) are data-entry errors — so all are coerced to `NA`
 #' (decision 0009 Outcome; matches the roster contract's 100-500 lb range).
 #'
-#' @param roster Raw roster tibble from [ingest_roster()].
+#' @param roster Raw roster tibble from [ingest_source()].
 #'
 #' @return A tibble, one row per player-season (same rows as `roster`), keyed
 #'   by text `playerId` and integer `season`, with names, `team`, `position`,
@@ -401,7 +311,7 @@ clean_roster <- function(roster) {
 #' athlete-id namespace: it collides across different people (decision 0013), so
 #' the join this table feeds must be name-guarded — see [link_recruiting()].
 #'
-#' @param recruiting Raw recruiting tibble from [ingest_recruiting()].
+#' @param recruiting Raw recruiting tibble from [ingest_source()].
 #'
 #' @return A tibble, one row per recruited athlete id (`playerId`, text),
 #'   with `recruit_name`, `hs_class`, `stars`, `rating`, `national_rank`,
@@ -484,106 +394,6 @@ clean_recruiting_duplicates <- function(recruiting) {
 
 # ---- NFL outcomes via nflverse (decision 0014) ------------------------------
 
-#' Clean NFL draft picks (nflverse)
-#'
-#' Standardizes the nflverse draft table to a curated, stable schema: the link
-#' keys (`gsis_id`, `pfr_player_id`, `cfb_player_id`, plus the draft slot) and a
-#' Pro-Football-Reference **career summary** (games, `seasons_started`, last
-#' active season `to`, weighted/draft AV, Pro Bowls / All-Pro / HOF, and career
-#' box-score totals). The source `car_av` is dropped — it arrives all-`NA` for
-#' our window (decision 0014). Stat column names are aligned with
-#' [clean_nfl_player_stats()] so the career and per-season tables share a
-#' vocabulary.
-#'
-#' @param nfl_draft_picks Raw tibble from [ingest_nfl_draft_picks()].
-#'
-#' @return A tibble, one row per NFL draft pick (unique on `season`, `round`,
-#'   `pick`), with the link keys (`gsis_id`, `pfr_player_id`, `cfb_player_id`),
-#'   the PFR career summary and career box-score totals, typed as in
-#'   `inst/dict/nfl_draft_picks.yml`.
-#' @family clean stage
-#' @export
-#' @examples
-#' \dontrun{
-#' nfl_draft_picks_raw <- tibble::tibble(
-#'   season = c(2026L, 2026L),
-#'   round = c(2L, 2L),
-#'   pick = 40:41,
-#'   team = c("KC", "BUF"),
-#'   gsis_id = c("00-0099101", "00-0099777"),
-#'   pfr_player_id = c("BrooAv00", "SmitJa00"),
-#'   cfb_player_id = c("avery-brooks-1", "jalen-smith-9"),
-#'   pfr_player_name = c("Avery Brooks", "Jalen Smith"),
-#'   position = c("RB", "WR"),
-#'   side = c("O", "O"),
-#'   college = c("Alabama", "Oregon"),
-#'   age = c(22L, 22L),
-#'   to = c(2026L, 2026L),
-#'   hof = c(FALSE, FALSE),
-#'   allpro = c(0L, 0L),
-#'   probowls = c(0L, 0L),
-#'   seasons_started = c(0L, 0L),
-#'   w_av = c(2L, 2L),
-#'   dr_av = c(2L, 2L),
-#'   games = 11:10,
-#'   pass_completions = c(0L, 0L),
-#'   pass_attempts = c(0L, 0L),
-#'   pass_yards = c(0L, 0L),
-#'   pass_tds = c(0L, 0L),
-#'   pass_ints = c(0L, 0L),
-#'   rush_atts = c(96L, 2L),
-#'   rush_yards = c(431L, 9L),
-#'   rush_tds = c(3L, 0L),
-#'   receptions = c(14L, 38L),
-#'   rec_yards = c(102L, 512L),
-#'   rec_tds = c(0L, 3L),
-#'   def_solo_tackles = c(0L, 0L),
-#'   def_ints = c(0L, 0L),
-#'   def_sacks = c(0, 0)
-#' )
-#' picks <- clean_nfl_draft_picks(nfl_draft_picks_raw)
-#' picks[c("season", "round", "pick", "gsis_id", "pfr_player_name", "games")]
-#' }
-clean_nfl_draft_picks <- function(nfl_draft_picks) {
-  nfl_draft_picks |>
-    dplyr::transmute(
-      season = as.integer(.data$season),
-      round = as.integer(.data$round),
-      pick = as.integer(.data$pick),
-      nfl_team = as.character(.data$team),
-      gsis_id = as.character(.data$gsis_id),
-      pfr_player_id = as.character(.data$pfr_player_id),
-      cfb_player_id = as.character(.data$cfb_player_id),
-      pfr_player_name = as.character(.data$pfr_player_name),
-      position = as.character(.data$position),
-      side = as.character(.data$side),
-      college = as.character(.data$college),
-      age = as.integer(.data$age),
-      to = as.integer(.data$to),
-      hof = as.logical(.data$hof),
-      allpro = as.integer(.data$allpro),
-      probowls = as.integer(.data$probowls),
-      seasons_started = as.integer(.data$seasons_started),
-      w_av = as.integer(.data$w_av),
-      dr_av = as.integer(.data$dr_av),
-      games = as.integer(.data$games),
-      pass_completions = as.integer(.data$pass_completions),
-      pass_attempts = as.integer(.data$pass_attempts),
-      pass_yards = as.integer(.data$pass_yards),
-      pass_tds = as.integer(.data$pass_tds),
-      pass_ints = as.integer(.data$pass_ints),
-      rush_atts = as.integer(.data$rush_atts),
-      rush_yards = as.integer(.data$rush_yards),
-      rush_tds = as.integer(.data$rush_tds),
-      receptions = as.integer(.data$receptions),
-      rec_yards = as.integer(.data$rec_yards),
-      rec_tds = as.integer(.data$rec_tds),
-      def_solo_tackles = as.integer(.data$def_solo_tackles),
-      def_ints = as.integer(.data$def_ints),
-      def_sacks = as.double(.data$def_sacks)
-    )
-}
-
 #' Plausible ranges for combine measurables
 #'
 #' Bounds used by [clean_combine()] to coerce data-entry errors to `NA` and by
@@ -619,7 +429,7 @@ combine_ranges <- list(
 #' so `draft_year` must equal `season`); those draft columns and the `pfr_id`
 #' that came with them are nulled rather than kept as a wrong-person label.
 #'
-#' @param combine Raw tibble from [ingest_combine()].
+#' @param combine Raw tibble from [ingest_source()].
 #'
 #' @return A tibble, one row per combine invitee (same rows as `combine`,
 #'   unique on `season`, `player_name`, `school`, `pos`), with height in
@@ -709,7 +519,7 @@ clean_combine <- function(combine) {
 #' with no `gsis_id` (unlinkable to the rest of nflverse) are dropped, and the
 #' table is deduped to one row per player-season defensively.
 #'
-#' @param nfl_rosters Raw tibble from [ingest_nfl_rosters()].
+#' @param nfl_rosters Raw tibble from [ingest_source()].
 #'
 #' @return A tibble, one row per player-season (key `gsis_id`, `season`;
 #'   fewer rows than the weekly input), with `player_name`, `nfl_team`,
@@ -860,7 +670,7 @@ conform_to_dict <- function(x, dataset) {
 #' Conforms the pull to `inst/dict/national_football_league_play_by_play.yml` ([conform_to_dict()]) and keeps
 #' one row per `(game_id, play_id)`.
 #'
-#' @param nfl_pbp Raw tibble from [ingest_nfl_pbp()].
+#' @param nfl_pbp Raw tibble from [ingest_source()].
 #' @return A tibble, one row per NFL play (unique on `game_id`, `play_id`),
 #'   with the columns and types of `inst/dict/national_football_league_play_by_play.yml`.
 #' @family clean stage
@@ -888,7 +698,7 @@ clean_nfl_pbp <- function(nfl_pbp) {
 #' nflverse does not ship as a column) so the table splices by season like
 #' the others, then conforms to `inst/dict/national_football_league_participation.yml`.
 #'
-#' @param nfl_participation Raw tibble from [ingest_nfl_participation()].
+#' @param nfl_participation Raw tibble from [ingest_source()].
 #' @return A tibble, one row per NFL play (unique on `nflverse_game_id`,
 #'   `play_id`), with `season` added and the columns and types of
 #'   `inst/dict/national_football_league_participation.yml`.
@@ -920,7 +730,7 @@ clean_nfl_participation <- function(nfl_participation) {
 #' Conforms to `inst/dict/nfl_snap_counts.yml` and drops rows with no
 #' `pfr_player_id` (they cannot be tied to a player).
 #'
-#' @param nfl_snap_counts Raw tibble from [ingest_nfl_snap_counts()].
+#' @param nfl_snap_counts Raw tibble from [ingest_source()].
 #' @return A tibble, one row per player-game (unique on `game_id`,
 #'   `pfr_player_id`), with the columns and types of
 #'   `inst/dict/nfl_snap_counts.yml`; rows with no `pfr_player_id` are dropped.
@@ -955,7 +765,7 @@ clean_nfl_snap_counts <- function(nfl_snap_counts) {
 #' `(season, week, team, gsis_id)`. A player who changes teams keeps a row for
 #' each team in the week of the move.
 #'
-#' @param nfl_rosters_weekly Raw tibble from [ingest_nfl_rosters_weekly()].
+#' @param nfl_rosters_weekly Raw tibble from [ingest_source()].
 #' @return A tibble, one row per player-team-week (unique on `season`,
 #'   `week`, `team`, `gsis_id`), with the columns and types of
 #'   `inst/dict/nfl_rosters_weekly.yml`; rows with a missing or empty `gsis_id`
@@ -1003,14 +813,14 @@ clean_nfl_rosters_weekly <- function(nfl_rosters_weekly) {
 #' with season totals for the common passing / rushing / receiving / defensive
 #' box-score categories, plus `games` (weeks with a recorded stat line — an
 #' approximation of games played, not roster games). Stat column names match
-#' [clean_nfl_draft_picks()]' career totals.
+#' [clean_source()]' career totals.
 #'
-#' @param nfl_player_stats Raw weekly tibble from [ingest_nfl_player_stats()].
+#' @param nfl_player_stats Raw weekly tibble from [ingest_source()].
 #'
 #' @return A tibble, one row per player-season (key `gsis_id`, `season`;
 #'   regular season only, so fewer rows than the weekly input), with
 #'   `player_name`, `games` (weeks with a stat line) and season totals named as
-#'   in [clean_nfl_draft_picks()].
+#'   in [clean_source()].
 #' @family clean stage
 #' @export
 #' @examples

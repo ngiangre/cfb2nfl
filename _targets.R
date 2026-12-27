@@ -44,16 +44,24 @@ list(
   # data workflows, which invalidate the ingest targets before running.
   tar_target(
     raw_coaches,
-    if (refresh_enabled()) ingest_coaches()
+    if (refresh_enabled()) ingest_source(source_spec_list$coaches)
   ),
   tar_target(
     raw_roster,
-    if (refresh_enabled()) ingest_roster(refresh_seasons(source = "roster"))
+    if (refresh_enabled()) {
+      ingest_source(
+        source_spec_list$roster,
+        refresh_seasons(source = "roster")
+      )
+    }
   ),
   tar_target(
     raw_recruiting,
     if (refresh_enabled()) {
-      ingest_recruiting(refresh_seasons(source = "recruiting"))
+      ingest_source(
+        source_spec_list$recruiting,
+        refresh_seasons(source = "recruiting")
+      )
     }
   ),
   # Game statistics (CFBD /games family). /games/players carries the shared
@@ -171,7 +179,7 @@ list(
   # NFL outcomes via nflverse (decision 0014); no CFBD key required to ingest.
   tar_target(
     raw_nfl_rosters,
-    if (refresh_enabled()) ingest_nfl_rosters()
+    if (refresh_enabled()) ingest_source(source_spec_list$nfl_rosters)
   ),
   # Play-level NFL tables (feature F23): nflverse, no CFBD calls, 2022 on.
   # They follow the seasons selector inside their own window; a selector with
@@ -181,28 +189,36 @@ list(
     raw_nfl_pbp,
     if (refresh_enabled()) {
       seasons <- nfl_refresh_seasons(source = "nfl_pbp")
-      if (length(seasons)) ingest_nfl_pbp(seasons)
+      if (length(seasons)) {
+        ingest_source(source_spec_list$nfl_pbp, seasons)
+      }
     }
   ),
   tar_target(
     raw_nfl_participation,
     if (refresh_enabled()) {
       seasons <- nfl_refresh_seasons(source = "nfl_participation")
-      if (length(seasons)) ingest_nfl_participation(seasons)
+      if (length(seasons)) {
+        ingest_source(source_spec_list$nfl_participation, seasons)
+      }
     }
   ),
   tar_target(
     raw_nfl_snap_counts,
     if (refresh_enabled()) {
       seasons <- nfl_refresh_seasons(source = "nfl_snap_counts")
-      if (length(seasons)) ingest_nfl_snap_counts(seasons)
+      if (length(seasons)) {
+        ingest_source(source_spec_list$nfl_snap_counts, seasons)
+      }
     }
   ),
   tar_target(
     raw_nfl_rosters_weekly,
     if (refresh_enabled()) {
       seasons <- nfl_refresh_seasons(source = "nfl_rosters_weekly")
-      if (length(seasons)) ingest_nfl_rosters_weekly(seasons)
+      if (length(seasons)) {
+        ingest_source(source_spec_list$nfl_rosters_weekly, seasons)
+      }
     }
   ),
   # The nflverse pfr -> gsis crosswalk: maps snap counts to gsis ids (the
@@ -212,7 +228,7 @@ list(
   # NFL Scouting Combine via nflverse (decision 0043); no CFBD calls.
   tar_target(
     raw_combine,
-    if (refresh_enabled()) ingest_combine()
+    if (refresh_enabled()) ingest_source(source_spec_list$combine)
   ),
 
   # ---- clean -> published parquet assets (decision 0018) --------------------

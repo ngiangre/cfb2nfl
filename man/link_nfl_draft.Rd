@@ -7,10 +7,10 @@
 link_nfl_draft(picks, nfl_draft_picks)
 }
 \arguments{
-\item{picks}{Cleaned CFBD picks from \code{\link[=clean_picks]{clean_picks()}}.}
+\item{picks}{Cleaned CFBD picks from \code{\link[=clean_source]{clean_source()}}.}
 
 \item{nfl_draft_picks}{Cleaned nflverse draft picks from
-\code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}}.}
+\code{\link[=clean_source]{clean_source()}}.}
 }
 \value{
 \code{picks} with \code{gsis_id}, \code{pfr_player_id}, \code{nfl_to}, \code{nfl_games},

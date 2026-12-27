@@ -36,20 +36,6 @@ test_that("clean_source rebuilds the published parquet from raw-shaped input", {
   }
 })
 
-test_that("clean_source agrees with the hand-written cleaners", {
-  pub <- published("picks")
-  expect_identical(
-    clean_source(raw_picks(pub), source_specs()[["picks"]]),
-    clean_picks(raw_picks(pub))
-  )
-  pub <- published("nfl_draft_picks")
-  raw <- raw_nfl_draft_picks(pub)
-  expect_identical(
-    clean_source(raw, source_specs()[["nfl_draft_picks"]]),
-    clean_nfl_draft_picks(raw)
-  )
-})
-
 test_that("clean_source keeps NA ids missing and aborts on a missing column", {
   spec <- source_specs()[["picks"]]
   raw <- raw_picks(dict_rows("picks"))

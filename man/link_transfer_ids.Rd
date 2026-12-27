@@ -18,7 +18,7 @@ link_transfer_ids(outcomes, roster, max_gap = 2L, max_span = 7L, picks = NULL)
 \item{max_span}{Most seasons from the earlier id's first to the later id's
 last.}
 
-\item{picks}{Optional cleaned picks (\code{\link[=clean_picks]{clean_picks()}}) for same-school
+\item{picks}{Optional cleaned picks (\code{\link[=clean_source]{clean_source()}}) for same-school
 splits. \code{NULL} links roster-to-roster splits only.}
 }
 \value{

@@ -20,7 +20,7 @@
 #'   `picks` alone.
 #' @param max_span Maximum plausible span in seasons (default 7; NCAA eligibility
 #'   allows at most ~5-6 seasons even with the COVID year and medical hardship).
-#' @param picks Optional cleaned picks from [clean_picks()].
+#' @param picks Optional cleaned picks from [clean_source()].
 #'
 #' @return A character vector of ids whose first-to-last roster season span
 #'   (or, for `picks`, draft-year span) exceeds `max_span`, or that is drafted

@@ -1,14 +1,3 @@
-test_that("clean_picks coerces the athlete id to a string key and flags drafted", {
-  raw <- tibble::tibble(
-    collegeAthleteId = c(101L, NA_integer_),
-    year = c(2015L, 2016L)
-  )
-  out <- clean_picks(raw)
-  expect_type(out$playerId, "character")
-  expect_equal(out$playerId, c("101", NA_character_))
-  expect_true(all(out$drafted))
-})
-
 test_that("clean_coaches builds a tidy head-coach-season schema", {
   raw <- tibble::tibble(
     id = 7L,

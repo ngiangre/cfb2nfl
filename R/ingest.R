@@ -178,114 +178,6 @@ cfbd_get <- function(
     tibble::as_tibble()
 }
 
-#' Ingest NFL draft picks
-#'
-#' Pulls `/draft/picks` and unnests the nested `hometownInfo` block. The draft
-#' outcome table; `collegeAthleteId` is the (int) athlete key that joins to
-#' player stats once coerced to string (decision 0003).
-#'
-#' @return A tibble, one row per NFL draft pick (key `year`, `round`,
-#'   `pick`), with the `hometownInfo_*` columns unnested; the raw input to
-#'   [clean_picks()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
-#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
-#'   dplyr::glimpse(ingest_picks())
-#' }
-#' }
-ingest_picks <- function() {
-  rlang::check_installed("tidyr")
-  cfbd_get("/draft/picks") |>
-    tidyr::unnest(cols = "hometownInfo", names_sep = "_")
-}
-
-#' Ingest player season stats for one or more years
-#'
-#' Pulls `/stats/player/season` per year. Returns **long** data: one row per
-#' player-season-category-statType-stat (decision 0003 / VISION §8).
-#'
-#' @param years Integer vector of seasons (default 2010:2026).
-#'
-#' @return A long tibble, one row per player-season-category-statType across
-#'   `years` (one call per year), `stat` as text; the raw input to
-#'   [clean_player_stats()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
-#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
-#'   ingest_player_stats(2025) |> dplyr::count(category)
-#' }
-#' }
-ingest_player_stats <- function(years = 2010:2026) {
-  rlang::check_installed("purrr")
-  purrr::map(
-    as.integer(years),
-    \(y) cfbd_get("/stats/player/season", query = list(year = y))
-  ) |>
-    purrr::list_rbind()
-}
-
-#' Ingest high-school recruiting ratings for one or more years
-#'
-#' Pulls `/recruiting/players` per year: one row per HS recruit with the
-#' industry `stars` (2-5), composite `rating` (~0.74-1.0), and national
-#' `ranking`. The `athleteId` (string) is the CFBD athlete key that joins to
-#' [ingest_roster()]'s `id` and, coerced from int, `picks$collegeAthleteId`
-#' (decision 0003 namespace). Recruits with no `athleteId` (~50%: never
-#' enrolled, JUCO/international, or unlinked) cannot be joined and are kept as-is
-#' here; filtering is a cleaning/feature concern.
-#'
-#' @param years Integer vector of recruiting classes (default 2010:2026).
-#'
-#' @return A flat tibble, one row per recruit across `years` (one call per
-#'   class), with `hometownInfo` unnested; the raw input to
-#'   [clean_recruiting()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
-#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
-#'   ingest_recruiting(2025)[c("athleteId", "name", "stars", "rating")]
-#' }
-#' }
-ingest_recruiting <- function(years = 2010:2026) {
-  rlang::check_installed(c("purrr", "tidyr"))
-  purrr::map(
-    as.integer(years),
-    \(y) cfbd_get("/recruiting/players", query = list(year = y))
-  ) |>
-    purrr::list_rbind() |>
-    tidyr::unnest(cols = "hometownInfo", names_sep = "_")
-}
-
-#' Ingest head coaches
-#'
-#' Pulls `/coaches` and unnests the per-season `seasons` block. Head coaches
-#' only (no coordinators / S&C); one row per head-coach-season.
-#'
-#' @return A tibble, one row per head-coach-season, with the `seasons_*`
-#'   columns unnested; the raw input to [clean_coaches()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
-#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
-#'   ingest_coaches()[c("firstName", "lastName", "seasons_school", "seasons_year")]
-#' }
-#' }
-ingest_coaches <- function() {
-  rlang::check_installed("tidyr")
-  cfbd_get("/coaches") |>
-    tidyr::unnest(cols = "seasons", names_sep = "_")
-}
-
 #' Ingest team metadata (logos, colors, conference)
 #'
 #' Pulls `/teams` — the team **dimension** table, one row per program with
@@ -349,138 +241,10 @@ ingest_teams <- function() {
     )
 }
 
-#' Ingest team rosters for one or more years
-#'
-#' Pulls `/roster` per year for per-season physicals (height, **weight**),
-#' position, jersey, and hometown, keyed by athlete `id`. New for decision 0003:
-#' the source for weight-change features and a full player-season backbone
-#' (includes players with no qualifying stat line).
-#'
-#' The `season` is stamped from the queried year: the endpoint's own `year`
-#' field is the player's **eligibility class** (1-5), not the season, so it is
-#' renamed to `class_year` and never used as the season key.
-#'
-#' @param years Integer vector of seasons (default 2010:2026).
-#'
-#' @return A tibble, one row per player-season on a roster across `years`
-#'   (one call per year), with `season` stamped from the query and CFBD's
-#'   `year` renamed `class_year`; the raw input to [clean_roster()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
-#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
-#'   ingest_roster(2025)[c("id", "team", "position", "season", "class_year")]
-#' }
-#' }
-ingest_roster <- function(years = 2010:2026) {
-  rlang::check_installed(c("purrr", "dplyr"))
-  purrr::map(
-    as.integer(years),
-    \(y) {
-      cfbd_get("/roster", query = list(year = y)) |>
-        dplyr::rename(dplyr::any_of(c(class_year = "year"))) |>
-        dplyr::mutate(season = y)
-    }
-  ) |>
-    purrr::list_rbind()
-}
-
 # ---- NFL outcomes via nflverse (decision 0014) ------------------------------
 # These pull post-draft NFL data from nflverse (nflreadr), *not* CFBD, so they
 # take no API key. They are linked to CFBD picks by draft slot, never by the
 # CFBD `nflAthleteId` (a different id namespace; decision 0014).
-
-#' Ingest NFL draft picks (nflverse)
-#'
-#' Pulls nflverse's draft-pick table (`nflreadr::load_draft_picks()`). This is
-#' the **bridge** from CFBD `picks` to nflverse player ids (`gsis_id`,
-#' `pfr_player_id`) *and* a Pro-Football-Reference **career summary**: games,
-#' seasons started, last active season (`to`), career box-score totals, and
-#' Pro Bowl / All-Pro / Hall-of-Fame flags. Linked to CFBD `picks` by draft slot
-#' — `(year, round, overall)` == `(season, round, pick)` — the reliable key,
-#' since CFBD `nflAthleteId` is a different namespace (0/4350 recent picks match
-#' nflverse `espn_id`) and name-only matching is collision-prone (decision 0014).
-#'
-#' @param seasons Integer vector of draft seasons (default 2010:2026).
-#'
-#' @return A tibble, one row per NFL draft pick (unique on `season`, `round`,
-#'   `pick`), every nflverse column; the raw input to
-#'   [clean_nfl_draft_picks()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Downloads from nflverse (no API key); runs only in an interactive session.
-#' if (interactive()) {
-#'   ingest_nfl_draft_picks(2025)[c("season", "round", "pick", "pfr_player_name")]
-#' }
-#' }
-ingest_nfl_draft_picks <- function(seasons = 2010:2026) {
-  rlang::check_installed("nflreadr", reason = "to pull nflverse draft picks.")
-  nflreadr::load_draft_picks(seasons = as.integer(seasons))
-}
-
-#' Ingest NFL rosters (nflverse)
-#'
-#' Pulls nflverse season rosters (`nflreadr::load_rosters()`): one row per
-#' player-season on an NFL roster, keyed by `gsis_id`. This is the source for
-#' the primary longevity measure — **distinct NFL seasons on a roster** — which,
-#' unlike a stats-based definition, counts linemen / special-teamers / backups
-#' who accrue no box-score stats (decision 0014).
-#'
-#' @param seasons Integer vector of NFL seasons (default 2010:2026).
-#'
-#' @return A tibble, one row per player-team-season on an NFL roster (key
-#'   `gsis_id`, `season`), every nflverse column; the raw input to
-#'   [clean_nfl_rosters()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Downloads from nflverse (no API key); runs only in an interactive session.
-#' if (interactive()) {
-#'   ingest_nfl_rosters(2025)[c("season", "team", "gsis_id", "full_name")]
-#' }
-#' }
-ingest_nfl_rosters <- function(seasons = 2010:2026) {
-  rlang::check_installed("nflreadr", reason = "to pull nflverse rosters.")
-  nflreadr::load_rosters(seasons = as.integer(seasons))
-}
-
-#' Ingest NFL player stats (nflverse)
-#'
-#' Pulls nflverse **weekly** player stats (`nflreadr::load_player_stats()`) for
-#' the given seasons (regular + postseason). Returned long by player-week; the
-#' aggregation to the player-season grain (regular season only) happens in
-#' [clean_nfl_player_stats()] per the grain decision (decision 0014).
-#'
-#' Seasons in `seasons` for which nflverse stats exist are pulled; a not-yet-
-#' played season (e.g. 2026 before kickoff) is skipped, since
-#' `load_player_stats()` errors on future seasons.
-#'
-#' @param seasons Integer vector of NFL seasons (default 2010:2026).
-#'
-#' @return A wide tibble, one row per player-week (regular and postseason)
-#'   for the seasons already played, every nflverse stat column;
-#'   [clean_nfl_player_stats()] aggregates it to player-seasons.
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Downloads from nflverse (no API key); runs only in an interactive session.
-#' if (interactive()) {
-#'   ingest_nfl_player_stats(2025)[c("player_id", "week", "season_type")]
-#' }
-#' }
-ingest_nfl_player_stats <- function(seasons = 2010:2026) {
-  rlang::check_installed("nflreadr", reason = "to pull nflverse player stats.")
-  seasons <- as.integer(seasons)
-  # Drop seasons that haven't been played yet (no stats to pull).
-  seasons <- seasons[seasons <= nflreadr::most_recent_season()]
-  nflreadr::load_player_stats(seasons = seasons)
-}
 
 # ---- play-level NFL tables (feature F23) ------------------------------------
 # Play-by-play, participation, snap counts and weekly rosters, from 2022 on
@@ -491,7 +255,7 @@ ingest_nfl_player_stats <- function(seasons = 2010:2026) {
 #'
 #' nflverse loaders error or return nothing for a season that has not begun,
 #' so every play-level NFL ingest drops seasons after
-#' `nflreadr::most_recent_season()` (as [ingest_nfl_player_stats()] does).
+#' `nflreadr::most_recent_season()` (as [ingest_source()] does).
 #'
 #' @param seasons Integer vector of NFL seasons.
 #' @return The integer seasons in `seasons` up to
@@ -506,157 +270,6 @@ ingest_nfl_player_stats <- function(seasons = 2010:2026) {
 nfl_published_seasons <- function(seasons) {
   seasons <- as.integer(seasons)
   seasons[seasons <= nflreadr::most_recent_season()]
-}
-
-#' Ingest NFL play-by-play (nflverse)
-#'
-#' Pulls nflverse (nflfastR) play-by-play (`nflreadr::load_pbp()`) with every
-#' column nflverse ships: EPA, WPA, success, and a GSIS id for each credited
-#' player (`passer_player_id`, `rusher_player_id`, `solo_tackle_1_player_id`,
-#' ...). All columns are kept while the attribution method is open (feature
-#' F23); [clean_nfl_pbp()] conforms them to `inst/dict/national_football_league_play_by_play.yml`.
-#'
-#' @param seasons Integer vector of NFL seasons.
-#' @return A tibble, one row per NFL play (key `game_id`, `play_id`) for the
-#'   published seasons, every nflverse column; the raw input to
-#'   [clean_nfl_pbp()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Downloads from nflverse (no API key); runs only in an interactive session.
-#' if (interactive()) {
-#'   ingest_nfl_pbp(2025)[c("game_id", "play_id", "epa")]
-#' }
-#' }
-ingest_nfl_pbp <- function(seasons) {
-  rlang::check_installed("nflreadr", reason = "to pull nflverse play-by-play.")
-  tibble::as_tibble(nflreadr::load_pbp(nfl_published_seasons(seasons)))
-}
-
-#' Ingest NFL play participation (nflverse)
-#'
-#' Pulls who was on the field for each play (`nflreadr::load_participation()`),
-#' the only per-play record of linemen and other players with no credited
-#' play. nflverse publishes a season some time after it ends, so a season with
-#' no file yet is skipped with a message rather than failing the refresh; it
-#' arrives with a later refresh.
-#'
-#' @param seasons Integer vector of NFL seasons.
-#' @return A tibble, one row per NFL play (key `nflverse_game_id`, `play_id`)
-#'   for the seasons nflverse has published; a season not yet out adds no rows.
-#'   The raw input to [clean_nfl_participation()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Downloads from nflverse (no API key); runs only in an interactive session.
-#' if (interactive()) {
-#'   ingest_nfl_participation(2024)[c(
-#'     "nflverse_game_id",
-#'     "play_id",
-#'     "offense_players"
-#'   )]
-#' }
-#' }
-ingest_nfl_participation <- function(seasons) {
-  rlang::check_installed(
-    "nflreadr",
-    reason = "to pull nflverse play participation."
-  )
-  pulled <- lapply(nfl_published_seasons(seasons), function(s) {
-    out <- suppressWarnings(nflreadr::load_participation(seasons = s))
-    if (nrow(out) == 0L) {
-      cli::cli_inform("nflverse has not published participation for {s} yet.")
-    }
-    tibble::as_tibble(out)
-  })
-  dplyr::bind_rows(pulled)
-}
-
-#' Ingest NFL snap counts (nflverse)
-#'
-#' Pulls offense, defense and special-teams snaps per player-game
-#' (`nflreadr::load_snap_counts()`, Pro-Football-Reference), every position
-#' included. Keyed by `pfr_player_id`.
-#'
-#' @param seasons Integer vector of NFL seasons.
-#' @return A tibble, one row per player-game (key `game_id`, `pfr_player_id`)
-#'   for the published seasons; the raw input to [clean_nfl_snap_counts()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Downloads from nflverse (no API key); runs only in an interactive session.
-#' if (interactive()) {
-#'   ingest_nfl_snap_counts(2025)[c("game_id", "player", "offense_snaps")]
-#' }
-#' }
-ingest_nfl_snap_counts <- function(seasons) {
-  rlang::check_installed("nflreadr", reason = "to pull nflverse snap counts.")
-  tibble::as_tibble(
-    nflreadr::load_snap_counts(seasons = nfl_published_seasons(seasons))
-  )
-}
-
-#' Ingest NFL weekly rosters (nflverse)
-#'
-#' Pulls every team's roster each week (`nflreadr::load_rosters_weekly()`):
-#' a player's status that week (active, practice squad, inactive, reserve,
-#' cut, traded) and depth-chart position.
-#'
-#' @param seasons Integer vector of NFL seasons.
-#' @return A tibble, one row per player-team-week (key `season`, `week`,
-#'   `team`, `gsis_id`) for the published seasons; the raw input to
-#'   [clean_nfl_rosters_weekly()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Downloads from nflverse (no API key); runs only in an interactive session.
-#' if (interactive()) {
-#'   ingest_nfl_rosters_weekly(2025)[c("week", "team", "full_name", "status")]
-#' }
-#' }
-ingest_nfl_rosters_weekly <- function(seasons) {
-  rlang::check_installed(
-    "nflreadr",
-    reason = "to pull nflverse weekly rosters."
-  )
-  tibble::as_tibble(
-    nflreadr::load_rosters_weekly(seasons = nfl_published_seasons(seasons))
-  )
-}
-
-#' Ingest NFL Scouting Combine results (nflverse)
-#'
-#' Pulls nflverse combine results (`nflreadr::load_combine()`): one row per
-#' combine invitee, with measurables (height, weight, 40, bench, vertical,
-#' broad jump, 3-cone, shuttle) and, for drafted invitees, the draft slot. No
-#' API key. nflverse publishes every combine year in one file, so the whole
-#' table is read and filtered to `seasons`; a combine year that hasn't happened
-#' yet is simply absent. Linked to CFBD athlete ids by [link_combine()]
-#' (decision 0043).
-#'
-#' @param seasons Integer vector of combine years (== draft years; default
-#'   2010:2026).
-#'
-#' @return A tibble, one row per combine invitee in `seasons`, measurables
-#'   and draft slot as nflverse ships them; the raw input to [clean_combine()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Downloads from nflverse (no API key); runs only in an interactive session.
-#' if (interactive()) {
-#'   ingest_combine(2025)[c("season", "player_name", "school", "forty")]
-#' }
-#' }
-ingest_combine <- function(seasons = 2010:2026) {
-  rlang::check_installed("nflreadr", reason = "to pull nflverse combine data.")
-  nflreadr::load_combine() |>
-    tibble::as_tibble() |>
-    dplyr::filter(.data$season %in% as.integer(seasons))
 }
 
 #' Ingest NFL player crosswalk (nflverse)
@@ -973,47 +586,6 @@ ingest_game_player_stats_chunk <- function(year, week, season_type) {
 # incrementally for the current season (new games plus a one-week re-pull,
 # decision 0045); past seasons are opt-in ([play_stats_enabled()]).
 
-#' Ingest the play-type dimension
-#'
-#' One `/plays/types` call: the 49 play types (`id`, `text`, `abbreviation`),
-#' including CFBD's own `Uncategorized` (999) and `placeholder` (70) entries,
-#' which are kept because plays can carry them.
-#'
-#' @return A tibble, one row per play type (`id`, `text`, `abbreviation`);
-#'   the raw input to [clean_source()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
-#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
-#'   ingest_play_types()
-#' }
-#' }
-ingest_play_types <- function() {
-  cfbd_get("/plays/types")
-}
-
-#' Ingest the play-stat-type dimension
-#'
-#' One `/plays/stats/types` call: the 31 athlete-attribution stat types
-#' (`id`, `name`) used by `/plays/stats`.
-#'
-#' @return A tibble, one row per play-stat type (`id`, `name`); the raw input
-#'   to [clean_source()].
-#' @family ingest stage
-#' @export
-#' @examples
-#' \dontrun{
-#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
-#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
-#'   ingest_play_stat_types()
-#' }
-#' }
-ingest_play_stat_types <- function() {
-  cfbd_get("/plays/stats/types")
-}
-
 #' Unnest the clock block of a /plays or /plays/stats response
 #'
 #' CFBD nests the game clock as `clock = {minutes, seconds}` (time remaining in
@@ -1199,6 +771,7 @@ ingest_source <- function(spec, seasons = 2010:2026) {
   UseMethod("ingest_source")
 }
 
+#' @rdname ingest_source
 #' @export
 ingest_source.cfb2nfl_source_cfbd <- function(spec, seasons = 2010:2026) {
   if (!is.null(spec$ingest_hook)) {
@@ -1228,6 +801,7 @@ ingest_source.cfb2nfl_source_cfbd <- function(spec, seasons = 2010:2026) {
   out
 }
 
+#' @rdname ingest_source
 #' @export
 ingest_source.cfb2nfl_source_nflverse <- function(spec, seasons = 2010:2026) {
   rlang::check_installed("nflreadr", reason = "to pull nflverse data.")

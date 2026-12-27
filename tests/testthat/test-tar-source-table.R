@@ -5,7 +5,7 @@ test_that("a plain source gets raw, file and table targets with stable names", {
   tars <- tar_source_table(specs$picks)
   expect_identical(
     vapply(tars, \(t) t$settings$name, ""),
-    c("raw_picks", "picks_file", "picks")
+    c("raw_picks", "picks_file", "picks", "audit_picks")
   )
   expect_match(cmd(tars[[1]]), "ingest_source")
   expect_match(cmd(tars[[2]]), "clean_source")

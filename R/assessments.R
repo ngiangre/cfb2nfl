@@ -33,7 +33,7 @@ fact_assessment_columns <- c(
 #'
 #' @param recruiting Cleaned recruiting ratings from [clean_recruiting()].
 #' @param combine Cleaned, linked combine invitees from [link_combine()].
-#' @param picks Cleaned CFBD draft picks from [clean_picks()].
+#' @param picks Cleaned CFBD draft picks from [clean_source()].
 #'
 #' @return A tibble with the columns of `inst/dict/fact_assessment.yml`.
 #' @family link
@@ -151,7 +151,7 @@ build_fact_assessment_combine <- function(combine) {
 #' shared athlete namespace. The columns are sparse before ~2004, so only
 #' non-NA values contribute rows.
 #'
-#' @param picks Cleaned CFBD draft picks from [clean_picks()].
+#' @param picks Cleaned CFBD draft picks from [clean_source()].
 #'
 #' @return A tibble with the columns of `inst/dict/fact_assessment.yml`.
 #' @family link

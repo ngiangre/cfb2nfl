@@ -40,7 +40,7 @@ backbone; used for the last observed college season).}
 \verb{(gsis_id, season)}.}
 
 \item{nfl_draft_picks}{Optional nflverse draft picks
-(see \code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}}); their \code{gsis_id}s join the CFBD picks'
+(see \code{\link[=clean_source]{clean_source()}}); their \code{gsis_id}s join the CFBD picks'
 as drafted players the undrafted name guard must never link.}
 
 \item{k}{Fixed-horizon window (in draft classes) for

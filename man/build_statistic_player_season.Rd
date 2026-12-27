@@ -7,7 +7,7 @@
 build_statistic_player_season(player_stats, nfl_player_stats, organization)
 }
 \arguments{
-\item{player_stats}{Cleaned \code{player_stats} (\code{\link[=clean_player_stats]{clean_player_stats()}}); a
+\item{player_stats}{Cleaned \code{player_stats} (\code{\link[=clean_source]{clean_source()}}); a
 data frame or lazy Arrow table.}
 
 \item{nfl_player_stats}{Cleaned \code{nfl_player_stats}

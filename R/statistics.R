@@ -466,7 +466,7 @@ build_statistic_team_game <- function(game_team_stats) {
 #' half so the model path never touches an NFL source in the pipeline graph
 #' (decision 0014); the published table unions both halves.
 #'
-#' @param player_stats Cleaned `player_stats` ([clean_player_stats()]); a
+#' @param player_stats Cleaned `player_stats` ([clean_source()]); a
 #'   data frame or lazy Arrow table.
 #' @param organization `dimension_organization`.
 #'
@@ -549,7 +549,7 @@ build_statistic_player_season_nfl <- function(nfl_player_stats) {
 #' totals record no team, so those rows leave the organization unresolved
 #' (team membership lives on `fact_membership_season`).
 #'
-#' @param player_stats Cleaned `player_stats` ([clean_player_stats()]); a
+#' @param player_stats Cleaned `player_stats` ([clean_source()]); a
 #'   data frame or lazy Arrow table.
 #' @param nfl_player_stats Cleaned `nfl_player_stats`
 #'   ([clean_nfl_player_stats()]); a data frame or lazy Arrow table.
@@ -637,7 +637,7 @@ build_statistic_team_season <- function(membership_season) {
 #' rows.
 #'
 #' @param nfl_draft_picks Cleaned `nfl_draft_picks`
-#'   ([clean_nfl_draft_picks()]).
+#'   ([clean_source()]).
 #'
 #' @return A tibble with the columns of
 #'   `inst/dict/statistic_player_career.yml`.

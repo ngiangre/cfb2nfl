@@ -100,24 +100,6 @@ test_that("nfl_published_seasons drops seasons nflverse has not started", {
   expect_identical(nfl_published_seasons(2025:2027), 2025:2026)
 })
 
-test_that("ingest_nfl_participation skips a season nflverse has not published", {
-  testthat::local_mocked_bindings(
-    most_recent_season = function(...) 2026L,
-    load_participation = function(seasons, ...) {
-      if (seasons == 2026L) {
-        return(tibble::tibble())
-      }
-      tibble::tibble(
-        nflverse_game_id = paste0(seasons, "_01_A_B"),
-        play_id = 1L
-      )
-    },
-    .package = "nflreadr"
-  )
-  expect_message(out <- ingest_nfl_participation(2025:2026), "2026")
-  expect_identical(nrow(out), 1L)
-})
-
 # ---- contracts --------------------------------------------------------------
 
 pbp_fixture <- function() {

@@ -168,7 +168,7 @@ outcomes_player_names <- function(ps_pop, roster, picks_nfl) {
 #'   [build_statistic_player_season()]); the NFL `games` rows give games by
 #'   `(gsis_id, season)`.
 #' @param nfl_draft_picks Optional nflverse draft picks
-#'   (see [clean_nfl_draft_picks()]); their `gsis_id`s join the CFBD picks'
+#'   (see [clean_source()]); their `gsis_id`s join the CFBD picks'
 #'   as drafted players the undrafted name guard must never link.
 #' @param k Fixed-horizon window (in draft classes) for
 #'   `outcome_national_football_league_entry_by_next_draft_plus_k`.

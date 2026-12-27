@@ -7,10 +7,10 @@
 build_fact_draft_selection(picks, nfl_draft_picks, identifier)
 }
 \arguments{
-\item{picks}{Cleaned CFBD picks from \code{\link[=clean_picks]{clean_picks()}}.}
+\item{picks}{Cleaned CFBD picks from \code{\link[=clean_source]{clean_source()}}.}
 
 \item{nfl_draft_picks}{Cleaned nflverse draft picks from
-\code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}}.}
+\code{\link[=clean_source]{clean_source()}}.}
 
 \item{identifier}{Output of \code{\link[=build_dimension_identifier]{build_dimension_identifier()}} over the same
 tables.}

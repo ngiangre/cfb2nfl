@@ -17,7 +17,7 @@ link_combine(
 \arguments{
 \item{combine}{Cleaned combine from \code{\link[=clean_combine]{clean_combine()}}.}
 
-\item{picks}{Cleaned CFBD picks (\code{\link[=clean_picks]{clean_picks()}}): \code{year}, \code{round},
+\item{picks}{Cleaned CFBD picks (\code{\link[=clean_source]{clean_source()}}): \code{year}, \code{round},
 \code{overall}, \code{name}, \code{playerId}, \code{collegeTeam}.}
 
 \item{statistic_player_season}{Cleaned \code{statistic_player_season}
@@ -31,7 +31,7 @@ the display-name source for the name+school tier.}
 \code{team} (career seasons, including no-stat seasons).}
 
 \item{nfl_draft_picks}{Cleaned nflverse draft picks
-(\code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}}); cross-checks \code{pfr_id} at the draft slot.}
+(\code{\link[=clean_source]{clean_source()}}); cross-checks \code{pfr_id} at the draft slot.}
 
 \item{reused}{Character vector of reused athlete ids (\code{\link[=reused_ids]{reused_ids()}}).}
 }

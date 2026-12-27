@@ -7,7 +7,7 @@
 clean_nfl_snap_counts(nfl_snap_counts)
 }
 \arguments{
-\item{nfl_snap_counts}{Raw tibble from \code{\link[=ingest_nfl_snap_counts]{ingest_nfl_snap_counts()}}.}
+\item{nfl_snap_counts}{Raw tibble from \code{\link[=ingest_source]{ingest_source()}}.}
 }
 \value{
 A tibble, one row per player-game (unique on \code{game_id},
@@ -43,15 +43,12 @@ Other clean stage:
 \code{\link[=clean_game_player_stats]{clean_game_player_stats()}},
 \code{\link[=clean_game_team_stats]{clean_game_team_stats()}},
 \code{\link[=clean_games]{clean_games()}},
-\code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}},
 \code{\link[=clean_nfl_participation]{clean_nfl_participation()}},
 \code{\link[=clean_nfl_pbp]{clean_nfl_pbp()}},
 \code{\link[=clean_nfl_player_stats]{clean_nfl_player_stats()}},
 \code{\link[=clean_nfl_rosters]{clean_nfl_rosters()}},
 \code{\link[=clean_nfl_rosters_weekly]{clean_nfl_rosters_weekly()}},
-\code{\link[=clean_picks]{clean_picks()}},
 \code{\link[=clean_play_stats]{clean_play_stats()}},
-\code{\link[=clean_player_stats]{clean_player_stats()}},
 \code{\link[=clean_plays]{clean_plays()}},
 \code{\link[=clean_recruiting]{clean_recruiting()}},
 \code{\link[=clean_recruiting_duplicates]{clean_recruiting_duplicates()}},
