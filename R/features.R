@@ -69,6 +69,37 @@ reused_ids <- function(roster = NULL, max_span = 7L, picks = NULL) {
   unique(c(as.character(from_roster), from_picks))
 }
 
+#' Recycled athlete ids in a roster, as a lazy table
+#'
+#' [reused_ids()] for lazy tables: the ids whose roster span exceeds
+#' `max_span`, one row each (decision 0022).
+#'
+#' @param roster Lazy roster with `playerId` and `season`.
+#' @param max_span Longest plausible career in seasons.
+#' @return A lazy table with one column, `playerId`.
+#' @family features stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' compute_derived(
+#'   \(roster) reused_players(roster),
+#'   roster = load_fixture("roster")
+#' )
+#' }
+reused_players <- function(roster, max_span = 7L) {
+  roster |>
+    dplyr::filter(!is.na(.data$playerId)) |>
+    dplyr::group_by(.data$playerId) |>
+    dplyr::summarise(
+      span = max(.data$season, na.rm = TRUE) -
+        min(.data$season, na.rm = TRUE) +
+        1L,
+      .groups = "drop"
+    ) |>
+    dplyr::filter(.data$span > .env$max_span) |>
+    dplyr::select("playerId")
+}
+
 #' Summarize each player's college career from the roster backbone
 #'
 #' Collapses the roster player-season grain (question 4 of the Explore plan) to

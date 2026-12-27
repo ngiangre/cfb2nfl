@@ -1528,11 +1528,14 @@ list(
   # a later record (issue #114); the career and outcome grain start after them.
   tar_target(
     roster_enrolled,
-    drop_pre_enrollment(
-      membership_roster(fact_membership_season, dimension_organization),
-      recruiting,
-      ps_pop,
-      reused
+    compute_derived(
+      build_roster_enrolled,
+      roster = membership_roster(
+        fact_membership_season,
+        dimension_organization
+      ),
+      recruiting = recruiting,
+      statistic_player_season = statistic_player_season
     )
   ),
   # HS recruiting ratings, name-guarded (decision 0013); kept off the model path.
@@ -1633,26 +1636,32 @@ list(
   # roster team; derived like career, not published parquet.
   tar_target(
     team_season,
-    build_team_season(
-      roster_enrolled,
-      games_joined,
-      tiers,
-      player_season,
-      membership_coaches(fact_membership_season, dimension_organization)
-    )
+    compute_derived(
+      build_team_season,
+      roster = roster_enrolled,
+      fact_membership_season = fact_membership_season,
+      dimension_organization = dimension_organization,
+      statistic_player_season = statistic_player_season,
+      fact_game = fact_game,
+      fact_team_game = fact_team_game,
+      fact_organization_membership = fact_organization_membership
+    ) |>
+      dplyr::arrange(.data$season, .data$team)
   ),
   tar_target(
     exits,
-    build_exit_cohort(
-      roster_enrolled,
-      picks,
-      udfa_ids = unique(outcomes$playerId[
-        outcomes$outcome_signed_undrafted_free_agent_next_draft %in% TRUE
-      ]),
-      reused = reused
-    )
+    compute_derived(
+      build_exit_cohort,
+      roster = roster_enrolled,
+      picks = picks,
+      outcomes = outcomes
+    ) |>
+      dplyr::arrange(.data$playerId)
   ),
-  tar_target(team_draft, build_team_draft(exits, team_season)),
+  tar_target(
+    team_draft,
+    compute_derived(build_team_draft, exits = exits, team_season = team_season)
+  ),
   # Explorer assets (plans/explorer.md, decision 0046): slim JSON the OJS
   # page fetches at runtime, rebuilt on every tar_make() (including the
   # track-mode site build) so the page follows the weekly refresh.
@@ -2334,7 +2343,7 @@ list(
       ),
       audit_step(
         roster_enrolled,
-        "drop_pre_enrollment",
+        "build_roster_enrolled",
         "link",
         membership_roster(fact_membership_season, dimension_organization),
         keys = c("playerId", "season"),

@@ -13,7 +13,7 @@ mode_chr(x)
 A single string, or \code{NA} when \code{x} has no non-missing value.
 }
 \description{
-Ties go to the alphabetically first value. Used by \code{\link[=build_team_season]{build_team_season()}}
+Ties go to the alphabetically first value. Used by \code{\link[=team_record]{team_record()}}
 for the one team-season \code{games} lists under two conferences.
 }
 \examples{
@@ -64,6 +64,7 @@ Other features stage:
 \code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=playoff_teams]{playoff_teams()}},
 \code{\link[=reused_ids]{reused_ids()}},
+\code{\link[=reused_players]{reused_players()}},
 \code{\link[=roster_transfers]{roster_transfers()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=season_stat_features]{season_stat_features()}},

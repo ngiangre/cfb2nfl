@@ -7,30 +7,28 @@
 build_exit_cohort(
   roster,
   picks,
-  udfa_ids,
-  reused,
+  outcomes,
   draft_window = 2010:2027,
-  last_roster_season = max(roster$season)
+  max_span = 7L
 )
 }
 \arguments{
-\item{roster}{Cleaned roster with \code{playerId}, \code{season}, \code{team}, \code{position}.}
+\item{roster}{Lazy roster with \code{playerId}, \code{season}, \code{team}, \code{position}.}
 
-\item{picks}{Cleaned picks with \code{playerId}, \code{year}, \code{round}.}
+\item{picks}{Lazy picks with \code{playerId}, \code{year}, \code{round}.}
 
-\item{udfa_ids}{Character vector of player ids who signed as undrafted
-free agents (from \code{outcomes}).}
-
-\item{reused}{Reused athlete ids to exclude (\code{\link[=reused_ids]{reused_ids()}}).}
+\item{outcomes}{Lazy outcomes; its UDFA signings count as eligible.}
 
 \item{draft_window}{Plausible draft years; picks outside it are ignored.}
 
-\item{last_roster_season}{Latest roster season in the data.}
+\item{max_span}{Longest plausible career in seasons; ids that span more are
+recycled (\code{\link[=reused_players]{reused_players()}}) and excluded.}
 }
 \value{
-One row per player: \code{playerId}, \code{team}, \code{last_season},
-\code{first_season}, \code{seasons}, \code{position}, \code{position_group}, \code{draft_class},
-\code{drafted}, \code{draft_round}, \code{undrafted_free_agent}, \code{eligible}.
+A lazy table, unordered, with one row per player: \code{playerId}, \code{team},
+\code{last_season}, \code{first_season}, \code{seasons}, \code{position}, \code{position_group},
+\code{draft_class}, \code{drafted}, \code{draft_round}, \code{undrafted_free_agent},
+\code{eligible}.
 }
 \description{
 A drafted player is credited to the team of their final roster season
@@ -46,19 +44,19 @@ careers began before the 2010 roster window, so use draft classes 2014 and
 later for rates. Roster coverage jumps (2022 lists 307 teams versus about
 225 earlier) create one-season listings that look like exits.
 }
+\details{
+One dbplyr implementation (decision 0081), like \code{\link[=build_team_season]{build_team_season()}}.
+}
 \examples{
 \dontrun{
-outcomes <- load_fixture("outcomes")
-udfa <- outcomes[outcomes$outcome_signed_undrafted_free_agent_next_draft \%in\% TRUE, ]
-undrafted_free_agent <- unique(udfa$playerId)
-exits <- build_exit_cohort(
-  load_fixture("roster"),
-  load_fixture("picks"),
-  undrafted_free_agent,
-  reused = character()
+exits <- compute_derived(
+  build_exit_cohort,
+  roster = load_fixture("roster"),
+  picks = load_fixture("picks"),
+  outcomes = load_fixture("outcomes")
 )
 # Players still in college have no exit yet.
-exits[c("playerId", "team", "last_season", "drafted", "undrafted_free_agent", "eligible")]
+exits[c("playerId", "team", "last_season", "drafted", "eligible")]
 }
 }
 \seealso{
@@ -102,6 +100,7 @@ Other features stage:
 \code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=playoff_teams]{playoff_teams()}},
 \code{\link[=reused_ids]{reused_ids()}},
+\code{\link[=reused_players]{reused_players()}},
 \code{\link[=roster_transfers]{roster_transfers()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=season_stat_features]{season_stat_features()}},

@@ -1,4 +1,4 @@
-# drop_pre_enrollment() removes roster seasons CFBD lists before a player's
+# build_roster_enrolled() removes roster seasons CFBD lists before a player's
 # name-matched recruiting class could have enrolled (issue #114).
 
 roster_fx <- function() {
@@ -40,44 +40,66 @@ recruiting_fx <- function() {
   )
 }
 
+enroll <- function(roster, recruiting, stats = NULL) {
+  stats <- stats %||%
+    tibble::tibble(
+      league = character(),
+      identifier_value = character(),
+      season = integer()
+    )
+  compute_derived(
+    build_roster_enrolled,
+    roster = roster,
+    recruiting = recruiting,
+    statistic_player_season = stats
+  )
+}
+
+stat_rows <- function(player, season) {
+  tibble::tibble(
+    league = "college_football_data",
+    identifier_value = player,
+    season = season
+  )
+}
+
 test_that("only seasons before a name-matched recruiting class are dropped", {
-  out <- drop_pre_enrollment(roster_fx(), recruiting_fx())
+  out <- enroll(roster_fx(), recruiting_fx())
   expect_equal(nrow(out), nrow(roster_fx()) - 1L)
   expect_false(any(out$playerId == "1" & out$season == 2014L))
   # A class on someone else's recruiting record and an unrecruited player
   # keep every season.
-  expect_equal(out$season[out$playerId == "2"], c(2019L, 2020L))
-  expect_equal(out$season[out$playerId == "3"], c(2013L, 2015L))
+  expect_equal(sort(out$season[out$playerId == "2"]), c(2019L, 2020L))
+  expect_equal(sort(out$season[out$playerId == "3"]), c(2013L, 2015L))
   expect_named(out, names(roster_fx()))
 })
 
-test_that("pre_enrollment_seasons() lists the dropped seasons", {
-  flagged <- pre_enrollment_seasons(roster_fx(), recruiting_fx())
-  expect_equal(flagged$playerId, "1")
-  expect_equal(flagged$season, 2014L)
-  expect_equal(flagged$hs_class, 2015L)
-})
-
 test_that("a roster with no recruiting match is returned unchanged", {
-  out <- drop_pre_enrollment(roster_fx(), recruiting_fx()[0, ])
-  expect_equal(out, roster_fx())
+  out <- enroll(roster_fx(), recruiting_fx()[0, ])
+  expect_equal(nrow(out), nrow(roster_fx()))
 })
 
 test_that("recycled ids are not flagged, so their span still excludes them", {
   # Id 1's 2014 season belongs to an earlier person on the same id (decision
-  # 0022), not to a copy of the later record.
-  flagged <- pre_enrollment_seasons(roster_fx(), recruiting_fx(), reused = "1")
-  expect_equal(nrow(flagged), 0L)
-  out <- drop_pre_enrollment(roster_fx(), recruiting_fx(), reused = "1")
-  expect_equal(out, roster_fx())
+  # 0022), not to a copy of the later record: give it a span past the limit.
+  long <- dplyr::bind_rows(
+    roster_fx(),
+    tibble::tibble(
+      playerId = "1",
+      season = 2008:2012,
+      first_name = "Joe",
+      last_name = "Prep",
+      team = "Ohio State"
+    )
+  )
+  out <- enroll(long, recruiting_fx())
+  expect_equal(nrow(out), nrow(long))
 })
 
 test_that("a stat line before the class means the class is wrong, not the roster", {
-  stats <- tibble::tibble(playerId = "1", season = 2014L)
-  flagged <- pre_enrollment_seasons(roster_fx(), recruiting_fx(), stats)
-  expect_equal(nrow(flagged), 0L)
+  out <- enroll(roster_fx(), recruiting_fx(), stat_rows("1", 2014L))
+  expect_equal(nrow(out), nrow(roster_fx()))
   # A stat line only from the class on leaves the early season flagged.
-  stats <- tibble::tibble(playerId = "1", season = 2015L)
-  flagged <- pre_enrollment_seasons(roster_fx(), recruiting_fx(), stats)
-  expect_equal(flagged$season, 2014L)
+  out <- enroll(roster_fx(), recruiting_fx(), stat_rows("1", 2015L))
+  expect_false(any(out$playerId == "1" & out$season == 2014L))
 })

@@ -37,55 +37,39 @@ fixture_con <- function(tables, env = parent.frame()) {
   con
 }
 
-# The pipeline's builders (_targets.R wiring) on the same inputs.
+# The pipeline path: the same builders on data frames, via compute_derived().
 builder_outputs <- function(tables) {
   org <- tables$dimension_organization
-  roster_raw <- membership_roster(tables$fact_membership_season, org)
-  reused <- reused_ids(roster_raw)
-  ps_pop <- dplyr::filter(
-    build_player_season(
-      tables$statistic_player_season,
-      tables$fact_membership_season
-    ),
-    !.data$playerId %in% reused
+  roster <- compute_derived(
+    build_roster_enrolled,
+    roster = membership_roster(tables$fact_membership_season, org),
+    recruiting = tables$recruiting,
+    statistic_player_season = tables$statistic_player_season
   )
-  roster <- drop_pre_enrollment(roster_raw, tables$recruiting, ps_pop, reused)
-  # The view reads tiers off the membership fact, which the fixtures hold only
-  # for the cast's own conferences; give the builder the same (season, conference)
-  # cells from the full tier lookup.
-  seen <- tables$fact_organization_membership |>
-    dplyr::inner_join(
-      dplyr::select(
-        org,
-        conference_organization_key = "organization_key",
-        conference = "organization_name"
-      ),
-      by = "conference_organization_key"
-    ) |>
-    dplyr::distinct(.data$season, .data$conference)
-  seen_tiers <- dplyr::semi_join(
-    load_fixture("tiers"),
-    seen,
-    by = c("season", "conference")
+  team_season <- compute_derived(
+    build_team_season,
+    roster = roster,
+    fact_membership_season = tables$fact_membership_season,
+    dimension_organization = org,
+    statistic_player_season = tables$statistic_player_season,
+    fact_game = tables$fact_game,
+    fact_team_game = tables$fact_team_game,
+    fact_organization_membership = tables$fact_organization_membership
   )
-  team_season <- build_team_season(
-    roster,
-    games_from_facts(tables$fact_game, tables$fact_team_game),
-    seen_tiers,
-    build_player_season(
-      tables$statistic_player_season,
-      tables$fact_membership_season
-    ),
-    membership_coaches(tables$fact_membership_season, org)
+  exits <- compute_derived(
+    build_exit_cohort,
+    roster = roster,
+    picks = tables$picks,
+    outcomes = tables$outcomes
   )
-  udfa <- unique(tables$outcomes$playerId[
-    tables$outcomes$outcome_signed_undrafted_free_agent_next_draft %in% TRUE
-  ])
-  exits <- build_exit_cohort(roster, tables$picks, udfa, reused)
   list(
     career_summary = compute_derived(build_career_summary, roster = roster),
     team_season = team_season,
-    team_draft = build_team_draft(exits, team_season)
+    team_draft = compute_derived(
+      build_team_draft,
+      exits = exits,
+      team_season = team_season
+    )
   )
 }
 
@@ -110,7 +94,7 @@ expect_views_match <- function(tables) {
   }
 }
 
-test_that("the views match the builders on the fixtures", {
+test_that("the rendered views match the in-memory builders on the fixtures", {
   skip_cfbd()
   expect_views_match(fixture_tables())
 })
@@ -160,61 +144,25 @@ test_that("views have the published column order and integer types", {
   expect_true(all(td[c("season", "tier", "n_exits", "n_udfa")] == "INTEGER"))
 })
 
-test_that("the SQL position map agrees with position_group()", {
-  con <- DBI::dbConnect(duckdb::duckdb())
-  withr::defer(DBI::dbDisconnect(con, shutdown = TRUE))
-  codes <- c(
-    "QB",
-    "RB",
-    "FB",
-    "WR",
-    "TE",
-    "T",
-    "G",
-    "C",
-    "OL",
-    "OT",
-    "DL",
-    "DE",
-    "DT",
-    "NT",
-    "EDGE",
-    "LB",
-    "ILB",
-    "OLB",
-    "DB",
-    "S",
-    "CB",
-    "PK",
-    "P",
-    "LS",
-    "PR",
-    "KR",
-    "ATH",
-    "?",
-    NA
-  )
-  DBI::dbWriteTable(con, "p", data.frame(position = codes))
-  got <- DBI::dbGetQuery(
-    con,
-    paste("SELECT", sql_position_group("position"), "AS g FROM p")
-  )$g
+test_that("the lazy position map agrees with position_group()", {
+  codes <- c(names(position_group_codes), "?", "ATH", NA)
+  got <- compute_derived(
+    \(x) dplyr::mutate(x, group = !!position_group_case(position)),
+    x = tibble::tibble(position = codes)
+  )$group
   expect_equal(got, position_group(codes))
 })
 
-test_that("the SQL name normalizer agrees with normalize_name()", {
-  con <- DBI::dbConnect(duckdb::duckdb())
-  withr::defer(DBI::dbDisconnect(con, shutdown = TRUE))
+test_that("the lazy name normalizer agrees with normalize_name()", {
   nm <- c(
     "T.J. Smith",
     "D'Andre  Jones Jr",
     "Al-Hakim Ray III",
     "O\u2019Neil V"
   )
-  DBI::dbWriteTable(con, "n", data.frame(x = nm))
-  got <- DBI::dbGetQuery(
-    con,
-    paste("SELECT", sql_normalize_name("x"), "AS g FROM n")
-  )$g
+  got <- compute_derived(
+    \(x) dplyr::mutate(x, key = !!normalize_name_expr(name)),
+    x = tibble::tibble(name = nm)
+  )$key
   expect_equal(got, normalize_name(nm))
 })

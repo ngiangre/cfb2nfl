@@ -136,13 +136,7 @@ team_fixture <- function() {
 
 test_that("build_team_season unions games and roster team-seasons", {
   f <- team_fixture()
-  ts <- build_team_season(
-    f$roster,
-    f$games,
-    f$tiers,
-    f$player_season,
-    f$coaches
-  )
+  ts <- run_team_season(f)
   expect_setequal(ts$team, c("LSU", "Alabama", "Montana", "Div2 U", "Tulane"))
   expect_false(anyDuplicated(ts[c("team", "season")]) > 0)
   lsu <- ts[ts$team == "LSU", ]
@@ -207,13 +201,7 @@ test_that("build_exit_cohort credits the last pre-draft roster team", {
     year = c(2020L, 2021L, 2020L),
     round = c(1L, 2L, 3L)
   )
-  out <- build_exit_cohort(
-    roster,
-    picks,
-    udfa_ids = "4",
-    reused = character(),
-    last_roster_season = 2021L
-  )
+  out <- run_exits(roster, picks, udfa = "4")
 
   p1 <- out[out$playerId == "1", ]
   expect_equal(p1$team, "LSU")
@@ -239,24 +227,19 @@ test_that("build_exit_cohort credits the last pre-draft roster team", {
 })
 
 test_that("build_exit_cohort drops reused ids", {
+  # Nine roster seasons is longer than a career: the id was recycled.
   roster <- tibble::tibble(
     playerId = "9",
-    season = 2015L,
+    season = 2010:2018,
     team = "A",
     position = "QB"
   )
-  out <- build_exit_cohort(
-    roster,
-    picks = tibble::tibble(
-      playerId = character(),
-      year = integer(),
-      round = integer()
-    ),
-    udfa_ids = character(),
-    reused = "9",
-    last_roster_season = 2020L
+  picks <- tibble::tibble(
+    playerId = character(),
+    year = integer(),
+    round = integer()
   )
-  expect_equal(nrow(out), 0L)
+  expect_equal(nrow(run_exits(roster, picks)), 0L)
 })
 
 test_that("build_team_draft aggregates exits by team, final season, position", {
@@ -277,7 +260,7 @@ test_that("build_team_draft aggregates exits by team, final season, position", {
     tier = 3L,
     tier_label = "Power"
   )
-  td <- build_team_draft(cohort, ts)
+  td <- compute_derived(build_team_draft, exits = cohort, team_season = ts)
   qb <- td[td$position_group == "Quarterback", ]
   expect_equal(
     c(qb$n_exits, qb$n_eligible, qb$n_drafted, qb$n_round1, qb$n_udfa),
@@ -290,9 +273,9 @@ test_that("build_team_draft aggregates exits by team, final season, position", {
 
 test_that("build_exit_cohort ignores picks outside the draft window (id reuse)", {
   roster <- tibble::tibble(
-    playerId = "7",
-    season = 2015:2017,
-    team = c("A", "B", "B"),
+    playerId = c("7", "7", "7", "8"),
+    season = c(2015:2017, 2021L),
+    team = c("A", "B", "B", "C"),
     position = "LB"
   )
   picks <- tibble::tibble(
@@ -300,22 +283,11 @@ test_that("build_exit_cohort ignores picks outside the draft window (id reuse)",
     year = c(1983L, 2018L),
     round = c(5L, 1L)
   )
-  out <- build_exit_cohort(
-    roster,
-    picks,
-    udfa_ids = character(),
-    reused = character(),
-    last_roster_season = 2021L
-  )
+  out <- run_exits(roster, picks)
   expect_equal(nrow(out), 1L)
   expect_equal(out$team, "B")
   expect_equal(out$draft_class, 2018L)
   expect_equal(out$draft_round, 1L)
-})
-
-test_that("mode_chr breaks ties alphabetically and ignores NA", {
-  expect_equal(mode_chr(c("b", "a", "b", "a", NA)), "a")
-  expect_equal(mode_chr(c(NA_character_, NA_character_)), NA_character_)
 })
 
 test_that("build_team_season fills conference for roster-only seasons", {
@@ -345,13 +317,7 @@ test_that("build_team_season fills conference for roster-only seasons", {
     )
   )
   # Tulane: games in 2018, roster only in 2019.
-  ts <- build_team_season(
-    f$roster,
-    f$games,
-    f$tiers,
-    f$player_season,
-    f$coaches
-  )
+  ts <- run_team_season(f)
   tul19 <- ts[ts$team == "Tulane" & ts$season == 2019L, ]
   expect_equal(tul19$conference, "SEC")
   expect_equal(tul19$tier, 3L)
@@ -359,8 +325,9 @@ test_that("build_team_season fills conference for roster-only seasons", {
   expect_false(ts$conference_filled[ts$team == "Tulane" & ts$season == 2018L])
   # Games-listed team with no classification falls back to tier 1.
   g <- f$games
-  g$awayClassification[g$awayTeam == "Div2 U"] <- NA
-  ts2 <- build_team_season(f$roster, g, f$tiers, f$player_season, f$coaches)
+  g$awayClassification[g$awayTeam == "Div2 U"] <- NA_character_
+  f$games <- g
+  ts2 <- run_team_season(f)
   expect_equal(ts2$tier[ts2$team == "Div2 U"], 1L)
 })
 
@@ -384,13 +351,7 @@ test_that("build_team_season tiers Notre Dame as Power (decision 0003)", {
     tier = 2L,
     tier_label = "Group of 5"
   )
-  ts <- build_team_season(
-    f$roster,
-    f$games,
-    f$tiers,
-    f$player_season,
-    f$coaches
-  )
+  ts <- run_team_season(f)
   expect_equal(ts$tier[ts$team == "Notre Dame"], 3L)
   expect_equal(ts$tier_label[ts$team == "Notre Dame"], "Power")
   expect_equal(ts$tier[ts$team == "Army"], 2L)
@@ -410,15 +371,14 @@ test_that("build_team_season does not fill conference for teams that played", {
     awayClassification = "ii",
     awayPoints = 7L
   )
-  ts <- build_team_season(
-    f$roster,
-    f$games,
-    f$tiers,
-    f$player_season,
-    f$coaches
-  )
+  ts <- run_team_season(f)
   sc <- ts[ts$team == "Small College" & ts$season == 2019L, ]
   expect_true(is.na(sc$conference))
   expect_false(sc$conference_filled)
   expect_equal(sc$tier, 1L)
+})
+
+test_that("mode_chr breaks ties alphabetically and ignores NA", {
+  expect_equal(mode_chr(c("b", "a", "b", "a", NA)), "a")
+  expect_equal(mode_chr(c(NA_character_, NA_character_)), NA_character_)
 })

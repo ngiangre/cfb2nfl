@@ -219,6 +219,36 @@ position_group_levels <- function() {
   )
 }
 
+# The one code -> group map; position_group() and position_group_case() read it.
+position_group_codes <- c(
+  QB = "Quarterback",
+  RB = "Running back",
+  FB = "Running back",
+  WR = "Receiver",
+  TE = "Tight end",
+  T = "Offensive line",
+  G = "Offensive line",
+  C = "Offensive line",
+  OL = "Offensive line",
+  OT = "Offensive line",
+  DL = "Defensive line",
+  DE = "Defensive line",
+  DT = "Defensive line",
+  NT = "Defensive line",
+  EDGE = "Defensive line",
+  LB = "Linebacker",
+  ILB = "Linebacker",
+  OLB = "Linebacker",
+  DB = "Defensive back",
+  S = "Defensive back",
+  CB = "Defensive back",
+  PK = "Special teams",
+  P = "Special teams",
+  LS = "Special teams",
+  PR = "Special teams",
+  KR = "Special teams"
+)
+
 #' Map roster position codes to reader-facing position groups
 #'
 #' One map shared by every post and table, so numerators and denominators
@@ -237,34 +267,7 @@ position_group_levels <- function() {
 #' position_group(c("EDGE", "ATH", NA))
 #' }
 position_group <- function(position) {
-  map <- c(
-    QB = "Quarterback",
-    RB = "Running back",
-    FB = "Running back",
-    WR = "Receiver",
-    TE = "Tight end",
-    T = "Offensive line",
-    G = "Offensive line",
-    C = "Offensive line",
-    OL = "Offensive line",
-    OT = "Offensive line",
-    DL = "Defensive line",
-    DE = "Defensive line",
-    DT = "Defensive line",
-    NT = "Defensive line",
-    EDGE = "Defensive line",
-    LB = "Linebacker",
-    ILB = "Linebacker",
-    OLB = "Linebacker",
-    DB = "Defensive back",
-    S = "Defensive back",
-    CB = "Defensive back",
-    PK = "Special teams",
-    P = "Special teams",
-    LS = "Special teams",
-    PR = "Special teams",
-    KR = "Special teams"
-  )
+  map <- position_group_codes
   out <- unname(map[position])
   out[is.na(out)] <- "Position not recorded"
   out
@@ -346,4 +349,32 @@ combine_position_group <- function(pos) {
   out <- unname(map[pos])
   out[is.na(out)] <- "Position not recorded"
   out
+}
+
+#' The position-group mapping as a dbplyr expression
+#'
+#' [position_group()] for lazy tables: a `case_when()` over the same code map,
+#' to splice into `mutate()` with `!!` (decision 0081).
+#'
+#' @param column Column name or symbol holding CFBD position codes.
+#' @return A `case_when()` call; unknown codes give "Position not recorded".
+#' @family shared helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' compute_derived(
+#'   \(x) dplyr::mutate(x, group = !!position_group_case(position)),
+#'   x = tibble::tibble(position = c("QB", "OT"))
+#' )
+#' }
+position_group_case <- function(column) {
+  column <- rlang::ensym(column)
+  groups <- split(names(position_group_codes), unname(position_group_codes))
+  branches <- lapply(
+    names(groups),
+    \(group) rlang::expr(!!column %in% !!groups[[group]] ~ !!group)
+  )
+  rlang::expr(
+    dplyr::case_when(!!!branches, .default = "Position not recorded")
+  )
 }
