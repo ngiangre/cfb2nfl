@@ -35,11 +35,16 @@ enforce_contract <- function(agent, label, stop_on_fail) {
 #' Builds one pointblank agent from the table's `inst/dict` entry (decision
 #' 0080): every dictionary column must exist; a column marked `not_null` must
 #' have no missing values; a column with a `range` must fall inside it (missing
-#' values pass only when `na_pass` is true); a column with `values` must be one
-#' of them; and the `key_columns` must be
-#' distinct. Rules a dictionary cannot express (comparing columns, other
-#' tables) are named functions in `spec$contract_hooks`, each taking the agent
-#' and returning it before it is interrogated.
+#' values pass only when `na_pass` is true; `range: season_window` means the
+#' play-level NFL window, `nfl_play_min_season` to the current NFL season); a
+#' column with `min` must not fall below it; a column with `values` must be one
+#' of them; a column with `pattern` must match it (a table-level
+#' `pattern_columns` rule does the same for every column whose name matches,
+#' as for nfl_pbp's `*_player_id` columns); and the `key_columns` must be
+#' distinct. A lazy Arrow table is read only for the columns a rule touches.
+#' Rules a dictionary cannot express (comparing columns, other tables) are
+#' named functions in `spec$contract_hooks`, each taking the agent and
+#' returning it before it is interrogated.
 #'
 #' @param data The cleaned table.
 #' @param spec A source spec (see [new_source_spec()]) with a `dict`.
@@ -65,14 +70,48 @@ contract_schema <- function(data, spec, stop_on_fail = TRUE) {
   }
   dict <- read_dict(spec$dict)
   cols <- dict$columns
-  field <- function(col, name) col[[name]]
+  dict_names <- vapply(cols, \(col) col$name, character(1))
   names_of <- function(keep) {
     vapply(Filter(keep, cols), \(col) col$name, character(1))
   }
 
-  agent <- pointblank::create_agent(data, label = spec$name) |>
-    pointblank::col_exists(names_of(\(col) TRUE))
-  not_null <- names_of(\(col) isTRUE(field(col, "not_null")))
+  # Columns matched by a table-level pattern (nfl_pbp's many *_player_id).
+  matched <- list()
+  for (rule in dict$pattern_columns) {
+    hit <- grep(rule$match, names(data), value = TRUE)
+    if (length(hit)) {
+      matched[[length(matched) + 1L]] <- list(
+        columns = hit,
+        pattern = rule$pattern,
+        na_pass = isTRUE(rule$na_pass)
+      )
+    }
+  }
+  # Lazy tables (nfl_pbp) read only the columns a rule touches; hooks see
+  # those columns too, so a hook on a lazy table must stay within them.
+  touched <- c(
+    names_of(\(col) {
+      isTRUE(col$not_null) ||
+        any(c("range", "min", "values", "pattern") %in% names(col))
+    }),
+    unlist(dict$key_columns),
+    unlist(lapply(matched, \(m) m$columns))
+  )
+  lazy <- is_lazy_arrow(data)
+  missing_cols <- setdiff(dict_names, names(data))
+  data <- collect_cols(data, unique(touched))
+
+  agent <- pointblank::create_agent(data, label = spec$name)
+  agent <- if (lazy) {
+    pointblank::specially(
+      agent,
+      fn = \(x) length(missing_cols) == 0L,
+      label = "every dictionary column exists"
+    )
+  } else {
+    pointblank::col_exists(agent, dplyr::all_of(dict_names))
+  }
+  not_null <- names_of(\(col) isTRUE(col$not_null))
   if (length(not_null)) {
     agent <- pointblank::col_vals_not_null(
       agent,
@@ -80,11 +119,25 @@ contract_schema <- function(data, spec, stop_on_fail = TRUE) {
     )
   }
   for (col in Filter(\(col) !is.null(col$range), cols)) {
+    # "season_window" is the play-level NFL window, whose end moves each year.
+    range <- if (identical(col$range, "season_window")) {
+      c(nfl_play_min_season, refresh_season_for(spec$name))
+    } else {
+      unlist(col$range)
+    }
     agent <- pointblank::col_vals_between(
       agent,
       columns = col$name,
-      left = col$range[[1]],
-      right = col$range[[2]],
+      left = range[[1]],
+      right = range[[2]],
+      na_pass = isTRUE(col$na_pass)
+    )
+  }
+  for (col in Filter(\(col) !is.null(col$min), cols)) {
+    agent <- pointblank::col_vals_gte(
+      agent,
+      columns = col$name,
+      value = col$min,
       na_pass = isTRUE(col$na_pass)
     )
   }
@@ -93,6 +146,22 @@ contract_schema <- function(data, spec, stop_on_fail = TRUE) {
       agent,
       columns = col$name,
       set = unlist(col$values)
+    )
+  }
+  for (col in Filter(\(col) !is.null(col$pattern), cols)) {
+    agent <- pointblank::col_vals_regex(
+      agent,
+      columns = col$name,
+      regex = col$pattern,
+      na_pass = isTRUE(col$na_pass)
+    )
+  }
+  for (m in matched) {
+    agent <- pointblank::col_vals_regex(
+      agent,
+      columns = pointblank::vars(!!!rlang::syms(m$columns)),
+      regex = m$pattern,
+      na_pass = m$na_pass
     )
   }
   if (length(dict$key_columns)) {
@@ -157,6 +226,18 @@ hook_play_stat_types_min_rows <- function(agent) {
     agent,
     fn = function(x) nrow(x) >= 25L,
     label = "at least 25 rows"
+  )
+}
+
+#' @rdname contract_hooks
+hook_teams_fbs_coordinates <- function(agent) {
+  # Every FBS program carries home coordinates so a map never drops one;
+  # lower divisions often have no venue and are not held to coverage.
+  pointblank::col_vals_not_null(
+    agent,
+    columns = pointblank::vars(latitude, longitude),
+    preconditions = \(x) dplyr::filter(x, .data$classification %in% "fbs"),
+    label = "FBS programs have home coordinates"
   )
 }
 
@@ -289,83 +370,39 @@ contract_coaches <- function(coaches, stop_on_fail = TRUE) {
   enforce_contract(agent, "coaches", stop_on_fail)
 }
 
-#' Data contract for the team dimension
+#' Data contract for team display coverage
 #'
-#' Validates the cleaned team dimension and, crucially, its *coverage*: every
-#' `team` present in the player-season backbone must resolve to a row so a
-#' logo/color join never silently drops a program. Logo *presence* is not a hard
-#' check — a few small programs legitimately carry no logo URL (a placeholder is
-#' used at display time), so that is left to a softer signal.
-#'
-#' Home-venue coordinates must fall inside the United States bounding box
-#' (Hawaii to Maine, so a swapped latitude/longitude pair fails), and every FBS
-#' program must carry them so a map never silently drops one. Lower divisions
-#' are often missing a venue and are not held to coverage.
+#' Every team in the player-season backbone must have a row in the team
+#' dimension, so a join to display metadata never silently drops one. The
+#' dimension's own rules (coordinates inside the United States, FBS programs
+#' carrying them, one row per team) are the dictionary's, run by
+#' [contract_schema()].
 #'
 #' @param teams Cleaned team dimension (see [clean_teams()]).
-#' @param player_season Player-season backbone (see [build_player_season()]); the
-#'   coverage universe the dimension must fully cover.
-#' @param stop_on_fail If `TRUE` (default), raise an error when any check fails.
+#' @param player_season Player-season backbone (see [build_player_season()]);
+#'   the coverage universe the dimension must fully cover.
+#' @param stop_on_fail If `TRUE` (default), raise an error when a team is
+#'   unmapped.
 #'
-#' @return Invisibly, a list of the three interrogated `pointblank` agents
-#'   (`dim`, `coverage`, `location`).
+#' @return The interrogated `pointblank` agent, invisibly.
 #' @family contracts
 #' @export
 #' @examples
 #' \dontrun{
 #' teams <- load_fixture("teams")
 #' ps <- load_fixture("player_season")
-#' vapply(
-#'   contract_teams(teams, ps, stop_on_fail = FALSE),
-#'   pointblank::all_passed,
-#'   logical(1)
-#' )
+#' pointblank::all_passed(contract_team_coverage(teams, ps, stop_on_fail = FALSE))
 #' # Dropping Troy leaves its players' team without display metadata.
-#' vapply(
-#'   contract_teams(teams[teams$team != "Troy", ], ps, stop_on_fail = FALSE),
-#'   pointblank::all_passed,
-#'   logical(1)
-#' )
+#' pointblank::all_passed(contract_team_coverage(
+#'   teams[teams$team != "Troy", ],
+#'   ps,
+#'   stop_on_fail = FALSE
+#' ))
 #' }
-contract_teams <- function(teams, player_season, stop_on_fail = TRUE) {
+contract_team_coverage <- function(teams, player_season, stop_on_fail = TRUE) {
   rlang::check_installed("pointblank")
   teams <- dplyr::collect(teams)
   player_season <- dplyr::collect(player_season)
-
-  agent_dim <-
-    pointblank::create_agent(teams, label = "teams: dimension") |>
-    pointblank::col_exists(c(
-      "team",
-      "logo_light",
-      "logo_dark",
-      "conference",
-      "classification",
-      "latitude",
-      "longitude"
-    )) |>
-    pointblank::col_vals_not_null(pointblank::vars(team)) |>
-    pointblank::rows_distinct(pointblank::vars(team)) |>
-    pointblank::col_vals_between(
-      pointblank::vars(latitude),
-      18,
-      72,
-      na_pass = TRUE
-    ) |>
-    pointblank::col_vals_between(
-      pointblank::vars(longitude),
-      -170,
-      -60,
-      na_pass = TRUE
-    ) |>
-    pointblank::interrogate()
-
-  fbs <- dplyr::filter(teams, .data$classification %in% "fbs")
-  agent_location <-
-    pointblank::create_agent(fbs, label = "teams: FBS home coordinates") |>
-    pointblank::col_vals_not_null(pointblank::vars(latitude, longitude)) |>
-    pointblank::interrogate()
-
-  # Referential coverage: every player_season team has a dimension row.
   coverage <- player_season |>
     dplyr::distinct(.data$team) |>
     dplyr::filter(!is.na(.data$team)) |>
@@ -374,42 +411,19 @@ contract_teams <- function(teams, player_season, stop_on_fail = TRUE) {
       by = "team"
     ) |>
     dplyr::mutate(has_row = !is.na(.data$has_row))
-
-  agent_coverage <-
+  agent <-
     pointblank::create_agent(coverage, label = "teams: coverage") |>
     pointblank::col_vals_equal("has_row", TRUE) |>
     pointblank::interrogate()
-
-  if (stop_on_fail) {
-    if (!pointblank::all_passed(agent_dim)) {
-      cli::cli_abort("The {.file teams} dimension failed its data contract.")
-    }
-    if (!pointblank::all_passed(agent_coverage)) {
-      missing <- dplyr::filter(coverage, !.data$has_row)
-      cli::cli_abort(c(
-        "The {.file teams} dimension does not cover all of {.var player_season}.",
-        "x" = "{nrow(missing)} team{?s} unmapped.",
-        "i" = "e.g. {.val {utils::head(missing$team, 3)}}"
-      ))
-    }
-    if (!pointblank::all_passed(agent_location)) {
-      missing <- dplyr::filter(
-        fbs,
-        is.na(.data$latitude) | is.na(.data$longitude)
-      )
-      cli::cli_abort(c(
-        "FBS programs in {.file teams} are missing home-venue coordinates.",
-        "x" = "{nrow(missing)} program{?s} without coordinates.",
-        "i" = "e.g. {.val {utils::head(missing$team, 3)}}"
-      ))
-    }
+  if (stop_on_fail && !pointblank::all_passed(agent)) {
+    missing <- dplyr::filter(coverage, !.data$has_row)
+    cli::cli_abort(c(
+      "The {.file teams} dimension does not cover all of {.var player_season}.",
+      "x" = "{nrow(missing)} team{?s} unmapped.",
+      "i" = "e.g. {.val {utils::head(missing$team, 3)}}"
+    ))
   }
-
-  invisible(list(
-    dim = agent_dim,
-    coverage = agent_coverage,
-    location = agent_location
-  ))
+  invisible(agent)
 }
 
 #' Data contract for the coach link
@@ -1119,205 +1133,6 @@ contract_nfl_rosters <- function(nfl_rosters, stop_on_fail = TRUE) {
 }
 
 # ---- play-level NFL tables (feature F23) ------------------------------------
-
-# GSIS ids look like 00-0035228.
-gsis_pattern <- "^00-00[0-9]{5}$"
-
-#' Data contract for cleaned NFL play-by-play
-#'
-#' One row per `(game_id, play_id)`, seasons inside the play-level NFL window
-#' (`nfl_play_min_season` to the current NFL season), regular season or
-#' postseason, EPA in a plausible range, and every credited-player column a
-#' GSIS id (the join to `outcomes.gsis_id`).
-#'
-#' @param nfl_pbp Cleaned play-by-play ([clean_nfl_pbp()]).
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' pbp <- load_fixture("national_football_league_play_by_play")
-#' pointblank::all_passed(contract_nfl_pbp(pbp, stop_on_fail = FALSE))
-#' # A repeated play breaks the (game_id, play_id) key.
-#' pointblank::all_passed(contract_nfl_pbp(
-#'   rbind(pbp, pbp[1, ]),
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_nfl_pbp <- function(nfl_pbp, stop_on_fail = TRUE) {
-  rlang::check_installed("pointblank")
-  id_cols <- grep("_player_id$", names(nfl_pbp), value = TRUE)
-  nfl_pbp <- collect_cols(
-    nfl_pbp,
-    c("game_id", "play_id", "season", "season_type", "epa", id_cols)
-  )
-  agent <- pointblank::create_agent(nfl_pbp, label = "nfl_pbp") |>
-    pointblank::col_vals_not_null(pointblank::vars(game_id, play_id, season)) |>
-    pointblank::rows_distinct(pointblank::vars(game_id, play_id)) |>
-    pointblank::col_vals_between(
-      "season",
-      nfl_play_min_season,
-      refresh_season_for("nfl_pbp")
-    ) |>
-    pointblank::col_vals_in_set("season_type", c("REG", "POST")) |>
-    pointblank::col_vals_between("epa", -15, 15, na_pass = TRUE) |>
-    pointblank::col_vals_regex(
-      pointblank::vars(!!!rlang::syms(id_cols)),
-      gsis_pattern,
-      na_pass = TRUE
-    ) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "nfl_pbp", stop_on_fail)
-}
-
-#' Data contract for cleaned NFL play participation
-#'
-#' One row per `(nflverse_game_id, play_id)`, seasons inside the play-level
-#' NFL window.
-#'
-#' @param nfl_participation Cleaned participation
-#'   ([clean_nfl_participation()]).
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' part <- load_fixture("national_football_league_participation")
-#' pointblank::all_passed(contract_nfl_participation(part, stop_on_fail = FALSE))
-#' # A repeated play breaks the key.
-#' pointblank::all_passed(contract_nfl_participation(
-#'   rbind(part, part[1, ]),
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_nfl_participation <- function(nfl_participation, stop_on_fail = TRUE) {
-  rlang::check_installed("pointblank")
-  nfl_participation <- collect_cols(
-    nfl_participation,
-    c("nflverse_game_id", "play_id", "season")
-  )
-  agent <- pointblank::create_agent(
-    nfl_participation,
-    label = "nfl_participation"
-  ) |>
-    pointblank::col_vals_not_null(
-      pointblank::vars(nflverse_game_id, play_id, season)
-    ) |>
-    pointblank::rows_distinct(pointblank::vars(nflverse_game_id, play_id)) |>
-    pointblank::col_vals_between(
-      "season",
-      nfl_play_min_season,
-      refresh_season_for("nfl_participation")
-    ) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "nfl_participation", stop_on_fail)
-}
-
-#' Data contract for cleaned NFL snap counts
-#'
-#' One row per `(game_id, pfr_player_id)`, seasons inside the play-level NFL
-#' window, non-negative snaps and snap shares between 0 and 1.
-#'
-#' @param nfl_snap_counts Cleaned snap counts ([clean_nfl_snap_counts()]).
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' snaps <- load_fixture("nfl_snap_counts")
-#' pointblank::all_passed(contract_nfl_snap_counts(snaps, stop_on_fail = FALSE))
-#' # A repeated player-game breaks the key.
-#' pointblank::all_passed(contract_nfl_snap_counts(
-#'   rbind(snaps, snaps[1, ]),
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_nfl_snap_counts <- function(nfl_snap_counts, stop_on_fail = TRUE) {
-  rlang::check_installed("pointblank")
-  agent <- pointblank::create_agent(
-    nfl_snap_counts,
-    label = "nfl_snap_counts"
-  ) |>
-    pointblank::col_vals_not_null(
-      pointblank::vars(game_id, pfr_player_id, season)
-    ) |>
-    pointblank::rows_distinct(pointblank::vars(game_id, pfr_player_id)) |>
-    pointblank::col_vals_between(
-      "season",
-      nfl_play_min_season,
-      refresh_season_for("nfl_snap_counts")
-    ) |>
-    pointblank::col_vals_in_set(
-      "game_type",
-      c("REG", "WC", "DIV", "CON", "SB")
-    ) |>
-    pointblank::col_vals_gte(
-      pointblank::vars(offense_snaps, defense_snaps, st_snaps),
-      0,
-      na_pass = TRUE
-    ) |>
-    pointblank::col_vals_between(
-      pointblank::vars(offense_pct, defense_pct, st_pct),
-      0,
-      1,
-      na_pass = TRUE
-    ) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "nfl_snap_counts", stop_on_fail)
-}
-
-#' Data contract for cleaned NFL weekly rosters
-#'
-#' One row per `(season, week, team, gsis_id)`, seasons inside the play-level
-#' NFL window, GSIS ids well formed, and status a three-character nflverse
-#' code. The code set is not closed: besides ACT, DEV, RES, INA, CUT, RET and
-#' TRD, nflverse uses rare codes such as E14, TRT, PUP and SUS.
-#'
-#' @param nfl_rosters_weekly Cleaned weekly rosters
-#'   ([clean_nfl_rosters_weekly()]).
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' weekly <- membership_nfl_roster_weekly(load_fixture("fact_membership_week"))
-#' pointblank::all_passed(contract_nfl_rosters_weekly(
-#'   weekly,
-#'   stop_on_fail = FALSE
-#' ))
-#' # A repeated player-team-week breaks the key.
-#' pointblank::all_passed(contract_nfl_rosters_weekly(
-#'   rbind(weekly, weekly[1, ]),
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_nfl_rosters_weekly <- function(
-  nfl_rosters_weekly,
-  stop_on_fail = TRUE
-) {
-  rlang::check_installed("pointblank")
-  agent <- pointblank::create_agent(
-    nfl_rosters_weekly,
-    label = "nfl_rosters_weekly"
-  ) |>
-    pointblank::col_vals_not_null(
-      pointblank::vars(season, week, team, gsis_id)
-    ) |>
-    pointblank::rows_distinct(pointblank::vars(season, week, team, gsis_id)) |>
-    pointblank::col_vals_between(
-      "season",
-      nfl_play_min_season,
-      refresh_season_for("nfl_rosters_weekly")
-    ) |>
-    pointblank::col_vals_regex("gsis_id", gsis_pattern) |>
-    pointblank::col_vals_regex("status", "^[A-Z0-9]{3}$", na_pass = TRUE) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "nfl_rosters_weekly", stop_on_fail)
-}
 
 #' Coverage of the play-level NFL bridge
 #'

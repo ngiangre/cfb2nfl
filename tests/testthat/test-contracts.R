@@ -36,43 +36,50 @@ teams_fixture <- function() {
   )
 }
 
-test_that("contract_teams passes when every player_season team resolves", {
+teams_contract <- function(teams, stop_on_fail = FALSE) {
+  contract_schema(
+    suppressMessages(conform_to_dict(teams, "teams")),
+    source_specs()$teams,
+    stop_on_fail = stop_on_fail
+  )
+}
+
+test_that("the teams contract passes the dimension", {
   skip_if_not_installed("pointblank")
   teams <- teams_fixture()
+  # A missing logo (Troy) and a non-FBS program without a venue (Wabash) pass.
+  expect_true(pointblank::all_passed(teams_contract(teams)))
   ps <- tibble::tibble(team = c("Alabama", "Troy", "Wabash"))
-  agents <- contract_teams(teams, ps, stop_on_fail = FALSE)
-  expect_true(pointblank::all_passed(agents$dim))
-  # A missing logo (Troy) is allowed; only coverage (row presence) is enforced.
-  expect_true(pointblank::all_passed(agents$coverage))
-  # A non-FBS program without a home venue (Wabash) is allowed.
-  expect_true(pointblank::all_passed(agents$location))
+  expect_true(pointblank::all_passed(
+    contract_team_coverage(teams, ps, stop_on_fail = FALSE)
+  ))
 })
 
-test_that("contract_teams flags an FBS program with no home coordinates", {
+test_that("the teams contract flags an FBS program with no home coordinates", {
   skip_if_not_installed("pointblank")
   teams <- teams_fixture()
   teams$latitude[teams$team == "Troy"] <- NA_real_
-  agents <- contract_teams(teams, teams["team"], stop_on_fail = FALSE)
-  expect_false(pointblank::all_passed(agents$location))
-  expect_error(contract_teams(teams, teams["team"]), "coordinates")
+  expect_false(pointblank::all_passed(teams_contract(teams)))
+  expect_error(teams_contract(teams, stop_on_fail = TRUE), "teams")
 })
 
-test_that("contract_teams flags coordinates outside the United States", {
+test_that("the teams contract flags coordinates outside the United States", {
   skip_if_not_installed("pointblank")
   teams <- teams_fixture()
   # A swapped latitude/longitude pair is the likely data-entry error.
   teams$latitude[teams$team == "Alabama"] <- -87.55
   teams$longitude[teams$team == "Alabama"] <- 33.21
-  agents <- contract_teams(teams, teams["team"], stop_on_fail = FALSE)
-  expect_false(pointblank::all_passed(agents$dim))
+  expect_false(pointblank::all_passed(teams_contract(teams)))
 })
 
-test_that("contract_teams flags a team with no dimension row", {
+test_that("contract_team_coverage flags a team with no dimension row", {
   skip_if_not_installed("pointblank")
   teams <- teams_fixture()
   ps <- tibble::tibble(team = c("Alabama", "Nonexistent State"))
-  agents <- contract_teams(teams, ps, stop_on_fail = FALSE)
-  expect_false(pointblank::all_passed(agents$coverage))
+  expect_false(pointblank::all_passed(
+    contract_team_coverage(teams, ps, stop_on_fail = FALSE)
+  ))
+  expect_error(contract_team_coverage(teams, ps), "does not cover")
 })
 
 test_that("contract_player_trajectory passes a complete spine", {
@@ -625,6 +632,24 @@ test_that("contract_schema passes the published picks and player stats", {
       ".parquet"
     ))))
     expect_true(passes(data, name))
+  }
+})
+
+test_that("contract_schema passes the published teams and nflverse tables", {
+  skip_if_not_installed("pointblank")
+  skip_without_checkout()
+  data_file <- \(x) checkout_path("data", paste0(x, ".parquet"))
+  skip_if(!file.exists(data_file("teams")), "No published teams.")
+  read <- \(x) tibble::as_tibble(arrow::read_parquet(data_file(x)))
+  expect_true(passes(read("teams"), "teams"))
+  expect_true(passes(read("nfl_snap_counts"), "nfl_snap_counts"))
+  weekly <- membership_nfl_roster_weekly(read("fact_membership_week"))
+  expect_true(passes(weekly, "nfl_rosters_weekly"))
+  # The play-level tables are lazy: read only the columns the contract needs.
+  for (name in c("nfl_pbp", "nfl_participation")) {
+    file <- source_specs()[[name]]$path
+    lazy <- arrow::open_dataset(checkout_path(file))
+    expect_true(passes(lazy, name))
   }
 })
 

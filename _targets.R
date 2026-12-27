@@ -842,11 +842,17 @@ list(
   ),
   tar_target(
     ok_teams,
-    all(vapply(
-      contract_teams(teams, player_season, stop_on_fail = FALSE),
-      pointblank::all_passed,
-      logical(1)
-    ))
+    {
+      dict_files
+      pointblank::all_passed(contract_schema(
+        teams,
+        source_spec_list$teams,
+        stop_on_fail = FALSE
+      )) &&
+        pointblank::all_passed(
+          contract_team_coverage(teams, player_season, stop_on_fail = FALSE)
+        )
+    }
   ),
   tar_target(
     ok_game_team_stats,
@@ -1060,28 +1066,55 @@ list(
   ),
   tar_target(
     ok_nfl_pbp,
-    pointblank::all_passed(contract_nfl_pbp(nfl_pbp, stop_on_fail = FALSE))
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          nfl_pbp,
+          source_spec_list$nfl_pbp,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   tar_target(
     ok_nfl_participation,
-    pointblank::all_passed(
-      contract_nfl_participation(nfl_participation, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          nfl_participation,
+          source_spec_list$nfl_participation,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   tar_target(
     ok_nfl_snap_counts,
-    pointblank::all_passed(
-      contract_nfl_snap_counts(nfl_snap_counts, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          nfl_snap_counts,
+          source_spec_list$nfl_snap_counts,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   tar_target(
     ok_nfl_rosters_weekly,
-    pointblank::all_passed(
-      contract_nfl_rosters_weekly(
-        membership_nfl_roster_weekly(fact_membership_week),
-        stop_on_fail = FALSE
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          membership_nfl_roster_weekly(fact_membership_week),
+          source_spec_list$nfl_rosters_weekly,
+          stop_on_fail = FALSE
+        )
       )
-    )
+    }
   ),
   tar_target(
     ok_nfl_bridge,

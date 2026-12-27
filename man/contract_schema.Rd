@@ -22,11 +22,16 @@ contracts.
 Builds one pointblank agent from the table's \code{inst/dict} entry (decision
 0080): every dictionary column must exist; a column marked \code{not_null} must
 have no missing values; a column with a \code{range} must fall inside it (missing
-values pass only when \code{na_pass} is true); a column with \code{values} must be one
-of them; and the \code{key_columns} must be
-distinct. Rules a dictionary cannot express (comparing columns, other
-tables) are named functions in \code{spec$contract_hooks}, each taking the agent
-and returning it before it is interrogated.
+values pass only when \code{na_pass} is true; \code{range: season_window} means the
+play-level NFL window, \code{nfl_play_min_season} to the current NFL season); a
+column with \code{min} must not fall below it; a column with \code{values} must be one
+of them; a column with \code{pattern} must match it (a table-level
+\code{pattern_columns} rule does the same for every column whose name matches,
+as for nfl_pbp's \verb{*_player_id} columns); and the \code{key_columns} must be
+distinct. A lazy Arrow table is read only for the columns a rule touches.
+Rules a dictionary cannot express (comparing columns, other tables) are
+named functions in \code{spec$contract_hooks}, each taking the agent and
+returning it before it is interrogated.
 }
 \examples{
 \dontrun{
@@ -76,11 +81,7 @@ Other contracts:
 \code{\link[=contract_model_table]{contract_model_table()}},
 \code{\link[=contract_nfl_bridge]{contract_nfl_bridge()}},
 \code{\link[=contract_nfl_link]{contract_nfl_link()}},
-\code{\link[=contract_nfl_participation]{contract_nfl_participation()}},
-\code{\link[=contract_nfl_pbp]{contract_nfl_pbp()}},
 \code{\link[=contract_nfl_rosters]{contract_nfl_rosters()}},
-\code{\link[=contract_nfl_rosters_weekly]{contract_nfl_rosters_weekly()}},
-\code{\link[=contract_nfl_snap_counts]{contract_nfl_snap_counts()}},
 \code{\link[=contract_outcomes]{contract_outcomes()}},
 \code{\link[=contract_person_season]{contract_person_season()}},
 \code{\link[=contract_play_stats]{contract_play_stats()}},
@@ -102,9 +103,9 @@ Other contracts:
 \code{\link[=contract_statistic_player_season]{contract_statistic_player_season()}},
 \code{\link[=contract_statistic_team_game]{contract_statistic_team_game()}},
 \code{\link[=contract_statistic_team_season]{contract_statistic_team_season()}},
+\code{\link[=contract_team_coverage]{contract_team_coverage()}},
 \code{\link[=contract_team_draft]{contract_team_draft()}},
 \code{\link[=contract_team_season]{contract_team_season()}},
-\code{\link[=contract_teams]{contract_teams()}},
 \code{\link[=contract_tier_link]{contract_tier_link()}},
 \code{\link[=contract_timing]{contract_timing()}},
 \code{\link[=contract_transfer_links]{contract_transfer_links()}},

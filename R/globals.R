@@ -184,7 +184,7 @@ utils::globalVariables(c(
   "tier",
   "outcome",
   "outcome_label",
-  # pointblank::vars() targets in contract_teams()
+  # pointblank::vars() targets in hook_teams_fbs_coordinates()
   "latitude",
   "longitude",
   # pointblank::vars() targets in the play-level NFL contracts (feature F23)

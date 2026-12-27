@@ -9,11 +9,13 @@ description: >
   model path. Cleaning dedupes duplicate school names to one row per school and
   extracts light/dark logo URLs from the `logos` array; a few small programs
   carry no logo (NA).
+key_columns: [team]
 columns:
   - name: team
     type: string
     description: Team / school name (join key).
     provenance: raw (school)
+    not_null: true
   - name: team_id
     type: int32
     description: CFBD numeric team id.
@@ -66,7 +68,11 @@ columns:
     type: double
     description: Home stadium latitude (decimal degrees); places the program on a map. Present for every FBS program.
     provenance: raw (location.latitude)
+    range: [18, 72]
+    na_pass: true
   - name: longitude
     type: double
     description: Home stadium longitude (decimal degrees, negative west).
     provenance: raw (location.longitude)
+    range: [-170, -60]
+    na_pass: true

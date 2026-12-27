@@ -8,16 +8,23 @@ description: 'nflverse (nflfastR) play-by-play with every column nflverse ships,
   model input (decision 0014). Coverage starts in 2022, so careers that began earlier
   are truncated: use season-grain nfl_rosters for whole careers and for longevity.
   The current season is partial until it ends.'
+key_columns: [game_id, play_id]
+pattern_columns:
+  - match: _player_id$
+    pattern: '^00-00[0-9]{5}$'
+    na_pass: true
 columns:
 - name: play_id
   type: double
   description: Numeric play id that when used with game_id and drive provides the
     unique identifier for a single play.
   provenance: raw
+  not_null: true
 - name: game_id
   type: string
   description: Ten digit identifier for NFL game.
   provenance: raw
+  not_null: true
 - name: old_game_id
   type: string
   description: Legacy NFL game ID.
@@ -35,6 +42,7 @@ columns:
   description: '''REG'' or ''POST'' indicating if the game belongs to regular or post
     season.'
   provenance: raw
+  values: [REG, POST]
 - name: week
   type: int32
   description: Season week.
@@ -334,6 +342,8 @@ columns:
   type: double
   description: Expected points added (EPA) by the posteam for the given play.
   provenance: raw
+  range: [-15, 15]
+  na_pass: true
 - name: total_home_epa
   type: double
   description: Cumulative total EPA for the home team in the game so far.
@@ -1242,6 +1252,8 @@ columns:
   type: int32
   description: 4 digit number indicating to which season the game belongs to.
   provenance: raw
+  not_null: true
+  range: season_window
 - name: cp
   type: double
   description: Numeric value indicating the probability for a complete pass based

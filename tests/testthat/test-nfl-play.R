@@ -132,25 +132,25 @@ pbp_fixture <- function() {
     conform_to_dict("national_football_league_play_by_play")
 }
 
-test_that("contract_nfl_pbp passes clean plays and catches bad ones", {
+test_that("contract_schema on nfl_pbp passes clean plays and catches bad ones", {
   expect_true(pointblank::all_passed(
-    contract_nfl_pbp(pbp_fixture(), stop_on_fail = FALSE)
+    contract_schema(pbp_fixture(), source_specs()$nfl_pbp, stop_on_fail = FALSE)
   ))
   dup <- pbp_fixture()[c(1, 2, 2), ]
   expect_false(pointblank::all_passed(
-    contract_nfl_pbp(dup, stop_on_fail = FALSE)
+    contract_schema(dup, source_specs()$nfl_pbp, stop_on_fail = FALSE)
   ))
   bad_id <- pbp_fixture()
   bad_id$passer_player_id[2] <- "Burrow"
   expect_false(pointblank::all_passed(
-    contract_nfl_pbp(bad_id, stop_on_fail = FALSE)
+    contract_schema(bad_id, source_specs()$nfl_pbp, stop_on_fail = FALSE)
   ))
   early <- pbp_fixture()
   early$season <- 2021L
-  expect_error(contract_nfl_pbp(early), "nfl_pbp")
+  expect_error(contract_schema(early, source_specs()$nfl_pbp), "nfl_pbp")
 })
 
-test_that("contract_nfl_snap_counts bounds the snap shares", {
+test_that("contract_schema on nfl_snap_counts bounds the snap shares", {
   snaps <- conform_to_dict(
     tibble::tibble(
       game_id = "2025_01_ARI_NO",
@@ -163,15 +163,15 @@ test_that("contract_nfl_snap_counts bounds the snap shares", {
     "nfl_snap_counts"
   )
   expect_true(pointblank::all_passed(
-    contract_nfl_snap_counts(snaps, stop_on_fail = FALSE)
+    contract_schema(snaps, source_specs()$nfl_snap_counts, stop_on_fail = FALSE)
   ))
   snaps$offense_pct[1] <- 1.5
   expect_false(pointblank::all_passed(
-    contract_nfl_snap_counts(snaps, stop_on_fail = FALSE)
+    contract_schema(snaps, source_specs()$nfl_snap_counts, stop_on_fail = FALSE)
   ))
 })
 
-test_that("contract_nfl_rosters_weekly checks the key and status codes", {
+test_that("contract_schema on nfl_rosters_weekly checks the key and status codes", {
   weekly <- conform_to_dict(
     tibble::tibble(
       season = 2025L,
@@ -184,24 +184,40 @@ test_that("contract_nfl_rosters_weekly checks the key and status codes", {
     "nfl_rosters_weekly"
   )
   expect_true(pointblank::all_passed(
-    contract_nfl_rosters_weekly(weekly, stop_on_fail = FALSE)
+    contract_schema(
+      weekly,
+      source_specs()$nfl_rosters_weekly,
+      stop_on_fail = FALSE
+    )
   ))
   weekly$status[2] <- "injured"
   expect_false(pointblank::all_passed(
-    contract_nfl_rosters_weekly(weekly, stop_on_fail = FALSE)
+    contract_schema(
+      weekly,
+      source_specs()$nfl_rosters_weekly,
+      stop_on_fail = FALSE
+    )
   ))
 })
 
-test_that("contract_nfl_participation checks the key and season", {
+test_that("contract_schema on nfl_participation checks the key and season", {
   part <- suppressMessages(clean_nfl_participation(tibble::tibble(
     nflverse_game_id = c("2024_01_BUF_LA", "2024_01_BUF_LA"),
     play_id = c(40L, 55L)
   )))
   expect_true(pointblank::all_passed(
-    contract_nfl_participation(part, stop_on_fail = FALSE)
+    contract_schema(
+      part,
+      source_specs()$nfl_participation,
+      stop_on_fail = FALSE
+    )
   ))
   expect_false(pointblank::all_passed(
-    contract_nfl_participation(part[c(1, 1), ], stop_on_fail = FALSE)
+    contract_schema(
+      part[c(1, 1), ],
+      source_specs()$nfl_participation,
+      stop_on_fail = FALSE
+    )
   ))
 })
 
@@ -256,20 +272,32 @@ test_that("contract_nfl_bridge fails when entrants or snaps stop linking", {
 test_that("NFL play contracts gate a lazy table like an in-memory one", {
   skip_if_not_installed("arrow")
   expect_true(pointblank::all_passed(
-    contract_nfl_pbp(as_lazy(pbp_fixture()), stop_on_fail = FALSE)
+    contract_schema(
+      as_lazy(pbp_fixture()),
+      source_specs()$nfl_pbp,
+      stop_on_fail = FALSE
+    )
   ))
   dup <- pbp_fixture()[c(1, 1), ]
   expect_false(pointblank::all_passed(
-    contract_nfl_pbp(as_lazy(dup), stop_on_fail = FALSE)
+    contract_schema(as_lazy(dup), source_specs()$nfl_pbp, stop_on_fail = FALSE)
   ))
   part <- suppressMessages(clean_nfl_participation(tibble::tibble(
     nflverse_game_id = c("2024_01_BUF_LA", "2024_01_BUF_LA"),
     play_id = c(40L, 55L)
   )))
   expect_true(pointblank::all_passed(
-    contract_nfl_participation(as_lazy(part), stop_on_fail = FALSE)
+    contract_schema(
+      as_lazy(part),
+      source_specs()$nfl_participation,
+      stop_on_fail = FALSE
+    )
   ))
   expect_false(pointblank::all_passed(
-    contract_nfl_participation(as_lazy(part[c(1, 1), ]), stop_on_fail = FALSE)
+    contract_schema(
+      as_lazy(part[c(1, 1), ]),
+      source_specs()$nfl_participation,
+      stop_on_fail = FALSE
+    )
   ))
 })

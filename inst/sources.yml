@@ -15,6 +15,7 @@
   path: data/teams.parquet
   dict: teams
   clean_hook: clean_teams
+  contract_hooks: [hook_teams_fbs_coordinates]
 - name: coaches
   provider: cfbd
   endpoint: /coaches
@@ -105,6 +106,7 @@
   loader: load_rosters_weekly
   season_keyed: true
   season_column: season
+  dict: nfl_rosters_weekly
   clean_hook: clean_nfl_rosters_weekly
 - name: combine
   provider: nflverse

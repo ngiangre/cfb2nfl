@@ -8,11 +8,13 @@ description: 'Offense, defense and special-teams snaps and shares for every play
   the pipeline''s nfl_players target). game_id joins national_football_league_play_by_play.game_id. Coverage starts
   in 2022, so careers that began earlier are truncated: use season-grain nfl_rosters
   for whole careers and for longevity. The current season is partial until it ends.'
+key_columns: [game_id, pfr_player_id]
 columns:
 - name: game_id
   type: string
   description: nflfastR game ID
   provenance: raw
+  not_null: true
 - name: pfr_game_id
   type: string
   description: PFR game ID
@@ -21,10 +23,13 @@ columns:
   type: int32
   description: Season of game
   provenance: raw
+  not_null: true
+  range: season_window
 - name: game_type
   type: string
   description: Type of game (regular or postseason)
   provenance: raw
+  values: [REG, WC, DIV, CON, SB]
 - name: week
   type: int32
   description: Week of game in NFL season
@@ -37,6 +42,7 @@ columns:
   type: string
   description: Player PFR ID
   provenance: raw
+  not_null: true
 - name: position
   type: string
   description: Position of player
@@ -53,23 +59,35 @@ columns:
   type: double
   description: Number of snaps on offense
   provenance: raw
+  min: 0
+  na_pass: true
 - name: offense_pct
   type: double
   description: Percent of offensive snaps taken
   provenance: raw
+  range: [0, 1]
+  na_pass: true
 - name: defense_snaps
   type: double
   description: Number of snaps on defense
   provenance: raw
+  min: 0
+  na_pass: true
 - name: defense_pct
   type: double
   description: Percent of defensive snaps taken
   provenance: raw
+  range: [0, 1]
+  na_pass: true
 - name: st_snaps
   type: double
   description: Number of snaps on special teams
   provenance: raw
+  min: 0
+  na_pass: true
 - name: st_pct
   type: double
   description: Percent of special teams snaps taken
   provenance: raw
+  range: [0, 1]
+  na_pass: true

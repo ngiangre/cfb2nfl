@@ -10,11 +10,13 @@ description: 'Who was on the field for each play: offense_players and defense_pl
   a season some time after it ends. Coverage starts in 2022, so careers that began
   earlier are truncated: use season-grain nfl_rosters for whole careers and for longevity.
   The current season is partial until it ends.'
+key_columns: [nflverse_game_id, play_id]
 columns:
 - name: nflverse_game_id
   type: string
   description: nflverse identifier for games. Format is season, week, away_team, home_team
   provenance: raw
+  not_null: true
 - name: old_game_id
   type: string
   description: Legacy NFL game ID.
@@ -24,10 +26,13 @@ columns:
   description: Numeric play id that when used with game_id and drive provides the
     unique identifier for a single play.
   provenance: raw
+  not_null: true
 - name: season
   type: int32
   description: NFL season, from the first four characters of nflverse_game_id.
   provenance: derived
+  not_null: true
+  range: season_window
 - name: possession_team
   type: string
   description: String abbreviation for the team with possession.
