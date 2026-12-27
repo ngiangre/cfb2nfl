@@ -59,6 +59,7 @@ Other ingest stage:
 \code{\link[=ingest_player_stats]{ingest_player_stats()}},
 \code{\link[=ingest_recruiting]{ingest_recruiting()}},
 \code{\link[=ingest_roster]{ingest_roster()}},
+\code{\link[=ingest_source]{ingest_source()}},
 \code{\link[=ingest_teams]{ingest_teams()}},
 \code{\link[=nfl_published_seasons]{nfl_published_seasons()}},
 \code{\link[=unnest_clock]{unnest_clock()}}

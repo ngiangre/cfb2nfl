@@ -18,6 +18,8 @@
 #' @param path Published parquet path, or `NULL` when the source publishes no
 #'   file of its own.
 #' @param dict File stem under `inst/dict`. Required when `path` is set.
+#' @param ingest_hook Name of a bespoke ingest function (called with no
+#'   arguments), or `NULL`. Only for a pull that reshapes the raw response.
 #' @param clean_hook Name of a bespoke clean function, or `NULL`.
 #' @param contract_hooks Character vector of bespoke contract function names.
 #'
@@ -39,6 +41,7 @@ new_source_spec <- function(
   lazy = FALSE,
   path = NULL,
   dict = NULL,
+  ingest_hook = NULL,
   clean_hook = NULL,
   contract_hooks = character()
 ) {
@@ -53,6 +56,7 @@ new_source_spec <- function(
     lazy = lazy,
     path = path,
     dict = dict,
+    ingest_hook = ingest_hook,
     clean_hook = clean_hook,
     contract_hooks = contract_hooks
   )
@@ -127,7 +131,13 @@ validate_source_spec <- function(spec) {
   if (spec$season_keyed && !is_string(spec$season_column)) {
     fail("A season-keyed source needs a {.field season_column}.")
   }
-  for (field in c("path", "dict", "clean_hook", "season_column")) {
+  for (field in c(
+    "path",
+    "dict",
+    "ingest_hook",
+    "clean_hook",
+    "season_column"
+  )) {
     if (!null_or_string(spec[[field]])) {
       fail("{.field {field}} must be a single string or NULL.")
     }

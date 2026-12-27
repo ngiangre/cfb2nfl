@@ -1167,3 +1167,93 @@ ingest_play_stats_chunk <- function(game_ids) {
   }) |>
     purrr::list_rbind()
 }
+
+#' Ingest a source from its spec
+#'
+#' Pulls the raw table a source spec describes (decision 0080). The method is
+#' chosen by the spec's provider: `cfbd` calls the endpoint through
+#' [cfbd_get()] (one call per season when the spec has a `season_param`, so
+#' retries and pacing stay in one place), and `nflverse` calls the named
+#' `nflreadr` loader. Spec `params` shape the pull: `unnest` (a nested column
+#' to unnest), `rename`, `tag_season` (add the queried season), and for
+#' nflverse `clamp_seasons` (drop seasons not yet played), `per_season` (one
+#' load per season; an empty season is skipped with a message) and
+#' `filter_seasons` (the loader takes no seasons, so filter its result). A spec
+#' with an `ingest_hook` is pulled by that function instead.
+#'
+#' @param spec A `cfb2nfl_source` from [source_specs()].
+#' @param seasons Integer seasons to pull; ignored by a source with no season
+#'   parameter.
+#'
+#' @return A tibble of raw rows, the input to [clean_source()].
+#' @family ingest stage
+#' @export
+#' @examples
+#' \dontrun{
+#' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
+#' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
+#'   ingest_source(source_specs()$picks)
+#' }
+#' }
+ingest_source <- function(spec, seasons = 2010:2026) {
+  UseMethod("ingest_source")
+}
+
+#' @export
+ingest_source.cfb2nfl_source_cfbd <- function(spec, seasons = 2010:2026) {
+  if (!is.null(spec$ingest_hook)) {
+    return(match.fun(spec$ingest_hook)())
+  }
+  rlang::check_installed(c("purrr", "tidyr"))
+  param <- spec$params$season_param
+  pull_one <- function(season = NULL) {
+    query <- if (is.null(param)) list() else rlang::list2(!!param := season)
+    out <- cfbd_get(spec$endpoint, query = query)
+    if (length(spec$params$rename)) {
+      out <- dplyr::rename(out, dplyr::any_of(unlist(spec$params$rename)))
+    }
+    if (isTRUE(spec$params$tag_season)) {
+      out <- dplyr::mutate(out, season = season)
+    }
+    out
+  }
+  out <- if (is.null(param)) {
+    pull_one()
+  } else {
+    purrr::map(as.integer(seasons), pull_one) |> purrr::list_rbind()
+  }
+  if (!is.null(spec$params$unnest)) {
+    out <- tidyr::unnest(out, cols = spec$params$unnest, names_sep = "_")
+  }
+  out
+}
+
+#' @export
+ingest_source.cfb2nfl_source_nflverse <- function(spec, seasons = 2010:2026) {
+  rlang::check_installed("nflreadr", reason = "to pull nflverse data.")
+  loader <- getExportedValue("nflreadr", spec$loader)
+  seasons <- as.integer(seasons)
+  if (isTRUE(spec$params$clamp_seasons)) {
+    seasons <- nfl_published_seasons(seasons)
+  }
+  if (isTRUE(spec$params$filter_seasons)) {
+    out <- loader() |>
+      tibble::as_tibble() |>
+      dplyr::filter(.data$season %in% seasons)
+    return(out)
+  }
+  if (isTRUE(spec$params$per_season)) {
+    pulled <- lapply(seasons, function(s) {
+      out <- suppressWarnings(loader(seasons = s))
+      if (nrow(out) == 0L) {
+        cli::cli_inform(
+          "nflverse has not published {spec$name} for {s} yet."
+        )
+      }
+      tibble::as_tibble(out)
+    })
+    return(dplyr::bind_rows(pulled))
+  }
+  out <- loader(seasons = seasons)
+  if (tibble::is_tibble(out)) out else tibble::as_tibble(out)
+}

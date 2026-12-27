@@ -15,6 +15,7 @@ new_source_spec(
   lazy = FALSE,
   path = NULL,
   dict = NULL,
+  ingest_hook = NULL,
   clean_hook = NULL,
   contract_hooks = character()
 )
@@ -41,6 +42,9 @@ new_source_spec(
 file of its own.}
 
 \item{dict}{File stem under \code{inst/dict}. Required when \code{path} is set.}
+
+\item{ingest_hook}{Name of a bespoke ingest function (called with no
+arguments), or \code{NULL}. Only for a pull that reshapes the raw response.}
 
 \item{clean_hook}{Name of a bespoke clean function, or \code{NULL}.}
 
