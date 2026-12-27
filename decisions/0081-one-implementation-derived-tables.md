@@ -1,6 +1,6 @@
 # 0081 — One implementation per derived table, written in dbplyr (F30, #274)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-27
 - **Amends:** 0071 (semantic views, no compatibility views)
 
@@ -124,4 +124,15 @@ completeness tests keep checking the schemas.
 
 ## Outcome / what we learned
 
-_Filled in later._
+- Function count in `R/` fell from 628 on `main` to 620 (8 fewer), meeting
+  the hypothesis exactly. `team_record()` and `mode_chr()` remain because
+  `build_player_game()` and `contract_player_usage()` still use them.
+- The slice 3 oracle shows 0 parquet and 0 contract differences. The slice 4
+  oracle shows `career` (134,934 rows), `team_season` (7,211) and
+  `team_draft` (26,859) unchanged, as R targets and as views.
+- The verification caught one leak: the first translation read the pooled
+  `statistic_player_season`, which put NFL stat lines upstream of
+  `model_table`. `roster_enrolled` and `team_season` now take a college-only
+  `college_stat_lines`; the views derive it with `college_stat_lines()`.
+- Pipeline time across the three targets was not measured separately; the
+  incremental builds were short, and no cold build was timed in this slice.

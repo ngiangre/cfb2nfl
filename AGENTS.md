@@ -138,8 +138,10 @@ all of it. Years 2010–2026.
   only). Internal code reads `player_season_changes` directly.
 - **Semantic views, no compatibility views (decision 0071, F26 slice 10):**
   `career_summary`, `team_season` and `team_draft` are DuckDB-only views from
-  `semantic_views()` (`R/semantic_views.R`, no parquet; they reproduce the R
-  builders exactly, which stay in the pipeline); `player_game` is the one
+  `semantic_views()` (`R/semantic_views.R`, no parquet; decision 0081: each is
+  one dbplyr builder, `build_career_summary()`, `build_team_season()`,
+  `build_team_draft()`, that the pipeline runs through `compute_derived()` and
+  the bundle renders to a view with `create_semantic_view()`); `player_game` is the one
   materialized semantic view (`build_player_game()`). The bundle is the star
   schema plus those three views; no old name resolves. See
   [decisions/0071](decisions/0071-semantic-views-and-no-compatibility-views.md).
@@ -258,7 +260,7 @@ all of it. Years 2010–2026.
   enforces the same range (decision 0009).
 - **CFBD athlete ids are recycled across individuals over long spans**
   (decision 0022): ~131 roster ids (0.1%) have a first-to-last-season span
-  > 7 — one id, one name, two-plus real people. `reused_ids()` flags them;
+  > 7 — one id, one name, two-plus real people. `reused_players()` flags them;
   `build_career_summary(max_span = 7L)` and the `ps_pop` target exclude them from
   the career/model populations. The id remains a stable key within a
   plausible career window.
@@ -274,7 +276,7 @@ all of it. Years 2010–2026.
 - **CFBD lists some players on a roster before they enrolled** (issue #114):
   a static copy of the later record, identical in every field (Burrow at
   Ohio State in 2014). It is detectable only against a name-matched
-  recruiting class, so `drop_pre_enrollment()` builds the `roster_enrolled`
+  recruiting class, so `build_roster_enrolled()` builds the `roster_enrolled`
   target (~26 seasons dropped; recycled ids and players with a stat line
   before their class are left alone), which feeds `career`, `model_table`
   and `outcomes`. Unrecruited players' early seasons stay in and start an
