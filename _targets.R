@@ -365,10 +365,11 @@ list(
   tar_target(
     play_stats_file,
     parquet_asset(refresh$enabled, "data/play_stats.parquet", function() {
-      splice_play_stats(
+      splice_games(
         raw_play_stats,
-        play_stat_types,
-        "data/play_stats.parquet"
+        \(x) clean_play_stats(x, play_stat_types),
+        "data/play_stats.parquet",
+        "gameId"
       )
     }),
     format = "file"
@@ -452,10 +453,13 @@ list(
       refresh$enabled,
       "data/statistic_player_play.parquet",
       function() {
-        splice_statistic_player_play(
+        splice_games(
           raw_play_stats,
-          play_stat_types,
-          "data/statistic_player_play.parquet"
+          \(x) {
+            build_statistic_player_play(clean_play_stats(x, play_stat_types))
+          },
+          "data/statistic_player_play.parquet",
+          "game_identifier"
         )
       }
     ),

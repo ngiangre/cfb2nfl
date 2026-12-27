@@ -42,10 +42,9 @@ Other refresh mode:
 \code{\link[=splice_fact_membership_week]{splice_fact_membership_week()}},
 \code{\link[=splice_fact_play]{splice_fact_play()}},
 \code{\link[=splice_game_facts]{splice_game_facts()}},
+\code{\link[=splice_games]{splice_games()}},
 \code{\link[=splice_nfl_play]{splice_nfl_play()}},
-\code{\link[=splice_play_stats]{splice_play_stats()}},
 \code{\link[=splice_seasons]{splice_seasons()}},
-\code{\link[=splice_statistic_player_play]{splice_statistic_player_play()}},
 \code{\link[=statistic_refresh_seasons]{statistic_refresh_seasons()}}
 }
 \concept{refresh mode}

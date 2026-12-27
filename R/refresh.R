@@ -1,7 +1,7 @@
 # Refresh mode: whether a build ingests (refresh_config()), which seasons and
 # games a refresh pulls (refresh_seasons(), play_stats_games_to_pull()), and
 # how the pulled rows replace their own seasons or games in the published
-# parquet (splice_seasons(), splice_play_stats(); decision 0034).
+# parquet (splice_seasons(), splice_games(); decision 0034).
 #
 # No API calls: pure functions of a date, environment variables, and local
 # files. The ingest targets call these to decide what to pull and to merge it.
@@ -1300,30 +1300,35 @@ play_stats_games_to_pull <- function(
   ids[!ids %in% published_ids]
 }
 
-#' Build the published play-stats table
+#' Splice pulled games into a published per-game table
 #'
 #' Play stats grow game by game (decision 0045), so the pulled games replace
 #' exactly their own rows in the published table and every other game is kept
 #' as published. A game the pull returned nothing for keeps its published
 #' rows, so an empty response can never delete good data. Before any pull
-#' exists, the empty typed table is written.
+#' exists, the empty typed table is written. One implementation for the raw
+#' `play_stats` and the `statistic_player_play` tables, which differ only in
+#' how a pull is built and which column names the game.
 #'
 #' @param raw Raw play stats for the pulled games, or `NULL` (nothing pulled).
-#' @param play_stat_types Cleaned dimension ([clean_source()]).
+#' @param build Turns raw rows into the published schema; `build(NULL)` is
+#'   the empty typed table.
 #' @param path The published parquet.
-#' @return A tibble, one row per athlete-play-stat (the published
-#'   `play_stats` schema): the published rows of games not pulled, then the
-#'   cleaned pulled rows. With nothing pulled, the published table (or the
-#'   empty typed table) unchanged.
+#' @param key The column naming a row's game (`gameId` or
+#'   `game_identifier`).
+#' @return A tibble of the published schema: the published rows of games not
+#'   pulled, then the built pulled rows. With nothing pulled, the published
+#'   table (or the empty typed table) unchanged.
 #' @family refresh mode
 #' @keywords internal
 #' @examples
 #' \dontrun{
 #' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
 #' types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
+#' build <- \(x) clean_play_stats(x, types)
 #' path <- tempfile(fileext = ".parquet")
 #' # Nothing published or pulled yet: the empty typed table.
-#' arrow::write_parquet(splice_play_stats(NULL, types, path), path)
+#' arrow::write_parquet(splice_games(NULL, build, path, "gameId"), path)
 #' # The first pull of game 401 adds its rows.
 #' play_stats_raw <- tibble::tibble(
 #'   gameId = 401L,
@@ -1339,31 +1344,27 @@ play_stats_games_to_pull <- function(
 #'   stat = c(12L, 1L)
 #' )
 #' pulled <- unnest_clock(play_stats_raw)
-#' first <- splice_play_stats(pulled, types, path)
+#' first <- splice_games(pulled, build, path, "gameId")
 #' first[c("gameId", "playId", "athleteId", "statType", "stat")]
 #' arrow::write_parquet(first, path)
 #' # A backfill re-pull with the rush revised to 14 yards replaces the game's rows.
 #' revised <- dplyr::mutate(pulled, stat = c(14L, 1L))
-#' splice_play_stats(revised, types, path)[c("athleteId", "stat")]
+#' splice_games(revised, build, path, "gameId")[c("athleteId", "stat")]
 #' }
-splice_play_stats <- function(raw, play_stat_types, path) {
-  old <- if (file.exists(path)) {
-    arrow::read_parquet(path)
-  } else {
-    clean_play_stats(NULL, play_stat_types)
-  }
+splice_games <- function(raw, build, path, key) {
+  old <- if (file.exists(path)) arrow::read_parquet(path) else build(NULL)
   if (is.null(raw) || !nrow(raw)) {
     return(old)
   }
-  fresh <- clean_play_stats(raw, play_stat_types)
+  fresh <- build(raw)
   if (!setequal(names(fresh), names(old))) {
     cli::cli_abort(c(
-      "Fresh play stats do not match the published columns in {.path {path}}.",
+      "Fresh rows do not match the published columns in {.path {path}}.",
       "i" = "A schema change needs every pulled season re-pulled."
     ))
   }
-  pulled <- unique(fresh$gameId)
-  dplyr::bind_rows(old[!old$gameId %in% pulled, ], fresh[, names(old)])
+  pulled <- unique(fresh[[key]])
+  dplyr::bind_rows(old[!old[[key]] %in% pulled, ], fresh[, names(old)])
 }
 
 # ---- statistic tables (F26 slice 5, decision 0067) -------------------------
@@ -1432,66 +1433,6 @@ build_statistic_player_season_fresh <- function(
     nfl_player_stats %||% clean_nfl_player_stats(NULL),
     organization
   )
-}
-
-#' Splice the player-play statistic table game by game
-#'
-#' The statistic form of [splice_play_stats()] (decision 0045): the pulled
-#' games replace exactly their own rows in the published table (matched on
-#' `game_identifier`, the per-game splice key the table carries) and every
-#' other game is kept as published. A game the pull returned nothing for
-#' keeps its published rows. Before any pull exists, the empty typed table
-#' is written.
-#'
-#' @param raw Raw play stats for the pulled games, or `NULL` (nothing pulled).
-#' @param play_stat_types Cleaned dimension ([clean_source()]).
-#' @param path The published parquet.
-#' @return A tibble of the published `statistic_player_play` schema.
-#' @family refresh mode
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
-#' types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
-#' path <- tempfile(fileext = ".parquet")
-#' arrow::write_parquet(splice_statistic_player_play(NULL, types, path), path)
-#' play_stats_raw <- tibble::tibble(
-#'   gameId = 401L,
-#'   season = 2025L,
-#'   week = 10L,
-#'   team = c("Alabama", "LSU"),
-#'   opponent = c("LSU", "Alabama"),
-#'   playId = "40111",
-#'   clock = data.frame(minutes = c(14L, 14L), seconds = c(31L, 31L)),
-#'   athleteId = c("101", "201"),
-#'   athleteName = c("Avery Brooks", "Cole Dupree"),
-#'   statType = c("Rush", "Tackle"),
-#'   stat = c(12L, 1L)
-#' )
-#' pulled <- unnest_clock(play_stats_raw)
-#' first <- splice_statistic_player_play(pulled, types, path)
-#' arrow::write_parquet(first, path)
-#' revised <- dplyr::mutate(pulled, stat = c(14L, 1L))
-#' splice_statistic_player_play(revised, types, path)
-#' }
-splice_statistic_player_play <- function(raw, play_stat_types, path) {
-  old <- if (file.exists(path)) {
-    arrow::read_parquet(path)
-  } else {
-    build_statistic_player_play(clean_play_stats(NULL, play_stat_types))
-  }
-  if (is.null(raw) || !nrow(raw)) {
-    return(old)
-  }
-  fresh <- build_statistic_player_play(clean_play_stats(raw, play_stat_types))
-  if (!setequal(names(fresh), names(old))) {
-    cli::cli_abort(c(
-      "Fresh play statistics do not match the published columns in {.path {path}}.",
-      "i" = "A schema change needs every pulled season re-pulled."
-    ))
-  }
-  pulled <- unique(fresh$game_identifier)
-  dplyr::bind_rows(old[!old$game_identifier %in% pulled, ], fresh[, names(old)])
 }
 
 #' Splice NFL seasons into the published player-game statistic table
