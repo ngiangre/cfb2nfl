@@ -60,6 +60,7 @@ Other link stage:
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=source_specs]{source_specs()}},
 \code{\link[=surname_variant]{surname_variant()}},
+\code{\link[=tar_source_table]{tar_source_table()}},
 \code{\link[=token_variant]{token_variant()}},
 \code{\link[=validate_source_spec]{validate_source_spec()}}
 }

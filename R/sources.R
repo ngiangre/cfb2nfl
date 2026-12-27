@@ -241,3 +241,85 @@ read_dict <- function(name, dict_dir = app_sys("dict")) {
   }
   yaml::read_yaml(path)
 }
+
+#' Build the ingest, file and table targets for one source
+#'
+#' The target factory of decision 0080. For a source spec it returns the three
+#' targets every plain published table has: `raw_<name>` (the pull by
+#' [ingest_source()], refresh mode only), `<name>_file` (the cleaned parquet
+#' through [parquet_asset()], spliced by season when the spec is season-keyed)
+#' and `<name>` (the table read back, an Arrow dataset when the spec is lazy).
+#' Names are explicit, not suffixed, so downstream targets and the audit keep
+#' their stable names; that is why the factory is mapped with `lapply()` rather
+#' than `tarchetypes::tar_map()`, which always suffixes.
+#'
+#' The commands reference `source_spec_list`, so editing a spec invalidates the
+#' targets built from it. Sources that link or splice in their own way
+#' (recruiting's duplicate rule, the nflverse play tables, combine, the
+#' membership sources, the `/games` family) keep hand-written targets.
+#'
+#' @param spec A `cfb2nfl_source` from [source_specs()], with a `path`.
+#'
+#' @return A list of three targets.
+#' @family link stage
+#' @examples
+#' \dontrun{
+#' tar_source_table(source_specs()$picks)
+#' }
+#' @export
+tar_source_table <- function(spec) {
+  name <- spec$name
+  if (is.null(spec$path)) {
+    cli::cli_abort(
+      "Source {.val {name}} publishes no file, so it has no table targets."
+    )
+  }
+  raw <- as.name(paste0("raw_", name))
+  spec_expr <- rlang::expr(source_spec_list[[!!name]])
+  seasons <- if (spec$season_keyed) {
+    rlang::expr(refresh_seasons(source = !!name))
+  } else {
+    rlang::expr(2010:2026)
+  }
+  clean <- rlang::expr(clean_source(!!raw, !!spec_expr))
+  build <- if (spec$season_keyed) {
+    rlang::expr(
+      splice_seasons(
+        !!clean,
+        !!spec$path,
+        !!spec$season_column,
+        !!seasons,
+        full = refresh_is_full(source = !!name)
+      )
+    )
+  } else {
+    clean
+  }
+  file_name <- paste0(name, "_file")
+  file_sym <- as.name(file_name)
+  list(
+    targets::tar_target_raw(
+      paste0("raw_", name),
+      rlang::expr(
+        if (refresh_enabled()) ingest_source(!!spec_expr, !!seasons)
+      )
+    ),
+    targets::tar_target_raw(
+      file_name,
+      rlang::expr(parquet_asset(!!spec$path, function() !!build)),
+      format = "file"
+    ),
+    if (isTRUE(spec$lazy)) {
+      targets::tar_target_raw(
+        name,
+        rlang::expr(arrow::open_dataset(!!file_sym)),
+        format = format_arrow_lazy()
+      )
+    } else {
+      targets::tar_target_raw(
+        name,
+        rlang::expr(arrow::read_parquet(!!file_sym))
+      )
+    }
+  )
+}

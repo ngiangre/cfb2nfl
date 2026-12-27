@@ -18,6 +18,20 @@ tar_option_set(
 targets::tar_source()
 
 list(
+  # Plain published tables (raw_<name>, <name>_file, <name>) come from their
+  # spec in inst/sources.yml (decision 0080); targets accepts the nested list.
+  lapply(
+    source_specs()[c(
+      "picks",
+      "teams",
+      "player_stats",
+      "play_types",
+      "play_stat_types",
+      "nfl_draft_picks",
+      "nfl_player_stats"
+    )],
+    tar_source_table
+  ),
   # ---- ingest (decisions 0017-0018, 0034) -----------------------------------
   # Refresh mode (CFB2NFL_REFRESH=true) pulls each source from CFBD/nflverse in
   # memory; track mode (default, no key) leaves them NULL because the cleaned
@@ -29,22 +43,8 @@ list(
   # cued "always": a re-refresh is explicit, via data-raw/refresh*.R or the
   # data workflows, which invalidate the ingest targets before running.
   tar_target(
-    raw_picks,
-    if (refresh_enabled()) ingest_picks()
-  ),
-  tar_target(
-    raw_player_stats,
-    if (refresh_enabled()) {
-      ingest_player_stats(refresh_seasons(source = "player_stats"))
-    }
-  ),
-  tar_target(
     raw_coaches,
     if (refresh_enabled()) ingest_coaches()
-  ),
-  tar_target(
-    raw_teams,
-    if (refresh_enabled()) ingest_teams()
   ),
   tar_target(
     raw_roster,
@@ -128,11 +128,6 @@ list(
   # season with the games looped inside the chunk. The current season pulls
   # only new games plus a one-week re-pull (decision 0045); a past season only
   # with CFB2NFL_PLAYS_STATS (see play_stats_enabled()).
-  tar_target(raw_play_types, if (refresh_enabled()) ingest_play_types()),
-  tar_target(
-    raw_play_stat_types,
-    if (refresh_enabled()) ingest_play_stat_types()
-  ),
   tar_target(
     raw_plays_chunk,
     if (refresh_enabled()) {
@@ -175,16 +170,8 @@ list(
   ),
   # NFL outcomes via nflverse (decision 0014); no CFBD key required to ingest.
   tar_target(
-    raw_nfl_draft_picks,
-    if (refresh_enabled()) ingest_nfl_draft_picks()
-  ),
-  tar_target(
     raw_nfl_rosters,
     if (refresh_enabled()) ingest_nfl_rosters()
-  ),
-  tar_target(
-    raw_nfl_player_stats,
-    if (refresh_enabled()) ingest_nfl_player_stats()
   ),
   # Play-level NFL tables (feature F23): nflverse, no CFBD calls, 2022 on.
   # They follow the seasons selector inside their own window; a selector with
@@ -239,28 +226,6 @@ list(
   # decision 0053): a reference to the parquet, not a second copy in the
   # store, and each consumer reads only the columns it needs (collect_cols()).
   tar_target(
-    picks_file,
-    parquet_asset("data/picks.parquet", function() {
-      clean_source(raw_picks, source_spec_list$picks)
-    }),
-    format = "file"
-  ),
-  tar_target(picks, arrow::read_parquet(picks_file)),
-  tar_target(
-    player_stats_file,
-    parquet_asset("data/player_stats.parquet", function() {
-      splice_seasons(
-        clean_source(raw_player_stats, source_spec_list$player_stats),
-        "data/player_stats.parquet",
-        "season",
-        refresh_seasons(source = "player_stats"),
-        full = refresh_is_full(source = "player_stats")
-      )
-    }),
-    format = "file"
-  ),
-  tar_target(player_stats, arrow::read_parquet(player_stats_file)),
-  tar_target(
     coaches_cleaned,
     if (refresh_enabled()) clean_coaches(raw_coaches)
   ),
@@ -268,12 +233,6 @@ list(
     coaches,
     membership_coaches(fact_membership_season, dimension_organization)
   ),
-  tar_target(
-    teams_file,
-    parquet_asset("data/teams.parquet", function() clean_teams(raw_teams)),
-    format = "file"
-  ),
-  tar_target(teams, arrow::read_parquet(teams_file)),
   tar_target(
     roster_cleaned,
     if (refresh_enabled()) clean_roster(raw_roster)
@@ -329,22 +288,6 @@ list(
     arrow::open_dataset(game_player_stats_file),
     format = format_arrow_lazy()
   ),
-  tar_target(
-    play_types_file,
-    parquet_asset("data/play_types.parquet", function() {
-      clean_source(raw_play_types, source_spec_list$play_types)
-    }),
-    format = "file"
-  ),
-  tar_target(play_types, arrow::read_parquet(play_types_file)),
-  tar_target(
-    play_stat_types_file,
-    parquet_asset("data/play_stat_types.parquet", function() {
-      clean_source(raw_play_stat_types, source_spec_list$play_stat_types)
-    }),
-    format = "file"
-  ),
-  tar_target(play_stat_types, arrow::read_parquet(play_stat_types_file)),
   # Game, team-game and play facts (F26 slice 4, decision 0066). One target
   # owns both game files so a refresh writes and publishes the pair together;
   # fact_play is lazy like plays (decision 0053). The old games/plays
@@ -411,30 +354,10 @@ list(
     format = format_arrow_lazy()
   ),
   tar_target(
-    nfl_draft_picks_file,
-    parquet_asset(
-      "data/nfl_draft_picks.parquet",
-      function() {
-        clean_source(raw_nfl_draft_picks, source_spec_list$nfl_draft_picks)
-      }
-    ),
-    format = "file"
-  ),
-  tar_target(nfl_draft_picks, arrow::read_parquet(nfl_draft_picks_file)),
-  tar_target(
     nfl_rosters_cleaned,
     if (refresh_enabled()) clean_nfl_rosters(raw_nfl_rosters)
   ),
   tar_target(nfl_rosters, membership_nfl_roster(fact_membership_season)),
-  tar_target(
-    nfl_player_stats_file,
-    parquet_asset(
-      "data/nfl_player_stats.parquet",
-      function() clean_nfl_player_stats(raw_nfl_player_stats)
-    ),
-    format = "file"
-  ),
-  tar_target(nfl_player_stats, arrow::read_parquet(nfl_player_stats_file)),
   # Play-level NFL tables (feature F23), spliced by season.
   tar_target(
     nfl_pbp_file,
