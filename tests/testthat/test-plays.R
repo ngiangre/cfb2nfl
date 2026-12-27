@@ -234,12 +234,13 @@ test_that("play_stats_games_to_pull: new games now, past on demand", {
   )
 })
 
-test_that("play_stats_enabled is opt-in and refuses the full window", {
-  withr::local_envvar(CFB2NFL_PLAYS_STATS = NA)
-  expect_false(play_stats_enabled(""))
-  withr::local_envvar(CFB2NFL_PLAYS_STATS = "true")
-  expect_error(play_stats_enabled(""), "full season window")
-  expect_true(play_stats_enabled("2025"))
+test_that("refresh_config is opt-in and refuses a full-window backfill", {
+  expect_false(refresh_config("true", "", "false")$backfill)
+  expect_false(refresh_config("false", "", "true")$backfill)
+  expect_error(refresh_config("true", "", "true"), "full season window")
+  expect_true(refresh_config("true", "2025", "true")$backfill)
+  expect_true(refresh_config("TRUE")$enabled)
+  expect_false(refresh_config("false")$enabled)
 })
 
 test_that("contract_play_stats passes when empty and guards the pull", {

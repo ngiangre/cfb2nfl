@@ -4,16 +4,11 @@
 \alias{refresh_is_full}
 \title{Does the selector cover a source's full window?}
 \usage{
-refresh_is_full(
-  spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
-  source,
-  min_season = 2010L,
-  date = Sys.Date()
-)
+refresh_is_full(spec, source, min_season = 2010L, date = Sys.Date())
 }
 \arguments{
-\item{spec}{The selector string. Defaults to the \code{CFB2NFL_REFRESH_SEASONS}
-environment variable.}
+\item{spec}{The selector string, as in \code{refresh_config()$seasons} (from the
+\code{CFB2NFL_REFRESH_SEASONS} environment variable).}
 
 \item{source}{A season-keyed source name (see \code{refresh_source_groups}).}
 
@@ -51,9 +46,8 @@ Other refresh mode:
 \code{\link[=nfl_refresh_seasons]{nfl_refresh_seasons()}},
 \code{\link[=parquet_asset]{parquet_asset()}},
 \code{\link[=parse_season_token]{parse_season_token()}},
-\code{\link[=play_stats_enabled]{play_stats_enabled()}},
 \code{\link[=play_stats_games_to_pull]{play_stats_games_to_pull()}},
-\code{\link[=refresh_enabled]{refresh_enabled()}},
+\code{\link[=refresh_config]{refresh_config()}},
 \code{\link[=refresh_nfl_statistic_player_game]{refresh_nfl_statistic_player_game()}},
 \code{\link[=refresh_season_for]{refresh_season_for()}},
 \code{\link[=refresh_seasons]{refresh_seasons()}},

@@ -7,7 +7,8 @@
 splice_fact_membership_roster(
   fresh,
   path,
-  seasons = refresh_seasons(source = "roster")
+  seasons = refresh_seasons(spec, "roster"),
+  spec = ""
 )
 }
 \arguments{
@@ -16,6 +17,9 @@ splice_fact_membership_roster(
 \item{path}{The published membership parquet to splice into.}
 
 \item{seasons}{College roster seasons being refreshed.}
+
+\item{spec}{The seasons selector (\code{\link[=refresh_config]{refresh_config()}}); used when \code{seasons}
+is not given.}
 }
 \value{
 The published fact with only its college-player seasons replaced.
@@ -59,9 +63,8 @@ Other refresh mode:
 \code{\link[=nfl_refresh_seasons]{nfl_refresh_seasons()}},
 \code{\link[=parquet_asset]{parquet_asset()}},
 \code{\link[=parse_season_token]{parse_season_token()}},
-\code{\link[=play_stats_enabled]{play_stats_enabled()}},
 \code{\link[=play_stats_games_to_pull]{play_stats_games_to_pull()}},
-\code{\link[=refresh_enabled]{refresh_enabled()}},
+\code{\link[=refresh_config]{refresh_config()}},
 \code{\link[=refresh_is_full]{refresh_is_full()}},
 \code{\link[=refresh_nfl_statistic_player_game]{refresh_nfl_statistic_player_game()}},
 \code{\link[=refresh_season_for]{refresh_season_for()}},

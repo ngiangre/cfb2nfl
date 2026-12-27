@@ -440,7 +440,7 @@ all of it. Years 2010–2026.
   a who-calls-it prefix; a new file goes in the decision 0056 table and
   this list.
   Ingest is env-gated (decisions 0017-0018): `raw_*` targets ingest **in memory**
-  in refresh mode only (`if (refresh_enabled()) ingest_*()`, NULL in track mode).
+  in refresh mode only (`if (refresh$enabled) ingest_*()`, NULL in track mode).
   Each `<table>_file` (`format="file"`, `cue="always"`) is the published
   **cleaned** parquet via `parquet_asset(path, \() clean_*(raw_*))` — refresh
   cleans+writes, track mode tracks the existing/downloaded file (no key, no

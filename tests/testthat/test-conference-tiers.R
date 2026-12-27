@@ -30,38 +30,32 @@ test_that("build_conference_tiers assigns season-aware tiers", {
 })
 
 test_that("parquet_asset tracks an existing file when refresh is off", {
-  Sys.setenv(CFB2NFL_REFRESH = "false")
-  on.exit(Sys.unsetenv("CFB2NFL_REFRESH"), add = TRUE)
   path <- tempfile(fileext = ".parquet")
   on.exit(unlink(path), add = TRUE)
   file.create(path)
 
   # Off + file present: returns path without evaluating build().
   expect_equal(
-    parquet_asset(path, function() stop("should not ingest")),
+    parquet_asset(FALSE, path, function() stop("should not ingest")),
     path
   )
 })
 
 test_that("parquet_asset errors when off and the asset is missing", {
-  Sys.setenv(CFB2NFL_REFRESH = "false")
-  on.exit(Sys.unsetenv("CFB2NFL_REFRESH"), add = TRUE)
   expect_error(
-    parquet_asset(tempfile(fileext = ".parquet"), function() NULL),
+    parquet_asset(FALSE, tempfile(fileext = ".parquet"), function() NULL),
     "not found"
   )
 })
 
 test_that("parquet_asset ingests and writes in refresh mode", {
   skip_if_not_installed("arrow")
-  Sys.setenv(CFB2NFL_REFRESH = "true")
-  on.exit(Sys.unsetenv("CFB2NFL_REFRESH"), add = TRUE)
   path <- tempfile(fileext = ".parquet")
   on.exit(unlink(path), add = TRUE)
 
   state <- new.env(parent = emptyenv())
   state$built <- FALSE
-  out <- parquet_asset(path, function() {
+  out <- parquet_asset(TRUE, path, function() {
     state$built <- TRUE
     data.frame(x = 1:3)
   })
@@ -73,16 +67,14 @@ test_that("parquet_asset ingests and writes in refresh mode", {
 
 test_that("parquet_asset keeps the published file when build() has nothing", {
   skip_if_not_installed("arrow")
-  Sys.setenv(CFB2NFL_REFRESH = "true")
-  on.exit(Sys.unsetenv("CFB2NFL_REFRESH"), add = TRUE)
   path <- tempfile(fileext = ".parquet")
   on.exit(unlink(path), add = TRUE)
   arrow::write_parquet(data.frame(x = 1:2), path)
 
   # A refresh that selects no season of this table leaves it as published.
-  expect_equal(parquet_asset(path, function() NULL), path)
+  expect_equal(parquet_asset(TRUE, path, function() NULL), path)
   expect_equal(nrow(arrow::read_parquet(path)), 2L)
 
   unlink(path)
-  expect_error(parquet_asset(path, function() NULL), "nothing to write")
+  expect_error(parquet_asset(TRUE, path, function() NULL), "nothing to write")
 })

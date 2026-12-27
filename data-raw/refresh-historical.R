@@ -64,7 +64,7 @@ published_ids <- arrow::read_parquet(
   "data/statistic_player_play.parquet",
   col_select = "game_identifier"
 )$game_identifier
-backfill <- play_stats_enabled(spec)
+backfill <- refresh_config("true", spec)$backfill
 play_stats_games <- sum(vapply(
   refresh_seasons(spec, "play_stats"),
   \(s) {
