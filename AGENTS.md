@@ -421,7 +421,7 @@ all of it. Years 2010–2026.
   refresh mode (`refresh.R`), ingest stage (`ingest.R`), clean stage
   (`clean.R`, `conference_tiers.R`, `stat_taxonomy.R`), link stage
   (`link.R`, `combine.R`, `identity.R`, `organizations.R`, `memberships.R`,
-  `game_facts.R`, `concepts.R`), features stage (`features.R`, `teams.R`,
+  `game_facts.R`, `concepts.R`, `sources.R`), features stage (`features.R`, `teams.R`,
   `position_path.R`, `usage.R`, `player_game.R`, `play_involvement.R`,
   `absence.R`, `season_arc.R`, `game_production.R`, `combine_funnel.R`),
   outcomes stage (`outcomes.R`, `career_end.R`, `competing_outcomes.R`),

@@ -36,43 +36,50 @@ teams_fixture <- function() {
   )
 }
 
-test_that("contract_teams passes when every player_season team resolves", {
+teams_contract <- function(teams, stop_on_fail = FALSE) {
+  contract_schema(
+    suppressMessages(conform_to_dict(teams, "teams")),
+    source_specs()$teams,
+    stop_on_fail = stop_on_fail
+  )
+}
+
+test_that("the teams contract passes the dimension", {
   skip_if_not_installed("pointblank")
   teams <- teams_fixture()
+  # A missing logo (Troy) and a non-FBS program without a venue (Wabash) pass.
+  expect_true(pointblank::all_passed(teams_contract(teams)))
   ps <- tibble::tibble(team = c("Alabama", "Troy", "Wabash"))
-  agents <- contract_teams(teams, ps, stop_on_fail = FALSE)
-  expect_true(pointblank::all_passed(agents$dim))
-  # A missing logo (Troy) is allowed; only coverage (row presence) is enforced.
-  expect_true(pointblank::all_passed(agents$coverage))
-  # A non-FBS program without a home venue (Wabash) is allowed.
-  expect_true(pointblank::all_passed(agents$location))
+  expect_true(pointblank::all_passed(
+    contract_team_coverage(teams, ps, stop_on_fail = FALSE)
+  ))
 })
 
-test_that("contract_teams flags an FBS program with no home coordinates", {
+test_that("the teams contract flags an FBS program with no home coordinates", {
   skip_if_not_installed("pointblank")
   teams <- teams_fixture()
   teams$latitude[teams$team == "Troy"] <- NA_real_
-  agents <- contract_teams(teams, teams["team"], stop_on_fail = FALSE)
-  expect_false(pointblank::all_passed(agents$location))
-  expect_error(contract_teams(teams, teams["team"]), "coordinates")
+  expect_false(pointblank::all_passed(teams_contract(teams)))
+  expect_error(teams_contract(teams, stop_on_fail = TRUE), "teams")
 })
 
-test_that("contract_teams flags coordinates outside the United States", {
+test_that("the teams contract flags coordinates outside the United States", {
   skip_if_not_installed("pointblank")
   teams <- teams_fixture()
   # A swapped latitude/longitude pair is the likely data-entry error.
   teams$latitude[teams$team == "Alabama"] <- -87.55
   teams$longitude[teams$team == "Alabama"] <- 33.21
-  agents <- contract_teams(teams, teams["team"], stop_on_fail = FALSE)
-  expect_false(pointblank::all_passed(agents$dim))
+  expect_false(pointblank::all_passed(teams_contract(teams)))
 })
 
-test_that("contract_teams flags a team with no dimension row", {
+test_that("contract_team_coverage flags a team with no dimension row", {
   skip_if_not_installed("pointblank")
   teams <- teams_fixture()
   ps <- tibble::tibble(team = c("Alabama", "Nonexistent State"))
-  agents <- contract_teams(teams, ps, stop_on_fail = FALSE)
-  expect_false(pointblank::all_passed(agents$coverage))
+  expect_false(pointblank::all_passed(
+    contract_team_coverage(teams, ps, stop_on_fail = FALSE)
+  ))
+  expect_error(contract_team_coverage(teams, ps), "does not cover")
 })
 
 test_that("contract_player_trajectory passes a complete spine", {
@@ -167,51 +174,6 @@ test_that("contract_player_season asserts grain uniqueness at (playerId, season,
   bad_year <- good |> dplyr::mutate(season = 2009L)
   expect_false(pointblank::all_passed(
     contract_player_season(bad_year, stop_on_fail = FALSE)
-  ))
-})
-
-test_that("contract_picks keys on draft slot; id reuse is tolerated", {
-  skip_if_not_installed("pointblank")
-  make_picks <- function() {
-    tibble::tibble(
-      collegeAthleteId = c("1", "1", "2", NA_character_),
-      year = c(1978L, 2009L, 2015L, 2015L),
-      round = c(1L, 1L, 3L, 3L),
-      overall = c(12L, 26L, 90L, 91L),
-      pick = c(1L, 1L, 2L, 3L),
-      nflAthleteId = NA_character_,
-      collegeId = 1L,
-      collegeConference = "B1G",
-      nflTeamId = 1L,
-      nflTeam = "X",
-      name = c("a", "a", "b", "c"),
-      preDraftPositionRanking = NA_integer_,
-      preDraftGrade = NA_real_,
-      hometownInfo_city = NA_character_,
-      hometownInfo_country = "USA",
-      hometownInfo_latitude = NA_real_,
-      hometownInfo_longitude = NA_real_,
-      hometownInfo_countyFips = NA_character_
-    )
-  }
-  expect_true(pointblank::all_passed(
-    contract_picks(make_picks(), stop_on_fail = FALSE)
-  ))
-  # Even an id repeated within one draft year (real case: two Derrick
-  # Johnsons, Texas, 2005 — rounds 1 and 6) passes when the slot is unique.
-  same_year <- make_picks() |>
-    dplyr::mutate(
-      year = c(2005L, 2005L, 2015L, 2015L),
-      round = c(1L, 6L, 3L, 3L)
-    )
-  expect_true(pointblank::all_passed(
-    contract_picks(same_year, stop_on_fail = FALSE)
-  ))
-  # A duplicated slot fails.
-  bad_slot <- make_picks() |>
-    dplyr::mutate(year = 2015L, round = 3L, pick = 2L)
-  expect_false(pointblank::all_passed(
-    contract_picks(bad_slot, stop_on_fail = FALSE)
   ))
 })
 
@@ -600,4 +562,124 @@ test_that("contract_team_draft flags NA tiers, empty tables, and bad groups", {
     reused = character(),
     stop_on_fail = FALSE
   )))
+})
+
+test_that("contract_schema passes dictionary-shaped data and names failures", {
+  skip_if_not_installed("pointblank")
+  picks <- dict_rows("picks") |>
+    dplyr::mutate(year = c(2001L, 2002L, 2003L), round = 1L, pick = 1:3)
+  expect_true(passes(picks, "picks"))
+
+  # Missing dictionary column, out-of-range year, null in a range column
+  # without na_pass, and a duplicated slot each fail.
+  expect_false(passes(dplyr::select(picks, -nflTeam), "picks"))
+  expect_false(passes(dplyr::mutate(picks, year = 1900L), "picks"))
+  expect_false(passes(dplyr::mutate(picks, year = NA_integer_), "picks"))
+  expect_true(passes(dplyr::mutate(picks, round = NA_integer_), "picks"))
+  expect_false(passes(dplyr::mutate(picks, year = 2001L, pick = 1L), "picks"))
+  # An id repeated within one draft year passes when the slot is unique (decision
+  # 0022: two Derrick Johnsons, Texas, 2005, rounds 1 and 6).
+  reused <- picks |>
+    dplyr::mutate(collegeAthleteId = "1", year = 2005L, round = c(1L, 6L, 3L))
+  expect_true(passes(reused, "picks"))
+
+  stats <- dict_rows("player_stats") |> dplyr::mutate(season = 2020L)
+  expect_true(passes(stats, "player_stats"))
+  expect_false(passes(
+    dplyr::mutate(stats, playerId = NA_character_),
+    "player_stats"
+  ))
+  expect_false(passes(dplyr::mutate(stats, season = 2009L), "player_stats"))
+})
+
+test_that("contract_schema aborts, and runs spec hooks on the agent", {
+  skip_if_not_installed("pointblank")
+  picks <- dict_rows("picks") |> dplyr::mutate(year = 1900L)
+  expect_error(contract_schema(picks, source_specs()$picks), "picks")
+  expect_error(
+    contract_schema(picks, source_specs()$coaches),
+    class = "cfb2nfl_error_spec"
+  )
+
+  hooked <- source_specs()$picks
+  hook_overall_positive <- \(agent) {
+    pointblank::col_vals_gt(agent, "overall", 100)
+  }
+  hooked$contract_hooks <- list(hook_overall_positive)
+  good <- dplyr::mutate(picks, year = 2001L)
+  expect_false(pointblank::all_passed(
+    contract_schema(good, hooked, stop_on_fail = FALSE)
+  ))
+})
+
+test_that("contract_schema passes the published picks and player stats", {
+  skip_if_not_installed("pointblank")
+  skip_without_checkout()
+  data_file <- \(x) checkout_path("data", x)
+  skip_if(!file.exists(data_file("picks.parquet")), "No published picks.")
+  for (name in c(
+    "picks",
+    "player_stats",
+    "recruiting",
+    "nfl_draft_picks",
+    "nfl_player_stats",
+    "play_types",
+    "play_stat_types",
+    "combine"
+  )) {
+    data <- tibble::as_tibble(arrow::read_parquet(data_file(paste0(
+      name,
+      ".parquet"
+    ))))
+    expect_true(passes(data, name))
+  }
+})
+
+test_that("contract_schema passes the published teams and nflverse tables", {
+  skip_if_not_installed("pointblank")
+  skip_without_checkout()
+  data_file <- \(x) checkout_path("data", paste0(x, ".parquet"))
+  skip_if(!file.exists(data_file("teams")), "No published teams.")
+  read <- \(x) tibble::as_tibble(arrow::read_parquet(data_file(x)))
+  expect_true(passes(read("teams"), "teams"))
+  expect_true(passes(read("nfl_snap_counts"), "nfl_snap_counts"))
+  weekly <- membership_nfl_roster_weekly(read("fact_membership_week"))
+  expect_true(passes(weekly, "nfl_rosters_weekly"))
+  # The play-level tables are lazy: read only the columns the contract needs.
+  for (name in c("nfl_pbp", "nfl_participation")) {
+    file <- source_specs()[[name]]$path
+    lazy <- arrow::open_dataset(checkout_path(file))
+    expect_true(passes(lazy, name))
+  }
+})
+
+test_that("contract_schema keys recruiting and the nfl tables and runs the games hooks", {
+  skip_if_not_installed("pointblank")
+  rec <- dict_rows("recruiting") |>
+    dplyr::mutate(stars = 3L, rating = 0L, hs_class = 2015L)
+  expect_true(passes(rec, "recruiting"))
+  expect_false(passes(dplyr::mutate(rec, playerId = "1"), "recruiting"))
+  expect_false(passes(dplyr::mutate(rec, stars = 6L), "recruiting"))
+  expect_true(passes(dplyr::mutate(rec, rating = NA_integer_), "recruiting"))
+
+  picks <- dict_rows("nfl_draft_picks") |>
+    dplyr::mutate(season = 2015L, round = 1L, pick = 1:3, games = 1L)
+  expect_true(passes(picks, "nfl_draft_picks"))
+  expect_false(passes(dplyr::mutate(picks, pick = 1L), "nfl_draft_picks"))
+  expect_false(passes(dplyr::mutate(picks, games = -1L), "nfl_draft_picks"))
+  # Draft picks may lack a career line; player stats may not.
+  expect_true(passes(
+    dplyr::mutate(picks, games = NA_integer_),
+    "nfl_draft_picks"
+  ))
+
+  stats <- dict_rows("nfl_player_stats") |>
+    dplyr::mutate(season = 2015L, gsis_id = c("a", "b", "c"), games = 1L)
+  expect_true(passes(stats, "nfl_player_stats"))
+  expect_false(passes(dplyr::mutate(stats, games = -1L), "nfl_player_stats"))
+  expect_false(passes(
+    dplyr::mutate(stats, games = NA_integer_),
+    "nfl_player_stats"
+  ))
+  expect_false(passes(dplyr::mutate(stats, gsis_id = "a"), "nfl_player_stats"))
 })

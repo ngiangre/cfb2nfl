@@ -8,8 +8,9 @@ combine_ranges
 }
 \description{
 Bounds used by \code{\link[=clean_combine]{clean_combine()}} to coerce data-entry errors to \code{NA} and by
-\code{\link[=contract_combine]{contract_combine()}} to enforce the same ranges (the roster weight/height
-precedent, decision 0009). Units: inches, pounds, seconds, repetitions.
+the \code{range} fields of \code{inst/dict/combine.yml}, which \code{\link[=contract_schema]{contract_schema()}}
+enforces (a test keeps the two equal; the roster weight/height precedent,
+decision 0009). Units: inches, pounds, seconds, repetitions.
 }
 \examples{
 \dontrun{
@@ -25,22 +26,18 @@ Other clean stage:
 \code{\link[=clean_game_player_stats]{clean_game_player_stats()}},
 \code{\link[=clean_game_team_stats]{clean_game_team_stats()}},
 \code{\link[=clean_games]{clean_games()}},
-\code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}},
 \code{\link[=clean_nfl_participation]{clean_nfl_participation()}},
 \code{\link[=clean_nfl_pbp]{clean_nfl_pbp()}},
 \code{\link[=clean_nfl_player_stats]{clean_nfl_player_stats()}},
 \code{\link[=clean_nfl_rosters]{clean_nfl_rosters()}},
 \code{\link[=clean_nfl_rosters_weekly]{clean_nfl_rosters_weekly()}},
 \code{\link[=clean_nfl_snap_counts]{clean_nfl_snap_counts()}},
-\code{\link[=clean_picks]{clean_picks()}},
-\code{\link[=clean_play_stat_types]{clean_play_stat_types()}},
 \code{\link[=clean_play_stats]{clean_play_stats()}},
-\code{\link[=clean_play_types]{clean_play_types()}},
-\code{\link[=clean_player_stats]{clean_player_stats()}},
 \code{\link[=clean_plays]{clean_plays()}},
 \code{\link[=clean_recruiting]{clean_recruiting()}},
 \code{\link[=clean_recruiting_duplicates]{clean_recruiting_duplicates()}},
 \code{\link[=clean_roster]{clean_roster()}},
+\code{\link[=clean_source]{clean_source()}},
 \code{\link[=clean_teams]{clean_teams()}},
 \code{\link[=conference_tier_levels]{conference_tier_levels()}},
 \code{\link[=conform_to_dict]{conform_to_dict()}},

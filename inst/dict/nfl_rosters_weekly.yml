@@ -10,15 +10,19 @@ description: 'Where a player stood each week: status ACT (active), DEV (practice
   are in nfl_rosters). Coverage starts in 2022, so careers that began earlier are
   truncated: use season-grain nfl_rosters for whole careers and for longevity. The
   current season is partial until it ends.'
+key_columns: [season, week, team, gsis_id]
 columns:
 - name: season
   type: int32
   description: NFL season.
   provenance: raw
+  not_null: true
+  range: season_window
 - name: week
   type: int32
   description: Week of the season this roster row describes.
   provenance: raw
+  not_null: true
 - name: game_type
   type: string
   description: 'Game type of that week: REG, WC, DIV, CON or SB.'
@@ -27,10 +31,13 @@ columns:
   type: string
   description: NFL team. Uses official abbreviations as per NFL.com
   provenance: raw
+  not_null: true
 - name: gsis_id
   type: string
   description: 'Game Stats and Info Service ID: the primary ID for play-by-play data.'
   provenance: raw
+  not_null: true
+  pattern: '^00-00[0-9]{5}$'
 - name: pfr_id
   type: string
   description: Player ID for Pro Football Reference
@@ -56,6 +63,8 @@ columns:
   description: 'Roster status: describes things like Active, Inactive, Injured Reserve,
     Practice Squad etc'
   provenance: raw
+  pattern: '^[A-Z0-9]{3}$'
+  na_pass: true
 - name: status_description_abbr
   type: string
   description: A code corresponding to a particular NFL status.

@@ -8,7 +8,7 @@ build_statistic_player_career(nfl_draft_picks)
 }
 \arguments{
 \item{nfl_draft_picks}{Cleaned \code{nfl_draft_picks}
-(\code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}}).}
+(\code{\link[=clean_source]{clean_source()}}).}
 }
 \value{
 A tibble with the columns of

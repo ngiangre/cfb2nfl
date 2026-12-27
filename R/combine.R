@@ -122,7 +122,7 @@ link_school_key <- function(x) {
 #' lineman, can only be `unmatched`.
 #'
 #' @param combine Cleaned combine from [clean_combine()].
-#' @param picks Cleaned CFBD picks ([clean_picks()]): `year`, `round`,
+#' @param picks Cleaned CFBD picks ([clean_source()]): `year`, `round`,
 #'   `overall`, `name`, `playerId`, `collegeTeam`.
 #' @param statistic_player_season Cleaned `statistic_player_season`
 #'   (decision 0067), or any table with `identifier_value`, `season`,
@@ -132,7 +132,7 @@ link_school_key <- function(x) {
 #' @param roster Cleaned roster ([clean_roster()]): `playerId`, `season`,
 #'   `team` (career seasons, including no-stat seasons).
 #' @param nfl_draft_picks Cleaned nflverse draft picks
-#'   ([clean_nfl_draft_picks()]); cross-checks `pfr_id` at the draft slot.
+#'   ([clean_source()]); cross-checks `pfr_id` at the draft slot.
 #' @param reused Character vector of reused athlete ids ([reused_ids()]).
 #'
 #' @return `combine` with `athlete_id` (CFBD athlete id, string), `link_method`

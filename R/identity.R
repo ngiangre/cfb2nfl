@@ -828,9 +828,9 @@ build_dimension_person <- function(identifier, tables) {
 #' a different person. Picks with no id at all (1988/1996 CFBD gap and other
 #' pre-2004 slots) keep `NA`.
 #'
-#' @param picks Cleaned CFBD picks from [clean_picks()].
+#' @param picks Cleaned CFBD picks from [clean_source()].
 #' @param nfl_draft_picks Cleaned nflverse draft picks from
-#'   [clean_nfl_draft_picks()].
+#'   [clean_source()].
 #' @param identifier Output of [build_dimension_identifier()] over the same
 #'   tables.
 #'

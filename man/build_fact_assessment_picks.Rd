@@ -7,7 +7,7 @@
 build_fact_assessment_picks(picks)
 }
 \arguments{
-\item{picks}{Cleaned CFBD draft picks from \code{\link[=clean_picks]{clean_picks()}}.}
+\item{picks}{Cleaned CFBD draft picks from \code{\link[=clean_source]{clean_source()}}.}
 }
 \value{
 A tibble with the columns of \code{inst/dict/fact_assessment.yml}.

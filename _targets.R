@@ -18,6 +18,20 @@ tar_option_set(
 targets::tar_source()
 
 list(
+  # Plain published tables (raw_<name>, <name>_file, <name>) come from their
+  # spec in inst/sources.yml (decision 0080); targets accepts the nested list.
+  lapply(
+    source_specs()[c(
+      "picks",
+      "teams",
+      "player_stats",
+      "play_types",
+      "play_stat_types",
+      "nfl_draft_picks",
+      "nfl_player_stats"
+    )],
+    tar_source_table
+  ),
   # ---- ingest (decisions 0017-0018, 0034) -----------------------------------
   # Refresh mode (CFB2NFL_REFRESH=true) pulls each source from CFBD/nflverse in
   # memory; track mode (default, no key) leaves them NULL because the cleaned
@@ -29,31 +43,25 @@ list(
   # cued "always": a re-refresh is explicit, via data-raw/refresh*.R or the
   # data workflows, which invalidate the ingest targets before running.
   tar_target(
-    raw_picks,
-    if (refresh_enabled()) ingest_picks()
-  ),
-  tar_target(
-    raw_player_stats,
-    if (refresh_enabled()) {
-      ingest_player_stats(refresh_seasons(source = "player_stats"))
-    }
-  ),
-  tar_target(
     raw_coaches,
-    if (refresh_enabled()) ingest_coaches()
-  ),
-  tar_target(
-    raw_teams,
-    if (refresh_enabled()) ingest_teams()
+    if (refresh_enabled()) ingest_source(source_spec_list$coaches)
   ),
   tar_target(
     raw_roster,
-    if (refresh_enabled()) ingest_roster(refresh_seasons(source = "roster"))
+    if (refresh_enabled()) {
+      ingest_source(
+        source_spec_list$roster,
+        refresh_seasons(source = "roster")
+      )
+    }
   ),
   tar_target(
     raw_recruiting,
     if (refresh_enabled()) {
-      ingest_recruiting(refresh_seasons(source = "recruiting"))
+      ingest_source(
+        source_spec_list$recruiting,
+        refresh_seasons(source = "recruiting")
+      )
     }
   ),
   # Game statistics (CFBD /games family). /games/players carries the shared
@@ -128,11 +136,6 @@ list(
   # season with the games looped inside the chunk. The current season pulls
   # only new games plus a one-week re-pull (decision 0045); a past season only
   # with CFB2NFL_PLAYS_STATS (see play_stats_enabled()).
-  tar_target(raw_play_types, if (refresh_enabled()) ingest_play_types()),
-  tar_target(
-    raw_play_stat_types,
-    if (refresh_enabled()) ingest_play_stat_types()
-  ),
   tar_target(
     raw_plays_chunk,
     if (refresh_enabled()) {
@@ -175,16 +178,8 @@ list(
   ),
   # NFL outcomes via nflverse (decision 0014); no CFBD key required to ingest.
   tar_target(
-    raw_nfl_draft_picks,
-    if (refresh_enabled()) ingest_nfl_draft_picks()
-  ),
-  tar_target(
     raw_nfl_rosters,
-    if (refresh_enabled()) ingest_nfl_rosters()
-  ),
-  tar_target(
-    raw_nfl_player_stats,
-    if (refresh_enabled()) ingest_nfl_player_stats()
+    if (refresh_enabled()) ingest_source(source_spec_list$nfl_rosters)
   ),
   # Play-level NFL tables (feature F23): nflverse, no CFBD calls, 2022 on.
   # They follow the seasons selector inside their own window; a selector with
@@ -194,28 +189,36 @@ list(
     raw_nfl_pbp,
     if (refresh_enabled()) {
       seasons <- nfl_refresh_seasons(source = "nfl_pbp")
-      if (length(seasons)) ingest_nfl_pbp(seasons)
+      if (length(seasons)) {
+        ingest_source(source_spec_list$nfl_pbp, seasons)
+      }
     }
   ),
   tar_target(
     raw_nfl_participation,
     if (refresh_enabled()) {
       seasons <- nfl_refresh_seasons(source = "nfl_participation")
-      if (length(seasons)) ingest_nfl_participation(seasons)
+      if (length(seasons)) {
+        ingest_source(source_spec_list$nfl_participation, seasons)
+      }
     }
   ),
   tar_target(
     raw_nfl_snap_counts,
     if (refresh_enabled()) {
       seasons <- nfl_refresh_seasons(source = "nfl_snap_counts")
-      if (length(seasons)) ingest_nfl_snap_counts(seasons)
+      if (length(seasons)) {
+        ingest_source(source_spec_list$nfl_snap_counts, seasons)
+      }
     }
   ),
   tar_target(
     raw_nfl_rosters_weekly,
     if (refresh_enabled()) {
       seasons <- nfl_refresh_seasons(source = "nfl_rosters_weekly")
-      if (length(seasons)) ingest_nfl_rosters_weekly(seasons)
+      if (length(seasons)) {
+        ingest_source(source_spec_list$nfl_rosters_weekly, seasons)
+      }
     }
   ),
   # The nflverse pfr -> gsis crosswalk: maps snap counts to gsis ids (the
@@ -225,7 +228,7 @@ list(
   # NFL Scouting Combine via nflverse (decision 0043); no CFBD calls.
   tar_target(
     raw_combine,
-    if (refresh_enabled()) ingest_combine()
+    if (refresh_enabled()) ingest_source(source_spec_list$combine)
   ),
 
   # ---- clean -> published parquet assets (decision 0018) --------------------
@@ -239,26 +242,6 @@ list(
   # decision 0053): a reference to the parquet, not a second copy in the
   # store, and each consumer reads only the columns it needs (collect_cols()).
   tar_target(
-    picks_file,
-    parquet_asset("data/picks.parquet", function() clean_picks(raw_picks)),
-    format = "file"
-  ),
-  tar_target(picks, arrow::read_parquet(picks_file)),
-  tar_target(
-    player_stats_file,
-    parquet_asset("data/player_stats.parquet", function() {
-      splice_seasons(
-        clean_player_stats(raw_player_stats),
-        "data/player_stats.parquet",
-        "season",
-        refresh_seasons(source = "player_stats"),
-        full = refresh_is_full(source = "player_stats")
-      )
-    }),
-    format = "file"
-  ),
-  tar_target(player_stats, arrow::read_parquet(player_stats_file)),
-  tar_target(
     coaches_cleaned,
     if (refresh_enabled()) clean_coaches(raw_coaches)
   ),
@@ -266,12 +249,6 @@ list(
     coaches,
     membership_coaches(fact_membership_season, dimension_organization)
   ),
-  tar_target(
-    teams_file,
-    parquet_asset("data/teams.parquet", function() clean_teams(raw_teams)),
-    format = "file"
-  ),
-  tar_target(teams, arrow::read_parquet(teams_file)),
   tar_target(
     roster_cleaned,
     if (refresh_enabled()) clean_roster(raw_roster)
@@ -327,22 +304,6 @@ list(
     arrow::open_dataset(game_player_stats_file),
     format = format_arrow_lazy()
   ),
-  tar_target(
-    play_types_file,
-    parquet_asset("data/play_types.parquet", function() {
-      clean_play_types(raw_play_types)
-    }),
-    format = "file"
-  ),
-  tar_target(play_types, arrow::read_parquet(play_types_file)),
-  tar_target(
-    play_stat_types_file,
-    parquet_asset("data/play_stat_types.parquet", function() {
-      clean_play_stat_types(raw_play_stat_types)
-    }),
-    format = "file"
-  ),
-  tar_target(play_stat_types, arrow::read_parquet(play_stat_types_file)),
   # Game, team-game and play facts (F26 slice 4, decision 0066). One target
   # owns both game files so a refresh writes and publishes the pair together;
   # fact_play is lazy like plays (decision 0053). The old games/plays
@@ -409,28 +370,10 @@ list(
     format = format_arrow_lazy()
   ),
   tar_target(
-    nfl_draft_picks_file,
-    parquet_asset(
-      "data/nfl_draft_picks.parquet",
-      function() clean_nfl_draft_picks(raw_nfl_draft_picks)
-    ),
-    format = "file"
-  ),
-  tar_target(nfl_draft_picks, arrow::read_parquet(nfl_draft_picks_file)),
-  tar_target(
     nfl_rosters_cleaned,
     if (refresh_enabled()) clean_nfl_rosters(raw_nfl_rosters)
   ),
   tar_target(nfl_rosters, membership_nfl_roster(fact_membership_season)),
-  tar_target(
-    nfl_player_stats_file,
-    parquet_asset(
-      "data/nfl_player_stats.parquet",
-      function() clean_nfl_player_stats(raw_nfl_player_stats)
-    ),
-    format = "file"
-  ),
-  tar_target(nfl_player_stats, arrow::read_parquet(nfl_player_stats_file)),
   # Play-level NFL tables (feature F23), spliced by season.
   tar_target(
     nfl_pbp_file,
@@ -703,17 +646,39 @@ list(
   tar_target(stat_taxonomy_tbl, stat_taxonomy()),
 
   # ---- contracts (decision 0005): pass/fail feeds the audit log -------------
+  # Source specs and the dictionaries the generic contract reads (decision
+  # 0080): file targets so an edit to either re-runs the contracts.
+  tar_target(sources_file, "inst/sources.yml", format = "file"),
+  tar_target(
+    dict_files,
+    list.files("inst/dict", pattern = "\\.yml$", full.names = TRUE),
+    format = "file"
+  ),
+  tar_target(source_spec_list, {
+    dict_files
+    source_specs(sources_file)
+  }),
   tar_target(
     ok_picks,
-    pointblank::all_passed(
-      contract_picks(picks, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(picks, source_spec_list$picks, stop_on_fail = FALSE)
+      )
+    }
   ),
   tar_target(
     ok_player_stats,
-    pointblank::all_passed(
-      contract_player_stats(player_stats, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          player_stats,
+          source_spec_list$player_stats,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   tar_target(
     ok_player_season,
@@ -741,9 +706,16 @@ list(
   ),
   tar_target(
     ok_recruiting,
-    pointblank::all_passed(
-      contract_recruiting(recruiting, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          recruiting,
+          source_spec_list$recruiting,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   # Season-scoped refreshes rewrite only some seasons (decision 0034); no
   # season may go missing from a season-keyed table.
@@ -809,11 +781,17 @@ list(
   ),
   tar_target(
     ok_teams,
-    all(vapply(
-      contract_teams(teams, player_season, stop_on_fail = FALSE),
-      pointblank::all_passed,
-      logical(1)
-    ))
+    {
+      dict_files
+      pointblank::all_passed(contract_schema(
+        teams,
+        source_spec_list$teams,
+        stop_on_fail = FALSE
+      )) &&
+        pointblank::all_passed(
+          contract_team_coverage(teams, player_season, stop_on_fail = FALSE)
+        )
+    }
   ),
   tar_target(
     ok_game_team_stats,
@@ -829,27 +807,29 @@ list(
   ),
   tar_target(
     ok_play_types,
-    pointblank::all_passed(
-      contract_play_dimension(
-        play_types,
-        "text",
-        "play_types",
-        min_rows = 40L,
-        stop_on_fail = FALSE
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          play_types,
+          source_spec_list$play_types,
+          stop_on_fail = FALSE
+        )
       )
-    )
+    }
   ),
   tar_target(
     ok_play_stat_types,
-    pointblank::all_passed(
-      contract_play_dimension(
-        play_stat_types,
-        "name",
-        "play_stat_types",
-        min_rows = 25L,
-        stop_on_fail = FALSE
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          play_stat_types,
+          source_spec_list$play_stat_types,
+          stop_on_fail = FALSE
+        )
       )
-    )
+    }
   ),
   tar_target(
     ok_fact_game,
@@ -990,9 +970,16 @@ list(
   ),
   tar_target(
     ok_nfl_draft_picks,
-    pointblank::all_passed(
-      contract_nfl_draft_picks(nfl_draft_picks, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          nfl_draft_picks,
+          source_spec_list$nfl_draft_picks,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   tar_target(
     ok_nfl_rosters,
@@ -1005,34 +992,68 @@ list(
   ),
   tar_target(
     ok_nfl_player_stats,
-    pointblank::all_passed(
-      contract_nfl_player_stats(nfl_player_stats, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          nfl_player_stats,
+          source_spec_list$nfl_player_stats,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   tar_target(
     ok_nfl_pbp,
-    pointblank::all_passed(contract_nfl_pbp(nfl_pbp, stop_on_fail = FALSE))
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          nfl_pbp,
+          source_spec_list$nfl_pbp,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   tar_target(
     ok_nfl_participation,
-    pointblank::all_passed(
-      contract_nfl_participation(nfl_participation, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          nfl_participation,
+          source_spec_list$nfl_participation,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   tar_target(
     ok_nfl_snap_counts,
-    pointblank::all_passed(
-      contract_nfl_snap_counts(nfl_snap_counts, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          nfl_snap_counts,
+          source_spec_list$nfl_snap_counts,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   tar_target(
     ok_nfl_rosters_weekly,
-    pointblank::all_passed(
-      contract_nfl_rosters_weekly(
-        membership_nfl_roster_weekly(fact_membership_week),
-        stop_on_fail = FALSE
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          membership_nfl_roster_weekly(fact_membership_week),
+          source_spec_list$nfl_rosters_weekly,
+          stop_on_fail = FALSE
+        )
       )
-    )
+    }
   ),
   tar_target(
     ok_nfl_bridge,
@@ -1048,13 +1069,14 @@ list(
   ),
   tar_target(
     ok_combine,
-    pointblank::all_passed(
-      contract_combine(
-        combine,
-        n_expected = if (refresh_enabled()) nrow(raw_combine),
-        stop_on_fail = FALSE
-      )
-    )
+    {
+      dict_files
+      # A refresh must keep every ingested invitee (no row lost in the link).
+      pointblank::all_passed(
+        contract_schema(combine, source_spec_list$combine, stop_on_fail = FALSE)
+      ) &&
+        (!refresh_enabled() || nrow(combine) == nrow(raw_combine))
+    }
   ),
   tar_target(
     ok_nfl_link,
@@ -2204,22 +2226,13 @@ list(
   tar_target(
     audit_log,
     dplyr::bind_rows(
-      audit_step(
-        picks,
-        "clean_picks",
-        "clean",
-        raw_picks,
-        keys = c("year", "round", "pick"),
-        contract_passed = ok_picks
-      ),
-      audit_step(
-        player_stats,
-        "clean_player_stats",
-        "clean",
-        raw_player_stats,
-        keys = c("playerId", "season"),
-        contract_passed = ok_player_stats
-      ),
+      audit_picks,
+      audit_player_stats,
+      audit_teams,
+      audit_play_types,
+      audit_play_stat_types,
+      audit_nfl_draft_picks,
+      audit_nfl_player_stats,
       audit_step(
         coaches,
         "clean_coaches",
@@ -2245,14 +2258,6 @@ list(
         contract_passed = ok_recruiting
       ),
       audit_step(
-        teams,
-        "clean_teams",
-        "clean",
-        raw_teams,
-        keys = "team",
-        contract_passed = ok_teams
-      ),
-      audit_step(
         game_team_stats,
         "clean_game_team_stats",
         "clean",
@@ -2267,22 +2272,6 @@ list(
         raw_game_player_stats,
         keys = c("gameId", "playerId", "category", "statType"),
         contract_passed = ok_game_player_stats
-      ),
-      audit_step(
-        play_types,
-        "clean_play_types",
-        "clean",
-        raw_play_types,
-        keys = "id",
-        contract_passed = ok_play_types
-      ),
-      audit_step(
-        play_stat_types,
-        "clean_play_stat_types",
-        "clean",
-        raw_play_stat_types,
-        keys = "id",
-        contract_passed = ok_play_stat_types
       ),
       audit_step(
         play_stats,
@@ -2397,28 +2386,12 @@ list(
         contract_passed = ok_recruit_link
       ),
       audit_step(
-        nfl_draft_picks,
-        "clean_nfl_draft_picks",
-        "clean",
-        raw_nfl_draft_picks,
-        keys = c("season", "round", "pick"),
-        contract_passed = ok_nfl_draft_picks
-      ),
-      audit_step(
         nfl_rosters,
         "clean_nfl_rosters",
         "clean",
         raw_nfl_rosters,
         keys = c("gsis_id", "season"),
         contract_passed = ok_nfl_rosters
-      ),
-      audit_step(
-        nfl_player_stats,
-        "clean_nfl_player_stats",
-        "clean",
-        raw_nfl_player_stats,
-        keys = c("gsis_id", "season"),
-        contract_passed = ok_nfl_player_stats
       ),
       audit_step(
         statistic_player_play,

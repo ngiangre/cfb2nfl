@@ -7,13 +7,13 @@
 clean_nfl_player_stats(nfl_player_stats)
 }
 \arguments{
-\item{nfl_player_stats}{Raw weekly tibble from \code{\link[=ingest_nfl_player_stats]{ingest_nfl_player_stats()}}.}
+\item{nfl_player_stats}{Raw weekly tibble from \code{\link[=ingest_source]{ingest_source()}}.}
 }
 \value{
 A tibble, one row per player-season (key \code{gsis_id}, \code{season};
 regular season only, so fewer rows than the weekly input), with
 \code{player_name}, \code{games} (weeks with a stat line) and season totals named as
-in \code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}}.
+in \code{\link[=clean_source]{clean_source()}}.
 }
 \description{
 Aggregates the long weekly nflverse stats to the \strong{player-season} grain,
@@ -21,7 +21,7 @@ Aggregates the long weekly nflverse stats to the \strong{player-season} grain,
 with season totals for the common passing / rushing / receiving / defensive
 box-score categories, plus \code{games} (weeks with a recorded stat line — an
 approximation of games played, not roster games). Stat column names match
-\code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}}' career totals.
+\code{\link[=clean_source]{clean_source()}}' career totals.
 }
 \examples{
 \dontrun{
@@ -65,21 +65,17 @@ Other clean stage:
 \code{\link[=clean_game_player_stats]{clean_game_player_stats()}},
 \code{\link[=clean_game_team_stats]{clean_game_team_stats()}},
 \code{\link[=clean_games]{clean_games()}},
-\code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}},
 \code{\link[=clean_nfl_participation]{clean_nfl_participation()}},
 \code{\link[=clean_nfl_pbp]{clean_nfl_pbp()}},
 \code{\link[=clean_nfl_rosters]{clean_nfl_rosters()}},
 \code{\link[=clean_nfl_rosters_weekly]{clean_nfl_rosters_weekly()}},
 \code{\link[=clean_nfl_snap_counts]{clean_nfl_snap_counts()}},
-\code{\link[=clean_picks]{clean_picks()}},
-\code{\link[=clean_play_stat_types]{clean_play_stat_types()}},
 \code{\link[=clean_play_stats]{clean_play_stats()}},
-\code{\link[=clean_play_types]{clean_play_types()}},
-\code{\link[=clean_player_stats]{clean_player_stats()}},
 \code{\link[=clean_plays]{clean_plays()}},
 \code{\link[=clean_recruiting]{clean_recruiting()}},
 \code{\link[=clean_recruiting_duplicates]{clean_recruiting_duplicates()}},
 \code{\link[=clean_roster]{clean_roster()}},
+\code{\link[=clean_source]{clean_source()}},
 \code{\link[=clean_teams]{clean_teams()}},
 \code{\link{combine_ranges}},
 \code{\link[=conference_tier_levels]{conference_tier_levels()}},

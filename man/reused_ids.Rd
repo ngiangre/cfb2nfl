@@ -13,7 +13,7 @@ reused_ids(roster = NULL, max_span = 7L, picks = NULL)
 \item{max_span}{Maximum plausible span in seasons (default 7; NCAA eligibility
 allows at most ~5-6 seasons even with the COVID year and medical hardship).}
 
-\item{picks}{Optional cleaned picks from \code{\link[=clean_picks]{clean_picks()}}.}
+\item{picks}{Optional cleaned picks from \code{\link[=clean_source]{clean_source()}}.}
 }
 \value{
 A character vector of ids whose first-to-last roster season span

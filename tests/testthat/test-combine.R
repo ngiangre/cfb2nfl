@@ -282,30 +282,38 @@ test_that("link_combine preserves rows and adds the link columns", {
   expect_equal(link(cmb[0, ])$athlete_id, character())
 })
 
-test_that("contract_combine passes a clean link and catches violations", {
+test_that("contract_schema passes a clean combine link and catches violations", {
   cmb <- link(clean_combine(dplyr::bind_rows(
     drafted_row("Joe Burrow", "LSU", 1, "BurrJo01"),
     raw_combine(player_name = "Undrafted Guy", school = "Mississippi")
   )))
-  expect_true(pointblank::all_passed(contract_combine(cmb, n_expected = 2L)))
-  expect_false(pointblank::all_passed(
-    contract_combine(cmb, n_expected = 3L, stop_on_fail = FALSE)
-  ))
+  expect_true(passes(cmb, "combine"))
   bad <- cmb
   bad$forty[1] <- 9
-  expect_error(contract_combine(bad), "combine")
+  expect_error(contract_schema(bad, source_specs()$combine), "combine")
   dup <- cmb
   dup$athlete_id[2] <- "1"
-  expect_false(pointblank::all_passed(
-    contract_combine(dup, stop_on_fail = FALSE)
-  ))
+  expect_false(passes(dup, "combine"))
   # Link-rate floor: an unlinked drafted invitee from 2013 on.
   low <- cmb
   low$athlete_id[1] <- NA
   low$link_method[1] <- "unmatched"
-  expect_false(pointblank::all_passed(
-    contract_combine(low, stop_on_fail = FALSE)
-  ))
+  expect_false(passes(low, "combine"))
+  # An id without a link method, and an unknown link method, each fail.
+  orphan <- cmb
+  orphan$link_method[1] <- "unmatched"
+  expect_false(passes(orphan, "combine"))
+  expect_false(passes(dplyr::mutate(cmb, link_method = "guess"), "combine"))
+})
+
+test_that("combine dict ranges are the ranges clean_combine enforces", {
+  cols <- read_dict("combine")$columns
+  ranged <- Filter(\(col) !is.null(col$range), cols)
+  dict_ranges <- stats::setNames(
+    lapply(ranged, \(col) as.numeric(unlist(col$range))),
+    vapply(ranged, \(col) col$name, character(1))
+  )
+  expect_equal(dict_ranges[names(combine_ranges)], combine_ranges)
 })
 
 test_that("combine dict matches the link_combine() output schema", {

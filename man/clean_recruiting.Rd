@@ -7,7 +7,7 @@
 clean_recruiting(recruiting)
 }
 \arguments{
-\item{recruiting}{Raw recruiting tibble from \code{\link[=ingest_recruiting]{ingest_recruiting()}}.}
+\item{recruiting}{Raw recruiting tibble from \code{\link[=ingest_source]{ingest_source()}}.}
 }
 \value{
 A tibble, one row per recruited athlete id (\code{playerId}, text),
@@ -59,21 +59,17 @@ Other clean stage:
 \code{\link[=clean_game_player_stats]{clean_game_player_stats()}},
 \code{\link[=clean_game_team_stats]{clean_game_team_stats()}},
 \code{\link[=clean_games]{clean_games()}},
-\code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}},
 \code{\link[=clean_nfl_participation]{clean_nfl_participation()}},
 \code{\link[=clean_nfl_pbp]{clean_nfl_pbp()}},
 \code{\link[=clean_nfl_player_stats]{clean_nfl_player_stats()}},
 \code{\link[=clean_nfl_rosters]{clean_nfl_rosters()}},
 \code{\link[=clean_nfl_rosters_weekly]{clean_nfl_rosters_weekly()}},
 \code{\link[=clean_nfl_snap_counts]{clean_nfl_snap_counts()}},
-\code{\link[=clean_picks]{clean_picks()}},
-\code{\link[=clean_play_stat_types]{clean_play_stat_types()}},
 \code{\link[=clean_play_stats]{clean_play_stats()}},
-\code{\link[=clean_play_types]{clean_play_types()}},
-\code{\link[=clean_player_stats]{clean_player_stats()}},
 \code{\link[=clean_plays]{clean_plays()}},
 \code{\link[=clean_recruiting_duplicates]{clean_recruiting_duplicates()}},
 \code{\link[=clean_roster]{clean_roster()}},
+\code{\link[=clean_source]{clean_source()}},
 \code{\link[=clean_teams]{clean_teams()}},
 \code{\link{combine_ranges}},
 \code{\link[=conference_tier_levels]{conference_tier_levels()}},

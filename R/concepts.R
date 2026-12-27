@@ -18,8 +18,8 @@
 #' the taxonomy, which is a property of how a statistic is used, not of the
 #' vocabulary entry.
 #'
-#' @param play_types Cleaned play types ([clean_play_types()]).
-#' @param play_stat_types Cleaned play-stat types ([clean_play_stat_types()]).
+#' @param play_types Cleaned play types ([clean_source()]).
+#' @param play_stat_types Cleaned play-stat types ([clean_source()]).
 #' @param stat_taxonomy_tbl The stat taxonomy ([stat_taxonomy()]).
 #' @return A tibble, one row per `(scheme, code)`, with `notation`, `label`,
 #'   `broader`, `definition` and `source`.

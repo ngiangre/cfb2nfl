@@ -125,7 +125,12 @@ be phase-ambiguous (`fumbles/FUM` is offense, `fumbles/REC` is defense).
 `player_stats`; `contract_dimension_concept()` enforces the concept table's
 key and label rules.
 
-The dictionaries document the **cleaned** schemas (e.g. `clean_picks` adds
+Each source is one entry in `inst/sources.yml` (provider, endpoint or loader,
+season keying, path, dictionary, hooks); `ingest_source()`, `clean_source()`
+and `contract_schema()` read it and the dictionary, and `tar_source_table()`
+builds the plain tables' targets (decision 0080).
+
+The dictionaries document the **cleaned** schemas (e.g. `picks` adds
 `playerId`/`drafted`). Published parquet and DuckDB base tables share one
 identical schema per table. The DuckDB carries no compatibility views: the
 legacy names (`roster`, `games`, `plays`, `ps_change`, ...) no longer resolve,

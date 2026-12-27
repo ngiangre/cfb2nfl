@@ -1,0 +1,126 @@
+# One entry per published source table (decision 0080, F30 slice 3).
+# provider: cfbd | nflverse. Exactly one of endpoint (cfbd) or loader
+# (nflverse). path: published parquet, null when the source feeds a membership
+# fact and publishes nothing itself. dict: file stem under inst/dict, required
+# whenever path is set. Hooks name a function; they are the escape hatch for
+# rules a spec field cannot express.
+- name: picks
+  provider: cfbd
+  endpoint: /draft/picks
+  params: {unnest: hometownInfo}
+  path: data/picks.parquet
+  dict: picks
+- name: teams
+  provider: cfbd
+  endpoint: /teams
+  ingest_hook: ingest_teams
+  path: data/teams.parquet
+  dict: teams
+  clean_hook: clean_teams
+  contract_hooks: [hook_teams_fbs_coordinates]
+- name: coaches
+  provider: cfbd
+  endpoint: /coaches
+  params: {unnest: seasons}
+  clean_hook: clean_coaches
+- name: play_types
+  provider: cfbd
+  endpoint: /plays/types
+  path: data/play_types.parquet
+  dict: play_types
+  contract_hooks: [hook_play_types_min_rows]
+- name: play_stat_types
+  provider: cfbd
+  endpoint: /plays/stats/types
+  path: data/play_stat_types.parquet
+  dict: play_stat_types
+  contract_hooks: [hook_play_stat_types_min_rows]
+- name: player_stats
+  provider: cfbd
+  endpoint: /stats/player/season
+  params: {season_param: year, audit_keys: [playerId, season]}
+  season_keyed: true
+  season_column: season
+  path: data/player_stats.parquet
+  dict: player_stats
+- name: recruiting
+  provider: cfbd
+  endpoint: /recruiting/players
+  params: {season_param: year, unnest: hometownInfo}
+  season_keyed: true
+  season_column: hs_class
+  path: data/recruiting.parquet
+  dict: recruiting
+  clean_hook: clean_recruiting
+- name: roster
+  provider: cfbd
+  endpoint: /roster
+  params: {season_param: year, rename: {class_year: year}, tag_season: true}
+  season_keyed: true
+  season_column: season
+  clean_hook: clean_roster
+- name: nfl_draft_picks
+  provider: nflverse
+  loader: load_draft_picks
+  path: data/nfl_draft_picks.parquet
+  dict: nfl_draft_picks
+  contract_hooks: [hook_nfl_draft_picks_games]
+- name: nfl_player_stats
+  provider: nflverse
+  loader: load_player_stats
+  params: {clamp_seasons: true}
+  path: data/nfl_player_stats.parquet
+  dict: nfl_player_stats
+  clean_hook: clean_nfl_player_stats
+  contract_hooks: [hook_nfl_player_stats_games]
+- name: nfl_pbp
+  provider: nflverse
+  loader: load_pbp
+  params: {clamp_seasons: true}
+  season_keyed: true
+  season_column: season
+  lazy: true
+  path: data/national_football_league_play_by_play.parquet
+  dict: national_football_league_play_by_play
+  clean_hook: clean_nfl_pbp
+- name: nfl_participation
+  provider: nflverse
+  loader: load_participation
+  params: {clamp_seasons: true, per_season: true}
+  season_keyed: true
+  season_column: season
+  lazy: true
+  path: data/national_football_league_participation.parquet
+  dict: national_football_league_participation
+  clean_hook: clean_nfl_participation
+- name: nfl_snap_counts
+  provider: nflverse
+  loader: load_snap_counts
+  params: {clamp_seasons: true}
+  season_keyed: true
+  season_column: season
+  path: data/nfl_snap_counts.parquet
+  dict: nfl_snap_counts
+  clean_hook: clean_nfl_snap_counts
+- name: nfl_rosters
+  provider: nflverse
+  loader: load_rosters
+  season_keyed: true
+  season_column: season
+  clean_hook: clean_nfl_rosters
+- name: nfl_rosters_weekly
+  provider: nflverse
+  loader: load_rosters_weekly
+  params: {clamp_seasons: true}
+  season_keyed: true
+  season_column: season
+  dict: nfl_rosters_weekly
+  clean_hook: clean_nfl_rosters_weekly
+- name: combine
+  provider: nflverse
+  loader: load_combine
+  params: {filter_seasons: true}
+  path: data/combine.parquet
+  dict: combine
+  clean_hook: clean_combine
+  contract_hooks: [hook_combine_linking]

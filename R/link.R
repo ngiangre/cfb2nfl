@@ -636,9 +636,9 @@ build_player_trajectory <- function(
 #' `nfl_games` are **right-censored** for recent draft classes still active —
 #' treat them as "≥" outcomes, not completed careers.
 #'
-#' @param picks Cleaned CFBD picks from [clean_picks()].
+#' @param picks Cleaned CFBD picks from [clean_source()].
 #' @param nfl_draft_picks Cleaned nflverse draft picks from
-#'   [clean_nfl_draft_picks()].
+#'   [clean_source()].
 #'
 #' @return `picks` with `gsis_id`, `pfr_player_id`, `nfl_to`, `nfl_games`,
 #'   `nfl_seasons_started`, and the `nfl_matched` flag attached. Same row count
@@ -836,7 +836,7 @@ link_coaches_picks <- function(
 #' @param max_gap Most seasons off every roster between the two ids.
 #' @param max_span Most seasons from the earlier id's first to the later id's
 #'   last.
-#' @param picks Optional cleaned picks ([clean_picks()]) for same-school
+#' @param picks Optional cleaned picks ([clean_source()]) for same-school
 #'   splits. `NULL` links roster-to-roster splits only.
 #'
 #' @return A tibble, one row per linked earlier id: `playerId` (the earlier

@@ -1312,7 +1312,7 @@ play_stats_games_to_pull <- function(
 #' exists, the empty typed table is written.
 #'
 #' @param raw Raw play stats for the pulled games, or `NULL` (nothing pulled).
-#' @param play_stat_types Cleaned dimension ([clean_play_stat_types()]).
+#' @param play_stat_types Cleaned dimension ([clean_source()]).
 #' @param path The published parquet.
 #' @return A tibble, one row per athlete-play-stat (the published
 #'   `play_stats` schema): the published rows of games not pulled, then the
@@ -1323,7 +1323,7 @@ play_stats_games_to_pull <- function(
 #' @examples
 #' \dontrun{
 #' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
-#' types <- clean_play_stat_types(play_stat_types_raw)
+#' types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
 #' path <- tempfile(fileext = ".parquet")
 #' # Nothing published or pulled yet: the empty typed table.
 #' arrow::write_parquet(splice_play_stats(NULL, types, path), path)
@@ -1419,7 +1419,7 @@ build_statistic_player_game_fresh <- function(
 #' # Refresh mode only: the raw_* globals exist while the pipeline ingests.
 #' if (exists("raw_player_stats")) {
 #'   build_statistic_player_season_fresh(
-#'     clean_player_stats(raw_player_stats),
+#'     clean_source(raw_player_stats, source_specs()$player_stats),
 #'     clean_nfl_player_stats(raw_nfl_player_stats),
 #'     dimension_organization
 #'   )
@@ -1431,7 +1431,7 @@ build_statistic_player_season_fresh <- function(
   organization
 ) {
   build_statistic_player_season(
-    player_stats %||% clean_player_stats(NULL),
+    player_stats %||% clean_source(NULL, source_specs()$player_stats),
     nfl_player_stats %||% clean_nfl_player_stats(NULL),
     organization
   )
@@ -1447,7 +1447,7 @@ build_statistic_player_season_fresh <- function(
 #' is written.
 #'
 #' @param raw Raw play stats for the pulled games, or `NULL` (nothing pulled).
-#' @param play_stat_types Cleaned dimension ([clean_play_stat_types()]).
+#' @param play_stat_types Cleaned dimension ([clean_source()]).
 #' @param path The published parquet.
 #' @return A tibble of the published `statistic_player_play` schema.
 #' @family refresh mode
@@ -1455,7 +1455,7 @@ build_statistic_player_season_fresh <- function(
 #' @examples
 #' \dontrun{
 #' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
-#' types <- clean_play_stat_types(play_stat_types_raw)
+#' types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
 #' path <- tempfile(fileext = ".parquet")
 #' arrow::write_parquet(splice_statistic_player_play(NULL, types, path), path)
 #' play_stats_raw <- tibble::tibble(

@@ -15,7 +15,7 @@ description: >
 columns:
   - name: step
     type: string
-    description: Pipeline step name (e.g. clean_picks, link_coaches).
+    description: Pipeline step name (e.g. clean_source, link_coaches).
     provenance: derived (audit_step)
   - name: stage
     type: string

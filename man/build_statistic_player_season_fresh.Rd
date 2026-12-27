@@ -30,7 +30,7 @@ vice versa.
 # Refresh mode only: the raw_* globals exist while the pipeline ingests.
 if (exists("raw_player_stats")) {
   build_statistic_player_season_fresh(
-    clean_player_stats(raw_player_stats),
+    clean_source(raw_player_stats, source_specs()$player_stats),
     clean_nfl_player_stats(raw_nfl_player_stats),
     dimension_organization
   )

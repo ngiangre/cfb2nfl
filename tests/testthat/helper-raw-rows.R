@@ -227,7 +227,7 @@ raw_membership_edge <- function() {
     rookie_year = 2021L
   ))
   # Springfield, IL appears with two coordinate pairs; Eugene has none.
-  picks <- clean_picks(tibble::tibble(
+  picks <- tibble::tibble(
     collegeAthleteId = 701:704,
     collegeTeam = school[c(1:3, 1)],
     collegeConference = teams$conference[c(1:3, 1)],
@@ -242,7 +242,11 @@ raw_membership_edge <- function() {
     hometownInfo_country = "USA",
     hometownInfo_latitude = c(39.80, 37.21, NA, 39.95),
     hometownInfo_longitude = c(-89.64, -93.29, NA, -89.50)
-  ))
+  ) |>
+    dplyr::mutate(
+      playerId = as.character(.data$collegeAthleteId),
+      drafted = TRUE
+    )
   list(
     teams = teams,
     roster = roster,

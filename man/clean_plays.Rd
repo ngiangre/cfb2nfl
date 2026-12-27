@@ -9,7 +9,7 @@ clean_plays(plays, play_types)
 \arguments{
 \item{plays}{Raw plays from \code{\link[=ingest_plays_chunk]{ingest_plays_chunk()}} (bound across weeks).}
 
-\item{play_types}{Cleaned play-type dimension (\code{\link[=clean_play_types]{clean_play_types()}}).}
+\item{play_types}{Cleaned play-type dimension (\code{\link[=clean_source]{clean_source()}}).}
 }
 \value{
 A tibble, one row per play (same rows as \code{plays}), keyed by text
@@ -51,7 +51,7 @@ play_types_raw <- tibble::tibble(
   text = c("Pass Incompletion", "Rush"),
   abbreviation = c(NA, "RUSH")
 )
-plays <- clean_plays(raw, clean_play_types(play_types_raw))
+plays <- clean_plays(raw, clean_source(play_types_raw, source_specs()[["play_types"]]))
 plays[c("id", "gameId", "down", "playType", "playTypeId", "ppa")]
 }
 }
@@ -63,21 +63,17 @@ Other clean stage:
 \code{\link[=clean_game_player_stats]{clean_game_player_stats()}},
 \code{\link[=clean_game_team_stats]{clean_game_team_stats()}},
 \code{\link[=clean_games]{clean_games()}},
-\code{\link[=clean_nfl_draft_picks]{clean_nfl_draft_picks()}},
 \code{\link[=clean_nfl_participation]{clean_nfl_participation()}},
 \code{\link[=clean_nfl_pbp]{clean_nfl_pbp()}},
 \code{\link[=clean_nfl_player_stats]{clean_nfl_player_stats()}},
 \code{\link[=clean_nfl_rosters]{clean_nfl_rosters()}},
 \code{\link[=clean_nfl_rosters_weekly]{clean_nfl_rosters_weekly()}},
 \code{\link[=clean_nfl_snap_counts]{clean_nfl_snap_counts()}},
-\code{\link[=clean_picks]{clean_picks()}},
-\code{\link[=clean_play_stat_types]{clean_play_stat_types()}},
 \code{\link[=clean_play_stats]{clean_play_stats()}},
-\code{\link[=clean_play_types]{clean_play_types()}},
-\code{\link[=clean_player_stats]{clean_player_stats()}},
 \code{\link[=clean_recruiting]{clean_recruiting()}},
 \code{\link[=clean_recruiting_duplicates]{clean_recruiting_duplicates()}},
 \code{\link[=clean_roster]{clean_roster()}},
+\code{\link[=clean_source]{clean_source()}},
 \code{\link[=clean_teams]{clean_teams()}},
 \code{\link{combine_ranges}},
 \code{\link[=conference_tier_levels]{conference_tier_levels()}},

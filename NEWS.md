@@ -1,5 +1,20 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Sources are spec-driven (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274); decision
+  [0080](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0080-spec-driven-sources.md)).
+  `inst/sources.yml` holds one entry per source; `ingest_source()` (S3 on the
+  provider: `cfbd`, `nflverse`), `clean_source()` and `contract_schema()` read
+  it with the table's dictionary, and `tar_source_table()` builds the raw,
+  file, table and audit targets for the plain tables. Bespoke rules are named
+  hooks. Removed: the per-table `ingest_*()` functions (all but
+  `ingest_teams()`, a hook, `ingest_nfl_players()` and the `/games` family),
+  `clean_picks()`, `clean_player_stats()`, `clean_nfl_draft_picks()` and the
+  per-table `contract_*()` functions for picks, player stats, recruiting,
+  teams, the NFL tables, combine and the play dimensions. The published
+  parquet files are byte-identical; the audit step name for picks, player
+  stats and NFL draft picks is now `clean_source`.
+
 - The stage-1 exit model is fit with tidymodels (issue
   [#274](https://github.com/ngiangre/cfb2nfl/issues/274); decision
   [0079](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0079-tidymodels-exit-model.md)).
