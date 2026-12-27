@@ -332,7 +332,7 @@ list(
   tar_target(
     play_types_file,
     parquet_asset("data/play_types.parquet", function() {
-      clean_play_types(raw_play_types)
+      clean_source(raw_play_types, source_spec_list$play_types)
     }),
     format = "file"
   ),
@@ -340,7 +340,7 @@ list(
   tar_target(
     play_stat_types_file,
     parquet_asset("data/play_stat_types.parquet", function() {
-      clean_play_stat_types(raw_play_stat_types)
+      clean_source(raw_play_stat_types, source_spec_list$play_stat_types)
     }),
     format = "file"
   ),
@@ -2320,7 +2320,7 @@ list(
       ),
       audit_step(
         play_types,
-        "clean_play_types",
+        "clean_source",
         "clean",
         raw_play_types,
         keys = "id",
@@ -2328,7 +2328,7 @@ list(
       ),
       audit_step(
         play_stat_types,
-        "clean_play_stat_types",
+        "clean_source",
         "clean",
         raw_play_stat_types,
         keys = "id",

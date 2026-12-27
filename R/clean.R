@@ -9,7 +9,9 @@
 #' (`inst/dict/<dict>.yml`): one output column per dictionary column, in
 #' dictionary order, cast to the column's `type`. A column reads the raw column
 #' of the same name unless it names another in `from` (`nfl_team` reads `team`);
-#' `constant: true` fills the column with `TRUE` (`picks.drafted`). Raw columns
+#' `constant: true` fills the column with `TRUE` (`picks.drafted`); `optional: true`
+#' fills it with `NA` when the raw column is absent (a `NULL` pull cleans to an
+#' empty typed table); a table-level `sort_by` orders the rows. Raw columns
 #' the dictionary does not list are dropped, so an unexpected raw column cannot
 #' reach the published parquet. Extra attributes on `data` (nflverse's pull
 #' timestamp and type) carry over. A source whose spec names a `clean_hook` is
@@ -43,7 +45,9 @@ clean_source <- function(data, spec, dict_dir = app_sys("dict")) {
   if (!is.null(spec$clean_hook)) {
     return(match.fun(spec$clean_hook)(data))
   }
-  cols <- read_dict(spec$dict, dict_dir)$columns
+  dict <- read_dict(spec$dict, dict_dir)
+  cols <- dict$columns
+  data <- tibble::as_tibble(data %||% tibble::tibble())
   casters <- list(
     int32 = as.integer,
     double = as.double,
@@ -59,6 +63,9 @@ clean_source <- function(data, spec, dict_dir = app_sys("dict")) {
       return(cast(rep(TRUE, nrow(data))))
     }
     from <- col$from %||% col$name
+    if (!from %in% names(data) && isTRUE(col$optional)) {
+      return(cast(rep(NA, nrow(data))))
+    }
     if (!from %in% names(data)) {
       cli::cli_abort(
         "Raw {.field {spec$name}} lacks column {.field {from}} (for {.field {col$name}})."
@@ -68,6 +75,9 @@ clean_source <- function(data, spec, dict_dir = app_sys("dict")) {
   })
   names(out) <- vapply(cols, \(col) col$name, character(1))
   out <- tibble::as_tibble(out)
+  if (!is.null(dict$sort_by)) {
+    out <- dplyr::arrange(out, dplyr::across(dplyr::all_of(dict$sort_by)))
+  }
   # nflverse stamps its pulls (timestamp, type); the published parquet keeps
   # them as schema metadata, as the hand-written cleaners did.
   extra <- attributes(data)
@@ -1323,59 +1333,6 @@ with_cols <- function(x, cols) {
   x
 }
 
-#' Clean the play-type dimension
-#'
-#' Keeps CFBD's `Uncategorized` (999) and `placeholder` (70) rows: they are
-#' part of the vocabulary plays are tagged with, so dropping them would orphan
-#' those plays' `playTypeId`.
-#'
-#' @param play_types Raw tibble from [ingest_play_types()].
-#' @return A tibble, one row per play type sorted by integer `id`, with
-#'   `text` and `abbreviation`.
-#' @family clean stage
-#' @export
-#' @examples
-#' \dontrun{
-#' play_types_raw <- tibble::tibble(
-#'   id = c(3L, 5L),
-#'   text = c("Pass Incompletion", "Rush"),
-#'   abbreviation = c(NA, "RUSH")
-#' )
-#' clean_play_types(play_types_raw)
-#' }
-clean_play_types <- function(play_types) {
-  play_types |>
-    with_cols(c("id", "text", "abbreviation")) |>
-    dplyr::transmute(
-      id = as.integer(.data$id),
-      text = as.character(.data$text),
-      abbreviation = as.character(.data$abbreviation)
-    ) |>
-    dplyr::arrange(.data$id)
-}
-
-#' Clean the play-stat-type dimension
-#'
-#' @param play_stat_types Raw tibble from [ingest_play_stat_types()].
-#' @return A tibble, one row per play-stat type sorted by integer `id`, with
-#'   `name`.
-#' @family clean stage
-#' @export
-#' @examples
-#' \dontrun{
-#' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
-#' clean_play_stat_types(play_stat_types_raw)
-#' }
-clean_play_stat_types <- function(play_stat_types) {
-  play_stat_types |>
-    with_cols(c("id", "name")) |>
-    dplyr::transmute(
-      id = as.integer(.data$id),
-      name = as.character(.data$name)
-    ) |>
-    dplyr::arrange(.data$id)
-}
-
 #' Clean plays
 #'
 #' Types every column to the schema in inst/dict/plays.yml. Play and drive ids
@@ -1391,7 +1348,7 @@ clean_play_stat_types <- function(play_stat_types) {
 #' minutes on the clock; about 125 of 3.1 million plays) become `NA`.
 #'
 #' @param plays Raw plays from [ingest_plays_chunk()] (bound across weeks).
-#' @param play_types Cleaned play-type dimension ([clean_play_types()]).
+#' @param play_types Cleaned play-type dimension ([clean_source()]).
 #' @return A tibble, one row per play (same rows as `plays`), keyed by text
 #'   `id`, typed as in `inst/dict/plays.yml`, with `playTypeId` looked up from
 #'   `play_types` and impossible situational values set to `NA`.
@@ -1418,7 +1375,7 @@ clean_play_stat_types <- function(play_stat_types) {
 #'   text = c("Pass Incompletion", "Rush"),
 #'   abbreviation = c(NA, "RUSH")
 #' )
-#' plays <- clean_plays(raw, clean_play_types(play_types_raw))
+#' plays <- clean_plays(raw, clean_source(play_types_raw, source_specs()[["play_types"]]))
 #' plays[c("id", "gameId", "down", "playType", "playTypeId", "ppa")]
 #' }
 clean_plays <- function(plays, play_types) {
@@ -1504,7 +1461,7 @@ clean_plays <- function(plays, play_types) {
 #'
 #' @param play_stats Raw play stats from [ingest_play_stats_chunk()], or
 #'   `NULL`.
-#' @param play_stat_types Cleaned dimension ([clean_play_stat_types()]).
+#' @param play_stat_types Cleaned dimension ([clean_source()]).
 #' @return A tibble, one row per athlete-play-stat (same rows as
 #'   `play_stats`, none for `NULL`), keyed by `playId`, `athleteId` and
 #'   `statTypeId`, typed as in `inst/dict/play_stats.yml`.
@@ -1527,7 +1484,7 @@ clean_plays <- function(plays, play_types) {
 #' )
 #' raw <- unnest_clock(play_stats_raw)
 #' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
-#' types <- clean_play_stat_types(play_stat_types_raw)
+#' types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
 #' clean_play_stats(raw, types)[c(
 #'   "playId",
 #'   "athleteId",

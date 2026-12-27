@@ -64,3 +64,26 @@ test_that("a spec with a clean_hook is cleaned by the hook", {
   spec <- source_specs()[["recruiting"]]
   expect_false(is.null(spec$clean_hook))
 })
+
+test_that("clean_source rebuilds the play dimensions, sorted, from shuffled raw", {
+  for (name in c("play_types", "play_stat_types")) {
+    pub <- published(name)
+    raw <- pub[rev(seq_len(nrow(pub))), ]
+    raw$id <- as.double(raw$id)
+    raw$extra <- "dropped"
+    expect_identical(
+      clean_source(raw, source_specs()[[name]]),
+      pub,
+      label = name
+    )
+  }
+})
+
+test_that("optional dictionary columns clean to NA and a NULL pull to an empty table", {
+  spec <- source_specs()[["play_types"]]
+  out <- clean_source(tibble::tibble(id = 2L, text = "Rush"), spec)
+  expect_identical(out$abbreviation, NA_character_)
+  empty <- clean_source(NULL, spec)
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), c("id", "text", "abbreviation"))
+})

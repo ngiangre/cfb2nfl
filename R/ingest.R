@@ -980,7 +980,7 @@ ingest_game_player_stats_chunk <- function(year, week, season_type) {
 #' which are kept because plays can carry them.
 #'
 #' @return A tibble, one row per play type (`id`, `text`, `abbreviation`);
-#'   the raw input to [clean_play_types()].
+#'   the raw input to [clean_source()].
 #' @family ingest stage
 #' @export
 #' @examples
@@ -1000,7 +1000,7 @@ ingest_play_types <- function() {
 #' (`id`, `name`) used by `/plays/stats`.
 #'
 #' @return A tibble, one row per play-stat type (`id`, `name`); the raw input
-#'   to [clean_play_stat_types()].
+#'   to [clean_source()].
 #' @family ingest stage
 #' @export
 #' @examples

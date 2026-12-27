@@ -22,7 +22,9 @@ Builds the cleaned table of a source spec from its dictionary
 (\verb{inst/dict/<dict>.yml}): one output column per dictionary column, in
 dictionary order, cast to the column's \code{type}. A column reads the raw column
 of the same name unless it names another in \code{from} (\code{nfl_team} reads \code{team});
-\code{constant: true} fills the column with \code{TRUE} (\code{picks.drafted}). Raw columns
+\code{constant: true} fills the column with \code{TRUE} (\code{picks.drafted}); \code{optional: true}
+fills it with \code{NA} when the raw column is absent (a \code{NULL} pull cleans to an
+empty typed table); a table-level \code{sort_by} orders the rows. Raw columns
 the dictionary does not list are dropped, so an unexpected raw column cannot
 reach the published parquet. Extra attributes on \code{data} (nflverse's pull
 timestamp and type) carry over. A source whose spec names a \code{clean_hook} is
@@ -61,9 +63,7 @@ Other clean stage:
 \code{\link[=clean_nfl_rosters_weekly]{clean_nfl_rosters_weekly()}},
 \code{\link[=clean_nfl_snap_counts]{clean_nfl_snap_counts()}},
 \code{\link[=clean_picks]{clean_picks()}},
-\code{\link[=clean_play_stat_types]{clean_play_stat_types()}},
 \code{\link[=clean_play_stats]{clean_play_stats()}},
-\code{\link[=clean_play_types]{clean_play_types()}},
 \code{\link[=clean_player_stats]{clean_player_stats()}},
 \code{\link[=clean_plays]{clean_plays()}},
 \code{\link[=clean_recruiting]{clean_recruiting()}},

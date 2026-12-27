@@ -10,7 +10,7 @@ clean_play_stats(play_stats, play_stat_types)
 \item{play_stats}{Raw play stats from \code{\link[=ingest_play_stats_chunk]{ingest_play_stats_chunk()}}, or
 \code{NULL}.}
 
-\item{play_stat_types}{Cleaned dimension (\code{\link[=clean_play_stat_types]{clean_play_stat_types()}}).}
+\item{play_stat_types}{Cleaned dimension (\code{\link[=clean_source]{clean_source()}}).}
 }
 \value{
 A tibble, one row per athlete-play-stat (same rows as
@@ -41,7 +41,7 @@ play_stats_raw <- tibble::tibble(
 )
 raw <- unnest_clock(play_stats_raw)
 play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
-types <- clean_play_stat_types(play_stat_types_raw)
+types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
 clean_play_stats(raw, types)[c(
   "playId",
   "athleteId",
@@ -68,8 +68,6 @@ Other clean stage:
 \code{\link[=clean_nfl_rosters_weekly]{clean_nfl_rosters_weekly()}},
 \code{\link[=clean_nfl_snap_counts]{clean_nfl_snap_counts()}},
 \code{\link[=clean_picks]{clean_picks()}},
-\code{\link[=clean_play_stat_types]{clean_play_stat_types()}},
-\code{\link[=clean_play_types]{clean_play_types()}},
 \code{\link[=clean_player_stats]{clean_player_stats()}},
 \code{\link[=clean_plays]{clean_plays()}},
 \code{\link[=clean_recruiting]{clean_recruiting()}},

@@ -36,18 +36,24 @@ mk_plays_raw <- function() {
 }
 
 mk_play_types <- function() {
-  clean_play_types(tibble::tibble(
-    id = c(53L, 5L, 999L),
-    text = c("Kickoff", "Rush", "Uncategorized"),
-    abbreviation = c("K", "RUSH", NA)
-  ))
+  clean_source(
+    tibble::tibble(
+      id = c(53L, 5L, 999L),
+      text = c("Kickoff", "Rush", "Uncategorized"),
+      abbreviation = c("K", "RUSH", NA)
+    ),
+    source_specs()[["play_types"]]
+  )
 }
 
 mk_play_stat_types <- function() {
-  clean_play_stat_types(tibble::tibble(
-    id = c(7L, 6L),
-    name = c("Rush", "Tackle")
-  ))
+  clean_source(
+    tibble::tibble(
+      id = c(7L, 6L),
+      name = c("Rush", "Tackle")
+    ),
+    source_specs()[["play_stat_types"]]
+  )
 }
 
 mk_play_stats_raw <- function() {

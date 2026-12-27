@@ -7,9 +7,9 @@
 build_dimension_concept(play_types, play_stat_types, stat_taxonomy_tbl)
 }
 \arguments{
-\item{play_types}{Cleaned play types (\code{\link[=clean_play_types]{clean_play_types()}}).}
+\item{play_types}{Cleaned play types (\code{\link[=clean_source]{clean_source()}}).}
 
-\item{play_stat_types}{Cleaned play-stat types (\code{\link[=clean_play_stat_types]{clean_play_stat_types()}}).}
+\item{play_stat_types}{Cleaned play-stat types (\code{\link[=clean_source]{clean_source()}}).}
 
 \item{stat_taxonomy_tbl}{The stat taxonomy (\code{\link[=stat_taxonomy]{stat_taxonomy()}}).}
 }

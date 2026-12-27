@@ -9,7 +9,7 @@ splice_play_stats(raw, play_stat_types, path)
 \arguments{
 \item{raw}{Raw play stats for the pulled games, or \code{NULL} (nothing pulled).}
 
-\item{play_stat_types}{Cleaned dimension (\code{\link[=clean_play_stat_types]{clean_play_stat_types()}}).}
+\item{play_stat_types}{Cleaned dimension (\code{\link[=clean_source]{clean_source()}}).}
 
 \item{path}{The published parquet.}
 }
@@ -29,7 +29,7 @@ exists, the empty typed table is written.
 \examples{
 \dontrun{
 play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
-types <- clean_play_stat_types(play_stat_types_raw)
+types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
 path <- tempfile(fileext = ".parquet")
 # Nothing published or pulled yet: the empty typed table.
 arrow::write_parquet(splice_play_stats(NULL, types, path), path)

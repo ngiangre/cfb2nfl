@@ -8,7 +8,7 @@ ingest_play_stat_types()
 }
 \value{
 A tibble, one row per play-stat type (\code{id}, \code{name}); the raw input
-to \code{\link[=clean_play_stat_types]{clean_play_stat_types()}}.
+to \code{\link[=clean_source]{clean_source()}}.
 }
 \description{
 One \verb{/plays/stats/types} call: the 31 athlete-attribution stat types

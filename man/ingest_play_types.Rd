@@ -8,7 +8,7 @@ ingest_play_types()
 }
 \value{
 A tibble, one row per play type (\code{id}, \code{text}, \code{abbreviation});
-the raw input to \code{\link[=clean_play_types]{clean_play_types()}}.
+the raw input to \code{\link[=clean_source]{clean_source()}}.
 }
 \description{
 One \verb{/plays/types} call: the 49 play types (\code{id}, \code{text}, \code{abbreviation}),
