@@ -1557,7 +1557,8 @@ list(
         dimension_organization
       ),
       recruiting = recruiting,
-      statistic_player_season = statistic_player_season
+      # College stat lines only, so no NFL table is upstream of the model.
+      college_stat_lines = player_stats[c("playerId", "season", "team")]
     )
   ),
   # HS recruiting ratings, name-guarded (decision 0013); kept off the model path.
@@ -1663,7 +1664,7 @@ list(
       roster = roster_enrolled,
       fact_membership_season = fact_membership_season,
       dimension_organization = dimension_organization,
-      statistic_player_season = statistic_player_season,
+      college_stat_lines = player_stats[c("playerId", "season", "team")],
       fact_game = fact_game,
       fact_team_game = fact_team_game,
       fact_organization_membership = fact_organization_membership

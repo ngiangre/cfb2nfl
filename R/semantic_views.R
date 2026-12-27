@@ -30,8 +30,20 @@ tbl_roster_enrolled <- function(con) {
   build_roster_enrolled(
     tbl_college_roster(con),
     dplyr::tbl(con, "recruiting"),
-    dplyr::tbl(con, "statistic_player_season")
+    college_stat_lines(dplyr::tbl(con, "statistic_player_season"))
   )
+}
+
+# The pipeline passes `player_stats`; a bundle has only the pooled table, whose
+# college rows carry the same player, season and team.
+college_stat_lines <- function(statistic_player_season) {
+  statistic_player_season |>
+    dplyr::filter(.data$league == "college_football_data") |>
+    dplyr::transmute(
+      playerId = .data$identifier_value,
+      season = as.integer(.data$season),
+      team = .data$recorded_team_name
+    )
 }
 
 tbl_team_season <- function(con) {
@@ -39,7 +51,7 @@ tbl_team_season <- function(con) {
     tbl_roster_enrolled(con),
     dplyr::tbl(con, "fact_membership_season"),
     dplyr::tbl(con, "dimension_organization"),
-    dplyr::tbl(con, "statistic_player_season"),
+    college_stat_lines(dplyr::tbl(con, "statistic_player_season")),
     dplyr::tbl(con, "fact_game"),
     dplyr::tbl(con, "fact_team_game"),
     dplyr::tbl(con, "fact_organization_membership")

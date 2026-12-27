@@ -66,17 +66,16 @@ run_team_season <- function(f) {
     sp_plus_overall = as.double(f$coaches$sp_overall)
   )
   stats <- tibble::tibble(
-    league = "college_football_data",
     season = f$player_season$season,
-    identifier_value = f$player_season$playerId,
-    recorded_team_name = f$player_season$team
+    playerId = f$player_season$playerId,
+    team = f$player_season$team
   )
   compute_derived(
     build_team_season,
     roster = f$roster,
     fact_membership_season = coach_rows,
     dimension_organization = org,
-    statistic_player_season = stats,
+    college_stat_lines = stats,
     fact_game = game,
     fact_team_game = team_game,
     fact_organization_membership = tier_rows

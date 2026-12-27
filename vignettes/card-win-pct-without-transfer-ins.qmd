@@ -55,11 +55,7 @@ credited <- tbl(con, "team_draft") |>
 teams <- team_display(con)
 roster <- tbl(con, "membership_roster") |> collect()
 picks <- tbl(con, "picks") |> collect()
-# Athletes whose outcome is a signing as an undrafted free agent.
-udfa_ids <- tbl(con, "outcomes") |>
-  filter(outcome_signed_undrafted_free_agent_next_draft) |>
-  distinct(playerId) |>
-  pull(playerId)
+outcomes <- tbl(con, "outcomes") |> collect()
 DBI::dbDisconnect(con, shutdown = TRUE)
 ```
 
@@ -87,7 +83,12 @@ cor_tier <- function(d, x, y) {
 }
 # A transfer-in had an earlier roster season at a school other than the one
 # they finished at.
-exits <- build_exit_cohort(roster, picks, udfa_ids, reused_ids(roster))
+exits <- compute_derived(
+  build_exit_cohort,
+  roster = roster,
+  picks = picks,
+  outcomes = outcomes
+)
 transfer_ids <- exits |>
   select(playerId, final_team = team, last_season) |>
   inner_join(distinct(roster, playerId, season, team), by = "playerId") |>

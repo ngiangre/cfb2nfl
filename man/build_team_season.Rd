@@ -8,7 +8,7 @@ build_team_season(
   roster,
   fact_membership_season,
   dimension_organization,
-  statistic_player_season,
+  college_stat_lines,
   fact_game,
   fact_team_game,
   fact_organization_membership
@@ -22,8 +22,9 @@ the ratings).}
 
 \item{dimension_organization}{Organization dimension.}
 
-\item{statistic_player_season}{Pooled player-season statistics; only the
-college rows count.}
+\item{college_stat_lines}{College player-season stat lines with \code{playerId},
+\code{season} and \code{team} (the pipeline passes \code{player_stats}, so no NFL table
+is upstream).}
 
 \item{fact_game}{Game fact.}
 
@@ -60,7 +61,7 @@ compute_derived(
   roster = load_fixture("roster"),
   fact_membership_season = load_fixture("fact_membership_season"),
   dimension_organization = load_fixture("dimension_organization"),
-  statistic_player_season = load_fixture("statistic_player_season"),
+  college_stat_lines = load_fixture("player_stats"),
   fact_game = load_fixture("fact_game"),
   fact_team_game = load_fixture("fact_team_game"),
   fact_organization_membership = load_fixture("fact_organization_membership")

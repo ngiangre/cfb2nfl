@@ -6,8 +6,12 @@
 \alias{tbl_roster_enrolled}
 \alias{tbl_team_season}
 \alias{tbl_team_draft}
+\alias{college_stat_lines}
 \title{Lazy tables behind the semantic DuckDB views}
 \arguments{
+\item{statistic_player_season}{Lazy pooled player-season statistics
+(\code{college_stat_lines()} keeps the college rows).}
+
 \item{con}{An open DBI connection to DuckDB holding the bundle's tables.}
 }
 \value{

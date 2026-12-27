@@ -44,14 +44,14 @@ builder_outputs <- function(tables) {
     build_roster_enrolled,
     roster = membership_roster(tables$fact_membership_season, org),
     recruiting = tables$recruiting,
-    statistic_player_season = tables$statistic_player_season
+    college_stat_lines = college_stat_lines(tables$statistic_player_season)
   )
   team_season <- compute_derived(
     build_team_season,
     roster = roster,
     fact_membership_season = tables$fact_membership_season,
     dimension_organization = org,
-    statistic_player_season = tables$statistic_player_season,
+    college_stat_lines = college_stat_lines(tables$statistic_player_season),
     fact_game = tables$fact_game,
     fact_team_game = tables$fact_team_game,
     fact_organization_membership = tables$fact_organization_membership

@@ -943,8 +943,8 @@ outcomes_backbone <- function(ps_pop, roster = NULL, career = NULL) {
 #'   `last_name`; every column is kept.
 #' @param recruiting Lazy recruiting with `playerId`, `recruit_name`,
 #'   `hs_class`.
-#' @param statistic_player_season Lazy pooled player-season statistics; the
-#'   college rows give the seasons with a stat line.
+#' @param college_stat_lines Lazy college stat lines with `playerId` and `season`
+#'   (the pipeline passes `player_stats`, so no NFL table is upstream).
 #' @param max_span Longest plausible career in seasons ([reused_players()]).
 #'
 #' @return A lazy table: `roster` without the pre-enrollment seasons.
@@ -964,27 +964,22 @@ outcomes_backbone <- function(ps_pop, roster = NULL, career = NULL) {
 #'   build_roster_enrolled,
 #'   roster = roster,
 #'   recruiting = load_fixture("recruiting"),
-#'   statistic_player_season = load_fixture("statistic_player_season")
+#'   college_stat_lines = load_fixture("player_stats")
 #' )
 #' nrow(roster) - nrow(enrolled)
 #' }
 build_roster_enrolled <- function(
   roster,
   recruiting,
-  statistic_player_season,
+  college_stat_lines,
   max_span = 7L
 ) {
   classes <- recruiting |>
     dplyr::filter(!is.na(.data$hs_class)) |>
     dplyr::select("playerId", "recruit_name", "hs_class") |>
     dplyr::anti_join(reused_players(roster, max_span), by = "playerId")
-  early_stat <- statistic_player_season |>
-    dplyr::filter(.data$league == "college_football_data") |>
-    dplyr::transmute(
-      playerId = .data$identifier_value,
-      season = as.integer(.data$season)
-    ) |>
-    dplyr::distinct() |>
+  early_stat <- college_stat_lines |>
+    dplyr::distinct(.data$playerId, .data$season) |>
     dplyr::inner_join(classes, by = "playerId") |>
     dplyr::filter(.data$season < .data$hs_class) |>
     dplyr::distinct(.data$playerId)

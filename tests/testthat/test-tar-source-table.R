@@ -16,7 +16,10 @@ test_that("a plain source gets raw, file and table targets with stable names", {
 test_that("a season-keyed source splices by its season column", {
   file_cmd <- cmd(tar_source_table(specs$player_stats)[[2]])
   expect_match(file_cmd, "splice_seasons")
-  expect_match(file_cmd, "refresh_seasons\\(source = \"player_stats\"\\)")
+  expect_match(
+    file_cmd,
+    "refresh_seasons\\(refresh\\$seasons,\\s+\"player_stats\"\\)"
+  )
 })
 
 test_that("a source with no file has no table targets", {

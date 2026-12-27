@@ -118,8 +118,9 @@ team_record <- function(games) {
 #' @param fact_membership_season Season membership fact (head-coach rows carry
 #'   the ratings).
 #' @param dimension_organization Organization dimension.
-#' @param statistic_player_season Pooled player-season statistics; only the
-#'   college rows count.
+#' @param college_stat_lines College player-season stat lines with `playerId`,
+#'   `season` and `team` (the pipeline passes `player_stats`, so no NFL table
+#'   is upstream).
 #' @param fact_game Game fact.
 #' @param fact_team_game Team-in-game fact.
 #' @param fact_organization_membership Conference membership fact (the tier
@@ -137,7 +138,7 @@ team_record <- function(games) {
 #'   roster = load_fixture("roster"),
 #'   fact_membership_season = load_fixture("fact_membership_season"),
 #'   dimension_organization = load_fixture("dimension_organization"),
-#'   statistic_player_season = load_fixture("statistic_player_season"),
+#'   college_stat_lines = load_fixture("player_stats"),
 #'   fact_game = load_fixture("fact_game"),
 #'   fact_team_game = load_fixture("fact_team_game"),
 #'   fact_organization_membership = load_fixture("fact_organization_membership")
@@ -147,15 +148,13 @@ build_team_season <- function(
   roster,
   fact_membership_season,
   dimension_organization,
-  statistic_player_season,
+  college_stat_lines,
   fact_game,
   fact_team_game,
   fact_organization_membership
 ) {
   organization <- dimension_organization |>
     dplyr::select("organization_key", "organization_name")
-  college_stats <- statistic_player_season |>
-    dplyr::filter(.data$league == "college_football_data")
 
   tiers <- fact_organization_membership |>
     dplyr::filter(!is.na(.data$tier)) |>
@@ -312,13 +311,10 @@ build_team_season <- function(
       n_roster = as.integer(dplyr::n_distinct(.data$playerId)),
       .groups = "drop"
     )
-  stat_players <- college_stats |>
-    dplyr::group_by(
-      season = as.integer(.data$season),
-      team = .data$recorded_team_name
-    ) |>
+  stat_players <- college_stat_lines |>
+    dplyr::group_by(season = as.integer(.data$season), team = .data$team) |>
     dplyr::summarise(
-      n_stat_players = as.integer(dplyr::n_distinct(.data$identifier_value)),
+      n_stat_players = as.integer(dplyr::n_distinct(.data$playerId)),
       .groups = "drop"
     )
 

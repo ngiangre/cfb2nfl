@@ -4,12 +4,7 @@
 \alias{build_roster_enrolled}
 \title{Roster seasons listed before the player enrolled}
 \usage{
-build_roster_enrolled(
-  roster,
-  recruiting,
-  statistic_player_season,
-  max_span = 7L
-)
+build_roster_enrolled(roster, recruiting, college_stat_lines, max_span = 7L)
 }
 \arguments{
 \item{roster}{Lazy roster with \code{playerId}, \code{season}, \code{first_name},
@@ -18,8 +13,8 @@ build_roster_enrolled(
 \item{recruiting}{Lazy recruiting with \code{playerId}, \code{recruit_name},
 \code{hs_class}.}
 
-\item{statistic_player_season}{Lazy pooled player-season statistics; the
-college rows give the seasons with a stat line.}
+\item{college_stat_lines}{Lazy college stat lines with \code{playerId} and \code{season}
+(the pipeline passes \code{player_stats}, so no NFL table is upstream).}
 
 \item{max_span}{Longest plausible career in seasons (\code{\link[=reused_players]{reused_players()}}).}
 }
@@ -58,7 +53,7 @@ enrolled <- compute_derived(
   build_roster_enrolled,
   roster = roster,
   recruiting = load_fixture("recruiting"),
-  statistic_player_season = load_fixture("statistic_player_season")
+  college_stat_lines = load_fixture("player_stats")
 )
 nrow(roster) - nrow(enrolled)
 }

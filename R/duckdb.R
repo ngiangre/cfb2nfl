@@ -285,7 +285,9 @@ build_meta <- function(as_of = Sys.Date()) {
 #' (decision 0081).
 #'
 #' @name semantic_tables
-#' @aliases tbl_college_roster tbl_roster_enrolled tbl_team_season tbl_team_draft
+#' @aliases tbl_college_roster tbl_roster_enrolled tbl_team_season tbl_team_draft college_stat_lines
+#' @param statistic_player_season Lazy pooled player-season statistics
+#'   (`college_stat_lines()` keeps the college rows).
 #' @param con An open DBI connection to DuckDB holding the bundle's tables.
 #' @return A lazy table.
 #' @family data assets

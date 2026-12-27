@@ -41,24 +41,18 @@ recruiting_fx <- function() {
 }
 
 enroll <- function(roster, recruiting, stats = NULL) {
-  stats <- stats %||%
-    tibble::tibble(
-      league = character(),
-      identifier_value = character(),
-      season = integer()
-    )
+  stats <- stats %||% tibble::tibble(playerId = character(), season = integer())
   compute_derived(
     build_roster_enrolled,
     roster = roster,
     recruiting = recruiting,
-    statistic_player_season = stats
+    college_stat_lines = stats
   )
 }
 
 stat_rows <- function(player, season) {
   tibble::tibble(
-    league = "college_football_data",
-    identifier_value = player,
+    playerId = player,
     season = season
   )
 }
