@@ -2,6 +2,7 @@ dataset: nfl_player_stats
 source: nflverse nflreadr::load_player_stats (weekly, seasons 2010–2026)
 grain: one player-season (regular season only)
 key: (gsis_id, season)
+key_columns: [gsis_id, season]
 description: >
   NFL production at the player-season grain, regular season only, aggregated
   from the long weekly nflverse stats. Season totals for the common passing /
@@ -15,6 +16,7 @@ columns:
     type: string
     description: nflverse GSIS player id (from weekly `player_id`).
     provenance: derived (clean_nfl_player_stats)
+    not_null: true
   - name: player_name
     type: string
     description: Player display name (display only, do not join on name).
@@ -23,6 +25,8 @@ columns:
     type: int32
     description: NFL season.
     provenance: raw
+    not_null: true
+    range: [2010, 2026]
   - name: games
     type: int32
     description: Weeks with a recorded regular-season stat line.

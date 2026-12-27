@@ -63,12 +63,14 @@
   path: data/nfl_draft_picks.parquet
   dict: nfl_draft_picks
   clean_hook: clean_nfl_draft_picks
+  contract_hooks: [hook_nfl_draft_picks_games]
 - name: nfl_player_stats
   provider: nflverse
   loader: load_player_stats
   path: data/nfl_player_stats.parquet
   dict: nfl_player_stats
   clean_hook: clean_nfl_player_stats
+  contract_hooks: [hook_nfl_player_stats_games]
 - name: nfl_pbp
   provider: nflverse
   loader: load_pbp

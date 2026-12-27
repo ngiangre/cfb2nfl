@@ -636,11 +636,48 @@ test_that("contract_schema passes the published picks and player stats", {
   skip_without_checkout()
   data_file <- \(x) checkout_path("data", x)
   skip_if(!file.exists(data_file("picks.parquet")), "No published picks.")
-  for (name in c("picks", "player_stats")) {
+  for (name in c(
+    "picks",
+    "player_stats",
+    "recruiting",
+    "nfl_draft_picks",
+    "nfl_player_stats"
+  )) {
     data <- tibble::as_tibble(arrow::read_parquet(data_file(paste0(
       name,
       ".parquet"
     ))))
     expect_true(passes(data, name))
   }
+})
+
+test_that("contract_schema keys recruiting and the nfl tables and runs the games hooks", {
+  skip_if_not_installed("pointblank")
+  rec <- dict_rows("recruiting") |>
+    dplyr::mutate(stars = 3L, rating = 0L, hs_class = 2015L)
+  expect_true(passes(rec, "recruiting"))
+  expect_false(passes(dplyr::mutate(rec, playerId = "1"), "recruiting"))
+  expect_false(passes(dplyr::mutate(rec, stars = 6L), "recruiting"))
+  expect_true(passes(dplyr::mutate(rec, rating = NA_integer_), "recruiting"))
+
+  picks <- dict_rows("nfl_draft_picks") |>
+    dplyr::mutate(season = 2015L, round = 1L, pick = 1:3, games = 1L)
+  expect_true(passes(picks, "nfl_draft_picks"))
+  expect_false(passes(dplyr::mutate(picks, pick = 1L), "nfl_draft_picks"))
+  expect_false(passes(dplyr::mutate(picks, games = -1L), "nfl_draft_picks"))
+  # Draft picks may lack a career line; player stats may not.
+  expect_true(passes(
+    dplyr::mutate(picks, games = NA_integer_),
+    "nfl_draft_picks"
+  ))
+
+  stats <- dict_rows("nfl_player_stats") |>
+    dplyr::mutate(season = 2015L, gsis_id = c("a", "b", "c"), games = 1L)
+  expect_true(passes(stats, "nfl_player_stats"))
+  expect_false(passes(dplyr::mutate(stats, games = -1L), "nfl_player_stats"))
+  expect_false(passes(
+    dplyr::mutate(stats, games = NA_integer_),
+    "nfl_player_stats"
+  ))
+  expect_false(passes(dplyr::mutate(stats, gsis_id = "a"), "nfl_player_stats"))
 })

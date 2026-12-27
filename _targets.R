@@ -763,9 +763,16 @@ list(
   ),
   tar_target(
     ok_recruiting,
-    pointblank::all_passed(
-      contract_recruiting(recruiting, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          recruiting,
+          source_spec_list$recruiting,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   # Season-scoped refreshes rewrite only some seasons (decision 0034); no
   # season may go missing from a season-keyed table.
@@ -1012,9 +1019,16 @@ list(
   ),
   tar_target(
     ok_nfl_draft_picks,
-    pointblank::all_passed(
-      contract_nfl_draft_picks(nfl_draft_picks, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          nfl_draft_picks,
+          source_spec_list$nfl_draft_picks,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   tar_target(
     ok_nfl_rosters,
@@ -1027,9 +1041,16 @@ list(
   ),
   tar_target(
     ok_nfl_player_stats,
-    pointblank::all_passed(
-      contract_nfl_player_stats(nfl_player_stats, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          nfl_player_stats,
+          source_spec_list$nfl_player_stats,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   tar_target(
     ok_nfl_pbp,

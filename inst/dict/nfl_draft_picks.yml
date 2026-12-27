@@ -2,6 +2,7 @@ dataset: nfl_draft_picks
 source: nflverse nflreadr::load_draft_picks (draft seasons 2010–2026)
 grain: one NFL draft pick (unique on season/round/pick)
 key: (season, round, pick) — the slot key joined to CFBD picks
+key_columns: [season, round, pick]
 description: >
   nflverse draft picks: the bridge from CFBD picks to nflverse player ids
   (gsis_id, pfr_player_id) plus a Pro-Football-Reference career summary (games,
@@ -14,14 +15,18 @@ columns:
     type: int32
     description: Draft season.
     provenance: raw
+    not_null: true
+    range: [2010, 2026]
   - name: round
     type: int32
     description: Draft round.
     provenance: raw
+    not_null: true
   - name: pick
     type: int32
     description: Overall pick number (== CFBD `overall`).
     provenance: raw
+    not_null: true
   - name: nfl_team
     type: string
     description: Drafting NFL team abbreviation.

@@ -102,6 +102,35 @@ contract_schema <- function(data, spec, stop_on_fail = TRUE) {
   enforce_contract(agent, spec$name, stop_on_fail)
 }
 
+#' Contract hooks for rules a dictionary cannot express
+#'
+#' Named in a source's `contract_hooks` (`inst/sources.yml`) and applied by
+#' [contract_schema()]: each takes the agent before interrogation and returns
+#' it with one more step. The `games` columns of the nflverse tables must not
+#' be negative; draft picks leave it missing for players with no career line.
+#'
+#' @param agent A pointblank agent.
+#' @return The agent with the step added.
+#' @family contracts
+#' @name contract_hooks
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' agent <- pointblank::create_agent(load_fixture("nfl_draft_picks"))
+#' hook_nfl_draft_picks_games(agent)
+#' }
+NULL
+
+#' @rdname contract_hooks
+hook_nfl_draft_picks_games <- function(agent) {
+  pointblank::col_vals_gte(agent, "games", 0, na_pass = TRUE)
+}
+
+#' @rdname contract_hooks
+hook_nfl_player_stats_games <- function(agent) {
+  pointblank::col_vals_gte(agent, "games", 0)
+}
+
 #' Enforce contract results in the pipeline
 #'
 #' Stops the build when any contract's pass/fail record is `FALSE` (decision
@@ -984,98 +1013,7 @@ contract_team_draft <- function(
   enforce_contract(agent, "team_draft", stop_on_fail)
 }
 
-#' Data contract for cleaned recruiting ratings
-#'
-#' Validates the per-athlete recruiting-rating table ([clean_recruiting()]):
-#' keyed 1:1 on a non-null `playerId`, with `stars`/`rating`/`national_rank` in
-#' their documented ranges and the HS class inside a plausible window. The
-#' wrong-person id-collision is a *join-time* concern handled by the name guard
-#' in [link_recruiting()] (decision 0013), not asserted here.
-#'
-#' @param recruiting Cleaned recruiting (see [clean_recruiting()]).
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' recruiting <- load_fixture("recruiting")
-#' pointblank::all_passed(contract_recruiting(recruiting, stop_on_fail = FALSE))
-#' # Two records for one recruit break the one-per-athlete key.
-#' pointblank::all_passed(contract_recruiting(
-#'   rbind(recruiting, recruiting[1, ]),
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_recruiting <- function(recruiting, stop_on_fail = TRUE) {
-  rlang::check_installed("pointblank")
-  agent <- pointblank::create_agent(recruiting, label = "recruiting") |>
-    pointblank::col_exists(c(
-      "playerId",
-      "recruit_name",
-      "hs_class",
-      "stars",
-      "rating",
-      "national_rank"
-    )) |>
-    pointblank::col_vals_not_null(pointblank::vars(playerId)) |>
-    pointblank::rows_distinct(pointblank::vars(playerId)) |>
-    pointblank::col_vals_between("stars", 2, 5, na_pass = TRUE) |>
-    # Composite is a 0-1 index by construction; most rated players sit ~0.7-1.0
-    # but a tail of 2-stars dips lower, so bound structurally at [0, 1].
-    pointblank::col_vals_between("rating", 0, 1.0, na_pass = TRUE) |>
-    pointblank::col_vals_between("hs_class", 2010, 2027, na_pass = TRUE) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "recruiting", stop_on_fail)
-}
-
 # ---- NFL outcomes via nflverse (decision 0014) ------------------------------
-
-#' Data contract for cleaned NFL draft picks (nflverse)
-#'
-#' Asserts the bridge/career table ([clean_nfl_draft_picks()]) is keyed 1:1 on
-#' the draft slot (`season`/`round`/`pick`) — the join key to CFBD picks — with
-#' the season inside the nflverse window and career counts non-negative.
-#'
-#' @param nfl_draft_picks Cleaned nflverse draft picks.
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' picks <- load_fixture("nfl_draft_picks")
-#' pointblank::all_passed(contract_nfl_draft_picks(picks, stop_on_fail = FALSE))
-#' # A repeated draft slot breaks the key.
-#' pointblank::all_passed(contract_nfl_draft_picks(
-#'   rbind(picks, picks[1, ]),
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_nfl_draft_picks <- function(nfl_draft_picks, stop_on_fail = TRUE) {
-  rlang::check_installed("pointblank")
-  agent <- pointblank::create_agent(
-    nfl_draft_picks,
-    label = "nfl_draft_picks"
-  ) |>
-    pointblank::col_exists(c(
-      "season",
-      "round",
-      "pick",
-      "gsis_id",
-      "pfr_player_id",
-      "pfr_player_name",
-      "to",
-      "games",
-      "seasons_started"
-    )) |>
-    pointblank::col_vals_not_null(pointblank::vars(season, round, pick)) |>
-    pointblank::rows_distinct(pointblank::vars(season, round, pick)) |>
-    pointblank::col_vals_between("season", 2010, 2026) |>
-    pointblank::col_vals_gte("games", 0, na_pass = TRUE) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "nfl_draft_picks", stop_on_fail)
-}
 
 #' Data contract for cleaned NFL rosters (nflverse)
 #'
@@ -1116,49 +1054,6 @@ contract_nfl_rosters <- function(nfl_rosters, stop_on_fail = TRUE) {
     pointblank::col_vals_between("jersey_number", 0, 99, na_pass = TRUE) |>
     pointblank::interrogate()
   enforce_contract(agent, "nfl_rosters", stop_on_fail)
-}
-
-#' Data contract for cleaned NFL player stats (nflverse)
-#'
-#' Asserts the season-aggregated stats table ([clean_nfl_player_stats()]) is
-#' keyed 1:1 on `gsis_id` × `season`, in-window, with non-negative counting
-#' totals.
-#'
-#' @param nfl_player_stats Cleaned nflverse player-season stats.
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' stats <- load_fixture("nfl_player_stats")
-#' pointblank::all_passed(contract_nfl_player_stats(stats, stop_on_fail = FALSE))
-#' # A repeated player-season breaks the key.
-#' pointblank::all_passed(contract_nfl_player_stats(
-#'   rbind(stats, stats[1, ]),
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_nfl_player_stats <- function(nfl_player_stats, stop_on_fail = TRUE) {
-  rlang::check_installed("pointblank")
-  agent <- pointblank::create_agent(
-    nfl_player_stats,
-    label = "nfl_player_stats"
-  ) |>
-    pointblank::col_exists(c(
-      "gsis_id",
-      "season",
-      "games",
-      "pass_yards",
-      "rush_yards",
-      "rec_yards"
-    )) |>
-    pointblank::col_vals_not_null(pointblank::vars(gsis_id, season)) |>
-    pointblank::rows_distinct(pointblank::vars(gsis_id, season)) |>
-    pointblank::col_vals_between("season", 2010, 2026) |>
-    pointblank::col_vals_gte("games", 0) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "nfl_player_stats", stop_on_fail)
 }
 
 # ---- play-level NFL tables (feature F23) ------------------------------------
