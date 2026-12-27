@@ -135,57 +135,6 @@ assert_contracts_pass <- function(results) {
   invisible(TRUE)
 }
 
-#' Data contract for cleaned picks
-#'
-#' @param picks Cleaned picks (see [clean_picks()]).
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' picks <- load_fixture("picks")
-#' pointblank::all_passed(contract_picks(picks, stop_on_fail = FALSE))
-#' # A repeated draft slot breaks the (year, round, pick) key.
-#' pointblank::all_passed(contract_picks(
-#'   rbind(picks, picks[1, ]),
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_picks <- function(picks, stop_on_fail = TRUE) {
-  rlang::check_installed("pointblank")
-  # Raw picks carry the full NFL draft history (back to 1936), not just our
-  # 2010-2026 stats window; bound the year check accordingly.
-  agent <- pointblank::create_agent(picks, label = "picks") |>
-    pointblank::col_exists(c("collegeAthleteId", "year", "round", "overall")) |>
-    # Columns documented in inst/dict/picks.yml that clean_picks passes through.
-    pointblank::col_exists(c(
-      "nflAthleteId",
-      "collegeId",
-      "collegeConference",
-      "nflTeamId",
-      "nflTeam",
-      "pick",
-      "name",
-      "preDraftPositionRanking",
-      "preDraftGrade",
-      "hometownInfo_city",
-      "hometownInfo_country",
-      "hometownInfo_latitude",
-      "hometownInfo_longitude",
-      "hometownInfo_countyFips"
-    )) |>
-    pointblank::col_vals_between("year", 1936, 2027) |>
-    pointblank::col_vals_between("round", 1, 30, na_pass = TRUE) |>
-    # Grain: one draft pick, keyed by slot (year, round, pick). `collegeAthleteId`
-    # is NOT unique — CFBD recycles ids across people (decision 0022), even
-    # within a draft year (two different Derrick Johnsons at Texas in 2005
-    # share one id) — so the slot, not the id, is the asserted key.
-    pointblank::rows_distinct(pointblank::vars(year, round, pick)) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "picks", stop_on_fail)
-}
-
 #' Data contract for the player-season backbone
 #'
 #' Asserts the grain of [build_player_season()]: one row per
@@ -217,41 +166,6 @@ contract_player_season <- function(player_season, stop_on_fail = TRUE) {
     pointblank::col_vals_between("season", 2010, 2026) |>
     pointblank::interrogate()
   enforce_contract(agent, "player_season", stop_on_fail)
-}
-
-#' Data contract for cleaned long player stats
-#'
-#' @param player_stats Cleaned long stats (see [clean_player_stats()]).
-#' @param stop_on_fail Abort on failure (default `TRUE`)?
-#' @return The interrogated pointblank agent, invisibly.
-#' @family contracts
-#' @export
-#' @examples
-#' \dontrun{
-#' stats <- load_fixture("player_stats")
-#' pointblank::all_passed(contract_player_stats(stats, stop_on_fail = FALSE))
-#' # A stat line with no athlete id fails.
-#' pointblank::all_passed(contract_player_stats(
-#'   dplyr::mutate(stats, playerId = replace(playerId, 1, NA)),
-#'   stop_on_fail = FALSE
-#' ))
-#' }
-contract_player_stats <- function(player_stats, stop_on_fail = TRUE) {
-  rlang::check_installed("pointblank")
-  agent <- pointblank::create_agent(player_stats, label = "player_stats") |>
-    pointblank::col_exists(c(
-      "season",
-      "playerId",
-      "team",
-      "conference",
-      "category",
-      "statType",
-      "stat"
-    )) |>
-    pointblank::col_vals_not_null(pointblank::vars(playerId, season)) |>
-    pointblank::col_vals_between("season", 2010, 2026) |>
-    pointblank::interrogate()
-  enforce_contract(agent, "player_stats", stop_on_fail)
 }
 
 #' Data contract for cleaned coaches

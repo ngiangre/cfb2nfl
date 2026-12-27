@@ -703,17 +703,39 @@ list(
   tar_target(stat_taxonomy_tbl, stat_taxonomy()),
 
   # ---- contracts (decision 0005): pass/fail feeds the audit log -------------
+  # Source specs and the dictionaries the generic contract reads (decision
+  # 0080): file targets so an edit to either re-runs the contracts.
+  tar_target(sources_file, "inst/sources.yml", format = "file"),
+  tar_target(
+    dict_files,
+    list.files("inst/dict", pattern = "\\.yml$", full.names = TRUE),
+    format = "file"
+  ),
+  tar_target(source_spec_list, {
+    dict_files
+    source_specs(sources_file)
+  }),
   tar_target(
     ok_picks,
-    pointblank::all_passed(
-      contract_picks(picks, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(picks, source_spec_list$picks, stop_on_fail = FALSE)
+      )
+    }
   ),
   tar_target(
     ok_player_stats,
-    pointblank::all_passed(
-      contract_player_stats(player_stats, stop_on_fail = FALSE)
-    )
+    {
+      dict_files
+      pointblank::all_passed(
+        contract_schema(
+          player_stats,
+          source_spec_list$player_stats,
+          stop_on_fail = FALSE
+        )
+      )
+    }
   ),
   tar_target(
     ok_player_season,

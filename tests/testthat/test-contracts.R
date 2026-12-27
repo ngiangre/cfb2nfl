@@ -170,51 +170,6 @@ test_that("contract_player_season asserts grain uniqueness at (playerId, season,
   ))
 })
 
-test_that("contract_picks keys on draft slot; id reuse is tolerated", {
-  skip_if_not_installed("pointblank")
-  make_picks <- function() {
-    tibble::tibble(
-      collegeAthleteId = c("1", "1", "2", NA_character_),
-      year = c(1978L, 2009L, 2015L, 2015L),
-      round = c(1L, 1L, 3L, 3L),
-      overall = c(12L, 26L, 90L, 91L),
-      pick = c(1L, 1L, 2L, 3L),
-      nflAthleteId = NA_character_,
-      collegeId = 1L,
-      collegeConference = "B1G",
-      nflTeamId = 1L,
-      nflTeam = "X",
-      name = c("a", "a", "b", "c"),
-      preDraftPositionRanking = NA_integer_,
-      preDraftGrade = NA_real_,
-      hometownInfo_city = NA_character_,
-      hometownInfo_country = "USA",
-      hometownInfo_latitude = NA_real_,
-      hometownInfo_longitude = NA_real_,
-      hometownInfo_countyFips = NA_character_
-    )
-  }
-  expect_true(pointblank::all_passed(
-    contract_picks(make_picks(), stop_on_fail = FALSE)
-  ))
-  # Even an id repeated within one draft year (real case: two Derrick
-  # Johnsons, Texas, 2005 — rounds 1 and 6) passes when the slot is unique.
-  same_year <- make_picks() |>
-    dplyr::mutate(
-      year = c(2005L, 2005L, 2015L, 2015L),
-      round = c(1L, 6L, 3L, 3L)
-    )
-  expect_true(pointblank::all_passed(
-    contract_picks(same_year, stop_on_fail = FALSE)
-  ))
-  # A duplicated slot fails.
-  bad_slot <- make_picks() |>
-    dplyr::mutate(year = 2015L, round = 3L, pick = 2L)
-  expect_false(pointblank::all_passed(
-    contract_picks(bad_slot, stop_on_fail = FALSE)
-  ))
-})
-
 test_that("contract_coach_link pins the sanctioned coach fan-out", {
   skip_if_not_installed("pointblank")
   backbone <- tibble::tibble(
@@ -641,6 +596,11 @@ test_that("contract_schema passes dictionary-shaped data and names failures", {
   expect_false(passes(dplyr::mutate(picks, year = NA_integer_), "picks"))
   expect_true(passes(dplyr::mutate(picks, round = NA_integer_), "picks"))
   expect_false(passes(dplyr::mutate(picks, year = 2001L, pick = 1L), "picks"))
+  # An id repeated within one draft year passes when the slot is unique (decision
+  # 0022: two Derrick Johnsons, Texas, 2005, rounds 1 and 6).
+  reused <- picks |>
+    dplyr::mutate(collegeAthleteId = "1", year = 2005L, round = c(1L, 6L, 3L))
+  expect_true(passes(reused, "picks"))
 
   stats <- dict_rows("player_stats") |> dplyr::mutate(season = 2020L)
   expect_true(passes(stats, "player_stats"))
@@ -671,31 +631,16 @@ test_that("contract_schema aborts, and runs spec hooks on the agent", {
   ))
 })
 
-test_that("contract_schema agrees with the hand-written contracts", {
+test_that("contract_schema passes the published picks and player stats", {
   skip_if_not_installed("pointblank")
   skip_without_checkout()
   data_file <- \(x) checkout_path("data", x)
   skip_if(!file.exists(data_file("picks.parquet")), "No published picks.")
-  picks <- tibble::as_tibble(arrow::read_parquet(data_file("picks.parquet")))
-  old <- \(x) pointblank::all_passed(contract_picks(x, stop_on_fail = FALSE))
-  for (data in list(
-    picks,
-    dplyr::mutate(picks, year = replace(year, 1, 1900L)),
-    dplyr::bind_rows(picks, utils::head(picks, 1))
-  )) {
-    expect_equal(passes(data, "picks"), old(data))
-  }
-  stats <- tibble::as_tibble(arrow::read_parquet(data_file(
-    "player_stats.parquet"
-  )))
-  oldps <- \(x) {
-    pointblank::all_passed(contract_player_stats(x, stop_on_fail = FALSE))
-  }
-  for (data in list(
-    stats,
-    dplyr::mutate(stats, season = replace(season, 1, 2009L)),
-    dplyr::mutate(stats, playerId = replace(playerId, 1, NA))
-  )) {
-    expect_equal(passes(data, "player_stats"), oldps(data))
+  for (name in c("picks", "player_stats")) {
+    data <- tibble::as_tibble(arrow::read_parquet(data_file(paste0(
+      name,
+      ".parquet"
+    ))))
+    expect_true(passes(data, name))
   }
 })

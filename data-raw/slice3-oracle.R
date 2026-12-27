@@ -168,7 +168,8 @@ if ("--diff" %in% args) {
   cli::cli_inform(
     "{nrow(d$parquet)} parquet and {nrow(d$contracts)} contract difference{?s}"
   )
-  print(d, width = Inf)
+  print(d$contracts, n = Inf, width = Inf)
+  print(d$parquet, n = Inf, width = Inf)
   quit(status = 0L)
 }
 
