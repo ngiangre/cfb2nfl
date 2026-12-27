@@ -1,5 +1,13 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- New card "Do early declares match the high school class clock and stay off
+  college rosters?" (issue
+  [#292](https://github.com/ngiangre/cfb2nfl/issues/292), feature F28; decision
+  [0072](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0072-nfl-underclassmen-lists-licensing.md)).
+  It checks `declared_early` against the high school class clock and lists the
+  undrafted early declares seen on a college roster after the declaration, with
+  whether each is also on an NFL roster. No pipeline, schema or data change.
+
 - One implementation of each derived table (issue
   [#274](https://github.com/ngiangre/cfb2nfl/issues/274); decision
   [0081](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0081-one-implementation-derived-tables.md)).
