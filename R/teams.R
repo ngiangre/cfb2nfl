@@ -5,7 +5,7 @@
 
 #' Most frequent non-missing value
 #'
-#' Ties go to the alphabetically first value. Used by [build_team_season()]
+#' Ties go to the alphabetically first value. Used by [team_record()]
 #' for the one team-season `games` lists under two conferences.
 #'
 #' @param x A character vector.
@@ -102,115 +102,292 @@ team_record <- function(games) {
 #' Build the team-season table
 #'
 #' One row per team per season across every division: conference and tier,
-#' win-loss record ([team_record()]), FBS ratings (SRS, SP+ from the coaches
-#' table; NA elsewhere), roster size, and how many players carry a stat line.
-#' The universe is every team in `games` plus any roster team without games,
-#' so the landscape counts teams that played, not only teams with stats.
-#' Conferences missing from the tier lookup (Division II/III and others that
-#' never appear in player stats) fall back to tier 1 when the team is not FBS.
+#' win-loss record, FBS ratings (SRS, SP+ from the head-coach rows), roster
+#' size, and how many players carry a stat line. The universe is every team in
+#' `fact_game` plus any roster team without games, so the landscape counts
+#' teams that played, not only teams with stats. Conferences missing from the
+#' tier lookup (Division II/III and others that never appear in player stats)
+#' fall back to tier 1 when the team is not FBS. Roster-only team-seasons
+#' (no games) borrow conference and classification from the nearest season.
 #'
-#' @param roster Cleaned roster.
-#' @param games Cleaned games.
-#' @param tiers Conference-tier lookup.
-#' @param player_season Player-season table ([build_player_season()]).
-#' @param coaches Cleaned coaches.
-#' @return One row per `(team, season)`. `conference_filled` is TRUE where the
-#'   conference came from the team's nearest season with games.
+#' One dbplyr implementation (decision 0081): the pipeline runs it with
+#' [compute_derived()] and the DuckDB view renders it with
+#' [dbplyr::sql_render()]. Every argument is a lazy table.
+#'
+#' @param roster The enrolled roster ([build_roster_enrolled()]).
+#' @param fact_membership_season Season membership fact (head-coach rows carry
+#'   the ratings).
+#' @param dimension_organization Organization dimension.
+#' @param college_stat_lines College player-season stat lines with `playerId`,
+#'   `season` and `team` (the pipeline passes `player_stats`, so no NFL table
+#'   is upstream).
+#' @param fact_game Game fact.
+#' @param fact_team_game Team-in-game fact.
+#' @param fact_organization_membership Conference membership fact (the tier
+#'   lookup).
+#' @return A lazy table with one row per `(team, season)` (unordered; sort
+#'   after collecting).
+#'   `conference_filled` is TRUE where the conference came from the team's
+#'   nearest season with games.
 #' @family features stage
 #' @export
 #' @examples
 #' \dontrun{
-#' ts <- load_fixture("team_season")
-#' ts[
-#'   ts$season == 2025,
-#'   c("team", "season", "conference", "tier_label", "wins", "losses")
-#' ]
+#' compute_derived(
+#'   build_team_season,
+#'   roster = load_fixture("roster"),
+#'   fact_membership_season = load_fixture("fact_membership_season"),
+#'   dimension_organization = load_fixture("dimension_organization"),
+#'   college_stat_lines = load_fixture("player_stats"),
+#'   fact_game = load_fixture("fact_game"),
+#'   fact_team_game = load_fixture("fact_team_game"),
+#'   fact_organization_membership = load_fixture("fact_organization_membership")
+#' )
 #' }
-build_team_season <- function(roster, games, tiers, player_season, coaches) {
-  tier_levels <- conference_tier_levels()
-  ros <- roster |>
-    dplyr::filter(!is.na(.data$team)) |>
-    dplyr::distinct(.data$season, .data$team, .data$playerId) |>
-    dplyr::count(.data$season, .data$team, name = "n_roster")
-  stat <- player_season |>
-    dplyr::distinct(.data$season, .data$team, .data$playerId) |>
-    dplyr::count(.data$season, .data$team, name = "n_stat_players")
-  # Mid-season coaching changes duplicate (school, season); ratings are team
-  # properties, so take the first non-NA.
-  rating <- coaches |>
-    dplyr::group_by(team = .data$school, .data$season) |>
-    dplyr::summarise(
-      srs = dplyr::first(stats::na.omit(.data$srs), default = NA_real_),
-      sp_overall = dplyr::first(
-        stats::na.omit(.data$sp_overall),
-        default = NA_real_
+build_team_season <- function(
+  roster,
+  fact_membership_season,
+  dimension_organization,
+  college_stat_lines,
+  fact_game,
+  fact_team_game,
+  fact_organization_membership
+) {
+  organization <- dimension_organization |>
+    dplyr::select("organization_key", "organization_name")
+
+  tiers <- fact_organization_membership |>
+    dplyr::filter(!is.na(.data$tier)) |>
+    dplyr::inner_join(
+      dplyr::rename(
+        organization,
+        conference_organization_key = "organization_key",
+        conference = "organization_name"
       ),
+      by = "conference_organization_key"
+    ) |>
+    dplyr::transmute(
+      season = as.integer(.data$season),
+      .data$conference,
+      tier0 = as.integer(.data$tier)
+    ) |>
+    dplyr::distinct()
+
+  # Mid-season coaching changes repeat a (school, season); ratings are team
+  # properties, so min() takes the one non-missing value.
+  rating <- fact_membership_season |>
+    dplyr::filter(.data$role == "college_head_coach") |>
+    dplyr::left_join(organization, by = "organization_key") |>
+    dplyr::transmute(
+      team = dplyr::coalesce(
+        .data$team_name,
+        .data$school_name,
+        .data$organization_name
+      ),
+      season = as.integer(.data$season),
+      srs = .data$simple_rating_system,
+      sp_overall = .data$sp_plus_overall
+    ) |>
+    dplyr::group_by(.data$team, .data$season) |>
+    dplyr::summarise(
+      srs = min(.data$srs, na.rm = TRUE),
+      sp_overall = min(.data$sp_overall, na.rm = TRUE),
       .groups = "drop"
     )
-  # Roster-only team-seasons (no games ingested) borrow conference and
-  # classification from the nearest season so FBS teams keep their tier.
-  team_record(games) |>
-    dplyr::full_join(ros, by = c("season", "team")) |>
-    dplyr::arrange(.data$team, .data$season) |>
-    # Only teams with no games that season borrow; teams that played but list
-    # no conference (Division II/III) stay NA and take the tier-1 fallback.
+
+  side <- function(which) {
+    fact_team_game |>
+      dplyr::filter(.data$side == .env$which) |>
+      dplyr::select(
+        "game_identifier",
+        team = "recorded_team_name",
+        conference = "recorded_conference",
+        classification = "recorded_classification",
+        points = "points"
+      )
+  }
+  games <- fact_game |>
+    dplyr::select("game_identifier", "season", "completed") |>
+    dplyr::left_join(side("home"), by = "game_identifier") |>
+    dplyr::left_join(
+      dplyr::rename_with(side("away"), \(x) paste0("opp_", x), -1L),
+      by = "game_identifier"
+    )
+  # A team's side of each game, home and away stacked.
+  sides <- dplyr::union_all(
+    games |>
+      dplyr::transmute(
+        season = as.integer(.data$season),
+        .data$team,
+        .data$conference,
+        .data$classification,
+        pf = .data$points,
+        pa = .data$opp_points,
+        done = dplyr::coalesce(.data$completed, FALSE) &
+          !is.na(.data$points) &
+          !is.na(.data$opp_points)
+      ),
+    games |>
+      dplyr::transmute(
+        season = as.integer(.data$season),
+        team = .data$opp_team,
+        conference = .data$opp_conference,
+        classification = .data$opp_classification,
+        pf = .data$opp_points,
+        pa = .data$points,
+        done = dplyr::coalesce(.data$completed, FALSE) &
+          !is.na(.data$points) &
+          !is.na(.data$opp_points)
+      )
+  )
+
+  # Most frequent non-missing value per team-season, ties to the first by name.
+  mode_by_team_season <- function(column) {
+    column <- rlang::sym(column)
+    sides |>
+      dplyr::filter(!is.na(!!column)) |>
+      dplyr::count(.data$season, .data$team, !!column) |>
+      dplyr::group_by(.data$season, .data$team) |>
+      dbplyr::window_order(dplyr::desc(.data$n), !!column) |>
+      dplyr::mutate(rank = dplyr::row_number()) |>
+      dplyr::filter(.data$rank == 1L) |>
+      dplyr::ungroup() |>
+      dplyr::select("season", "team", !!column)
+  }
+  record <- sides |>
+    dplyr::select("season", "team", "pf", "pa", "done") |>
+    dplyr::left_join(
+      mode_by_team_season("conference"),
+      by = c("season", "team"),
+      na_matches = "na"
+    ) |>
+    dplyr::left_join(
+      mode_by_team_season("classification"),
+      by = c("season", "team"),
+      na_matches = "na"
+    ) |>
+    dplyr::group_by(
+      .data$season,
+      .data$team,
+      .data$conference,
+      .data$classification
+    ) |>
+    dplyr::summarise(
+      games_played = as.integer(sum(
+        dplyr::if_else(.data$done, 1L, 0L),
+        na.rm = TRUE
+      )),
+      wins = as.integer(sum(
+        dplyr::if_else(
+          .data$done & .data$pf > .data$pa,
+          1L,
+          0L
+        ),
+        na.rm = TRUE
+      )),
+      losses = as.integer(sum(
+        dplyr::if_else(
+          .data$done & .data$pf < .data$pa,
+          1L,
+          0L
+        ),
+        na.rm = TRUE
+      )),
+      ties = as.integer(sum(
+        dplyr::if_else(
+          .data$done & .data$pf == .data$pa,
+          1L,
+          0L
+        ),
+        na.rm = TRUE
+      )),
+      .groups = "drop"
+    )
+
+  roster_size <- roster |>
+    dplyr::filter(!is.na(.data$team)) |>
+    dplyr::group_by(.data$season, .data$team) |>
+    dplyr::summarise(
+      n_roster = as.integer(dplyr::n_distinct(.data$playerId)),
+      .groups = "drop"
+    )
+  stat_players <- college_stat_lines |>
+    dplyr::group_by(season = as.integer(.data$season), team = .data$team) |>
+    dplyr::summarise(
+      n_stat_players = as.integer(dplyr::n_distinct(.data$playerId)),
+      .groups = "drop"
+    )
+
+  record |>
+    dplyr::full_join(
+      roster_size,
+      by = c("season", "team"),
+      na_matches = "na"
+    ) |>
     dplyr::mutate(
-      conference_filled = is.na(.data$conference) &
-        .data$games_played %in% c(NA, 0L),
+      filled = is.na(.data$conference) &
+        dplyr::coalesce(.data$games_played, 0L) == 0L,
       conf_near = .data$conference,
       class_near = .data$classification
     ) |>
+    # Previous non-missing value, else the next one.
     dplyr::group_by(.data$team) |>
+    dbplyr::window_order(.data$season) |>
     tidyr::fill("conf_near", "class_near", .direction = "downup") |>
     dplyr::ungroup() |>
-    dplyr::mutate(
+    dplyr::transmute(
+      .data$team,
+      .data$season,
       conference = dplyr::if_else(
-        .data$conference_filled,
+        .data$filled,
         .data$conf_near,
         .data$conference
       ),
       classification = dplyr::if_else(
-        .data$conference_filled,
+        .data$filled,
         .data$class_near,
         .data$classification
       ),
-      conference_filled = .data$conference_filled & !is.na(.data$conference)
+      .data$filled,
+      games_played = dplyr::coalesce(.data$games_played, 0L),
+      wins = dplyr::coalesce(.data$wins, 0L),
+      losses = dplyr::coalesce(.data$losses, 0L),
+      ties = dplyr::coalesce(.data$ties, 0L),
+      n_roster = dplyr::coalesce(.data$n_roster, 0L),
+      win_pct = dplyr::if_else(
+        dplyr::coalesce(.data$games_played, 0L) > 0L,
+        (dplyr::coalesce(.data$wins, 0L) +
+          0.5 * dplyr::coalesce(.data$ties, 0L)) /
+          .data$games_played,
+        NA_real_
+      )
     ) |>
-    dplyr::select(-"conf_near", -"class_near") |>
-    dplyr::left_join(stat, by = c("season", "team")) |>
-    dplyr::left_join(rating, by = c("season", "team")) |>
     dplyr::left_join(
-      dplyr::select(tiers, "season", "conference", "tier"),
-      by = c("season", "conference")
+      stat_players,
+      by = c("season", "team"),
+      na_matches = "na"
     ) |>
+    dplyr::left_join(rating, by = c("season", "team"), na_matches = "na") |>
+    dplyr::left_join(tiers, by = c("season", "conference")) |>
     dplyr::mutate(
-      dplyr::across(
-        c(
-          "games_played",
-          "wins",
-          "losses",
-          "ties",
-          "n_roster",
-          "n_stat_players"
-        ),
-        \(x) dplyr::coalesce(as.integer(x), 0L)
-      ),
-      has_stat_lines = .data$n_stat_players > 0L,
-      tier = dplyr::if_else(
-        is.na(.data$tier) &
+      conference_filled = .data$filled & !is.na(.data$conference),
+      n_stat_players = dplyr::coalesce(.data$n_stat_players, 0L),
+      # Notre Dame plays as an independent but is a Power program (decision
+      # 0003); other non-FBS teams missing from the lookup fall to tier 1.
+      tier = dplyr::case_when(
+        .data$team == "Notre Dame" &
+          .data$conference == "FBS Independents" ~ 3L,
+        is.na(.data$tier0) &
           ((!is.na(.data$classification) & .data$classification != "fbs") |
-            (is.na(.data$classification) & .data$games_played > 0L)),
-        1L,
-        .data$tier
+            (is.na(.data$classification) & .data$games_played > 0L)) ~ 1L,
+        .default = .data$tier0
       ),
-      # Notre Dame is the one independent tiered Power (decision 0003); the
-      # lookup puts all FBS Independents in Group of 5.
-      tier = dplyr::if_else(
-        .data$team == "Notre Dame" & .data$conference %in% "FBS Independents",
-        3L,
-        .data$tier
+      tier_label = dplyr::case_when(
+        .data$tier == 1L ~ "FCS and below",
+        .data$tier == 2L ~ "Group of 5",
+        .data$tier == 3L ~ "Power"
       ),
-      tier_label = names(tier_levels)[match(.data$tier, tier_levels)]
+      has_stat_lines = .data$n_stat_players > 0L
     ) |>
     dplyr::select(
       "team",
@@ -230,8 +407,7 @@ build_team_season <- function(roster, games, tiers, player_season, coaches) {
       "n_roster",
       "n_stat_players",
       "has_stat_lines"
-    ) |>
-    dplyr::arrange(.data$season, .data$team)
+    )
 }
 
 #' Each player's college exit: the team that gets credit and the outcome
@@ -249,83 +425,92 @@ build_team_season <- function(roster, games, tiers, player_season, coaches) {
 #' later for rates. Roster coverage jumps (2022 lists 307 teams versus about
 #' 225 earlier) create one-season listings that look like exits.
 #'
-#' @param roster Cleaned roster with `playerId`, `season`, `team`, `position`.
-#' @param picks Cleaned picks with `playerId`, `year`, `round`.
-#' @param udfa_ids Character vector of player ids who signed as undrafted
-#'   free agents (from `outcomes`).
-#' @param reused Reused athlete ids to exclude ([reused_ids()]).
+#' One dbplyr implementation (decision 0081), like [build_team_season()].
+#'
+#' @param roster Lazy roster with `playerId`, `season`, `team`, `position`.
+#' @param picks Lazy picks with `playerId`, `year`, `round`.
+#' @param outcomes Lazy outcomes; its UDFA signings count as eligible.
 #' @param draft_window Plausible draft years; picks outside it are ignored.
-#' @param last_roster_season Latest roster season in the data.
-#' @return One row per player: `playerId`, `team`, `last_season`,
-#'   `first_season`, `seasons`, `position`, `position_group`, `draft_class`,
-#'   `drafted`, `draft_round`, `undrafted_free_agent`, `eligible`.
+#' @param max_span Longest plausible career in seasons; ids that span more are
+#'   recycled ([reused_players()]) and excluded.
+#' @return A lazy table, unordered, with one row per player: `playerId`, `team`,
+#'   `last_season`, `first_season`, `seasons`, `position`, `position_group`,
+#'   `draft_class`, `drafted`, `draft_round`, `undrafted_free_agent`,
+#'   `eligible`.
 #' @family features stage
 #' @export
 #' @examples
 #' \dontrun{
-#' outcomes <- load_fixture("outcomes")
-#' udfa <- outcomes[outcomes$outcome_signed_undrafted_free_agent_next_draft %in% TRUE, ]
-#' undrafted_free_agent <- unique(udfa$playerId)
-#' exits <- build_exit_cohort(
-#'   load_fixture("roster"),
-#'   load_fixture("picks"),
-#'   undrafted_free_agent,
-#'   reused = character()
+#' exits <- compute_derived(
+#'   build_exit_cohort,
+#'   roster = load_fixture("roster"),
+#'   picks = load_fixture("picks"),
+#'   outcomes = load_fixture("outcomes")
 #' )
 #' # Players still in college have no exit yet.
-#' exits[c("playerId", "team", "last_season", "drafted", "undrafted_free_agent", "eligible")]
+#' exits[c("playerId", "team", "last_season", "drafted", "eligible")]
 #' }
 build_exit_cohort <- function(
   roster,
   picks,
-  udfa_ids,
-  reused,
+  outcomes,
   draft_window = 2010:2027,
-  last_roster_season = max(roster$season)
+  max_span = 7L
 ) {
-  pk <- picks |>
-    dplyr::filter(
-      !is.na(.data$playerId),
-      !.data$playerId %in% reused,
-      .data$year %in% draft_window
-    ) |>
-    dplyr::arrange(.data$playerId, dplyr::desc(.data$year)) |>
-    dplyr::distinct(.data$playerId, .keep_all = TRUE) |>
+  reused <- reused_players(roster, max_span)
+  signed <- outcomes |>
+    dplyr::filter(.data$outcome_signed_undrafted_free_agent_next_draft) |>
+    dplyr::distinct(.data$playerId) |>
+    dplyr::mutate(signed = TRUE)
+  pick <- picks |>
+    dplyr::filter(!is.na(.data$playerId), .data$year %in% .env$draft_window) |>
+    dplyr::anti_join(reused, by = "playerId") |>
+    dplyr::group_by(.data$playerId) |>
+    dbplyr::window_order(dplyr::desc(.data$year), .data$round) |>
+    dplyr::mutate(rank = dplyr::row_number()) |>
+    dplyr::filter(.data$rank == 1L) |>
+    dplyr::ungroup() |>
     dplyr::select("playerId", draft_year = "year", draft_round = "round")
+
   roster |>
-    dplyr::filter(!.data$playerId %in% reused, !is.na(.data$team)) |>
+    dplyr::mutate(last_roster_season = max(.data$season, na.rm = TRUE)) |>
+    dplyr::filter(!is.na(.data$team)) |>
+    dplyr::anti_join(reused, by = "playerId") |>
     # One team per player-season; alphabetical tie-break for the rare
     # same-season duplicate.
-    dplyr::arrange(.data$playerId, .data$season, .data$team) |>
-    dplyr::distinct(.data$playerId, .data$season, .keep_all = TRUE) |>
-    dplyr::left_join(pk, by = "playerId") |>
+    dplyr::group_by(.data$playerId, .data$season) |>
+    dbplyr::window_order(.data$team, .data$position) |>
+    dplyr::mutate(rank = dplyr::row_number()) |>
+    dplyr::filter(.data$rank == 1L) |>
+    dplyr::ungroup() |>
+    dplyr::left_join(pick, by = "playerId") |>
     dplyr::filter(is.na(.data$draft_year) | .data$season < .data$draft_year) |>
     dplyr::group_by(.data$playerId) |>
-    dplyr::summarise(
-      team = .data$team[which.max(.data$season)],
-      position = .data$position[which.max(.data$season)],
-      first_season = .data$season[which.min(.data$season)],
-      last_season = .data$season[which.max(.data$season)],
-      seasons = dplyr::n_distinct(.data$season),
-      draft_year = dplyr::first(.data$draft_year),
-      draft_round = dplyr::first(.data$draft_round),
-      .groups = "drop"
-    ) |>
     dplyr::mutate(
+      seasons = as.integer(dplyr::n()),
+      first_season = min(.data$season, na.rm = TRUE)
+    ) |>
+    dbplyr::window_order(dplyr::desc(.data$season)) |>
+    dplyr::mutate(rank = dplyr::row_number()) |>
+    dplyr::filter(.data$rank == 1L) |>
+    dplyr::ungroup() |>
+    dplyr::left_join(signed, by = "playerId") |>
+    dplyr::mutate(
+      last_season = .data$season,
       drafted = !is.na(.data$draft_year),
-      undrafted_free_agent = !.data$drafted & .data$playerId %in% udfa_ids,
+      undrafted_free_agent = is.na(.data$draft_year) & !is.na(.data$signed),
       draft_class = dplyr::if_else(
-        .data$drafted,
+        !is.na(.data$draft_year),
         .data$draft_year,
-        .data$last_season + 1L
+        .data$season + 1L
       ),
-      eligible = .data$drafted |
-        .data$undrafted_free_agent |
+      eligible = !is.na(.data$draft_year) |
+        !is.na(.data$signed) |
         .data$seasons >= 3L,
-      position_group = position_group(.data$position)
+      position_group = !!position_group_case(position)
     ) |>
     dplyr::filter(
-      .data$drafted | .data$last_season < .env$last_roster_season
+      .data$drafted | .data$last_season < .data$last_roster_season
     ) |>
     dplyr::select(
       "playerId",
@@ -347,36 +532,45 @@ build_exit_cohort <- function(
 #'
 #' Aggregates [build_exit_cohort()] to the team whose roster the player left, in
 #' the season they left it, with that season's conference and tier from
-#' [build_team_season()]. Rates are `n_drafted / n_eligible`.
+#' [build_team_season()]. Rates are `n_drafted / n_eligible`. One dbplyr
+#' implementation (decision 0081).
 #'
-#' @param cohort Output of [build_exit_cohort()].
-#' @param team_season Output of [build_team_season()].
-#' @return A tibble, one row per `(team, season, position_group)` where a
+#' @param exits Lazy output of [build_exit_cohort()].
+#' @param team_season Lazy output of [build_team_season()].
+#' @return A lazy table, one row per `(team, season, position_group)` where a
 #'   player's college career ended, with the team's conference and tier and the
 #'   counts `n_exits`, `n_eligible`, `n_drafted`, `n_round1` and `n_udfa`.
 #' @family features stage
 #' @export
 #' @examples
 #' \dontrun{
-#' td <- build_team_draft(load_fixture("exits"), load_fixture("team_season"))
-#' td[c("team", "season", "position_group", "n_exits", "n_drafted", "n_udfa")]
+#' compute_derived(
+#'   build_team_draft,
+#'   exits = load_fixture("exits"),
+#'   team_season = load_fixture("team_season")
+#' )
 #' }
-build_team_draft <- function(cohort, team_season) {
-  cohort |>
+build_team_draft <- function(exits, team_season) {
+  count_if <- function(condition) {
+    rlang::expr(as.integer(sum(
+      dplyr::if_else(!!condition, 1L, 0L),
+      na.rm = TRUE
+    )))
+  }
+  exits |>
     dplyr::group_by(
       .data$team,
       season = .data$last_season,
       .data$position_group
     ) |>
     dplyr::summarise(
-      n_exits = dplyr::n(),
-      n_eligible = sum(.data$eligible),
-      n_drafted = sum(.data$drafted),
-      n_round1 = sum(.data$draft_round %in% 1L),
-      n_udfa = sum(.data$undrafted_free_agent),
+      n_exits = as.integer(dplyr::n()),
+      n_eligible = !!count_if(quote(eligible)),
+      n_drafted = !!count_if(quote(drafted)),
+      n_round1 = !!count_if(quote(dplyr::coalesce(draft_round, 0L) == 1L)),
+      n_udfa = !!count_if(quote(undrafted_free_agent)),
       .groups = "drop"
     ) |>
-    dplyr::mutate(dplyr::across(dplyr::starts_with("n_"), as.integer)) |>
     dplyr::left_join(
       dplyr::select(
         team_season,
@@ -388,5 +582,6 @@ build_team_draft <- function(cohort, team_season) {
       ),
       by = c("team", "season")
     ) |>
-    dplyr::relocate("conference", "tier", "tier_label", .after = "season")
+    dplyr::relocate("conference", "tier", "tier_label", .after = "season") |>
+    dplyr::arrange(.data$team, .data$season, .data$position_group)
 }

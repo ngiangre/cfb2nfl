@@ -648,12 +648,8 @@ test_that("game_facts_asset writes both facts together and tracks them", {
     fact_team_game = file.path(dir, "fact_team_game.parquet")
   )
   # Track mode needs both files.
-  withr::local_envvar(CFB2NFL_REFRESH = NA)
-  expect_error(game_facts_asset(paths, games), "not found")
-  withr::with_envvar(
-    c(CFB2NFL_REFRESH = "true"),
-    expect_equal(game_facts_asset(paths, games), paths)
-  )
+  expect_error(game_facts_asset(FALSE, paths, games), "not found")
+  expect_equal(game_facts_asset(TRUE, paths, games), paths)
   expect_equal(
     arrow::read_parquet(paths[["fact_game"]]),
     build_fact_game(games)
@@ -663,10 +659,10 @@ test_that("game_facts_asset writes both facts together and tracks them", {
     build_fact_team_game(games)
   )
   expect_length(list.files(dir, pattern = "tmp$"), 0L)
-  expect_equal(game_facts_asset(paths, games), paths)
+  expect_equal(game_facts_asset(FALSE, paths, games), paths)
   # One missing file is still an error.
   unlink(paths[["fact_team_game"]])
-  expect_error(game_facts_asset(paths, games), "not found")
+  expect_error(game_facts_asset(FALSE, paths, games), "not found")
   # The pair's names do not survive a file target: select by file name.
   expect_equal(
     game_fact_path(unname(rev(paths)), "fact_game"),

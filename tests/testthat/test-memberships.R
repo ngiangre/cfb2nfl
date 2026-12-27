@@ -253,9 +253,8 @@ test_that("an empty roster pull aborts without changing the parquet", {
     path
   )
   before <- unname(tools::md5sum(path))
-  withr::local_envvar(CFB2NFL_REFRESH = "true")
   expect_error(
-    parquet_asset(path, function() {
+    parquet_asset(TRUE, path, function() {
       build_college_player_membership(e$roster[0, ], org) |>
         splice_fact_membership_roster(path, seasons = 2025L)
     }),

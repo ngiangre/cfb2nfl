@@ -107,7 +107,7 @@ build_duckdb <- function(
       }
       next
     }
-    DBI::dbExecute(con, sprintf("CREATE VIEW %s AS %s", name, view$sql))
+    create_semantic_view(con, view)
   }
 
   # Materialize first: dbWriteTable takes its value argument lazily, and its
@@ -276,19 +276,26 @@ build_meta <- function(as_of = Sys.Date()) {
   )
 }
 
-#' SQL builders behind the semantic DuckDB views
+#' Lazy tables behind the semantic DuckDB views
 #'
-#' Small helpers that [semantic_views()] composes into the `career_summary`,
-#' `team_season` and `team_draft` queries: position-group and name-normalising
-#' SQL fragments, the shared roster CTEs, and one builder per view.
+#' The connection-level pieces [semantic_views()] composes: the college
+#' roster read off the membership fact, the enrolled roster
+#' ([build_roster_enrolled()]) and the `team_season` and `team_draft` queries
+#' built on it. Each returns a lazy dbplyr table over base tables of `con`
+#' (decision 0081).
 #'
-#' @name semantic_sql
-#' @aliases sql_position_group sql_normalize_name sql_roster_ctes sql_career_summary sql_team_season_ctes sql_team_season sql_team_draft
-#' @return A character string of SQL.
+#' @name semantic_tables
+#' @aliases tbl_college_roster tbl_roster_enrolled tbl_team_season tbl_team_draft college_stat_lines
+#' @param statistic_player_season Lazy pooled player-season statistics
+#'   (`college_stat_lines()` keeps the college rows).
+#' @param con An open DBI connection to DuckDB holding the bundle's tables.
+#' @return A lazy table.
 #' @family data assets
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' cat(sql_position_group("position"))
+#' con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+#' dplyr::count(tbl_roster_enrolled(con))
+#' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 NULL

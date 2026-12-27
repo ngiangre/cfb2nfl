@@ -47,7 +47,7 @@ rebuilt <- c(
 # The full roster window: no season selector, so roster_cleaned covers it whole.
 Sys.unsetenv("CFB2NFL_REFRESH_SEASONS")
 expected_calls <- if (pull_roster) {
-  length(refresh_seasons(source = "roster"))
+  length(refresh_seasons("", "roster"))
 } else {
   0L
 }

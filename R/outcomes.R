@@ -931,19 +931,23 @@ outcomes_backbone <- function(ps_pop, roster = NULL, career = NULL) {
 #' as Joe Burrow's 2014 at Ohio State, stay undetected. A player with a stat
 #' line before his class was in college then, so it is the class that is wrong
 #' (a transfer or junior-college record); none of his seasons are flagged.
+#' Recycled ids ([reused_players()], decision 0022) are never flagged: their
+#' early seasons belong to an earlier person on the same id, and dropping
+#' them would shorten the id's span and let it past the recycled-id
+#' exclusion.
 #'
-#' @param roster Cleaned roster ([clean_roster()]).
-#' @param recruiting Cleaned recruiting ([clean_recruiting()]).
-#' @param stat_seasons Optional `playerId`, `season` of stat lines (e.g.
-#'   `ps_pop`).
-#' @param reused Recycled athlete ids ([reused_ids()], decision 0022). Their
-#'   early seasons belong to an earlier person on the same id, so they are
-#'   never flagged; dropping them would shorten the id's span and let it past
-#'   the recycled-id exclusion.
+#' The one implementation of the `roster_enrolled` target and the roster the
+#' DuckDB views build on (decision 0081): lazy tables in, lazy table out.
 #'
-#' @return `pre_enrollment_seasons()`: a tibble of `playerId`, `season`,
-#'   `hs_class`, one row per flagged roster season. `drop_pre_enrollment()`:
-#'   `roster` without those seasons.
+#' @param roster Lazy roster with `playerId`, `season`, `first_name`,
+#'   `last_name`; every column is kept.
+#' @param recruiting Lazy recruiting with `playerId`, `recruit_name`,
+#'   `hs_class`.
+#' @param college_stat_lines Lazy college stat lines with `playerId` and `season`
+#'   (the pipeline passes `player_stats`, so no NFL table is upstream).
+#' @param max_span Longest plausible career in seasons ([reused_players()]).
+#'
+#' @return A lazy table: `roster` without the pre-enrollment seasons.
 #' @family outcomes stage
 #' @export
 #' @examples
@@ -956,50 +960,49 @@ outcomes_backbone <- function(ps_pop, roster = NULL, career = NULL) {
 #'   season = 2013L
 #' )
 #' roster <- dplyr::bind_rows(copy, roster)
-#' pre_enrollment_seasons(roster, load_fixture("recruiting"))
-#' nrow(roster) - nrow(drop_pre_enrollment(roster, load_fixture("recruiting")))
+#' enrolled <- compute_derived(
+#'   build_roster_enrolled,
+#'   roster = roster,
+#'   recruiting = load_fixture("recruiting"),
+#'   college_stat_lines = load_fixture("player_stats")
+#' )
+#' nrow(roster) - nrow(enrolled)
 #' }
-pre_enrollment_seasons <- function(
+build_roster_enrolled <- function(
   roster,
   recruiting,
-  stat_seasons = NULL,
-  reused = character()
+  college_stat_lines,
+  max_span = 7L
 ) {
-  classes <- dplyr::collect(recruiting) |>
+  classes <- recruiting |>
+    dplyr::filter(!is.na(.data$hs_class)) |>
     dplyr::select("playerId", "recruit_name", "hs_class") |>
-    dplyr::filter(!is.na(.data$hs_class), !.data$playerId %in% reused)
-  if (!is.null(stat_seasons)) {
-    early_stat <- dplyr::collect(stat_seasons) |>
-      dplyr::distinct(.data$playerId, .data$season) |>
-      dplyr::inner_join(classes, by = "playerId") |>
-      dplyr::filter(.data$season < .data$hs_class)
-    classes <- dplyr::filter(classes, !.data$playerId %in% early_stat$playerId)
-  }
-  dplyr::collect(roster) |>
+    dplyr::anti_join(reused_players(roster, max_span), by = "playerId")
+  early_stat <- college_stat_lines |>
+    dplyr::distinct(.data$playerId, .data$season) |>
     dplyr::inner_join(classes, by = "playerId") |>
+    dplyr::filter(.data$season < .data$hs_class) |>
+    dplyr::distinct(.data$playerId)
+  pre_enrollment <- roster |>
+    dplyr::select("playerId", "season", "first_name", "last_name") |>
+    dplyr::inner_join(
+      dplyr::anti_join(classes, early_stat, by = "playerId"),
+      by = "playerId"
+    ) |>
+    # R's paste() spells a missing name "NA"; keep that.
     dplyr::filter(
       .data$season < .data$hs_class,
-      normalize_name(paste(.data$first_name, .data$last_name)) ==
-        normalize_name(.data$recruit_name)
+      !!normalize_name_expr(
+        paste0(
+          coalesce(first_name, "NA"),
+          " ",
+          coalesce(last_name, "NA")
+        )
+      ) ==
+        !!normalize_name_expr(recruit_name)
     ) |>
-    dplyr::distinct(.data$playerId, .data$season, .data$hs_class) |>
-    dplyr::arrange(.data$playerId, .data$season)
-}
-
-#' @rdname pre_enrollment_seasons
-#' @export
-drop_pre_enrollment <- function(
-  roster,
-  recruiting,
-  stat_seasons = NULL,
-  reused = character()
-) {
-  roster <- dplyr::collect(roster)
-  dplyr::anti_join(
-    roster,
-    pre_enrollment_seasons(roster, recruiting, stat_seasons, reused),
-    by = c("playerId", "season")
-  )
+    dplyr::distinct(.data$playerId, .data$season)
+  dplyr::anti_join(roster, pre_enrollment, by = c("playerId", "season"))
 }
 
 #' Minimum or maximum, `NA` for an empty vector

@@ -72,6 +72,7 @@ Other link stage:
 \code{\link[=new_source_spec]{new_source_spec()}},
 \code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
+\code{\link[=normalize_name_expr]{normalize_name_expr()}},
 \code{\link[=pair_edges]{pair_edges()}},
 \code{\link[=position_code_concepts]{position_code_concepts()}},
 \code{\link[=position_group_concepts]{position_group_concepts()}},

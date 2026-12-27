@@ -156,6 +156,7 @@ dplyr::slice_max(outcomes, season, by = playerId)[cols]
 \seealso{
 Other outcomes stage:
 \code{\link[=build_person_season]{build_person_season()}},
+\code{\link[=build_roster_enrolled]{build_roster_enrolled()}},
 \code{\link[=career_end_status]{career_end_status()}},
 \code{\link[=career_endings]{career_endings()}},
 \code{\link[=declared_or_clock_eligible]{declared_or_clock_eligible()}},
@@ -169,7 +170,6 @@ Other outcomes stage:
 \code{\link[=never_eligible_entrants]{never_eligible_entrants()}},
 \code{\link[=outcomes_backbone]{outcomes_backbone()}},
 \code{\link[=outcomes_player_names]{outcomes_player_names()}},
-\code{\link[=pre_enrollment_seasons]{pre_enrollment_seasons()}},
 \code{\link[=transfer_person_map]{transfer_person_map()}},
 \code{\link[=with_person_id]{with_person_id()}}
 }

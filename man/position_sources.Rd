@@ -39,6 +39,7 @@ Other shared helpers:
 \code{\link[=pct]{pct()}},
 \code{\link[=position_code_map]{position_code_map()}},
 \code{\link[=position_group]{position_group()}},
+\code{\link[=position_group_case]{position_group_case()}},
 \code{\link[=position_group_levels]{position_group_levels()}},
 \code{\link[=position_palette]{position_palette()}},
 \code{\link[=record_release_date]{record_release_date()}},

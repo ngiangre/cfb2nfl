@@ -187,6 +187,44 @@ normalize_name <- function(x) {
   trimws(x)
 }
 
+#' `normalize_name()` as a dbplyr expression
+#'
+#' The same steps, in the same order, as DuckDB regular expressions, to splice
+#' into `mutate()` with `!!` (decision 0081).
+#'
+#' @param column Column name, symbol or SQL-translatable expression holding
+#'   names.
+#' @return An expression for a lazy table.
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' compute_derived(
+#'   \(x) dplyr::mutate(x, key = !!normalize_name_expr(recruit_name)),
+#'   x = tibble::tibble(recruit_name = "T.J. Watt")
+#' )
+#' }
+normalize_name_expr <- function(column) {
+  column <- rlang::enexpr(column)
+  rlang::expr(
+    trim(regexp_replace(
+      regexp_replace(
+        trim(regexp_replace(
+          regexp_replace(lower(!!column), "[.'\u2019]", "", "g"),
+          "[^a-z ]",
+          " ",
+          "g"
+        )),
+        "\\s+",
+        " ",
+        "g"
+      ),
+      " (jr|sr|ii|iii|iv|v)$",
+      ""
+    ))
+  )
+}
+
 #' Are two names plausible variants of one person's name?
 #'
 #' A looser check than exact [normalize_name()] agreement, for nickname,

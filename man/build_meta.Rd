@@ -32,10 +32,12 @@ build_meta(as.Date("2025-12-15"))
 
 Other data assets:
 \code{\link[=build_duckdb]{build_duckdb()}},
+\code{\link[=compute_derived]{compute_derived()}},
+\code{\link[=create_semantic_view]{create_semantic_view()}},
 \code{\link[=format_arrow_lazy]{format_arrow_lazy()}},
 \code{\link{lazy_arrow}},
 \code{\link[=schema_manifest]{schema_manifest()}},
-\code{\link{semantic_sql}},
+\code{\link{semantic_tables}},
 \code{\link[=semantic_views]{semantic_views()}},
 \code{\link[=write_duckdb_table]{write_duckdb_table()}}
 }

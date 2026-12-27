@@ -83,11 +83,11 @@ recruiting_rows <- dbGetQuery(
 )
 # The roster guard keeps playerId keys; the redshirt flag reads the
 # statistic grain (decision 0067).
-roster_rows <- drop_pre_enrollment(
-  roster_rows,
-  recruiting_rows,
-  dplyr::rename(stat_seasons, playerId = identifier_value),
-  reused_ids(roster_rows)
+roster_rows <- compute_derived(
+  build_roster_enrolled,
+  roster = roster_rows,
+  recruiting = recruiting_rows,
+  college_stat_lines = dplyr::rename(stat_seasons, playerId = identifier_value)
 )
 flags <- flag_redshirt(roster_rows, stat_seasons) |>
   select(playerId, season, team) |>

@@ -20,7 +20,7 @@ season (e.g. sitting out) between two schools still counts once.
 }
 \examples{
 \dontrun{
-career <- build_career_summary(load_fixture("roster"))
+career <- compute_derived(build_career_summary, roster = load_fixture("roster"))
 transfer_rate(career) # one of four players transferred
 }
 }
@@ -66,6 +66,7 @@ Other features stage:
 \code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=playoff_teams]{playoff_teams()}},
 \code{\link[=reused_ids]{reused_ids()}},
+\code{\link[=reused_players]{reused_players()}},
 \code{\link[=roster_transfers]{roster_transfers()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=season_stat_features]{season_stat_features()}},

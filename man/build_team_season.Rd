@@ -4,39 +4,68 @@
 \alias{build_team_season}
 \title{Build the team-season table}
 \usage{
-build_team_season(roster, games, tiers, player_season, coaches)
+build_team_season(
+  roster,
+  fact_membership_season,
+  dimension_organization,
+  college_stat_lines,
+  fact_game,
+  fact_team_game,
+  fact_organization_membership
+)
 }
 \arguments{
-\item{roster}{Cleaned roster.}
+\item{roster}{The enrolled roster (\code{\link[=build_roster_enrolled]{build_roster_enrolled()}}).}
 
-\item{games}{Cleaned games.}
+\item{fact_membership_season}{Season membership fact (head-coach rows carry
+the ratings).}
 
-\item{tiers}{Conference-tier lookup.}
+\item{dimension_organization}{Organization dimension.}
 
-\item{player_season}{Player-season table (\code{\link[=build_player_season]{build_player_season()}}).}
+\item{college_stat_lines}{College player-season stat lines with \code{playerId},
+\code{season} and \code{team} (the pipeline passes \code{player_stats}, so no NFL table
+is upstream).}
 
-\item{coaches}{Cleaned coaches.}
+\item{fact_game}{Game fact.}
+
+\item{fact_team_game}{Team-in-game fact.}
+
+\item{fact_organization_membership}{Conference membership fact (the tier
+lookup).}
 }
 \value{
-One row per \verb{(team, season)}. \code{conference_filled} is TRUE where the
-conference came from the team's nearest season with games.
+A lazy table with one row per \verb{(team, season)} (unordered; sort
+after collecting).
+\code{conference_filled} is TRUE where the conference came from the team's
+nearest season with games.
 }
 \description{
 One row per team per season across every division: conference and tier,
-win-loss record (\code{\link[=team_record]{team_record()}}), FBS ratings (SRS, SP+ from the coaches
-table; NA elsewhere), roster size, and how many players carry a stat line.
-The universe is every team in \code{games} plus any roster team without games,
-so the landscape counts teams that played, not only teams with stats.
-Conferences missing from the tier lookup (Division II/III and others that
-never appear in player stats) fall back to tier 1 when the team is not FBS.
+win-loss record, FBS ratings (SRS, SP+ from the head-coach rows), roster
+size, and how many players carry a stat line. The universe is every team in
+\code{fact_game} plus any roster team without games, so the landscape counts
+teams that played, not only teams with stats. Conferences missing from the
+tier lookup (Division II/III and others that never appear in player stats)
+fall back to tier 1 when the team is not FBS. Roster-only team-seasons
+(no games) borrow conference and classification from the nearest season.
+}
+\details{
+One dbplyr implementation (decision 0081): the pipeline runs it with
+\code{\link[=compute_derived]{compute_derived()}} and the DuckDB view renders it with
+\code{\link[dbplyr:sql_render]{dbplyr::sql_render()}}. Every argument is a lazy table.
 }
 \examples{
 \dontrun{
-ts <- load_fixture("team_season")
-ts[
-  ts$season == 2025,
-  c("team", "season", "conference", "tier_label", "wins", "losses")
-]
+compute_derived(
+  build_team_season,
+  roster = load_fixture("roster"),
+  fact_membership_season = load_fixture("fact_membership_season"),
+  dimension_organization = load_fixture("dimension_organization"),
+  college_stat_lines = load_fixture("player_stats"),
+  fact_game = load_fixture("fact_game"),
+  fact_team_game = load_fixture("fact_team_game"),
+  fact_organization_membership = load_fixture("fact_organization_membership")
+)
 }
 }
 \seealso{
@@ -80,6 +109,7 @@ Other features stage:
 \code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=playoff_teams]{playoff_teams()}},
 \code{\link[=reused_ids]{reused_ids()}},
+\code{\link[=reused_players]{reused_players()}},
 \code{\link[=roster_transfers]{roster_transfers()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=season_stat_features]{season_stat_features()}},

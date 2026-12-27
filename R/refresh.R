@@ -1,7 +1,7 @@
-# Refresh mode: whether a build ingests (refresh_enabled()), which seasons and
+# Refresh mode: whether a build ingests (refresh_config()), which seasons and
 # games a refresh pulls (refresh_seasons(), play_stats_games_to_pull()), and
 # how the pulled rows replace their own seasons or games in the published
-# parquet (splice_seasons(), splice_play_stats(); decision 0034).
+# parquet (splice_seasons(), splice_games(); decision 0034).
 #
 # No API calls: pure functions of a date, environment variables, and local
 # files. The ingest targets call these to decide what to pull and to merge it.
@@ -162,8 +162,8 @@ refresh_source_group <- function(source) {
 #' Seasons outside the source's window (before `min_season` or after the
 #' current season) are dropped with a warning.
 #'
-#' @param spec The selector string. Defaults to the `CFB2NFL_REFRESH_SEASONS`
-#'   environment variable.
+#' @param spec The selector string, as in `refresh_config()$seasons` (from the
+#'   `CFB2NFL_REFRESH_SEASONS` environment variable).
 #' @param source A season-keyed source name (see `refresh_source_groups`).
 #' @param min_season The earliest season in the window.
 #' @param date The date the window is evaluated at.
@@ -183,7 +183,7 @@ refresh_source_group <- function(source) {
 #' refresh_seasons("2008:2011", "roster", date = on)
 #' }
 refresh_seasons <- function(
-  spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
+  spec,
   source,
   min_season = 2010L,
   date = Sys.Date()
@@ -295,7 +295,7 @@ parse_season_token <- function(token, max_season) {
 #' refresh_is_full("current", "roster", date = on)
 #' }
 refresh_is_full <- function(
-  spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
+  spec,
   source,
   min_season = 2010L,
   date = Sys.Date()
@@ -330,7 +330,7 @@ refresh_is_full <- function(
 #' nfl_refresh_seasons("2015", "nfl_pbp", date = on)
 #' }
 nfl_refresh_seasons <- function(
-  spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
+  spec,
   source,
   min_season = nfl_play_min_season,
   date = Sys.Date()
@@ -356,7 +356,7 @@ nfl_refresh_seasons <- function(
 #' nfl_refresh_is_full("current", "nfl_pbp", date = on)
 #' }
 nfl_refresh_is_full <- function(
-  spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
+  spec,
   source,
   min_season = nfl_play_min_season,
   date = Sys.Date()
@@ -378,9 +378,10 @@ nfl_refresh_is_full <- function(
 #' @param clean The table's clean function.
 #' @param source The source name (one of `nfl_play_sources`).
 #' @param path The published parquet.
+#' @param spec The seasons selector (`refresh_config()$seasons`).
 #' @return The cleaned table to publish: the published rows of unselected
 #'   seasons plus `clean(raw)` for the selected ones ([splice_seasons()]), or
-#'   `NULL` when `CFB2NFL_REFRESH_SEASONS` names no NFL season.
+#'   `NULL` when `spec` names no NFL season.
 #' @family refresh mode
 #' @keywords internal
 #' @examples
@@ -401,18 +402,12 @@ nfl_refresh_is_full <- function(
 #'   play_id = c(2L, 3L),
 #'   epa = c(-0.2, 1.1)
 #' )
-#' withr::with_envvar(
-#'   c(CFB2NFL_REFRESH_SEASONS = "2025"),
-#'   splice_nfl_play(pulled, clean = identity, source = "nfl_pbp", path = path)
-#' )
+#' splice_nfl_play(pulled, identity, "nfl_pbp", path, spec = "2025")
 #' # A college-only backfill leaves the NFL table as published.
-#' withr::with_envvar(
-#'   c(CFB2NFL_REFRESH_SEASONS = "2015"),
-#'   splice_nfl_play(pulled, clean = identity, source = "nfl_pbp", path = path)
-#' )
+#' splice_nfl_play(pulled, identity, "nfl_pbp", path, spec = "2015")
 #' }
-splice_nfl_play <- function(raw, clean, source, path) {
-  seasons <- nfl_refresh_seasons(source = source)
+splice_nfl_play <- function(raw, clean, source, path, spec) {
+  seasons <- nfl_refresh_seasons(spec, source)
   if (length(seasons) == 0L) {
     return(NULL)
   }
@@ -421,7 +416,7 @@ splice_nfl_play <- function(raw, clean, source, path) {
     path,
     "season",
     seasons,
-    full = nfl_refresh_is_full(source = source)
+    full = nfl_refresh_is_full(spec, source)
   )
 }
 
@@ -622,6 +617,8 @@ splice_seasons <- function(
 #' @param fresh Output of [build_fact_membership_season()].
 #' @param path The published membership parquet to splice into.
 #' @param seasons College roster seasons being refreshed.
+#' @param spec The seasons selector ([refresh_config()]); used when `seasons`
+#'   is not given.
 #' @param full Whether `fresh` covers the complete college roster window.
 #' @param allow_new_columns Whether to permit fresh-only columns, filling their
 #'   values on retained published rows with typed missing values.
@@ -645,9 +642,10 @@ splice_seasons <- function(
 splice_fact_membership_season <- function(
   fresh,
   path,
-  seasons = refresh_seasons(source = "roster"),
-  full = refresh_is_full(source = "roster"),
-  allow_new_columns = FALSE
+  seasons = refresh_seasons(spec, "roster"),
+  full = refresh_is_full(spec, "roster"),
+  allow_new_columns = FALSE,
+  spec = ""
 ) {
   other_role_seasons <- fresh$season[fresh$role != "college_player"]
   fresh <- dplyr::filter(
@@ -699,7 +697,8 @@ splice_fact_membership_season <- function(
 splice_fact_membership_roster <- function(
   fresh,
   path,
-  seasons = refresh_seasons(source = "roster")
+  seasons = refresh_seasons(spec, "roster"),
+  spec = ""
 ) {
   if (!file.exists(path)) {
     cli::cli_abort(c(
@@ -756,6 +755,8 @@ splice_fact_membership_roster <- function(
 #' @param fresh Output of [build_fact_membership_week()].
 #' @param path The published membership parquet to splice into.
 #' @param seasons NFL weekly-roster seasons being refreshed.
+#' @param spec The seasons selector ([refresh_config()]); used when `seasons`
+#'   is not given.
 #' @param full Whether `fresh` covers the complete play-level NFL window.
 #' @return The spliced membership fact, `fresh` on a full refresh, or `NULL`
 #'   when the selector names no NFL season.
@@ -773,8 +774,9 @@ splice_fact_membership_roster <- function(
 splice_fact_membership_week <- function(
   fresh,
   path,
-  seasons = nfl_refresh_seasons(source = "nfl_rosters_weekly"),
-  full = nfl_refresh_is_full(source = "nfl_rosters_weekly")
+  seasons = nfl_refresh_seasons(spec, "nfl_rosters_weekly"),
+  full = nfl_refresh_is_full(spec, "nfl_rosters_weekly"),
+  spec = ""
 ) {
   if (length(seasons) == 0L) {
     return(NULL)
@@ -791,7 +793,7 @@ splice_fact_membership_week <- function(
 #' `/draft/picks`, `/coaches`, `/teams`, `/plays/types`, and
 #' `/plays/stats/types`. Week counts come from the published games; a season
 #' not yet published is assumed to have `default_weeks` played weeks. The
-#' opt-in per-game `/plays/stats` pull ([play_stats_enabled()]) adds one call
+#' opt-in per-game `/plays/stats` pull ([refresh_config()]) adds one call
 #' per game in `play_stats_games`. nflverse sources cost no CFBD calls.
 #'
 #' @param seasons Named list of season vectors for `games`, `player_stats`,
@@ -858,33 +860,63 @@ estimate_refresh_calls <- function(
   c(calls, total = sum(calls))
 }
 
-#' Is the pipeline running in refresh (re-ingest) mode?
+#' The refresh switches, read from the environment once
 #'
-#' Refresh mode is opt-in via the `CFB2NFL_REFRESH` environment variable so the
-#' pipeline can run offline against committed/downloaded parquet by default
-#' (decision 0017). The site build and ordinary analysis leave it unset.
+#' The one place the refresh environment variables are read (decision 0081).
+#' `_targets.R` calls it once and passes the pieces to every function that
+#' needs them, so no function reads the environment itself and a test or
+#' script sets the switches by argument.
 #'
-#' @return A single logical: `TRUE` when `CFB2NFL_REFRESH` parses as true
-#'   (`"true"`, `"TRUE"`, `"T"`), otherwise `FALSE`.
+#' Refresh mode is opt-in so the pipeline can run offline against
+#' committed/downloaded parquet by default (decision 0017). The whole-season
+#' play-stats backfill costs one call per game (~1,700 per season), so a past
+#' season pulls only when `plays_stats` is truthy (decision 0031) and only for
+#' an explicit selection: with it on, an empty `seasons` (the full window,
+#' ~28,000 calls) is an error. The current season needs no flag; it is pulled
+#' game by game as games are played ([play_stats_games_to_pull()], decision
+#' 0045).
+#'
+#' @param enabled Is this a refresh (re-ingest) run? Defaults to the
+#'   `CFB2NFL_REFRESH` environment variable (`"true"`, `"TRUE"`, `"T"`).
+#' @param seasons The seasons selector (see [refresh_seasons()]). Defaults to
+#'   `CFB2NFL_REFRESH_SEASONS`.
+#' @param plays_stats Is the past-season play-stats backfill on? Defaults to
+#'   `CFB2NFL_PLAYS_STATS`.
+#' @return A list: `enabled` (logical), `seasons` (the selector string) and
+#'   `backfill` (logical; `FALSE` outside a refresh run).
 #' @family refresh mode
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' withr::with_envvar(c(CFB2NFL_REFRESH = "true"), refresh_enabled())
-#' withr::with_envvar(c(CFB2NFL_REFRESH = NA), refresh_enabled())
+#' refresh_config("true", "2025", "false")
+#' refresh_config("false")$enabled
+#' try(refresh_config("true", "", "true"))
 #' }
-refresh_enabled <- function() {
-  isTRUE(as.logical(Sys.getenv("CFB2NFL_REFRESH", "false")))
+refresh_config <- function(
+  enabled = Sys.getenv("CFB2NFL_REFRESH", "false"),
+  seasons = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
+  plays_stats = Sys.getenv("CFB2NFL_PLAYS_STATS", "false")
+) {
+  enabled <- isTRUE(as.logical(enabled))
+  backfill <- enabled && isTRUE(as.logical(plays_stats))
+  if (backfill && refresh_is_full(seasons, source = "play_stats")) {
+    cli::cli_abort(c(
+      "{.envvar CFB2NFL_PLAYS_STATS} is on for the full season window.",
+      "i" = "Play stats cost one call per game (~2,100 per season); select seasons with {.envvar CFB2NFL_REFRESH_SEASONS}, e.g. {.val 2025}."
+    ))
+  }
+  list(enabled = enabled, seasons = seasons, backfill = backfill)
 }
 
 #' Materialize (in refresh mode) or track a parquet data asset
 #'
 #' The pipeline's ingest targets call this (decision 0017). In **refresh mode**
-#' ([refresh_enabled()]) it calls `build()` and writes the result to `path`; in
+#' (`enabled`) it calls `build()` and writes the result to `path`; in
 #' **track mode** (the default) it assumes `path` already exists — committed, or
 #' downloaded from the `data-latest` release — and simply returns it, so the DAG
 #' runs with no API key. Returned so a `format = "file"` target can track it.
 #'
+#' @param enabled Is this a refresh run ([refresh_config()])?
 #' @param path Destination parquet path.
 #' @param build A zero-argument function returning the table to write (e.g. an
 #'   `ingest_*()` function). Only evaluated in refresh mode. It may return
@@ -902,13 +934,13 @@ refresh_enabled <- function() {
 #' path <- tempfile(fileext = ".parquet")
 #' build <- function() tibble::tibble(team = c("Georgia", "Troy"))
 #' # Refresh mode builds and writes the table.
-#' withr::with_envvar(c(CFB2NFL_REFRESH = "true"), parquet_asset(path, build))
+#' parquet_asset(TRUE, path, build)
 #' arrow::read_parquet(path)
 #' # Track mode only checks the file is there; build() is never called.
-#' withr::with_envvar(c(CFB2NFL_REFRESH = NA), parquet_asset(path, stop))
+#' parquet_asset(FALSE, path, stop)
 #' }
-parquet_asset <- function(path, build) {
-  if (refresh_enabled()) {
+parquet_asset <- function(enabled, path, build) {
+  if (enabled) {
     rlang::check_installed("arrow", reason = "to write a parquet data asset.")
     out <- build()
     if (!is.null(out)) {
@@ -941,6 +973,7 @@ parquet_asset <- function(path, build) {
 #' a failed check or write cannot leave one fact new and the other stale. In
 #' **track mode** both files must already exist.
 #'
+#' @param enabled Is this a refresh run ([refresh_config()])?
 #' @param paths Named character vector of the two destination parquet paths
 #'   (`fact_game`, `fact_team_game`).
 #' @param games Freshly cleaned games ([clean_games()]) for the refreshed
@@ -960,19 +993,17 @@ parquet_asset <- function(path, build) {
 #'   fact_game = file.path(tempdir(), "fact_game.parquet"),
 #'   fact_team_game = file.path(tempdir(), "fact_team_game.parquet")
 #' )
-#' withr::with_envvar(
-#'   c(CFB2NFL_REFRESH = "true"),
-#'   game_facts_asset(paths, load_fixture("games"))
-#' )
+#' game_facts_asset(TRUE, paths, load_fixture("games"))
 #' arrow::read_parquet(paths[["fact_game"]])[1:3, 1:4]
 #' }
 game_facts_asset <- function(
+  enabled,
   paths,
   games,
   seasons = NULL,
   full = is.null(seasons)
 ) {
-  if (refresh_enabled()) {
+  if (enabled) {
     rlang::check_installed("arrow", reason = "to write the game facts.")
     names(paths) <- names(paths) %||% c("fact_game", "fact_team_game")
     published <- paths[c("fact_game", "fact_team_game")]
@@ -1223,40 +1254,6 @@ game_fact_path <- function(files, name) {
   hit
 }
 
-#' Is the whole-season play-stats backfill switched on?
-#'
-#' `/plays/stats` costs one call per game (~1,700 per season), so pulling a
-#' past season runs only when `CFB2NFL_PLAYS_STATS` is truthy (decision 0031,
-#' Phase 2), and only for an explicit season selection: with the flag on, an
-#' unset `CFB2NFL_REFRESH_SEASONS` (the full window, ~28,000 calls) is an
-#' error. The current season does not need the flag; it is pulled game by game
-#' as games are played ([play_stats_games_to_pull()], decision 0045).
-#'
-#' @param spec The seasons selector (see [refresh_seasons()]).
-#' @return A single logical: `TRUE` when `CFB2NFL_PLAYS_STATS` is truthy and
-#'   the selection is narrower than the full window, `FALSE` when the flag is
-#'   off. Errors when the flag is on for the full window.
-#' @family refresh mode
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' withr::with_envvar(c(CFB2NFL_PLAYS_STATS = "true"), play_stats_enabled("2024"))
-#' withr::with_envvar(c(CFB2NFL_PLAYS_STATS = NA), play_stats_enabled("2024"))
-#' try(withr::with_envvar(c(CFB2NFL_PLAYS_STATS = "true"), play_stats_enabled("")))
-#' }
-play_stats_enabled <- function(
-  spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", "")
-) {
-  on <- isTRUE(as.logical(Sys.getenv("CFB2NFL_PLAYS_STATS", "false")))
-  if (on && refresh_is_full(spec, source = "play_stats")) {
-    cli::cli_abort(c(
-      "{.envvar CFB2NFL_PLAYS_STATS} is on for the full season window.",
-      "i" = "Play stats cost one call per game (~2,100 per season); select seasons with {.envvar CFB2NFL_REFRESH_SEASONS}, e.g. {.val 2025}."
-    ))
-  }
-  on
-}
-
 #' Games the play-stats pull should query
 #'
 #' Decision 0045. For the **current** season: every game with plays that the
@@ -1264,7 +1261,7 @@ play_stats_enabled <- function(
 #' for comes back empty, so it is retried on the next run). A published game
 #' is not re-pulled: four weeks of measured re-pulls revised 0.1% of rows
 #' (issue #68). For a **past** season: every game with plays, but only when
-#' `backfill` is `TRUE` ([play_stats_enabled()]); otherwise none.
+#' `backfill` is `TRUE` ([refresh_config()]); otherwise none.
 #'
 #' @param season One season.
 #' @param plays_games Distinct `(season, gameId)` from `plays`.
@@ -1303,30 +1300,35 @@ play_stats_games_to_pull <- function(
   ids[!ids %in% published_ids]
 }
 
-#' Build the published play-stats table
+#' Splice pulled games into a published per-game table
 #'
 #' Play stats grow game by game (decision 0045), so the pulled games replace
 #' exactly their own rows in the published table and every other game is kept
 #' as published. A game the pull returned nothing for keeps its published
 #' rows, so an empty response can never delete good data. Before any pull
-#' exists, the empty typed table is written.
+#' exists, the empty typed table is written. One implementation for the raw
+#' `play_stats` and the `statistic_player_play` tables, which differ only in
+#' how a pull is built and which column names the game.
 #'
 #' @param raw Raw play stats for the pulled games, or `NULL` (nothing pulled).
-#' @param play_stat_types Cleaned dimension ([clean_source()]).
+#' @param build Turns raw rows into the published schema; `build(NULL)` is
+#'   the empty typed table.
 #' @param path The published parquet.
-#' @return A tibble, one row per athlete-play-stat (the published
-#'   `play_stats` schema): the published rows of games not pulled, then the
-#'   cleaned pulled rows. With nothing pulled, the published table (or the
-#'   empty typed table) unchanged.
+#' @param key The column naming a row's game (`gameId` or
+#'   `game_identifier`).
+#' @return A tibble of the published schema: the published rows of games not
+#'   pulled, then the built pulled rows. With nothing pulled, the published
+#'   table (or the empty typed table) unchanged.
 #' @family refresh mode
 #' @keywords internal
 #' @examples
 #' \dontrun{
 #' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
 #' types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
+#' build <- \(x) clean_play_stats(x, types)
 #' path <- tempfile(fileext = ".parquet")
 #' # Nothing published or pulled yet: the empty typed table.
-#' arrow::write_parquet(splice_play_stats(NULL, types, path), path)
+#' arrow::write_parquet(splice_games(NULL, build, path, "gameId"), path)
 #' # The first pull of game 401 adds its rows.
 #' play_stats_raw <- tibble::tibble(
 #'   gameId = 401L,
@@ -1342,31 +1344,27 @@ play_stats_games_to_pull <- function(
 #'   stat = c(12L, 1L)
 #' )
 #' pulled <- unnest_clock(play_stats_raw)
-#' first <- splice_play_stats(pulled, types, path)
+#' first <- splice_games(pulled, build, path, "gameId")
 #' first[c("gameId", "playId", "athleteId", "statType", "stat")]
 #' arrow::write_parquet(first, path)
 #' # A backfill re-pull with the rush revised to 14 yards replaces the game's rows.
 #' revised <- dplyr::mutate(pulled, stat = c(14L, 1L))
-#' splice_play_stats(revised, types, path)[c("athleteId", "stat")]
+#' splice_games(revised, build, path, "gameId")[c("athleteId", "stat")]
 #' }
-splice_play_stats <- function(raw, play_stat_types, path) {
-  old <- if (file.exists(path)) {
-    arrow::read_parquet(path)
-  } else {
-    clean_play_stats(NULL, play_stat_types)
-  }
+splice_games <- function(raw, build, path, key) {
+  old <- if (file.exists(path)) arrow::read_parquet(path) else build(NULL)
   if (is.null(raw) || !nrow(raw)) {
     return(old)
   }
-  fresh <- clean_play_stats(raw, play_stat_types)
+  fresh <- build(raw)
   if (!setequal(names(fresh), names(old))) {
     cli::cli_abort(c(
-      "Fresh play stats do not match the published columns in {.path {path}}.",
+      "Fresh rows do not match the published columns in {.path {path}}.",
       "i" = "A schema change needs every pulled season re-pulled."
     ))
   }
-  pulled <- unique(fresh$gameId)
-  dplyr::bind_rows(old[!old$gameId %in% pulled, ], fresh[, names(old)])
+  pulled <- unique(fresh[[key]])
+  dplyr::bind_rows(old[!old[[key]] %in% pulled, ], fresh[, names(old)])
 }
 
 # ---- statistic tables (F26 slice 5, decision 0067) -------------------------
@@ -1435,66 +1433,6 @@ build_statistic_player_season_fresh <- function(
     nfl_player_stats %||% clean_nfl_player_stats(NULL),
     organization
   )
-}
-
-#' Splice the player-play statistic table game by game
-#'
-#' The statistic form of [splice_play_stats()] (decision 0045): the pulled
-#' games replace exactly their own rows in the published table (matched on
-#' `game_identifier`, the per-game splice key the table carries) and every
-#' other game is kept as published. A game the pull returned nothing for
-#' keeps its published rows. Before any pull exists, the empty typed table
-#' is written.
-#'
-#' @param raw Raw play stats for the pulled games, or `NULL` (nothing pulled).
-#' @param play_stat_types Cleaned dimension ([clean_source()]).
-#' @param path The published parquet.
-#' @return A tibble of the published `statistic_player_play` schema.
-#' @family refresh mode
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
-#' types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
-#' path <- tempfile(fileext = ".parquet")
-#' arrow::write_parquet(splice_statistic_player_play(NULL, types, path), path)
-#' play_stats_raw <- tibble::tibble(
-#'   gameId = 401L,
-#'   season = 2025L,
-#'   week = 10L,
-#'   team = c("Alabama", "LSU"),
-#'   opponent = c("LSU", "Alabama"),
-#'   playId = "40111",
-#'   clock = data.frame(minutes = c(14L, 14L), seconds = c(31L, 31L)),
-#'   athleteId = c("101", "201"),
-#'   athleteName = c("Avery Brooks", "Cole Dupree"),
-#'   statType = c("Rush", "Tackle"),
-#'   stat = c(12L, 1L)
-#' )
-#' pulled <- unnest_clock(play_stats_raw)
-#' first <- splice_statistic_player_play(pulled, types, path)
-#' arrow::write_parquet(first, path)
-#' revised <- dplyr::mutate(pulled, stat = c(14L, 1L))
-#' splice_statistic_player_play(revised, types, path)
-#' }
-splice_statistic_player_play <- function(raw, play_stat_types, path) {
-  old <- if (file.exists(path)) {
-    arrow::read_parquet(path)
-  } else {
-    build_statistic_player_play(clean_play_stats(NULL, play_stat_types))
-  }
-  if (is.null(raw) || !nrow(raw)) {
-    return(old)
-  }
-  fresh <- build_statistic_player_play(clean_play_stats(raw, play_stat_types))
-  if (!setequal(names(fresh), names(old))) {
-    cli::cli_abort(c(
-      "Fresh play statistics do not match the published columns in {.path {path}}.",
-      "i" = "A schema change needs every pulled season re-pulled."
-    ))
-  }
-  pulled <- unique(fresh$game_identifier)
-  dplyr::bind_rows(old[!old$game_identifier %in% pulled, ], fresh[, names(old)])
 }
 
 #' Splice NFL seasons into the published player-game statistic table
@@ -1577,12 +1515,12 @@ refresh_nfl_statistic_player_game <- function(path, seasons) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' statistic_refresh_seasons("game_player_stats", "nfl_snap_counts")
+#' statistic_refresh_seasons("2025", "game_player_stats", "nfl_snap_counts")
 #' }
 statistic_refresh_seasons <- function(
+  spec,
   college_source,
   nfl_source,
-  spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
   date = Sys.Date()
 ) {
   sort(unique(c(

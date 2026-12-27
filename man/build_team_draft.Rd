@@ -4,27 +4,31 @@
 \alias{build_team_draft}
 \title{Draft output per team, final college season, and position group}
 \usage{
-build_team_draft(cohort, team_season)
+build_team_draft(exits, team_season)
 }
 \arguments{
-\item{cohort}{Output of \code{\link[=build_exit_cohort]{build_exit_cohort()}}.}
+\item{exits}{Lazy output of \code{\link[=build_exit_cohort]{build_exit_cohort()}}.}
 
-\item{team_season}{Output of \code{\link[=build_team_season]{build_team_season()}}.}
+\item{team_season}{Lazy output of \code{\link[=build_team_season]{build_team_season()}}.}
 }
 \value{
-A tibble, one row per \verb{(team, season, position_group)} where a
+A lazy table, one row per \verb{(team, season, position_group)} where a
 player's college career ended, with the team's conference and tier and the
 counts \code{n_exits}, \code{n_eligible}, \code{n_drafted}, \code{n_round1} and \code{n_udfa}.
 }
 \description{
 Aggregates \code{\link[=build_exit_cohort]{build_exit_cohort()}} to the team whose roster the player left, in
 the season they left it, with that season's conference and tier from
-\code{\link[=build_team_season]{build_team_season()}}. Rates are \code{n_drafted / n_eligible}.
+\code{\link[=build_team_season]{build_team_season()}}. Rates are \code{n_drafted / n_eligible}. One dbplyr
+implementation (decision 0081).
 }
 \examples{
 \dontrun{
-td <- build_team_draft(load_fixture("exits"), load_fixture("team_season"))
-td[c("team", "season", "position_group", "n_exits", "n_drafted", "n_udfa")]
+compute_derived(
+  build_team_draft,
+  exits = load_fixture("exits"),
+  team_season = load_fixture("team_season")
+)
 }
 }
 \seealso{
@@ -68,6 +72,7 @@ Other features stage:
 \code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=playoff_teams]{playoff_teams()}},
 \code{\link[=reused_ids]{reused_ids()}},
+\code{\link[=reused_players]{reused_players()}},
 \code{\link[=roster_transfers]{roster_transfers()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=season_stat_features]{season_stat_features()}},

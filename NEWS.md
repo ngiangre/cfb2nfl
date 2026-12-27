@@ -1,5 +1,18 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- One implementation of each derived table (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274); decision
+  [0081](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0081-one-implementation-derived-tables.md)).
+  `career_summary`, `team_season`, `team_draft` and `roster_enrolled` are each
+  one dbplyr function; the pipeline runs it with `compute_derived()` and the
+  DuckDB bundle renders the same code as a view with `create_semantic_view()`.
+  Removed: the hand-written `sql_*()` builders, `drop_pre_enrollment()`,
+  `pre_enrollment_seasons()`, `refresh_enabled()`, `play_stats_enabled()`,
+  `splice_play_stats()` and `splice_statistic_player_play()`. Refresh settings
+  are read once by `refresh_config()` in `_targets.R` and passed as arguments;
+  `splice_games()` replaces the two per-game splices. `dbplyr` moves to
+  Imports. Parquet files, contracts and the three tables are unchanged.
+
 - Sources are spec-driven (issue
   [#274](https://github.com/ngiangre/cfb2nfl/issues/274); decision
   [0080](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0080-spec-driven-sources.md)).

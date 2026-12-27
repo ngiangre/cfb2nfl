@@ -441,3 +441,29 @@ with `CFB2NFL_DATA_TOKEN` and fork PRs skip those tests. Republish it with
 changes. `test-examples.R` runs 602 pages in about 74 s locally, so the "under
 30 s" criterion is not yet met. A committed `fixture.duckdb` is replaced by
 `fixture_duckdb()`, built per session.
+
+## F30 slice 4 inventory
+
+Derived views (R builder vs SQL builder):
+
+| View | R builder | Target (`_targets.R`) | SQL builder (`R/semantic_views.R`) | SQL `requires` |
+|------|-----------|-----------------------|------------------------------------|----------------|
+| `career_summary` | `build_career_summary(roster_enrolled)` in `R/features.R` | `career` (1604) | `sql_career_summary()` | fact_membership_season, dimension_organization, statistic_player_season, recruiting |
+| `team_season` | `build_team_season(roster_enrolled, games_joined, tiers, player_season, coaches)` in `R/teams.R` | `team_season` (1633) | `sql_team_season()` (shares `sql_team_season_ctes()`) | the above plus fact_game, fact_team_game, fact_organization_membership |
+| `team_draft` | `build_team_draft(exits, team_season)` in `R/teams.R` | `team_draft` (1652) | `sql_team_draft()` | the above plus picks, outcomes |
+
+Callers of the R builders: targets `career`, `team_season`, `team_draft`; `career` feeds `outcomes_backbone()`, `career_end_status()`, `transfer_rate()`, `contract_career_summary()` and the explorer builders. Tests: `test-features.R` (5 uses), `test-teams.R` (6), `test-dict-derived.R` (5), `test-semantic-views.R` (parity). SQL is used by `semantic_views()` in `build_duckdb()` and `R/fixtures.R`.
+
+Input mismatch to resolve before deleting either side: the R builders read `roster_enrolled` (pre-enrollment seasons dropped, `drop_pre_enrollment()`), while the SQL reads `fact_membership_season` directly. Parity holds on fixtures only. `team_draft` needs R-built `exits` (`build_exit_cohort()`), and SQL `team_draft` reads `picks` and `outcomes`, so `outcomes` is a dependency in SQL but `career` is upstream of `outcomes` (a cycle risk for a SQL-only `career`).
+
+Environment reads in `R/` (non-doc): `R/refresh.R` 7 (`CFB2NFL_REFRESH_SEASONS` x5 as argument defaults at 186, 298, 333, 359, 1248, 1585; `CFB2NFL_REFRESH` 877; `CFB2NFL_PLAYS_STATS` 1250); `R/ingest.R` 2 (`CFBD_API_KEY` 58, `CFB2NFL_CALL_LOG` 116); `R/release.R` 2 (`CFB2NFL_DATA_REPO`, `CFB2NFL_DATA_TOKEN`); `R/card.R` 1 (`CFB2NFL_ROOT`); `R/app_data.R` 1 (`CFB2NFL_DB`); `R/mod_table_browser.R` 2 (`DT_DEBUG*`, debug only). Scripts: `data-raw/` reads `CFBD_API_KEY`, `GITHUB_PAT`, `CFB2NFL_FIXTURE_DATA`, `CFB2NFL_CALL_LOG`. Only the `refresh.R` group is in scope for step 5.
+
+### Slice 4 results
+
+Decision 0081 is accepted. Functions in `R/`: 628 on `main`, 620 on the
+branch (same grep count). Slice 3 oracle: 0 parquet and 0 contract
+differences. Slice 4 oracle: `career`, `team_season` and `team_draft` row
+counts and content unchanged, as targets and as views. Cold build time was
+not remeasured. A track-mode `tar_make()` made 0 CFBD calls; the two
+`/roster` and `/teams` log entries came from `test-ingest.R`, which calls
+`cfbd_log_call()` while the call log variable was set.

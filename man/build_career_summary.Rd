@@ -7,16 +7,16 @@
 build_career_summary(roster, max_span = 7L)
 }
 \arguments{
-\item{roster}{Cleaned roster from \code{\link[=clean_roster]{clean_roster()}} with \code{playerId}, \code{season},
-\code{team}.}
+\item{roster}{A lazy table of the enrolled roster with \code{playerId}, \code{season}
+and \code{team}.}
 
 \item{max_span}{Maximum plausible career span in seasons (see
 \code{\link[=reused_ids]{reused_ids()}}).}
 }
 \value{
-A tibble, one row per \code{playerId} (reused ids excluded): \code{seasons},
-\code{first_season}, \code{last_season}, \code{teams}, \code{gap_seasons} and \code{transfers}
-(distinct teams minus one).
+A lazy table, one row per \code{playerId} (reused ids excluded), ordered
+by \code{playerId}: \code{seasons}, \code{first_season}, \code{last_season}, \code{teams},
+\code{gap_seasons} and \code{transfers} (distinct teams minus one).
 }
 \description{
 Collapses the roster player-season grain (question 4 of the Explore plan) to
@@ -28,10 +28,15 @@ backbone so it includes no-stat seasons, unlike \code{statistic_player_season}.
 \details{
 Ids whose roster span exceeds \code{max_span} are excluded: a span that long is
 CFBD id reuse across distinct individuals, not one career (decision 0022).
+
+The one implementation of the \code{career} target and the \code{career_summary}
+DuckDB view (decision 0081): it takes a lazy table and returns a lazy
+table. Run it on data frames with \code{\link[=compute_derived]{compute_derived()}}. Missing teams do
+not count towards \code{teams} (SQL \code{COUNT(DISTINCT)}).
 }
 \examples{
 \dontrun{
-build_career_summary(load_fixture("roster"))
+compute_derived(build_career_summary, roster = load_fixture("roster"))
 # A player's two schools count as one transfer.
 }
 }
@@ -76,6 +81,7 @@ Other features stage:
 \code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=playoff_teams]{playoff_teams()}},
 \code{\link[=reused_ids]{reused_ids()}},
+\code{\link[=reused_players]{reused_players()}},
 \code{\link[=roster_transfers]{roster_transfers()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=season_stat_features]{season_stat_features()}},

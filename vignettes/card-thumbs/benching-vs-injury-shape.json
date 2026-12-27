@@ -1,6 +1,6 @@
 {
   "id": "benching-vs-injury-shape",
-  "release": "2026-12-07",
+  "release": "2026-12-20",
   "code_hash": "2ea6190078c7b1203d9e805528f5f65a",
   "functions": {
     "absence_runs": "26b642a982be77f75dc5e5310e576549",
@@ -18,7 +18,7 @@
     "pct": "3413c026fc8c907293b2fb1d96080440",
     "player_appearance_sequence": "99e525442d3ee8eb7546ae0d0525cdb4",
     "player_season_universe": "20aa0b7c1de22730fb6581dd5fe977ae",
-    "position_group": "de1b9b6a91b68be633ab4e56c4f6597e",
+    "position_group": "a13592ebddb8398e38c867fba4043a8d",
     "register_game_readers": "64461da4654b4bc4d37b0bf1c894c408",
     "register_membership_readers": "4bf162f944e9e9d2a2df736e1a12a10e",
     "stat_taxonomy": "cfb0e698b120262a1fe86015d37379f4",

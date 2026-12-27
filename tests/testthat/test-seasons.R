@@ -73,11 +73,6 @@ test_that("an unset or empty selector is the full window to the current season",
     refresh_seasons("", source = "recruiting", date = d),
     2010:2026
   )
-  # The env var is read when the spec is not given.
-  withr::with_envvar(
-    c(CFB2NFL_REFRESH_SEASONS = NA),
-    expect_identical(refresh_seasons(source = "games", date = d), 2010:2026)
-  )
 })
 
 test_that("the selector accepts current, a single year, a range and a list", {
@@ -571,21 +566,26 @@ test_that("required_seasons stops before each source's current season", {
 })
 
 test_that("splice_nfl_play keeps the published table when no NFL season is selected", {
-  withr::local_envvar(CFB2NFL_REFRESH_SEASONS = "2015")
   expect_null(splice_nfl_play(
     tibble::tibble(),
     identity,
     "nfl_pbp",
-    tempfile(fileext = ".parquet")
+    tempfile(fileext = ".parquet"),
+    spec = "2015"
   ))
 })
 
 test_that("splice_nfl_play rebuilds on the full NFL window", {
-  withr::local_envvar(CFB2NFL_REFRESH_SEASONS = "")
   fresh <- tibble::tibble(season = 2022:2026, x = 1:5)
   # Full window: no published file needed, the fresh table is the table.
   expect_identical(
-    splice_nfl_play(fresh, identity, "nfl_pbp", tempfile(fileext = ".parquet")),
+    splice_nfl_play(
+      fresh,
+      identity,
+      "nfl_pbp",
+      tempfile(fileext = ".parquet"),
+      ""
+    ),
     fresh
   )
 })

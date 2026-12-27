@@ -4,7 +4,7 @@
 \alias{splice_nfl_play}
 \title{Splice a play-level NFL source into its published table}
 \usage{
-splice_nfl_play(raw, clean, source, path)
+splice_nfl_play(raw, clean, source, path, spec)
 }
 \arguments{
 \item{raw}{The pulled rows (\code{NULL} when nothing was pulled).}
@@ -14,11 +14,13 @@ splice_nfl_play(raw, clean, source, path)
 \item{source}{The source name (one of \code{nfl_play_sources}).}
 
 \item{path}{The published parquet.}
+
+\item{spec}{The seasons selector (\code{refresh_config()$seasons}).}
 }
 \value{
 The cleaned table to publish: the published rows of unselected
 seasons plus \code{clean(raw)} for the selected ones (\code{\link[=splice_seasons]{splice_seasons()}}), or
-\code{NULL} when \code{CFB2NFL_REFRESH_SEASONS} names no NFL season.
+\code{NULL} when \code{spec} names no NFL season.
 }
 \description{
 The \verb{*_file} build for the play-level NFL tables: clean the pulled rows and
@@ -44,15 +46,9 @@ pulled <- tibble::tibble(
   play_id = c(2L, 3L),
   epa = c(-0.2, 1.1)
 )
-withr::with_envvar(
-  c(CFB2NFL_REFRESH_SEASONS = "2025"),
-  splice_nfl_play(pulled, clean = identity, source = "nfl_pbp", path = path)
-)
+splice_nfl_play(pulled, identity, "nfl_pbp", path, spec = "2025")
 # A college-only backfill leaves the NFL table as published.
-withr::with_envvar(
-  c(CFB2NFL_REFRESH_SEASONS = "2015"),
-  splice_nfl_play(pulled, clean = identity, source = "nfl_pbp", path = path)
-)
+splice_nfl_play(pulled, identity, "nfl_pbp", path, spec = "2015")
 }
 }
 \seealso{
@@ -69,9 +65,8 @@ Other refresh mode:
 \code{\link[=nfl_refresh_seasons]{nfl_refresh_seasons()}},
 \code{\link[=parquet_asset]{parquet_asset()}},
 \code{\link[=parse_season_token]{parse_season_token()}},
-\code{\link[=play_stats_enabled]{play_stats_enabled()}},
 \code{\link[=play_stats_games_to_pull]{play_stats_games_to_pull()}},
-\code{\link[=refresh_enabled]{refresh_enabled()}},
+\code{\link[=refresh_config]{refresh_config()}},
 \code{\link[=refresh_is_full]{refresh_is_full()}},
 \code{\link[=refresh_nfl_statistic_player_game]{refresh_nfl_statistic_player_game()}},
 \code{\link[=refresh_season_for]{refresh_season_for()}},
@@ -83,9 +78,8 @@ Other refresh mode:
 \code{\link[=splice_fact_membership_week]{splice_fact_membership_week()}},
 \code{\link[=splice_fact_play]{splice_fact_play()}},
 \code{\link[=splice_game_facts]{splice_game_facts()}},
-\code{\link[=splice_play_stats]{splice_play_stats()}},
+\code{\link[=splice_games]{splice_games()}},
 \code{\link[=splice_seasons]{splice_seasons()}},
-\code{\link[=splice_statistic_player_play]{splice_statistic_player_play()}},
 \code{\link[=statistic_refresh_seasons]{statistic_refresh_seasons()}}
 }
 \concept{refresh mode}

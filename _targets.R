@@ -17,6 +17,10 @@ tar_option_set(
 # Load all package functions (R/).
 targets::tar_source()
 
+# The refresh switches are read from the environment once, here; every target
+# below takes them as arguments (decision 0034).
+refresh <- refresh_config()
+
 list(
   # Plain published tables (raw_<name>, <name>_file, <name>) come from their
   # spec in inst/sources.yml (decision 0080); targets accepts the nested list.
@@ -44,23 +48,23 @@ list(
   # data workflows, which invalidate the ingest targets before running.
   tar_target(
     raw_coaches,
-    if (refresh_enabled()) ingest_source(source_spec_list$coaches)
+    if (refresh$enabled) ingest_source(source_spec_list$coaches)
   ),
   tar_target(
     raw_roster,
-    if (refresh_enabled()) {
+    if (refresh$enabled) {
       ingest_source(
         source_spec_list$roster,
-        refresh_seasons(source = "roster")
+        refresh_seasons(refresh$seasons, "roster")
       )
     }
   ),
   tar_target(
     raw_recruiting,
-    if (refresh_enabled()) {
+    if (refresh$enabled) {
       ingest_source(
         source_spec_list$recruiting,
-        refresh_seasons(source = "recruiting")
+        refresh_seasons(refresh$seasons, "recruiting")
       )
     }
   ),
@@ -73,7 +77,7 @@ list(
   tar_target(
     games_grid,
     tidyr::expand_grid(
-      season = refresh_seasons(source = "games"),
+      season = refresh_seasons(refresh$seasons, "games"),
       seasonType = c("regular", "postseason")
     )
   ),
@@ -82,14 +86,14 @@ list(
   # full-table shape for everything downstream (decision 0029).
   tar_target(
     raw_games_chunk,
-    if (refresh_enabled()) {
+    if (refresh$enabled) {
       ingest_games_chunk(games_grid$season, games_grid$seasonType)
     },
     pattern = map(games_grid)
   ),
   tar_target(
     raw_games,
-    if (refresh_enabled()) dplyr::bind_rows(raw_games_chunk)
+    if (refresh$enabled) dplyr::bind_rows(raw_games_chunk)
   ),
   # The week grid comes from fact_game (built from the fresh games in refresh
   # mode, the published parquet in track mode), so the stats ingests never re-pull
@@ -98,11 +102,11 @@ list(
   # in-season run skips the scheduled-but-unplayed weeks.
   tar_target(
     week_grid,
-    build_week_grid(fact_game, refresh_seasons(source = "games"))
+    build_week_grid(fact_game, refresh_seasons(refresh$seasons, "games"))
   ),
   tar_target(
     raw_game_team_stats_chunk,
-    if (refresh_enabled()) {
+    if (refresh$enabled) {
       ingest_game_team_stats_chunk(
         week_grid$season,
         week_grid$week,
@@ -113,11 +117,11 @@ list(
   ),
   tar_target(
     raw_game_team_stats,
-    if (refresh_enabled()) dplyr::bind_rows(raw_game_team_stats_chunk)
+    if (refresh$enabled) dplyr::bind_rows(raw_game_team_stats_chunk)
   ),
   tar_target(
     raw_game_player_stats_chunk,
-    if (refresh_enabled()) {
+    if (refresh$enabled) {
       ingest_game_player_stats_chunk(
         week_grid$season,
         week_grid$week,
@@ -128,33 +132,33 @@ list(
   ),
   tar_target(
     raw_game_player_stats,
-    if (refresh_enabled()) dplyr::bind_rows(raw_game_player_stats_chunk)
+    if (refresh$enabled) dplyr::bind_rows(raw_game_player_stats_chunk)
   ),
   # Play-by-play (decision 0031). /plays is one call per played week, mapped
   # over the same week grid as the game stats; the two dimensions are one call
   # each. /plays/stats is one call per GAME (~1,700 a season), branched by
   # season with the games looped inside the chunk. The current season pulls
   # only new games plus a one-week re-pull (decision 0045); a past season only
-  # with CFB2NFL_PLAYS_STATS (see play_stats_enabled()).
+  # with CFB2NFL_PLAYS_STATS (see refresh$backfill).
   tar_target(
     raw_plays_chunk,
-    if (refresh_enabled()) {
+    if (refresh$enabled) {
       ingest_plays_chunk(week_grid$season, week_grid$week, week_grid$seasonType)
     },
     pattern = map(week_grid)
   ),
   tar_target(
     raw_plays,
-    if (refresh_enabled()) dplyr::bind_rows(raw_plays_chunk)
+    if (refresh$enabled) dplyr::bind_rows(raw_plays_chunk)
   ),
-  tar_target(play_stats_grid, refresh_seasons(source = "play_stats")),
+  tar_target(play_stats_grid, refresh_seasons(refresh$seasons, "play_stats")),
   # The games to pull come from fact_play, so only games CFBD has
   # play-by-play for are queried, minus those already published (read from
   # the downloaded play_stats.parquet, decision 0045).
   tar_target(plays_games, play_games(fact_play)),
   tar_target(
     raw_play_stats_chunk,
-    if (refresh_enabled()) {
+    if (refresh$enabled) {
       path <- "data/statistic_player_play.parquet"
       published <- if (file.exists(path)) {
         arrow::read_parquet(
@@ -166,7 +170,7 @@ list(
         play_stats_grid,
         plays_games,
         published_ids = published,
-        backfill = play_stats_enabled()
+        backfill = refresh$backfill
       )
       if (length(ids)) ingest_play_stats_chunk(ids)
     },
@@ -174,12 +178,12 @@ list(
   ),
   tar_target(
     raw_play_stats,
-    if (refresh_enabled()) dplyr::bind_rows(raw_play_stats_chunk)
+    if (refresh$enabled) dplyr::bind_rows(raw_play_stats_chunk)
   ),
   # NFL outcomes via nflverse (decision 0014); no CFBD key required to ingest.
   tar_target(
     raw_nfl_rosters,
-    if (refresh_enabled()) ingest_source(source_spec_list$nfl_rosters)
+    if (refresh$enabled) ingest_source(source_spec_list$nfl_rosters)
   ),
   # Play-level NFL tables (feature F23): nflverse, no CFBD calls, 2022 on.
   # They follow the seasons selector inside their own window; a selector with
@@ -187,8 +191,8 @@ list(
   # published tables are kept (nfl_refresh_seasons()).
   tar_target(
     raw_nfl_pbp,
-    if (refresh_enabled()) {
-      seasons <- nfl_refresh_seasons(source = "nfl_pbp")
+    if (refresh$enabled) {
+      seasons <- nfl_refresh_seasons(refresh$seasons, "nfl_pbp")
       if (length(seasons)) {
         ingest_source(source_spec_list$nfl_pbp, seasons)
       }
@@ -196,8 +200,8 @@ list(
   ),
   tar_target(
     raw_nfl_participation,
-    if (refresh_enabled()) {
-      seasons <- nfl_refresh_seasons(source = "nfl_participation")
+    if (refresh$enabled) {
+      seasons <- nfl_refresh_seasons(refresh$seasons, "nfl_participation")
       if (length(seasons)) {
         ingest_source(source_spec_list$nfl_participation, seasons)
       }
@@ -205,8 +209,8 @@ list(
   ),
   tar_target(
     raw_nfl_snap_counts,
-    if (refresh_enabled()) {
-      seasons <- nfl_refresh_seasons(source = "nfl_snap_counts")
+    if (refresh$enabled) {
+      seasons <- nfl_refresh_seasons(refresh$seasons, "nfl_snap_counts")
       if (length(seasons)) {
         ingest_source(source_spec_list$nfl_snap_counts, seasons)
       }
@@ -214,8 +218,8 @@ list(
   ),
   tar_target(
     raw_nfl_rosters_weekly,
-    if (refresh_enabled()) {
-      seasons <- nfl_refresh_seasons(source = "nfl_rosters_weekly")
+    if (refresh$enabled) {
+      seasons <- nfl_refresh_seasons(refresh$seasons, "nfl_rosters_weekly")
       if (length(seasons)) {
         ingest_source(source_spec_list$nfl_rosters_weekly, seasons)
       }
@@ -228,12 +232,12 @@ list(
   # NFL Scouting Combine via nflverse (decision 0043); no CFBD calls.
   tar_target(
     raw_combine,
-    if (refresh_enabled()) ingest_source(source_spec_list$combine)
+    if (refresh$enabled) ingest_source(source_spec_list$combine)
   ),
 
   # ---- clean -> published parquet assets (decision 0018) --------------------
   # Published parquet and DuckDB base tables carry identical schemas. In
-  # refresh mode parquet_asset() cleans the freshly ingested raw and WRITES the
+  # refresh mode parquet_asset(refresh$enabled, ) cleans the freshly ingested raw and WRITES the
   # parquet; in track mode it tracks the downloaded file (no key, no re-clean).
   # The four `*_cleaned` membership sources are refresh-only intermediates;
   # their legacy-shaped targets are reconstructed from the membership facts.
@@ -243,7 +247,7 @@ list(
   # store, and each consumer reads only the columns it needs (collect_cols()).
   tar_target(
     coaches_cleaned,
-    if (refresh_enabled()) clean_coaches(raw_coaches)
+    if (refresh$enabled) clean_coaches(raw_coaches)
   ),
   tar_target(
     coaches,
@@ -251,7 +255,7 @@ list(
   ),
   tar_target(
     roster_cleaned,
-    if (refresh_enabled()) clean_roster(raw_roster)
+    if (refresh$enabled) clean_roster(raw_roster)
   ),
   tar_target(
     roster,
@@ -259,13 +263,13 @@ list(
   ),
   tar_target(
     recruiting_file,
-    parquet_asset("data/recruiting.parquet", function() {
+    parquet_asset(refresh$enabled, "data/recruiting.parquet", function() {
       splice_seasons(
         clean_recruiting(raw_recruiting),
         "data/recruiting.parquet",
         "hs_class",
-        refresh_seasons(source = "recruiting"),
-        full = refresh_is_full(source = "recruiting"),
+        refresh_seasons(refresh$seasons, "recruiting"),
+        full = refresh_is_full(refresh$seasons, "recruiting"),
         dedupe = clean_recruiting_duplicates
       )
     }),
@@ -274,13 +278,13 @@ list(
   tar_target(recruiting, arrow::read_parquet(recruiting_file)),
   tar_target(
     game_team_stats_file,
-    parquet_asset("data/game_team_stats.parquet", function() {
+    parquet_asset(refresh$enabled, "data/game_team_stats.parquet", function() {
       splice_seasons(
         clean_game_team_stats(raw_game_team_stats),
         "data/game_team_stats.parquet",
         "season",
-        refresh_seasons(source = "game_team_stats"),
-        full = refresh_is_full(source = "game_team_stats")
+        refresh_seasons(refresh$seasons, "game_team_stats"),
+        full = refresh_is_full(refresh$seasons, "game_team_stats")
       )
     }),
     format = "file"
@@ -288,15 +292,19 @@ list(
   tar_target(game_team_stats, arrow::read_parquet(game_team_stats_file)),
   tar_target(
     game_player_stats_file,
-    parquet_asset("data/game_player_stats.parquet", function() {
-      splice_seasons(
-        clean_game_player_stats(raw_game_player_stats),
-        "data/game_player_stats.parquet",
-        "season",
-        refresh_seasons(source = "game_player_stats"),
-        full = refresh_is_full(source = "game_player_stats")
-      )
-    }),
+    parquet_asset(
+      refresh$enabled,
+      "data/game_player_stats.parquet",
+      function() {
+        splice_seasons(
+          clean_game_player_stats(raw_game_player_stats),
+          "data/game_player_stats.parquet",
+          "season",
+          refresh_seasons(refresh$seasons, "game_player_stats"),
+          full = refresh_is_full(refresh$seasons, "game_player_stats")
+        )
+      }
+    ),
     format = "file"
   ),
   tar_target(
@@ -311,13 +319,14 @@ list(
   tar_target(
     game_facts_file,
     game_facts_asset(
+      refresh$enabled,
       c(
         fact_game = "data/fact_game.parquet",
         fact_team_game = "data/fact_team_game.parquet"
       ),
       function() clean_games(raw_games),
-      seasons = refresh_seasons(source = "games"),
-      full = refresh_is_full(source = "games")
+      seasons = refresh_seasons(refresh$seasons, "games"),
+      full = refresh_is_full(refresh$seasons, "games")
     ),
     format = "file"
   ),
@@ -331,14 +340,14 @@ list(
   ),
   tar_target(
     fact_play_file,
-    parquet_asset("data/fact_play.parquet", function() {
+    parquet_asset(refresh$enabled, "data/fact_play.parquet", function() {
       splice_fact_play(
         clean_plays(raw_plays, play_types),
         fact_game,
         fact_team_game,
         "data/fact_play.parquet",
-        refresh_seasons(source = "plays"),
-        full = refresh_is_full(source = "plays")
+        refresh_seasons(refresh$seasons, "plays"),
+        full = refresh_is_full(refresh$seasons, "plays")
       )
     }),
     format = "file"
@@ -355,11 +364,12 @@ list(
   # The pulled games replace their own rows; every other game is kept.
   tar_target(
     play_stats_file,
-    parquet_asset("data/play_stats.parquet", function() {
-      splice_play_stats(
+    parquet_asset(refresh$enabled, "data/play_stats.parquet", function() {
+      splice_games(
         raw_play_stats,
-        play_stat_types,
-        "data/play_stats.parquet"
+        \(x) clean_play_stats(x, play_stat_types),
+        "data/play_stats.parquet",
+        "gameId"
       )
     }),
     format = "file"
@@ -371,20 +381,22 @@ list(
   ),
   tar_target(
     nfl_rosters_cleaned,
-    if (refresh_enabled()) clean_nfl_rosters(raw_nfl_rosters)
+    if (refresh$enabled) clean_nfl_rosters(raw_nfl_rosters)
   ),
   tar_target(nfl_rosters, membership_nfl_roster(fact_membership_season)),
   # Play-level NFL tables (feature F23), spliced by season.
   tar_target(
     nfl_pbp_file,
     parquet_asset(
+      refresh$enabled,
       "data/national_football_league_play_by_play.parquet",
       function() {
         splice_nfl_play(
           raw_nfl_pbp,
           clean_nfl_pbp,
           "nfl_pbp",
-          "data/national_football_league_play_by_play.parquet"
+          "data/national_football_league_play_by_play.parquet",
+          refresh$seasons
         )
       }
     ),
@@ -398,13 +410,15 @@ list(
   tar_target(
     nfl_participation_file,
     parquet_asset(
+      refresh$enabled,
       "data/national_football_league_participation.parquet",
       function() {
         splice_nfl_play(
           raw_nfl_participation,
           clean_nfl_participation,
           "nfl_participation",
-          "data/national_football_league_participation.parquet"
+          "data/national_football_league_participation.parquet",
+          refresh$seasons
         )
       }
     ),
@@ -417,12 +431,13 @@ list(
   ),
   tar_target(
     nfl_snap_counts_file,
-    parquet_asset("data/nfl_snap_counts.parquet", function() {
+    parquet_asset(refresh$enabled, "data/nfl_snap_counts.parquet", function() {
       splice_nfl_play(
         raw_nfl_snap_counts,
         clean_nfl_snap_counts,
         "nfl_snap_counts",
-        "data/nfl_snap_counts.parquet"
+        "data/nfl_snap_counts.parquet",
+        refresh$seasons
       )
     }),
     format = "file"
@@ -435,12 +450,16 @@ list(
   tar_target(
     statistic_player_play_file,
     parquet_asset(
+      refresh$enabled,
       "data/statistic_player_play.parquet",
       function() {
-        splice_statistic_player_play(
+        splice_games(
           raw_play_stats,
-          play_stat_types,
-          "data/statistic_player_play.parquet"
+          \(x) {
+            build_statistic_player_play(clean_play_stats(x, play_stat_types))
+          },
+          "data/statistic_player_play.parquet",
+          "game_identifier"
         )
       }
     ),
@@ -454,14 +473,15 @@ list(
   tar_target(
     statistic_team_game_file,
     parquet_asset(
+      refresh$enabled,
       "data/statistic_team_game.parquet",
       function() {
         splice_seasons(
           build_statistic_team_game(game_team_stats),
           "data/statistic_team_game.parquet",
           "season",
-          refresh_seasons(source = "game_team_stats"),
-          full = refresh_is_full(source = "game_team_stats")
+          refresh_seasons(refresh$seasons, "game_team_stats"),
+          full = refresh_is_full(refresh$seasons, "game_team_stats")
         )
       }
     ),
@@ -474,9 +494,11 @@ list(
   tar_target(
     statistic_player_game_file,
     parquet_asset(
+      refresh$enabled,
       "data/statistic_player_game.parquet",
       function() {
         seasons <- statistic_refresh_seasons(
+          refresh$seasons,
           "game_player_stats",
           "nfl_snap_counts"
         )
@@ -489,7 +511,7 @@ list(
           "data/statistic_player_game.parquet",
           "season",
           seasons,
-          full = refresh_is_full(source = "game_player_stats"),
+          full = refresh_is_full(refresh$seasons, "game_player_stats"),
           within = "league"
         )
       }
@@ -507,7 +529,7 @@ list(
   # file by path, not by target, to keep the NFL edge out of the graph.
   tar_target(
     statistic_player_season_college,
-    if (refresh_enabled()) {
+    if (refresh$enabled) {
       build_statistic_player_season_college(
         player_stats,
         dimension_organization
@@ -522,9 +544,11 @@ list(
   tar_target(
     statistic_player_season_file,
     parquet_asset(
+      refresh$enabled,
       "data/statistic_player_season.parquet",
       function() {
         seasons <- statistic_refresh_seasons(
+          refresh$seasons,
           "player_stats",
           "nfl_player_stats"
         )
@@ -538,7 +562,7 @@ list(
           "data/statistic_player_season.parquet",
           "season",
           seasons,
-          full = refresh_is_full(source = "player_stats"),
+          full = refresh_is_full(refresh$seasons, "player_stats"),
           within = "league"
         )
       }
@@ -552,6 +576,7 @@ list(
   tar_target(
     statistic_team_season_file,
     parquet_asset(
+      refresh$enabled,
       "data/statistic_team_season.parquet",
       function() build_statistic_team_season(fact_membership_season)
     ),
@@ -564,6 +589,7 @@ list(
   tar_target(
     statistic_player_career_file,
     parquet_asset(
+      refresh$enabled,
       "data/statistic_player_career.parquet",
       function() build_statistic_player_career(nfl_draft_picks)
     ),
@@ -580,10 +606,9 @@ list(
   # the combine source. The sources stay published raw tables.
   tar_target(
     fact_assessment_file,
-    parquet_asset(
-      "data/fact_assessment.parquet",
-      function() build_fact_assessment(recruiting, combine, picks)
-    ),
+    parquet_asset(refresh$enabled, "data/fact_assessment.parquet", function() {
+      build_fact_assessment(recruiting, combine, picks)
+    }),
     format = "file"
   ),
   tar_target(
@@ -592,7 +617,7 @@ list(
   ),
   tar_target(
     nfl_rosters_weekly_cleaned,
-    if (refresh_enabled()) clean_nfl_rosters_weekly(raw_nfl_rosters_weekly)
+    if (refresh$enabled) clean_nfl_rosters_weekly(raw_nfl_rosters_weekly)
   ),
   tar_target(
     nfl_rosters_weekly,
@@ -604,20 +629,17 @@ list(
   # Pre-draft information: kept off the in-career model inputs.
   tar_target(
     combine_file,
-    parquet_asset(
-      "data/combine.parquet",
-      function() {
-        link_combine(
-          clean_combine(raw_combine),
-          picks,
-          statistic_player_season,
-          fact_membership_season,
-          roster,
-          nfl_draft_picks,
-          reused = reused
-        )
-      }
-    ),
+    parquet_asset(refresh$enabled, "data/combine.parquet", function() {
+      link_combine(
+        clean_combine(raw_combine),
+        picks,
+        statistic_player_season,
+        fact_membership_season,
+        roster,
+        nfl_draft_picks,
+        reused = reused
+      )
+    }),
     format = "file"
   ),
   tar_target(combine, arrow::read_parquet(combine_file)),
@@ -1075,7 +1097,7 @@ list(
       pointblank::all_passed(
         contract_schema(combine, source_spec_list$combine, stop_on_fail = FALSE)
       ) &&
-        (!refresh_enabled() || nrow(combine) == nrow(raw_combine))
+        (!refresh$enabled || nrow(combine) == nrow(raw_combine))
     }
   ),
   tar_target(
@@ -1528,11 +1550,15 @@ list(
   # a later record (issue #114); the career and outcome grain start after them.
   tar_target(
     roster_enrolled,
-    drop_pre_enrollment(
-      membership_roster(fact_membership_season, dimension_organization),
-      recruiting,
-      ps_pop,
-      reused
+    compute_derived(
+      build_roster_enrolled,
+      roster = membership_roster(
+        fact_membership_season,
+        dimension_organization
+      ),
+      recruiting = recruiting,
+      # College stat lines only, so no NFL table is upstream of the model.
+      college_stat_lines = player_stats[c("playerId", "season", "team")]
     )
   ),
   # HS recruiting ratings, name-guarded (decision 0013); kept off the model path.
@@ -1601,7 +1627,10 @@ list(
   # Career grain (Explore questions 4/5/12). A DERIVED table: bundled into the
   # DuckDB asset and documented in inst/dict like stat_taxonomy, but not
   # published as parquet; it rebuilds from roster in any mode (decision 0021).
-  tar_target(career, build_career_summary(roster_enrolled)),
+  tar_target(
+    career,
+    compute_derived(build_career_summary, roster = roster_enrolled)
+  ),
   # Player x game grain (decision 0035): one row per (playerId, gameId) with a
   # stat line; the shared base for per-game usage and opponent-adjusted
   # performance. Derived like career, not published parquet.
@@ -1630,26 +1659,32 @@ list(
   # roster team; derived like career, not published parquet.
   tar_target(
     team_season,
-    build_team_season(
-      roster_enrolled,
-      games_joined,
-      tiers,
-      player_season,
-      membership_coaches(fact_membership_season, dimension_organization)
-    )
+    compute_derived(
+      build_team_season,
+      roster = roster_enrolled,
+      fact_membership_season = fact_membership_season,
+      dimension_organization = dimension_organization,
+      college_stat_lines = player_stats[c("playerId", "season", "team")],
+      fact_game = fact_game,
+      fact_team_game = fact_team_game,
+      fact_organization_membership = fact_organization_membership
+    ) |>
+      dplyr::arrange(.data$season, .data$team)
   ),
   tar_target(
     exits,
-    build_exit_cohort(
-      roster_enrolled,
-      picks,
-      udfa_ids = unique(outcomes$playerId[
-        outcomes$outcome_signed_undrafted_free_agent_next_draft %in% TRUE
-      ]),
-      reused = reused
-    )
+    compute_derived(
+      build_exit_cohort,
+      roster = roster_enrolled,
+      picks = picks,
+      outcomes = outcomes
+    ) |>
+      dplyr::arrange(.data$playerId)
   ),
-  tar_target(team_draft, build_team_draft(exits, team_season)),
+  tar_target(
+    team_draft,
+    compute_derived(build_team_draft, exits = exits, team_season = team_season)
+  ),
   # Explorer assets (plans/explorer.md, decision 0046): slim JSON the OJS
   # page fetches at runtime, rebuilt on every tar_make() (including the
   # track-mode site build) so the page follows the weekly refresh.
@@ -2019,15 +2054,22 @@ list(
   ),
   tar_target(
     fact_membership_season_file,
-    parquet_asset("data/fact_membership_season.parquet", function() {
-      build_fact_membership_season(
-        roster_cleaned,
-        coaches_cleaned,
-        nfl_rosters_cleaned,
-        dimension_organization
-      ) |>
-        splice_fact_membership_season("data/fact_membership_season.parquet")
-    }),
+    parquet_asset(
+      refresh$enabled,
+      "data/fact_membership_season.parquet",
+      function() {
+        build_fact_membership_season(
+          roster_cleaned,
+          coaches_cleaned,
+          nfl_rosters_cleaned,
+          dimension_organization
+        ) |>
+          splice_fact_membership_season(
+            "data/fact_membership_season.parquet",
+            spec = refresh$seasons
+          )
+      }
+    ),
     format = "file"
   ),
   tar_target(
@@ -2036,16 +2078,23 @@ list(
   ),
   tar_target(
     fact_membership_week_file,
-    parquet_asset("data/fact_membership_week.parquet", function() {
-      if (is.null(nfl_rosters_weekly_cleaned)) {
-        return(NULL)
+    parquet_asset(
+      refresh$enabled,
+      "data/fact_membership_week.parquet",
+      function() {
+        if (is.null(nfl_rosters_weekly_cleaned)) {
+          return(NULL)
+        }
+        build_fact_membership_week(
+          nfl_rosters_weekly_cleaned,
+          dimension_organization
+        ) |>
+          splice_fact_membership_week(
+            "data/fact_membership_week.parquet",
+            spec = refresh$seasons
+          )
       }
-      build_fact_membership_week(
-        nfl_rosters_weekly_cleaned,
-        dimension_organization
-      ) |>
-        splice_fact_membership_week("data/fact_membership_week.parquet")
-    }),
+    ),
     format = "file"
   ),
   tar_target(
@@ -2140,24 +2189,21 @@ list(
   ),
   tar_target(
     outcomes_file,
-    parquet_asset(
-      "data/outcomes.parquet",
-      function() {
-        build_outcomes(
-          ps_pop,
-          career,
-          recruiting,
-          picks_nfl,
-          membership_nfl_roster(fact_membership_season),
-          statistic_player_season,
-          nfl_draft_picks,
-          roster = roster_enrolled,
-          team_season = team_season,
-          id_links = transfer_links,
-          declarations = declarations_linked
-        )
-      }
-    ),
+    parquet_asset(refresh$enabled, "data/outcomes.parquet", function() {
+      build_outcomes(
+        ps_pop,
+        career,
+        recruiting,
+        picks_nfl,
+        membership_nfl_roster(fact_membership_season),
+        statistic_player_season,
+        nfl_draft_picks,
+        roster = roster_enrolled,
+        team_season = team_season,
+        id_links = transfer_links,
+        declarations = declarations_linked
+      )
+    }),
     format = "file"
   ),
   tar_target(outcomes, arrow::read_parquet(outcomes_file)),
@@ -2331,7 +2377,7 @@ list(
       ),
       audit_step(
         roster_enrolled,
-        "drop_pre_enrollment",
+        "build_roster_enrolled",
         "link",
         membership_roster(fact_membership_season, dimension_organization),
         keys = c("playerId", "season"),
@@ -2714,7 +2760,7 @@ list(
     schema_history,
     {
       path <- "data/audit_history.csv"
-      if (refresh_enabled()) {
+      if (refresh$enabled) {
         update_schema_history(audit_log, path)
       } else if (file.exists(path)) {
         tibble::as_tibble(utils::read.csv(path))

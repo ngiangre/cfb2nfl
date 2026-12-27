@@ -584,7 +584,7 @@ ingest_game_player_stats_chunk <- function(year, week, season_type) {
 #                         2,000 rows), so ~1,700 calls per season
 # All share the /games family pacing and retry budget. `play_stats` is pulled
 # incrementally for the current season (new games plus a one-week re-pull,
-# decision 0045); past seasons are opt-in ([play_stats_enabled()]).
+# decision 0045); past seasons are opt-in ([refresh_config()]).
 
 #' Unnest the clock block of a /plays or /plays/stats response
 #'

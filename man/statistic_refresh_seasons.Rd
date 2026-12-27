@@ -4,19 +4,14 @@
 \alias{statistic_refresh_seasons}
 \title{Seasons a mixed-league statistic table's splice covers}
 \usage{
-statistic_refresh_seasons(
-  college_source,
-  nfl_source,
-  spec = Sys.getenv("CFB2NFL_REFRESH_SEASONS", ""),
-  date = Sys.Date()
-)
+statistic_refresh_seasons(spec, college_source, nfl_source, date = Sys.Date())
 }
 \arguments{
+\item{spec}{The seasons selector.}
+
 \item{college_source}{A CFBD source name (see \code{refresh_source_groups}).}
 
 \item{nfl_source}{An NFL source name.}
-
-\item{spec}{The seasons selector.}
 
 \item{date}{The date the windows are evaluated at.}
 }
@@ -31,7 +26,7 @@ seasons and the NFL source's seasons inside the NFL window.
 }
 \examples{
 \dontrun{
-statistic_refresh_seasons("game_player_stats", "nfl_snap_counts")
+statistic_refresh_seasons("2025", "game_player_stats", "nfl_snap_counts")
 }
 }
 \seealso{
@@ -48,9 +43,8 @@ Other refresh mode:
 \code{\link[=nfl_refresh_seasons]{nfl_refresh_seasons()}},
 \code{\link[=parquet_asset]{parquet_asset()}},
 \code{\link[=parse_season_token]{parse_season_token()}},
-\code{\link[=play_stats_enabled]{play_stats_enabled()}},
 \code{\link[=play_stats_games_to_pull]{play_stats_games_to_pull()}},
-\code{\link[=refresh_enabled]{refresh_enabled()}},
+\code{\link[=refresh_config]{refresh_config()}},
 \code{\link[=refresh_is_full]{refresh_is_full()}},
 \code{\link[=refresh_nfl_statistic_player_game]{refresh_nfl_statistic_player_game()}},
 \code{\link[=refresh_season_for]{refresh_season_for()}},
@@ -62,10 +56,9 @@ Other refresh mode:
 \code{\link[=splice_fact_membership_week]{splice_fact_membership_week()}},
 \code{\link[=splice_fact_play]{splice_fact_play()}},
 \code{\link[=splice_game_facts]{splice_game_facts()}},
+\code{\link[=splice_games]{splice_games()}},
 \code{\link[=splice_nfl_play]{splice_nfl_play()}},
-\code{\link[=splice_play_stats]{splice_play_stats()}},
-\code{\link[=splice_seasons]{splice_seasons()}},
-\code{\link[=splice_statistic_player_play]{splice_statistic_player_play()}}
+\code{\link[=splice_seasons]{splice_seasons()}}
 }
 \concept{refresh mode}
 \keyword{internal}

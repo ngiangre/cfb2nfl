@@ -170,9 +170,11 @@ test_that("splice_game_facts returns the checked fresh pair on a full refresh", 
 test_that("game_facts_asset splices, stages both writes and leaves no temp file", {
   skip_without_games()
   w <- splice_world(withr::local_tempdir())
-  withr::local_envvar(CFB2NFL_REFRESH = "true")
   g <- fresh_games(w)
-  expect_equal(game_facts_asset(w$paths, g, seasons = w$selected), w$paths)
+  expect_equal(
+    game_facts_asset(TRUE, w$paths, g, seasons = w$selected),
+    w$paths
+  )
   w2 <- splice_world(withr::local_tempdir())
   expected <- splice_game_facts(
     build_fact_game(g),
@@ -195,12 +197,11 @@ test_that("game_facts_asset splices, stages both writes and leaves no temp file"
 test_that("a failed game splice leaves both published facts untouched", {
   skip_without_games()
   w <- splice_world(withr::local_tempdir())
-  withr::local_envvar(CFB2NFL_REFRESH = "true")
   before <- md5(w$paths)
   first <- w$games$id[w$games$season == w$selected][1]
   truncated <- fresh_games(w, keep = w$games$id == first)
   expect_error(
-    game_facts_asset(w$paths, truncated, seasons = w$selected),
+    game_facts_asset(TRUE, w$paths, truncated, seasons = w$selected),
     "shrank"
   )
   expect_equal(md5(w$paths), before)
@@ -210,11 +211,11 @@ test_that("a failed game splice leaves both published facts untouched", {
 test_that("game_facts_asset keeps the published pair for an empty selector", {
   skip_without_games()
   w <- splice_world(withr::local_tempdir())
-  withr::local_envvar(CFB2NFL_REFRESH = "true")
   before <- md5(w$paths)
   stop_if_called <- function() stop("fresh games must not be built")
   expect_equal(
     game_facts_asset(
+      TRUE,
       w$paths,
       stop_if_called,
       seasons = integer(),
@@ -226,6 +227,7 @@ test_that("game_facts_asset keeps the published pair for an empty selector", {
   unlink(w$paths[["fact_game"]])
   expect_error(
     game_facts_asset(
+      TRUE,
       w$paths,
       stop_if_called,
       seasons = integer(),
@@ -244,8 +246,7 @@ test_that("a full game refresh rebuilds both facts without published files", {
   )
   games <- load_fixture("games")
   seasons <- sort(unique(games$season))
-  withr::local_envvar(CFB2NFL_REFRESH = "true")
-  game_facts_asset(paths, games, seasons = seasons, full = TRUE)
+  game_facts_asset(TRUE, paths, games, seasons = seasons, full = TRUE)
   expect_equal(
     arrow::read_parquet(paths[["fact_game"]]),
     build_fact_game(games)
@@ -253,7 +254,7 @@ test_that("a full game refresh rebuilds both facts without published files", {
   # A season-scoped refresh with nothing published is refused.
   unlink(paths)
   expect_error(
-    game_facts_asset(paths, games, seasons = seasons[1], full = FALSE),
+    game_facts_asset(TRUE, paths, games, seasons = seasons[1], full = FALSE),
     "published"
   )
   expect_false(any(file.exists(paths)))

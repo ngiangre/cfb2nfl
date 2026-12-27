@@ -178,27 +178,55 @@ test_that("clean_play_stats types the schema; NULL gives the empty table", {
   expect_type(empty$athleteId, "character")
 })
 
-test_that("splice_play_stats replaces pulled games and keeps the rest", {
+test_that("splice_games replaces pulled games and keeps the rest", {
   types <- mk_play_stat_types()
+  build <- \(x) clean_play_stats(x, types)
   path <- withr::local_tempfile(fileext = ".parquet")
   # Nothing pulled, nothing published: the empty typed table.
-  seeded <- splice_play_stats(NULL, types, path)
+  seeded <- splice_games(NULL, build, path, "gameId")
   expect_equal(nrow(seeded), 0L)
   arrow::write_parquet(seeded, path)
   # A pulled game is added.
   raw <- unnest_clock(mk_play_stats_raw())
-  pulled <- splice_play_stats(raw, types, path)
+  pulled <- splice_games(raw, build, path, "gameId")
   expect_equal(nrow(pulled), 2L)
   arrow::write_parquet(pulled, path)
   # Not pulled (or an empty pull): the published file is kept as is.
-  expect_equal(nrow(splice_play_stats(NULL, types, path)), 2L)
-  expect_equal(nrow(splice_play_stats(tibble::tibble(), types, path)), 2L)
+  expect_equal(nrow(splice_games(NULL, build, path, "gameId")), 2L)
+  expect_equal(nrow(splice_games(tibble::tibble(), build, path, "gameId")), 2L)
   # A new game is appended; a re-pulled game replaces its own rows.
   other <- dplyr::mutate(raw, gameId = 402L, playId = "40210")
   revised <- dplyr::mutate(raw, stat = c(12L, 1L))
-  out <- splice_play_stats(dplyr::bind_rows(revised, other), types, path)
+  out <- splice_games(dplyr::bind_rows(revised, other), build, path, "gameId")
   expect_equal(nrow(out), 4L)
   expect_equal(out$stat[out$gameId == 401L], c(12, 1))
+})
+
+test_that("splice_games keys on the named column and refuses a schema change", {
+  path <- withr::local_tempfile(fileext = ".parquet")
+  build <- \(x) {
+    x %||% tibble::tibble(game_identifier = integer(), v = integer())
+  }
+  arrow::write_parquet(
+    tibble::tibble(game_identifier = 1:2, v = c(10L, 20L)),
+    path
+  )
+  out <- splice_games(
+    tibble::tibble(game_identifier = 2L, v = 99L),
+    build,
+    path,
+    "game_identifier"
+  )
+  expect_equal(out$v[order(out$game_identifier)], c(10L, 99L))
+  expect_error(
+    splice_games(
+      tibble::tibble(game_identifier = 2L, w = 1L),
+      build,
+      path,
+      "game_identifier"
+    ),
+    "do not match"
+  )
 })
 
 test_that("play_stats_games_to_pull: new games now, past on demand", {
@@ -234,12 +262,13 @@ test_that("play_stats_games_to_pull: new games now, past on demand", {
   )
 })
 
-test_that("play_stats_enabled is opt-in and refuses the full window", {
-  withr::local_envvar(CFB2NFL_PLAYS_STATS = NA)
-  expect_false(play_stats_enabled(""))
-  withr::local_envvar(CFB2NFL_PLAYS_STATS = "true")
-  expect_error(play_stats_enabled(""), "full season window")
-  expect_true(play_stats_enabled("2025"))
+test_that("refresh_config is opt-in and refuses a full-window backfill", {
+  expect_false(refresh_config("true", "", "false")$backfill)
+  expect_false(refresh_config("false", "", "true")$backfill)
+  expect_error(refresh_config("true", "", "true"), "full season window")
+  expect_true(refresh_config("true", "2025", "true")$backfill)
+  expect_true(refresh_config("TRUE")$enabled)
+  expect_false(refresh_config("false")$enabled)
 })
 
 test_that("contract_play_stats passes when empty and guards the pull", {

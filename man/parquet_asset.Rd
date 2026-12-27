@@ -4,9 +4,11 @@
 \alias{parquet_asset}
 \title{Materialize (in refresh mode) or track a parquet data asset}
 \usage{
-parquet_asset(path, build)
+parquet_asset(enabled, path, build)
 }
 \arguments{
+\item{enabled}{Is this a refresh run (\code{\link[=refresh_config]{refresh_config()}})?}
+
 \item{path}{Destination parquet path.}
 
 \item{build}{A zero-argument function returning the table to write (e.g. an
@@ -22,7 +24,7 @@ it errors.
 }
 \description{
 The pipeline's ingest targets call this (decision 0017). In \strong{refresh mode}
-(\code{\link[=refresh_enabled]{refresh_enabled()}}) it calls \code{build()} and writes the result to \code{path}; in
+(\code{enabled}) it calls \code{build()} and writes the result to \code{path}; in
 \strong{track mode} (the default) it assumes \code{path} already exists — committed, or
 downloaded from the \code{data-latest} release — and simply returns it, so the DAG
 runs with no API key. Returned so a \code{format = "file"} target can track it.
@@ -32,10 +34,10 @@ runs with no API key. Returned so a \code{format = "file"} target can track it.
 path <- tempfile(fileext = ".parquet")
 build <- function() tibble::tibble(team = c("Georgia", "Troy"))
 # Refresh mode builds and writes the table.
-withr::with_envvar(c(CFB2NFL_REFRESH = "true"), parquet_asset(path, build))
+parquet_asset(TRUE, path, build)
 arrow::read_parquet(path)
 # Track mode only checks the file is there; build() is never called.
-withr::with_envvar(c(CFB2NFL_REFRESH = NA), parquet_asset(path, stop))
+parquet_asset(FALSE, path, stop)
 }
 }
 \seealso{
@@ -51,9 +53,8 @@ Other refresh mode:
 \code{\link[=nfl_refresh_is_full]{nfl_refresh_is_full()}},
 \code{\link[=nfl_refresh_seasons]{nfl_refresh_seasons()}},
 \code{\link[=parse_season_token]{parse_season_token()}},
-\code{\link[=play_stats_enabled]{play_stats_enabled()}},
 \code{\link[=play_stats_games_to_pull]{play_stats_games_to_pull()}},
-\code{\link[=refresh_enabled]{refresh_enabled()}},
+\code{\link[=refresh_config]{refresh_config()}},
 \code{\link[=refresh_is_full]{refresh_is_full()}},
 \code{\link[=refresh_nfl_statistic_player_game]{refresh_nfl_statistic_player_game()}},
 \code{\link[=refresh_season_for]{refresh_season_for()}},
@@ -65,10 +66,9 @@ Other refresh mode:
 \code{\link[=splice_fact_membership_week]{splice_fact_membership_week()}},
 \code{\link[=splice_fact_play]{splice_fact_play()}},
 \code{\link[=splice_game_facts]{splice_game_facts()}},
+\code{\link[=splice_games]{splice_games()}},
 \code{\link[=splice_nfl_play]{splice_nfl_play()}},
-\code{\link[=splice_play_stats]{splice_play_stats()}},
 \code{\link[=splice_seasons]{splice_seasons()}},
-\code{\link[=splice_statistic_player_play]{splice_statistic_player_play()}},
 \code{\link[=statistic_refresh_seasons]{statistic_refresh_seasons()}}
 }
 \concept{refresh mode}

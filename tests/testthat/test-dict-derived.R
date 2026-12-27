@@ -39,7 +39,10 @@ test_that("build_career_summary dict matches build_career_summary() output schem
     season = c(2015L, 2016L, 2015L),
     team = c("Alpha", "Beta", "Alpha")
   )
-  check_dict("career_summary", build_career_summary(roster))
+  check_dict(
+    "career_summary",
+    compute_derived(build_career_summary, roster = roster)
+  )
 })
 
 test_that("player_season_changes dict matches add_change_features() output schema", {
@@ -123,28 +126,22 @@ test_that("team_season dict matches build_team_season() output schema", {
   f <- team_fixture_dict()
   check_dict(
     "team_season",
-    build_team_season(f$roster, f$games, f$tiers, f$player_season, f$coaches)
+    run_team_season(f)
   )
 })
 
 test_that("team_draft dict matches build_team_draft() output schema", {
   skip_if_not_installed("yaml")
   f <- team_fixture_dict()
-  ts <- build_team_season(
+  ts <- run_team_season(f)
+  cohort <- run_exits(
     f$roster,
-    f$games,
-    f$tiers,
-    f$player_season,
-    f$coaches
+    tibble::tibble(playerId = "1", year = 2020L, round = 1L)
   )
-  cohort <- build_exit_cohort(
-    f$roster,
-    tibble::tibble(playerId = "1", year = 2020L, round = 1L),
-    udfa_ids = character(),
-    reused = character(),
-    last_roster_season = 2020L
+  check_dict(
+    "team_draft",
+    compute_derived(build_team_draft, exits = cohort, team_season = ts)
   )
-  check_dict("team_draft", build_team_draft(cohort, ts))
 })
 
 test_that("dimension_identifier dict matches build_dimension_identifier() output", {

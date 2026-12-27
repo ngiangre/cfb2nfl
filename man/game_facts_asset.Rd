@@ -4,9 +4,17 @@
 \alias{game_facts_asset}
 \title{Materialize (in refresh mode) or track the two game facts together}
 \usage{
-game_facts_asset(paths, games, seasons = NULL, full = is.null(seasons))
+game_facts_asset(
+  enabled,
+  paths,
+  games,
+  seasons = NULL,
+  full = is.null(seasons)
+)
 }
 \arguments{
+\item{enabled}{Is this a refresh run (\code{\link[=refresh_config]{refresh_config()}})?}
+
 \item{paths}{Named character vector of the two destination parquet paths
 (\code{fact_game}, \code{fact_team_game}).}
 
@@ -41,10 +49,7 @@ paths <- c(
   fact_game = file.path(tempdir(), "fact_game.parquet"),
   fact_team_game = file.path(tempdir(), "fact_team_game.parquet")
 )
-withr::with_envvar(
-  c(CFB2NFL_REFRESH = "true"),
-  game_facts_asset(paths, load_fixture("games"))
-)
+game_facts_asset(TRUE, paths, load_fixture("games"))
 arrow::read_parquet(paths[["fact_game"]])[1:3, 1:4]
 }
 }
@@ -61,9 +66,8 @@ Other refresh mode:
 \code{\link[=nfl_refresh_seasons]{nfl_refresh_seasons()}},
 \code{\link[=parquet_asset]{parquet_asset()}},
 \code{\link[=parse_season_token]{parse_season_token()}},
-\code{\link[=play_stats_enabled]{play_stats_enabled()}},
 \code{\link[=play_stats_games_to_pull]{play_stats_games_to_pull()}},
-\code{\link[=refresh_enabled]{refresh_enabled()}},
+\code{\link[=refresh_config]{refresh_config()}},
 \code{\link[=refresh_is_full]{refresh_is_full()}},
 \code{\link[=refresh_nfl_statistic_player_game]{refresh_nfl_statistic_player_game()}},
 \code{\link[=refresh_season_for]{refresh_season_for()}},
@@ -75,10 +79,9 @@ Other refresh mode:
 \code{\link[=splice_fact_membership_week]{splice_fact_membership_week()}},
 \code{\link[=splice_fact_play]{splice_fact_play()}},
 \code{\link[=splice_game_facts]{splice_game_facts()}},
+\code{\link[=splice_games]{splice_games()}},
 \code{\link[=splice_nfl_play]{splice_nfl_play()}},
-\code{\link[=splice_play_stats]{splice_play_stats()}},
 \code{\link[=splice_seasons]{splice_seasons()}},
-\code{\link[=splice_statistic_player_play]{splice_statistic_player_play()}},
 \code{\link[=statistic_refresh_seasons]{statistic_refresh_seasons()}}
 }
 \concept{refresh mode}

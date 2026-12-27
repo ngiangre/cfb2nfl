@@ -308,7 +308,7 @@ tar_source_table <- function(spec) {
   raw <- as.name(paste0("raw_", name))
   spec_expr <- rlang::expr(source_spec_list[[!!name]])
   seasons <- if (spec$season_keyed) {
-    rlang::expr(refresh_seasons(source = !!name))
+    rlang::expr(refresh_seasons(refresh$seasons, !!name))
   } else {
     rlang::expr(2010:2026)
   }
@@ -320,7 +320,7 @@ tar_source_table <- function(spec) {
         !!spec$path,
         !!spec$season_column,
         !!seasons,
-        full = refresh_is_full(source = !!name)
+        full = refresh_is_full(refresh$seasons, !!name)
       )
     )
   } else {
@@ -346,12 +346,14 @@ tar_source_table <- function(spec) {
     targets::tar_target_raw(
       paste0("raw_", name),
       rlang::expr(
-        if (refresh_enabled()) ingest_source(!!spec_expr, !!seasons)
+        if (refresh$enabled) ingest_source(!!spec_expr, !!seasons)
       )
     ),
     targets::tar_target_raw(
       file_name,
-      rlang::expr(parquet_asset(!!spec$path, function() !!build)),
+      rlang::expr(parquet_asset(refresh$enabled, !!spec$path, function() {
+        !!build
+      })),
       format = "file"
     ),
     if (isTRUE(spec$lazy)) {
