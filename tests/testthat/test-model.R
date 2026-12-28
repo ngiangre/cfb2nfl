@@ -319,3 +319,38 @@ test_that("contract_timing gates model terms on labels and accepts features", {
   )
   expect_false(run(typo))
 })
+
+test_that("shared fold fits give the same scores and predictions as fitting inline", {
+  world <- synth_exit_world(900)
+  mt <- synth_model_table(world$risk)
+  classes <- 2025:2026
+  rows <- build_exit_state_rows(forecast_folded_rows(
+    mt,
+    world$risk,
+    world$outcomes,
+    classes
+  ))
+  fold_probs <- purrr::map_dfr(
+    classes,
+    \(k) build_exit_fold_probs(rows, k, min_fit_rows = 20L)
+  )
+  expect_setequal(fold_probs$variant, c("full", "additive"))
+  args <- list(mt, world$risk, world$outcomes, classes = classes)
+  expect_identical(
+    do.call(
+      build_exit_model_scores,
+      c(args, list(min_fit_rows = 20L, draws = 9L, fold_probs = fold_probs))
+    ),
+    do.call(
+      build_exit_model_scores,
+      c(args, list(min_fit_rows = 20L, draws = 9L))
+    )
+  )
+  expect_identical(
+    do.call(
+      build_exit_model_predictions,
+      c(args, list(min_fit_rows = 20L, fold_probs = fold_probs))
+    ),
+    do.call(build_exit_model_predictions, c(args, list(min_fit_rows = 20L)))
+  )
+})

@@ -32,6 +32,7 @@ table(build_exit_state_rows(folded)$state)
 }
 \seealso{
 Other model stage:
+\code{\link[=build_exit_fold_probs]{build_exit_fold_probs()}},
 \code{\link[=build_exit_model_predictions]{build_exit_model_predictions()}},
 \code{\link[=build_exit_model_scores]{build_exit_model_scores()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},

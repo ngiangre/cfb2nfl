@@ -12,7 +12,8 @@ build_exit_model_scores(
   min_group = 1000L,
   min_fit_rows = 50L,
   draws = 200L,
-  seed = 20261218L
+  seed = 20261218L,
+  fold_probs = NULL
 )
 }
 \arguments{
@@ -32,7 +33,11 @@ training share (\code{\link[=fit_exit_workflow]{fit_exit_workflow()}}).}
 
 \item{draws}{Bootstrap resamples per metric interval.}
 
-\item{seed}{Seed for the bootstrap, so a rerun stores the same intervals.}
+\item{seed}{Base seed for the bootstrap, offset per fold and variant, so a
+rerun stores the same intervals.}
+
+\item{fold_probs}{The fold fits (\code{\link[=build_exit_fold_probs]{build_exit_fold_probs()}}, stacked over the
+classes), so scores and predictions share one fit; \code{NULL} fits them here.}
 }
 \value{
 A tibble, one row per draft class (or the across-classes row) ×
@@ -59,6 +64,7 @@ scores[scores$scope == "pooled", ]
 }
 \seealso{
 Other model stage:
+\code{\link[=build_exit_fold_probs]{build_exit_fold_probs()}},
 \code{\link[=build_exit_model_predictions]{build_exit_model_predictions()}},
 \code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},

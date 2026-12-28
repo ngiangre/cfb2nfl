@@ -988,6 +988,97 @@ exit_fold_scores <- function(probs, test, train, draws = 200L) {
   })
 }
 
+#' Fit the exit model on one draft class's fold and predict its test rows
+#'
+#' The expensive step the scores and the predictions share (decision 0082): one
+#' fit per fold and variant, kept as the predicted state probabilities of the
+#' fold's test rows (a few thousand rows, where the fitted workflows carry the
+#' training data). The fit is deterministic (the `nnet` start is fixed), so a
+#' fold's probabilities do not depend on who asks.
+#'
+#' @param rows The stacked fold rows ([build_exit_state_rows()]).
+#' @param draft_class The fold to fit, one draft class.
+#' @param variants Designs to fit, `full` (the shipped model) and `additive`.
+#' @param min_group Position groups below this many training rows merge into
+#'   `Other` ([fit_exit_workflow()]).
+#' @param min_fit_rows A group below this many rows is predicted at its
+#'   training share ([fit_exit_workflow()]).
+#'
+#' @return A tibble with one row per variant: `draft_class`, `variant` and the
+#'   list column `probs` (a tibble per [predict_exit_workflow()]). Zero rows
+#'   when the class has no training or no test rows.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' rows <- build_exit_state_rows(forecast_folded_rows(
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
+#' ))
+#' build_exit_fold_probs(rows, 2022L, min_group = 1L, min_fit_rows = 5L)
+#' }
+build_exit_fold_probs <- function(
+  rows,
+  draft_class,
+  variants = c("full", "additive"),
+  min_group = 1000L,
+  min_fit_rows = 50L
+) {
+  fold <- dplyr::filter(rows, .data$draft_class == .env$draft_class)
+  train <- dplyr::filter(fold, .data$role == "train")
+  test <- dplyr::filter(fold, .data$role == "test")
+  if (!nrow(train) || !nrow(test)) {
+    return(tibble::tibble(
+      draft_class = integer(),
+      variant = character(),
+      probs = list()
+    ))
+  }
+  probs <- lapply(variants, function(variant) {
+    fit <- fit_exit_workflow(
+      train,
+      recipe_fn = \(d) exit_recipe(d, variant = variant),
+      min_group = min_group,
+      min_fit_rows = min_fit_rows
+    )
+    predict_exit_workflow(fit, test)
+  })
+  tibble::tibble(
+    draft_class = as.integer(draft_class),
+    variant = variants,
+    probs = probs
+  )
+}
+
+# One fold's probabilities for a variant, from a precomputed table or a fit.
+exit_fold_probs_for <- function(
+  fold_probs,
+  rows,
+  draft_class,
+  variant,
+  min_group,
+  min_fit_rows
+) {
+  if (is.null(fold_probs)) {
+    fold_probs <- build_exit_fold_probs(
+      rows,
+      draft_class,
+      variants = variant,
+      min_group = min_group,
+      min_fit_rows = min_fit_rows
+    )
+  }
+  hit <- fold_probs$draft_class == as.integer(draft_class) &
+    fold_probs$variant == variant
+  if (sum(hit) != 1L) {
+    cli::cli_abort(
+      "No single fold fit for class {.val {draft_class}}, variant {.val {variant}}."
+    )
+  }
+  fold_probs$probs[[which(hit)]]
+}
+
 #' Score the exit model on the rolling-origin folds
 #'
 #' The stage-1 out-of-time scores (F17, decision 0076): per fold, variant,
@@ -1007,7 +1098,10 @@ exit_fold_scores <- function(probs, test, train, draws = 200L) {
 #' @param min_fit_rows A group below this many rows is predicted at its
 #'   training share ([fit_exit_workflow()]).
 #' @param draws Bootstrap resamples per metric interval.
-#' @param seed Seed for the bootstrap, so a rerun stores the same intervals.
+#' @param seed Base seed for the bootstrap, offset per fold and variant, so a
+#'   rerun stores the same intervals.
+#' @param fold_probs The fold fits ([build_exit_fold_probs()], stacked over the
+#'   classes), so scores and predictions share one fit; `NULL` fits them here.
 #'
 #' @return A tibble, one row per draft class (or the across-classes row) ×
 #'   variant × scope × event.
@@ -1030,7 +1124,8 @@ build_exit_model_scores <- function(
   min_group = 1000L,
   min_fit_rows = 50L,
   draws = 200L,
-  seed = 20261218L
+  seed = 20261218L,
+  fold_probs = NULL
 ) {
   folded <- forecast_folded_rows(model_table, person_season, outcomes, classes)
   rows <- build_exit_state_rows(folded)
@@ -1054,13 +1149,18 @@ build_exit_model_scores <- function(
       return(NULL)
     }
     purrr::map_dfr(c("full", "additive"), function(variant) {
-      fit <- fit_exit_workflow(
-        train,
-        recipe_fn = \(d) exit_recipe(d, variant = variant),
-        min_group = min_group,
-        min_fit_rows = min_fit_rows
+      probs <- exit_fold_probs_for(
+        fold_probs,
+        rows,
+        draft_class,
+        variant,
+        min_group,
+        min_fit_rows
       )
-      probs <- predict_exit_workflow(fit, test)
+      # One stream per fold and variant, so the intervals do not depend on
+      # whether the fits ran here or in their own targets (the `nnet` start
+      # draws from the global stream, so seed after any fit).
+      set.seed(seed + 10L * as.integer(draft_class) + (variant == "additive"))
       exit_fold_scores(probs, test, train, draws) |>
         dplyr::mutate(
           draft_class = draft_class,
@@ -1133,6 +1233,8 @@ build_exit_model_scores <- function(
 #'   `Other` ([fit_exit_workflow()]).
 #' @param min_fit_rows A group below this many rows is predicted at its
 #'   training share ([fit_exit_workflow()]).
+#' @param fold_probs The fold fits ([build_exit_fold_probs()], stacked over the
+#'   classes), so scores and predictions share one fit; `NULL` fits them here.
 #'
 #' @return A tibble, one row per `(playerId, season, draft_class)`.
 #' @family model stage
@@ -1152,7 +1254,8 @@ build_exit_model_predictions <- function(
   outcomes,
   classes = 2022:2026,
   min_group = 1000L,
-  min_fit_rows = 50L
+  min_fit_rows = 50L,
+  fold_probs = NULL
 ) {
   folded <- forecast_folded_rows(model_table, person_season, outcomes, classes)
   rows <- build_exit_state_rows(folded)
@@ -1163,12 +1266,14 @@ build_exit_model_predictions <- function(
     if (!nrow(train) || !nrow(test)) {
       return(NULL)
     }
-    fit <- fit_exit_workflow(
-      train,
-      min_group = min_group,
-      min_fit_rows = min_fit_rows
+    probs <- exit_fold_probs_for(
+      fold_probs,
+      rows,
+      draft_class,
+      "full",
+      min_group,
+      min_fit_rows
     )
-    probs <- predict_exit_workflow(fit, test)
     names(probs) <- paste0("probability_", names(probs))
     probs$probability_national_football_league_entry <-
       probs$probability_drafted + probs$probability_signed_undrafted_free_agent

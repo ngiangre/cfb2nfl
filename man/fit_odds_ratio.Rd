@@ -33,6 +33,7 @@ fit_odds_ratio(a = 30, b = 10, c = 10, d = 30)
 }
 \seealso{
 Other model stage:
+\code{\link[=build_exit_fold_probs]{build_exit_fold_probs()}},
 \code{\link[=build_exit_model_predictions]{build_exit_model_predictions()}},
 \code{\link[=build_exit_model_scores]{build_exit_model_scores()}},
 \code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
