@@ -773,9 +773,11 @@ exit_forecast_rset <- function(rows) {
 #' Logistic recalibration of one event's probabilities
 #'
 #' The intercept and slope of `truth ~ qlogis(prob)`, the measured calibration
-#' of one event's predicted probability against its 0/1 indicator. Fitted with
-#' `glm.fit` (the bootstrap refits it thousands of times); `NA` where the
-#' event never or always happened, so no slope exists.
+#' of one event's predicted probability against its 0/1 indicator. The
+#' bootstrap refits it thousands of times, so [exit_logit_fit()] runs the same
+#' iteratively reweighted least squares as `glm.fit` with a closed-form
+#' two-parameter solve, and falls back to `glm.fit` where that step is not
+#' safe; `NA` where the event never or always happened, so no slope exists.
 #'
 #' @param prob The predicted probability of the event.
 #' @param truth The event's 0/1 indicator.
@@ -794,18 +796,76 @@ exit_calibration <- function(prob, truth) {
   if (length(y) < 2L || length(unique(y)) < 2L) {
     return(c(NA_real_, NA_real_))
   }
-  fit <- tryCatch(
-    suppressWarnings(stats::glm.fit(
-      x = cbind(1, x),
-      y = y,
-      family = stats::binomial()
-    )),
-    error = function(e) NULL
-  )
-  if (is.null(fit) || !isTRUE(fit$converged)) {
-    return(c(NA_real_, NA_real_))
+  exit_logit_fit(x, y)
+}
+
+#' Intercept and slope of a one-predictor logistic regression
+#'
+#' The iteratively reweighted least squares of `glm.fit` (same start, same
+#' deviance stopping rule, so the same iterates) with the weighted normal
+#' equations of two parameters solved directly rather than through a QR
+#' decomposition. Any case the shortcut does not cover (a fitted probability at
+#' the boundary, a singular system, no convergence in 25 steps) is handed to
+#' `glm.fit`, so the answer never differs by design.
+#'
+#' @param x The predictor (the logit of the predicted probability).
+#' @param y The 0/1 response, with both values present.
+#'
+#' @return A length-2 numeric (intercept, slope), `NA` where `glm.fit` does not
+#'   converge.
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' exit_logit_fit(c(-2, -1, 0, 1, 2), c(0, 0, 1, 0, 1))
+#' }
+exit_logit_fit <- function(x, y) {
+  slow <- function() {
+    fit <- tryCatch(
+      suppressWarnings(stats::glm.fit(
+        x = cbind(1, x),
+        y = y,
+        family = stats::binomial()
+      )),
+      error = function(e) NULL
+    )
+    if (is.null(fit) || !isTRUE(fit$converged)) {
+      return(c(NA_real_, NA_real_))
+    }
+    unname(fit$coefficients)
   }
-  unname(fit$coefficients)
+  eps <- 10 * .Machine$double.eps
+  deviance <- function(mu) {
+    -2 * sum(ifelse(y == 1, log(mu), log1p(-mu)))
+  }
+  mu <- (y + 0.5) / 2
+  eta <- log(mu / (1 - mu))
+  dev_old <- deviance(mu)
+  for (iter in 1:25) {
+    w <- mu * (1 - mu)
+    z <- eta + (y - mu) / w
+    sw <- sum(w)
+    swx <- sum(w * x)
+    swxx <- sum(w * x * x)
+    det <- sw * swxx - swx^2
+    if (!is.finite(det) || det <= 1e-12 * sw * swxx) {
+      return(slow())
+    }
+    swz <- sum(w * z)
+    swxz <- sum(w * x * z)
+    beta <- c(swxx * swz - swx * swxz, sw * swxz - swx * swz) / det
+    eta <- beta[1L] + beta[2L] * x
+    mu <- 1 / (1 + exp(-eta))
+    if (!all(is.finite(mu)) || any(mu < eps | mu > 1 - eps)) {
+      return(slow())
+    }
+    dev <- deviance(mu)
+    if (abs(dev - dev_old) / (abs(dev) + 0.1) < 1e-8) {
+      return(beta)
+    }
+    dev_old <- dev
+  }
+  slow()
 }
 
 #' One fold's exit-model metrics, per event

@@ -16,9 +16,11 @@ A length-2 numeric: the intercept and the slope.
 }
 \description{
 The intercept and slope of \code{truth ~ qlogis(prob)}, the measured calibration
-of one event's predicted probability against its 0/1 indicator. Fitted with
-\code{glm.fit} (the bootstrap refits it thousands of times); \code{NA} where the
-event never or always happened, so no slope exists.
+of one event's predicted probability against its 0/1 indicator. The
+bootstrap refits it thousands of times, so \code{\link[=exit_logit_fit]{exit_logit_fit()}} runs the same
+iteratively reweighted least squares as \code{glm.fit} with a closed-form
+two-parameter solve, and falls back to \code{glm.fit} where that step is not
+safe; \code{NA} where the event never or always happened, so no slope exists.
 }
 \examples{
 \dontrun{
@@ -35,6 +37,7 @@ Other model stage:
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
 \code{\link[=exit_fold_scores]{exit_fold_scores()}},
 \code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
+\code{\link[=exit_logit_fit]{exit_logit_fit()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_metrics_interval]{exit_metrics_interval()}},
 \code{\link[=exit_model_frame]{exit_model_frame()}},

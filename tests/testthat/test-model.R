@@ -354,3 +354,27 @@ test_that("shared fold fits give the same scores and predictions as fitting inli
     do.call(build_exit_model_predictions, c(args, list(min_fit_rows = 20L)))
   )
 })
+
+test_that("exit_logit_fit matches glm.fit, including where it falls back", {
+  glm_coef <- function(x, y) {
+    unname(suppressWarnings(
+      stats::glm.fit(cbind(1, x), y, family = stats::binomial())$coefficients
+    ))
+  }
+  set.seed(7)
+  for (n in c(30, 500, 5000)) {
+    x <- stats::rnorm(n, -2, 1.5)
+    y <- stats::rbinom(n, 1, stats::plogis(0.3 + 0.8 * x))
+    expect_equal(exit_logit_fit(x, y), glm_coef(x, y), tolerance = 1e-8)
+  }
+  # Separable data and a fitted probability at the boundary use glm.fit.
+  x <- c(-3, -2, -1, 1, 2, 3)
+  y <- c(0, 0, 0, 1, 1, 1)
+  expect_equal(exit_logit_fit(x, y), glm_coef(x, y), tolerance = 1e-8)
+  expect_equal(
+    exit_logit_fit(c(-18, -18, 18, 18, 0), c(0, 1, 0, 1, 1)),
+    glm_coef(c(-18, -18, 18, 18, 0), c(0, 1, 0, 1, 1)),
+    tolerance = 1e-8
+  )
+  expect_equal(exit_calibration(c(0.1, 0.2), c(0, 0)), c(NA_real_, NA_real_))
+})

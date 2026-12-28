@@ -50,6 +50,7 @@ Suggests:
     altdoc,
     yardstick,
     arrow,
+    crew,
     forcats,
     gert,
     gh,

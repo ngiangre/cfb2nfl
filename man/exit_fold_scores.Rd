@@ -36,6 +36,7 @@ Other model stage:
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
 \code{\link[=exit_calibration]{exit_calibration()}},
 \code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
+\code{\link[=exit_logit_fit]{exit_logit_fit()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_metrics_interval]{exit_metrics_interval()}},
 \code{\link[=exit_model_frame]{exit_model_frame()}},

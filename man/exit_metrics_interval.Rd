@@ -47,6 +47,7 @@ Other model stage:
 \code{\link[=exit_calibration]{exit_calibration()}},
 \code{\link[=exit_fold_scores]{exit_fold_scores()}},
 \code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
+\code{\link[=exit_logit_fit]{exit_logit_fit()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_model_frame]{exit_model_frame()}},
 \code{\link[=exit_model_spec]{exit_model_spec()}},

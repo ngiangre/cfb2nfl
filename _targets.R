@@ -9,9 +9,21 @@
 
 library(targets)
 
+# Local worker processes for the targets that opt in with
+# `deployment = "worker"` (decision 0082); everything else runs in the main
+# process. `CFB2NFL_WORKERS=1` runs serially (no controller).
+workers <- as.integer(Sys.getenv(
+  "CFB2NFL_WORKERS",
+  min(4L, max(1L, parallel::detectCores() - 1L))
+))
+
 tar_option_set(
   packages = c("dplyr", "arrow", "tibble", "tidyr", "purrr", "pointblank"),
-  format = "rds"
+  format = "rds",
+  deployment = "main",
+  controller = if (workers > 1L) {
+    crew::crew_controller_local(workers = workers, seconds_idle = 60)
+  }
 )
 
 # Load all package functions (R/).
@@ -1511,7 +1523,8 @@ list(
   tar_target(
     exit_fold_probs,
     build_exit_fold_probs(exit_state_rows, exit_classes),
-    pattern = map(exit_classes)
+    pattern = map(exit_classes),
+    deployment = "worker"
   ),
   tar_target(
     exit_model_scores,
