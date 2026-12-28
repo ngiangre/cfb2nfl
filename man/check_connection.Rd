@@ -21,7 +21,9 @@ Check that an input is a live DBI connection
 }
 \examples{
 \dontrun{
-check_connection(fixture_duckdb())
+con <- DBI::dbConnect(duckdb::duckdb(), fixture_duckdb(), read_only = TRUE)
+check_connection(con)
+DBI::dbDisconnect(con, shutdown = TRUE)
 }
 }
 \seealso{

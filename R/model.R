@@ -513,13 +513,33 @@ exit_recipe <- function(data, formula, interact = NULL) {
     recipes::step_dummy(recipes::all_nominal_predictors()) |>
     recipes::step_zv(recipes::all_predictors())
   if (!is.null(interact)) {
-    recipe <- recipes::step_interact(recipe, interact)
+    # Inject the formula itself: a bare `interact` would print as a symbol.
+    recipe <- rlang::inject(recipes::step_interact(recipe, !!interact))
   }
   recipe
 }
 
-# Fail at the boundary: a two-sided formula on `state` whose variables the
-# frame carries.
+#' Check an exit-model formula against the data
+#'
+#' The boundary check of [fit_exit_workflow()] and [exit_recipe()]: a
+#' two-sided formula on `state` whose variables are all columns of `data`.
+#'
+#' @param formula The design formula.
+#' @param data The model frame ([exit_workflow_frame()]).
+#' @param call The environment the error is reported from.
+#'
+#' @return `formula`, invisibly.
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' rows <- build_exit_state_rows(forecast_folded_rows(
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
+#' ))
+#' check_exit_formula(exit_formula(), exit_workflow_frame(rows))
+#' }
 check_exit_formula <- function(formula, data, call = rlang::caller_env()) {
   if (!inherits(formula, "formula") || length(formula) != 3L) {
     cli::cli_abort(

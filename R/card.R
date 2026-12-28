@@ -101,7 +101,7 @@ card_project_copy <- function(card_id, root = card_root()) {
 #' card_code(file.path(card_root(), "vignettes", "card-naive-baseline.qmd"))
 #' }
 card_code <- function(card) {
-  stopifnot(is.character(card), length(card) == 1L, file.exists(card))
+  stopifnot(is.character(card), length(card) == 1L)
   lines <- readLines(card, warn = FALSE)
   open <- grepl("^\\s*```+\\s*\\{r", lines)
   close <- grepl("^\\s*```+\\s*$", lines)
