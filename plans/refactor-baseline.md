@@ -558,3 +558,31 @@ UP relative to the contended run's 410 s for the scores target, so it is
 sensitive to something other than CPU alone. Decision: slice 5 prioritises
 refactoring how the exit model is fit and scored; contracts and explorer
 stragglers are secondary (each under about 1 min).
+
+## F30 slice 5 result (2026-12-27)
+
+Same scratch copy and method as the quiet re-run above: store removed,
+`CFBD_API_KEY` and `CFB2NFL_REFRESH*` unset, published `data/` kept, load 1.5
+to 1.9 from the idle session.
+
+| Measure | Slice 0 | Slice 5 baseline (quiet) | Slice 5 result |
+|---|---|---|---|
+| Wall time | 38 m 27 s | 41 m 20 s | **11 m 49 s** (4 crew workers) |
+| User CPU | not recorded | 40 m 00 s | 38 m 14 s |
+| Errors / CFBD calls | 0 / 0 | 0 / 0 | 0 / 0 |
+| Parquet before vs after | identical | identical | identical (SHA-1, 29 files) |
+| DuckDB | n/a | n/a | same 39 tables and row counts; file bytes differ (not deterministic) |
+
+Progression (wall): serial 41 m 20 s; parallel on workers 14 m 37 s; with
+`memory = "transient"` 15 m 20 s (no gain, kept for the smaller footprint);
+plus vectorised `model_table`, the per-fold exit split, `outcomes` and
+identity speed-ups 11 m 49 s.
+
+Isolated target gains (same output, `identical()`): `model_table` 129 s to
+about 10 s; `outcomes_unlinked` 62 s to 25 s; `dimension_identifier` 67 s to
+12 s; exit chain 1,164 s serial to about 260 s on the critical path.
+
+Slowest targets now (s): `exit_fold_probs` branches 69 to 105 (653 summed),
+`exit_fold_scores` branches 15 to 20 (190 summed), `ok_statistic_player_game`
+76. Not done in this slice: contract and explorer stragglers (each under a
+minute), which no longer sit on the critical path.

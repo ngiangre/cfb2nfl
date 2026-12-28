@@ -33,6 +33,7 @@ Other outcomes stage:
 \code{\link[=career_endings]{career_endings()}},
 \code{\link[=declared_or_clock_eligible]{declared_or_clock_eligible()}},
 \code{\link[=declared_person_years]{declared_person_years()}},
+\code{\link[=eligibility_clock]{eligibility_clock()}},
 \code{\link[=ending_hazards]{ending_hazards()}},
 \code{\link[=ending_incidence]{ending_incidence()}},
 \code{\link[=ending_labels]{ending_labels()}},

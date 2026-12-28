@@ -599,8 +599,21 @@ build_dimension_identifier <- function(tables, transfer_links = NULL) {
     dplyr::arrange(.data$person_key, .data$namespace, .data$identifier_value)
 }
 
-# The person's athlete ids hang together on strong edges alone: one strong
-# component root among more than one athlete id. Flagged on the athlete rows.
+#' Flag a person's athlete ids that hang together on strong edges alone
+#'
+#' One strong component root among more than one athlete id, flagged on the
+#' athlete rows (decision 0073).
+#'
+#' @param person Person key per node.
+#' @param is_athlete Logical, the node is a CFBD athlete id.
+#' @param strong_root Strong component root per node.
+#' @return Logical vector, one per node.
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' strong_bridge_flag(c("p", "p"), c(TRUE, TRUE), c(1L, 1L))
+#' }
 strong_bridge_flag <- function(person, is_athlete, strong_root) {
   who <- match(person, unique(person))
   athletes <- tabulate(who[is_athlete], max(who, 0L))

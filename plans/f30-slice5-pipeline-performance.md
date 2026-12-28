@@ -1,3 +1,5 @@
+> Status 2026-12-27: written before the measurements. Results and the final design are in `plans/refactor-baseline.md` (slice 5 result) and decision 0082; the exit model became per-fold targets and the `model_table` cost was in the feature adders.
+
 # F30 slice 5: pipeline performance (issue #274)
 
 Slice 5 is where the F30 criterion "a track-mode `tar_make()` from a clean

@@ -389,7 +389,7 @@ test_that("per-fold scoring targets reproduce the inline scores", {
     world$outcomes,
     classes
   ))
-  grid <- exit_fold_grid(classes)
+  grid <- build_exit_fold_grid(classes)
   expect_equal(nrow(grid), 4L)
   probs <- purrr::map2(
     grid$draft_class,

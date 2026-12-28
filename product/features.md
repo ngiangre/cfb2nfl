@@ -1023,7 +1023,7 @@ acceptance criteria.
 
 - **Goals:** C1 · **Personas:** P2 · **Status:** in progress
 - **Links:** issue #274; decisions 0004, 0017, 0018, 0023, 0040, 0041,
-  0042, 0053, 0054, 0056, 0071, 0077, 0079, 0080, 0081 (private data release; amends 0054/0040 for the card
+  0042, 0053, 0054, 0056, 0071, 0077, 0079, 0080, 0081, 0082 (private data release; amends 0054/0040 for the card
   architecture, 0056 for the file layout, 0071 for one implementation of
   each semantic view, and sits beside 0042 for fixtures in a
   never-installed package)
@@ -1099,13 +1099,15 @@ acceptance criteria.
 - **Review:** feature-reviewer 2026-12-19: aligned after changes (4
   findings, all applied; G3 dropped, the order ahead of G2 is the
   maintainer's call)
-- **Progress (2026-12-27):** slices 0 to 3 are merged and slice 4 is on a
-  branch. No acceptance criterion is met yet. Measured so far: 218 target
-  calls in `_targets.R` against 236 at baseline (goal at least 40% fewer),
-  slice 4 cut 8 functions from `R/` (628 to 620 by one grep count; the 661 baseline used another count, goal about 350), and
-  `test-examples.R` about 72 s (goal under 30 s). Cold build and site render
-  are not remeasured since slice 0. Not started: the design check, formula-
-  parameterized models and the card architecture.
+- **Progress (2026-12-27):** slices 0 to 4 are merged; slice 5 is on a
+  branch. The cold-build criterion is met: 11 m 49 s against the 19 m 14 s
+  ceiling (slice 0: 38 m 27 s), identical parquet, 0 CFBD calls, gate passing
+  (decision 0082). Still open: 218 target calls in `_targets.R` against 236
+  at baseline (goal at least 40% fewer), slice 4 cut 8 functions from `R/`
+  (628 to 620 by one grep count; the 661 baseline used another count, goal
+  about 350), `test-examples.R` about 72 s (goal under 30 s), and the site
+  render is not remeasured since slice 0. Not started: the design check,
+  formula-parameterized models and the card architecture.
 - **Tasks:**
 <!-- tasks F30 -->
 - [ ] [#274](https://github.com/ngiangre/cfb2nfl/issues/274) refactor: streamline pipeline, halve R/ functions, and speed up site render

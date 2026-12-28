@@ -1020,7 +1020,7 @@ exit_metrics_interval <- function(probs, observed, person, draws = 200L) {
 #' \dontrun{
 #' names(load_fixture("exit_model_scores"))
 #' }
-exit_fold_scores <- function(probs, test, train, draws = 200L) {
+build_exit_fold_scores <- function(probs, test, train, draws = 200L) {
   group <- tidyr::replace_na(test$position_group, "(unknown)")
   train_group <- tidyr::replace_na(train$position_group, "(unknown)")
   scopes <- c("pooled", sort(unique(group)))
@@ -1124,9 +1124,9 @@ build_exit_fold_probs <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' exit_fold_grid(2022:2023)
+#' build_exit_fold_grid(2022:2023)
 #' }
-exit_fold_grid <- function(
+build_exit_fold_grid <- function(
   classes = 2022:2026,
   variants = c("full", "additive")
 ) {
@@ -1136,7 +1136,21 @@ exit_fold_grid <- function(
   )
 }
 
-# One fold's probabilities for a variant, from a precomputed table or a fit.
+#' One fold's probabilities for a variant, from a precomputed table or a fit
+#'
+#' @param fold_probs Precomputed probabilities from
+#'   [build_exit_fold_probs()], or `NULL` to fit.
+#' @param rows,min_group,min_fit_rows Passed to [build_exit_fold_probs()] when
+#'   fitting.
+#' @param draft_class The fold's draft class.
+#' @param variant The design, `full` or `additive`.
+#' @return The fold's predicted state probabilities.
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' exit_fold_probs_for
+#' }
 exit_fold_probs_for <- function(
   fold_probs,
   rows,
@@ -1188,7 +1202,7 @@ exit_fold_probs_for <- function(
 #' @param fold_probs The fold fits ([build_exit_fold_probs()], stacked over the
 #'   classes), so scores and predictions share one fit; `NULL` fits them here.
 #' @param fold_scores The per-fold scores ([score_exit_fold()], stacked in
-#'   [exit_fold_grid()] order), so each fold's bootstrap can be its own target;
+#'   [build_exit_fold_grid()] order), so each fold's bootstrap can be its own target;
 #'   `NULL` scores the folds here.
 #'
 #' @return A tibble, one row per draft class (or the across-classes row) ×
@@ -1252,7 +1266,7 @@ build_exit_model_scores <- function(
 #' @param seed Base seed ([build_exit_model_scores()]).
 #'
 #' @return A tibble of score rows with `draft_class` and `variant` first
-#'   ([exit_fold_scores()]); `NULL` where the class has no training or no test
+#'   ([build_exit_fold_scores()]); `NULL` where the class has no training or no test
 #'   rows.
 #' @family model stage
 #' @export
@@ -1294,7 +1308,7 @@ score_exit_fold <- function(
     add = TRUE
   )
   set.seed(seed + 10L * as.integer(draft_class) + (variant == "additive"))
-  exit_fold_scores(probs, test, train, draws) |>
+  build_exit_fold_scores(probs, test, train, draws) |>
     dplyr::mutate(
       draft_class = draft_class,
       variant = variant,

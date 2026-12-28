@@ -1518,7 +1518,7 @@ list(
   # predictions (decision 0082): the fits dominate the cost, and each fold is
   # an independent branch.
   tar_target(exit_classes, 2022:2026),
-  tar_target(exit_fold_grid, exit_fold_grid(exit_classes)),
+  tar_target(exit_fold_grid, build_exit_fold_grid(exit_classes)),
   tar_target(
     exit_state_rows,
     build_exit_state_rows(

@@ -36,15 +36,16 @@ round(cbind(raw = x / n, shrunk = shrink_rate(x, n)), 3)
 }
 \seealso{
 Other model stage:
+\code{\link[=build_exit_fold_grid]{build_exit_fold_grid()}},
 \code{\link[=build_exit_fold_probs]{build_exit_fold_probs()}},
+\code{\link[=build_exit_fold_scores]{build_exit_fold_scores()}},
 \code{\link[=build_exit_model_predictions]{build_exit_model_predictions()}},
 \code{\link[=build_exit_model_scores]{build_exit_model_scores()}},
 \code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
 \code{\link[=exit_calibration]{exit_calibration()}},
-\code{\link[=exit_fold_grid]{exit_fold_grid()}},
-\code{\link[=exit_fold_scores]{exit_fold_scores()}},
+\code{\link[=exit_fold_probs_for]{exit_fold_probs_for()}},
 \code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
 \code{\link[=exit_logit_fit]{exit_logit_fit()}},
 \code{\link[=exit_metrics]{exit_metrics()}},

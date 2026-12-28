@@ -906,8 +906,20 @@ add_career_previous <- function(data, cols, career, previous) {
   data
 }
 
-# The first row of each player in rows already ordered by player, and the
-# player's number, for the vectorised running totals.
+#' Where each player's rows start
+#'
+#' The first row of each player in rows already ordered by player, and the
+#' player's number, for the vectorised running totals.
+#'
+#' @param id Player ids, ordered so each player's rows are adjacent.
+#' @return List: `starts` (logical, first row of each player) and `group`
+#'   (integer player number per row).
+#' @family features stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' player_runs(c("a", "a", "b"))
+#' }
 player_runs <- function(id) {
   n <- length(id)
   same <- (id[-1L] == id[-n]) %in% TRUE | (is.na(id[-1L]) & is.na(id[-n]))
@@ -915,7 +927,17 @@ player_runs <- function(id) {
   list(starts = starts, group = cumsum(starts))
 }
 
-# A running total that restarts at each player's first row.
+#' A running total that restarts at each player's first row
+#'
+#' @param v Numeric values, ordered by player.
+#' @param runs Result of [player_runs()] for the same rows.
+#' @return Numeric vector, the cumulative sum within each player.
+#' @family features stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' run_cumsum(c(1, 2, 5), player_runs(c("a", "a", "b")))
+#' }
 run_cumsum <- function(v, runs) {
   running <- cumsum(v)
   before <- running[runs$starts] - v[runs$starts]
