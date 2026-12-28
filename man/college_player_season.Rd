@@ -25,6 +25,7 @@ college_player_season(load_fixture("statistic_player_season"))
 \seealso{
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
+\code{\link[=add_career_previous]{add_career_previous()}},
 \code{\link[=add_change_features]{add_change_features()}},
 \code{\link[=add_play_level_features]{add_play_level_features()}},
 \code{\link[=add_season_stat_features]{add_season_stat_features()}},

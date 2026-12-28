@@ -46,6 +46,7 @@ mt[mt$playerId == "3915511", c("season", "has_stat_line", "season_rushing_yds")]
 \seealso{
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
+\code{\link[=add_career_previous]{add_career_previous()}},
 \code{\link[=add_change_features]{add_change_features()}},
 \code{\link[=add_play_level_features]{add_play_level_features()}},
 \code{\link[=build_career_summary]{build_career_summary()}},

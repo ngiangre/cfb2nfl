@@ -527,3 +527,38 @@ test_that("build_stat_percentiles ranks within position group and season", {
   )
   expect_true(all(out$n_reference == 4L))
 })
+
+test_that("add_career_previous equals the grouped cumsum and lag it replaced", {
+  set.seed(3)
+  d <- tibble::tibble(
+    playerId = sample(c("a", "b", "c", NA), 60, replace = TRUE),
+    season = sample(2016:2024, 60, replace = TRUE),
+    season_x = ifelse(runif(60) < 0.3, NA, rpois(60, 4) + 0),
+    season_n = ifelse(runif(60) < 0.3, NA, rpois(60, 4))
+  )
+  names_career <- \(x) paste0("career_", sub("^season_", "", x))
+  names_prev <- \(x) paste0("previous_", sub("^season_", "", x))
+  got <- add_career_previous(
+    d,
+    c("season_x", "season_n"),
+    names_career,
+    names_prev
+  )
+  want <- d |>
+    dplyr::group_by(.data$playerId) |>
+    dplyr::arrange(.data$season, .by_group = TRUE) |>
+    dplyr::mutate(dplyr::across(
+      dplyr::starts_with("season_"),
+      list(
+        career = \(x) cumsum(dplyr::coalesce(x, 0)),
+        previous = \(x) dplyr::lag(x)
+      ),
+      .names = "{.fn}_{gsub('^season_', '', .col)}"
+    )) |>
+    dplyr::ungroup()
+  expect_identical(got, want)
+  expect_identical(
+    add_career_previous(d[0, ], "season_x", names_career, names_prev),
+    dplyr::arrange(d[0, ], .data$playerId, .data$season)
+  )
+})
