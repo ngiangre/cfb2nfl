@@ -1106,8 +1106,13 @@ acceptance criteria.
   at baseline (goal at least 40% fewer), slice 4 cut 8 functions from `R/`
   (628 to 620 by one grep count; the 661 baseline used another count, goal
   about 350), `test-examples.R` about 72 s (goal under 30 s), and the site
-  render is not remeasured since slice 0. Not started: the design check,
-  formula-parameterized models and the card architecture.
+  render is not remeasured since slice 0. Formula parameterization of the
+  exit model is done on a branch (2026-12-27): `fit_exit_workflow()` takes the
+  formula (`exit_formula()`) and an optional interaction, validates both
+  against the data, and reproduces the frozen baseline probabilities;
+  `fit_draft_model()` is still a placeholder stub that fits nothing, so it
+  has no formula to take (needs a decision). Not started: the design check
+  and the card architecture.
 - **Tasks:**
 <!-- tasks F30 -->
 - [ ] [#274](https://github.com/ngiangre/cfb2nfl/issues/274) refactor: streamline pipeline, halve R/ functions, and speed up site render

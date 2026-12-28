@@ -51,6 +51,8 @@ Other model stage:
 \code{\link[=exit_calibration]{exit_calibration()}},
 \code{\link[=exit_fold_probs_for]{exit_fold_probs_for()}},
 \code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
+\code{\link[=exit_formula]{exit_formula()}},
+\code{\link[=exit_interaction]{exit_interaction()}},
 \code{\link[=exit_logit_fit]{exit_logit_fit()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_metrics_interval]{exit_metrics_interval()}},
