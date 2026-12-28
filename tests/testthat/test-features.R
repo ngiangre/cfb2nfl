@@ -497,3 +497,33 @@ test_that("add_play_level_features accepts a lazy Arrow input", {
   expect_equal(out$season_play_receptions, 1)
   expect_equal(out$season_play_rush_yds, 0)
 })
+
+test_that("build_stat_percentiles ranks within position group and season", {
+  stats <- tibble::tibble(
+    playerId = c("1", "2", "3", "4", "4", "5"),
+    season = c(2020L, 2020L, 2020L, 2020L, 2020L, 2021L),
+    category = "passing",
+    statistic = "yds",
+    value = c(100, 300, 200, 150, 100, 50)
+  )
+  positions <- tibble::tibble(
+    playerId = as.character(1:5),
+    season = c(2020L, 2020L, 2020L, 2020L, 2021L),
+    position = c("QB", "QB", "QB", "QB", "WR")
+  )
+  specs <- tibble::tibble(
+    group = "Quarterback",
+    category = "passing",
+    statistic = "yds",
+    label = "Passing yards"
+  )
+  out <- build_stat_percentiles(stats, positions, specs)
+  # Player 4's two team rows sum to 250; the receiver is off the spec.
+  expect_equal(sort(out$playerId), c("1", "2", "3", "4"))
+  expect_equal(out$value[out$playerId == "4"], 250)
+  expect_equal(
+    out$percentile[order(out$value)],
+    c(0, 1 / 3, 2 / 3, 1)
+  )
+  expect_true(all(out$n_reference == 4L))
+})

@@ -433,3 +433,6 @@ coach-reading:
 declared-early:
   label: Declared early
   definition: "Left college with NFL eligibility remaining to enter a draft, per the league's annual list of players granted special eligibility plus those who had completed their degree. Matched to college data by name and school, so a few names can go unmatched."
+stat-percentile:
+  label: Stat percentile
+  definition: "The share of a position group's stat lines in one season with a lower value than the player's, among players of that group who recorded the stat; 1 is the top of the group. A player with no stat line is not ranked, so the reference is the players who recorded something. Defensive stat lines start in 2016, and linemen on offense have none."

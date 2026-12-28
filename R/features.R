@@ -1025,3 +1025,77 @@ add_play_level_features <- function(model_table, statistic_player_play) {
   stopifnot(nrow(out) == n_in)
   out
 }
+
+#' Percentile of each player-season stat within position group and season
+#'
+#' Ranks every player-season's value of a chosen stat against the other
+#' players of the same position group in the same season (the share of that
+#' group-season's stat lines with a lower value, `percent_rank()`). Only
+#' players with a stat line enter the reference, so a player who recorded
+#' nothing is absent, not ranked at zero. A player's counting stats on two
+#' teams in one season are summed first.
+#'
+#' @param stats Long season stats: `playerId`, `season`, `category`,
+#'   `statistic`, `value`.
+#' @param positions Roster positions: `playerId`, `season`, `position`.
+#' @param specs The stats to rank: `group` (a [position_group()] label),
+#'   `category`, `statistic` and a reader-facing `label`.
+#' @return One row per player-season and spec with `playerId`, `season`,
+#'   `group`, `label`, `value`, `percentile` and `n_reference` (stat lines in
+#'   that group-season).
+#' @family features stage
+#' @export
+#' @examples
+#' \dontrun{
+#' stats <- tibble::tibble(
+#'   playerId = c("1", "2", "3"),
+#'   season = 2020L,
+#'   category = "passing",
+#'   statistic = "yds",
+#'   value = c(100, 300, 200)
+#' )
+#' positions <- tibble::tibble(
+#'   playerId = c("1", "2", "3"),
+#'   season = 2020L,
+#'   position = "QB"
+#' )
+#' specs <- tibble::tibble(
+#'   group = "Quarterback",
+#'   category = "passing",
+#'   statistic = "yds",
+#'   label = "Passing yards"
+#' )
+#' build_stat_percentiles(stats, positions, specs)
+#' }
+build_stat_percentiles <- function(stats, positions, specs) {
+  pos <- positions |>
+    dplyr::distinct(.data$playerId, .data$season, .keep_all = TRUE) |>
+    dplyr::transmute(
+      .data$playerId,
+      .data$season,
+      group = position_group(.data$position)
+    )
+  stats |>
+    dplyr::inner_join(specs, by = c("category", "statistic")) |>
+    dplyr::summarise(
+      value = sum(.data$value, na.rm = TRUE),
+      .by = c("playerId", "season", "category", "statistic", "group", "label")
+    ) |>
+    # The spec names the group, so a player the roster puts elsewhere that
+    # season drops out of the reference.
+    dplyr::inner_join(pos, by = c("playerId", "season", "group")) |>
+    dplyr::mutate(
+      percentile = dplyr::percent_rank(.data$value),
+      n_reference = dplyr::n(),
+      .by = c("group", "label", "season")
+    ) |>
+    dplyr::select(
+      "playerId",
+      "season",
+      "group",
+      "label",
+      "value",
+      "percentile",
+      "n_reference"
+    )
+}

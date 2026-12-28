@@ -48,6 +48,7 @@ Other features stage:
 \code{\link[=build_position_universe_counts]{build_position_universe_counts()}},
 \code{\link[=build_postseason_lines]{build_postseason_lines()}},
 \code{\link[=build_season_arcs]{build_season_arcs()}},
+\code{\link[=build_stat_percentiles]{build_stat_percentiles()}},
 \code{\link[=build_team_draft]{build_team_draft()}},
 \code{\link[=build_team_season]{build_team_season()}},
 \code{\link[=classify_absence]{classify_absence()}},

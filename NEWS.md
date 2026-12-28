@@ -1,5 +1,15 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- New card "Where do early declares sit in the stat distributions for their
+  position, season and class year?" (issue
+  [#293](https://github.com/ngiangre/cfb2nfl/issues/293), feature F28). It
+  places a player's stat percentile within position group and season for early
+  declares and players who did not declare, at the same seasons since high
+  school (matched recruiting classes only),
+  and compares drafted declares with other draftees of the same class. New
+  `build_stat_percentiles()` and a `stat-percentile` glossary term. No
+  pipeline, schema or data change.
+
 - New card "Do early declares match the high school class clock and stay off
   college rosters?" (issue
   [#292](https://github.com/ngiangre/cfb2nfl/issues/292), feature F28; decision
