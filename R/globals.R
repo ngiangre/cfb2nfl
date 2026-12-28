@@ -1,9 +1,22 @@
-#' @importFrom rlang .data
+#' @importFrom rlang .data :=
 NULL
 
 # Column names referenced via data-masking (dplyr) and pointblank::vars() read
 # to R CMD check as undefined globals. Declare them to quiet the NOTE.
 utils::globalVariables(c(
+  # Names inside dbplyr-translated or quoted expressions (SQL functions,
+  # columns of the lazy table, and the targets-script symbols that
+  # tar_source_table() emits): never evaluated as R in the package.
+  "coalesce",
+  "first_name",
+  "last_name",
+  "recruit_name",
+  "lower",
+  "trim",
+  "regexp_replace",
+  "position",
+  "refresh",
+  "source_spec_list",
   "season",
   "conference",
   "tier",

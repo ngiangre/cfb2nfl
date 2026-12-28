@@ -86,6 +86,8 @@ game_td_value <- 6.94
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_plays <- function(con, game_id) {
+  check_connection(con)
+  stopifnot("`game_id` must be one value." = length(game_id) == 1L)
   register_game_readers(con)
   DBI::dbGetQuery(
     con,
@@ -110,6 +112,7 @@ game_plays <- function(con, game_id) {
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_scrimmage <- function(plays) {
+  check_columns(plays, c("playType", "driveNumber", "playNumber"))
   plays |>
     dplyr::filter(!.data$playType %in% game_kick_types()) |>
     dplyr::arrange(.data$driveNumber, .data$playNumber) |>
@@ -143,6 +146,23 @@ game_scrimmage <- function(plays) {
 #' round(game_ep_at(fit, c(95, 75, 50, 25, 5), down = 1, distance = 10), 1)
 #' }
 game_ep_fit <- function(season_plays) {
+  check_columns(
+    season_plays,
+    c(
+      "playType",
+      "down",
+      "yardsToGoal",
+      "distance",
+      "period",
+      "offense",
+      "home",
+      "offenseScore",
+      "defenseScore",
+      "gameId",
+      "driveNumber",
+      "playNumber"
+    )
+  )
   ns <- splines::ns
   h <- season_plays |>
     dplyr::filter(
@@ -213,6 +233,7 @@ game_ep_fit <- function(season_plays) {
 #' round(game_ep_at(fit, c(80, 20), down = 1, distance = 10), 2)
 #' }
 game_ep_at <- function(fit, yards_to_goal, down, distance) {
+  stopifnot("`fit` must be a fitted model." = inherits(fit, "lm"))
   as.numeric(stats::predict(
     fit,
     data.frame(
@@ -244,6 +265,11 @@ game_ep_at <- function(fit, yards_to_goal, down, distance) {
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_epa_model <- function(scr, fit) {
+  check_columns(
+    scr,
+    c("playType", "yardsToGoal", "down", "distance", "yardsGained")
+  )
+  stopifnot("`fit` must be a fitted model." = inherits(fit, "lm"))
   at <- function(ytg, dn, dist) game_ep_at(fit, ytg, dn, dist)
   scr |>
     dplyr::mutate(
@@ -288,6 +314,13 @@ game_epa_model <- function(scr, fit) {
 #' )
 #' }
 game_minutes <- function(period, clock_minutes, clock_seconds) {
+  stopifnot(
+    "`period`, `clock_minutes` and `clock_seconds` must be numeric." = is.numeric(
+      period
+    ) &&
+      is.numeric(clock_minutes) &&
+      is.numeric(clock_seconds)
+  )
   (period - 1) * 15 + 15 - (clock_minutes + clock_seconds / 60)
 }
 
@@ -307,6 +340,10 @@ game_minutes <- function(period, clock_minutes, clock_seconds) {
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_running <- function(epa) {
+  check_columns(
+    epa,
+    c("ppa", "seq", "offense", "period", "clock_minutes", "clock_seconds")
+  )
   epa |>
     dplyr::filter(!is.na(.data$ppa)) |>
     dplyr::arrange(.data$seq) |>
@@ -343,6 +380,8 @@ game_running <- function(epa) {
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_bands <- function(epa, threshold = 1.5) {
+  check_columns(epa, c("ppa", "period", "clock_minutes", "clock_seconds"))
+  stopifnot("`threshold` must be a number." = is.numeric(threshold))
   band_exp <- paste0("Explosive play (EPA ", threshold, "+)")
   band_ord <- paste0("Ordinary play (EPA 0 to ", threshold, ")")
   band_neg <- "Negative play (EPA below 0)"
@@ -405,6 +444,30 @@ last_known <- function(x) {
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_drives <- function(epa, plays, home_team, away_team) {
+  check_columns(
+    epa,
+    c(
+      "driveId",
+      "driveNumber",
+      "offense",
+      "turnover",
+      "seq",
+      "ppa",
+      "yardsToGoal"
+    )
+  )
+  check_columns(
+    plays,
+    c(
+      "driveId",
+      "driveNumber",
+      "playNumber",
+      "offense",
+      "home",
+      "offenseScore",
+      "defenseScore"
+    )
+  )
   drive_scores <- plays |>
     dplyr::arrange(.data$driveNumber, .data$playNumber) |>
     dplyr::mutate(
@@ -547,6 +610,22 @@ game_spot_at_snap <- function() {
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_drive_arrows <- function(drives, plays, home_team) {
+  check_columns(drives, c("driveId", "offense", "start_ytg"))
+  check_columns(
+    plays,
+    c(
+      "driveId",
+      "driveNumber",
+      "playNumber",
+      "offense",
+      "playType",
+      "period",
+      "clock_minutes",
+      "clock_seconds",
+      "yardsToGoal",
+      "yardsGained"
+    )
+  )
   geo <- plays |>
     dplyr::inner_join(
       dplyr::select(drives, "driveId", poss = "offense"),
@@ -655,6 +734,9 @@ play_log_names <- function(con, identifier_value) {
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_involvement <- function(con, game_id, season, rated, teams) {
+  check_connection(con)
+  check_columns(rated, c("id", "seq", "period", "playText", "yardsGained"))
+  stopifnot("`teams` must be two team names." = length(teams) >= 2L)
   register_membership_readers(con)
   register_game_readers(con)
   game_log <- DBI::dbGetQuery(
@@ -753,6 +835,19 @@ game_involvement <- function(con, game_id, season, rated, teams) {
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_players <- function(inv) {
+  check_columns(
+    inv,
+    c(
+      "playerId",
+      "player",
+      "label",
+      "team",
+      "group",
+      "share",
+      "epa_side",
+      "period"
+    )
+  )
   inv |>
     dplyr::summarise(
       team = dplyr::first(.data$team),
@@ -796,6 +891,8 @@ game_players <- function(inv) {
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 season_involvement <- function(con, season) {
+  check_connection(con)
+  stopifnot("`season` must be one value." = length(season) == 1L)
   register_membership_readers(con)
   register_game_readers(con)
   yr <- as.integer(season)
@@ -944,6 +1041,10 @@ top_group_players <- function(
   ),
   by = character()
 ) {
+  check_columns(
+    inv,
+    c("playerId", "player", "team", "label", "group", "epa_side", by)
+  )
   split_by <- c("group", by)
   inv |>
     dplyr::filter(.data$group %in% groups) |>
@@ -1005,6 +1106,7 @@ top_group_players <- function(
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 game_group_typical <- function(inv) {
+  check_columns(inv, c("group", "epa_side"))
   group_order <- intersect(
     harmonized_position_levels(),
     setdiff(unique(inv$group), "Offensive line")

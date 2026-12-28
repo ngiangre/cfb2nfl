@@ -1,16 +1,17 @@
 {
   "id": "recruiting-stars-draft-round",
-  "release": "2026-12-07",
+  "release": "2026-12-20",
   "code_hash": "9284e415fbd512255851ea1775cadd1a",
   "functions": {
-    "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "eligible_risk_set": "f0c10d4f193f3a58cf9e060c8169860c",
+    "card_caption": "b17052cb09c6dc7642ce8bc3feb7b775",
+    "check_columns": "3cc6e4f5dbf51d30257bb64bdd324b86",
+    "eligible_risk_set": "4b1ec18d9e2f9ae11f3ca585806ce5af",
     "ending_palette": "85f0e7f0c9562b9bbc535350335a7253",
-    "fmt": "d4c89f195c447af907ba425a860522de",
+    "fmt": "5f599746fb12f32a99b7856390d45afe",
     "leaf_palette": "e4c97e5f33b3203044076f2d78b8a38c",
-    "link_recruiting": "ffd48457e7367de3a5fdf0bae9f7048f",
+    "link_recruiting": "669482b3431acc751415c5e98882f95b",
     "normalize_name": "aa6da7ad0932823bc881cabd08eba079",
-    "pct": "3413c026fc8c907293b2fb1d96080440",
+    "pct": "6d49af8266848f05e78ebf6bce58a987",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
   }

@@ -26,6 +26,8 @@ Other shared helpers:
 \code{\link[=add_position_group]{add_position_group()}},
 \code{\link[=bundle_cfbd_fixtures]{bundle_cfbd_fixtures()}},
 \code{\link[=card_caption]{card_caption()}},
+\code{\link[=check_columns]{check_columns()}},
+\code{\link[=check_connection]{check_connection()}},
 \code{\link[=combine_position_group]{combine_position_group()}},
 \code{\link[=current_season]{current_season()}},
 \code{\link[=data_release_date]{data_release_date()}},

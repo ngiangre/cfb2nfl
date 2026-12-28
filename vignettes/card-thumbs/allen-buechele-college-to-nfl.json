@@ -1,10 +1,10 @@
 {
   "id": "allen-buechele-college-to-nfl",
-  "release": "2026-12-07",
+  "release": "2026-12-20",
   "code_hash": "1366d8d92822909510482b63dcfcdb22",
   "functions": {
     "build_player_trajectory": "eb50c7eb43851630534ab4957be3160f",
-    "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
+    "card_caption": "b17052cb09c6dc7642ce8bc3feb7b775",
     "contract_player_trajectory": "12762bd3b04820e182f6d90157fa1635",
     "enforce_contract": "3311fcef4f5352c774bcd4492d3f05b0",
     "membership_coaches": "024d8d72e6bfe6735f3f24ef8210b3fd",

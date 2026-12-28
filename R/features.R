@@ -132,6 +132,8 @@ reused_players <- function(roster, max_span = 7L) {
 #' # A player's two schools count as one transfer.
 #' }
 build_career_summary <- function(roster, max_span = 7L) {
+  check_columns(roster, c("playerId", "season", "team"))
+  stopifnot("`max_span` must be a number." = is.numeric(max_span))
   roster |>
     dplyr::group_by(.data$playerId) |>
     dplyr::summarise(
@@ -178,6 +180,10 @@ build_career_summary <- function(roster, max_span = 7L) {
 #' transfer_counts(player_season_changes) # one row per move, by direction
 #' }
 transfer_counts <- function(player_season_changes) {
+  check_columns(
+    player_season_changes,
+    c("season", "transferred", "transfer_direction")
+  )
   player_season_changes |>
     dplyr::filter(.data$transferred) |>
     dplyr::count(.data$season, .data$transfer_direction, name = "n_transfers")
@@ -201,6 +207,7 @@ transfer_counts <- function(player_season_changes) {
 #' transfer_rate(career) # one of four players transferred
 #' }
 transfer_rate <- function(career) {
+  check_columns(career, "transfers")
   career |>
     dplyr::summarise(
       players = dplyr::n(),
@@ -252,6 +259,8 @@ transfer_rate <- function(career) {
 #' ]
 #' }
 flag_redshirt <- function(roster, statistic_player_season) {
+  check_columns(roster, c("playerId", "season", "class_year"))
+  check_columns(statistic_player_season, c("identifier_value", "season"))
   stat_seasons <- college_player_season(statistic_player_season) |>
     dplyr::distinct(playerId = .data$identifier_value, .data$season) |>
     dplyr::mutate(has_stats = TRUE)
@@ -310,6 +319,10 @@ flag_redshirt <- function(roster, statistic_player_season) {
 #' out[out$playerId %in% c("3915511", "4688380"), cols]
 #' }
 add_change_features <- function(player_season) {
+  check_columns(
+    player_season,
+    c("playerId", "season", "team", "tier", "coach_identifier")
+  )
   player_season |>
     dplyr::arrange(.data$playerId, .data$season) |>
     dplyr::group_by(.data$playerId) |>
@@ -515,6 +528,11 @@ roster_transfers <- function(roster, team_season, person = NULL) {
 #' out[out$playerId == "3915511", c("season", "team", "route")]
 #' }
 coach_change_reading <- function(transfers, coaches) {
+  check_columns(
+    transfers,
+    c("team", "season", "prev_team", "prev_season", "transferred")
+  )
+  check_columns(coaches, c("school", "season", "coach_id"))
   heads <- coaches |>
     dplyr::filter(!is.na(.data$school), !is.na(.data$coach_id)) |>
     dplyr::distinct(
@@ -731,6 +749,18 @@ college_player_season <- function(statistic_player_season) {
 #' wide[c("playerId", "season", "rushing_yds", "rushing_car", "defensive_tot")]
 #' }
 build_player_season_stats <- function(statistic_player_season) {
+  check_columns(
+    statistic_player_season,
+    c(
+      "identifier_value",
+      "season",
+      "recorded_team_name",
+      "recorded_conference",
+      "statistic_category",
+      "statistic",
+      "statistic_value"
+    )
+  )
   college_player_season(statistic_player_season) |>
     dplyr::transmute(
       playerId = .data$identifier_value,
@@ -816,6 +846,7 @@ season_stat_features <- function() {
 #' mt[mt$playerId == "3915511", c("season", "has_stat_line", "season_rushing_yds")]
 #' }
 add_season_stat_features <- function(model_table, statistic_player_season) {
+  check_columns(model_table, c("playerId", "season", "has_stat_line"))
   stats <- season_stat_features()
   wide <- build_player_season_stats(statistic_player_season)
   present <- intersect(stats, names(wide))
@@ -1152,6 +1183,12 @@ add_play_level_features <- function(model_table, statistic_player_play) {
 #' build_stat_percentiles(stats, positions, specs)
 #' }
 build_stat_percentiles <- function(stats, positions, specs) {
+  check_columns(
+    stats,
+    c("playerId", "season", "category", "statistic", "value")
+  )
+  check_columns(positions, c("playerId", "season", "position"))
+  check_columns(specs, c("group", "category", "statistic", "label"))
   pos <- positions |>
     dplyr::distinct(.data$playerId, .data$season, .keep_all = TRUE) |>
     dplyr::transmute(

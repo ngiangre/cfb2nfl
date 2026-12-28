@@ -52,6 +52,21 @@ mode_chr <- function(x) {
 #' )]
 #' }
 team_record <- function(games) {
+  check_columns(
+    games,
+    c(
+      "season",
+      "completed",
+      "homeTeam",
+      "homeConference",
+      "homeClassification",
+      "homePoints",
+      "awayTeam",
+      "awayConference",
+      "awayClassification",
+      "awayPoints"
+    )
+  )
   side <- function(team, conf, class, pf, pa) {
     tibble::tibble(
       season = games$season,
@@ -153,6 +168,40 @@ build_team_season <- function(
   fact_team_game,
   fact_organization_membership
 ) {
+  check_columns(roster, c("playerId", "season", "team"))
+  check_columns(
+    fact_membership_season,
+    c(
+      "role",
+      "season",
+      "organization_key",
+      "team_name",
+      "school_name",
+      "simple_rating_system",
+      "sp_plus_overall"
+    )
+  )
+  check_columns(
+    dimension_organization,
+    c("organization_key", "organization_name")
+  )
+  check_columns(college_stat_lines, c("playerId", "season", "team"))
+  check_columns(fact_game, c("game_identifier", "season", "completed"))
+  check_columns(
+    fact_team_game,
+    c(
+      "game_identifier",
+      "side",
+      "recorded_team_name",
+      "recorded_conference",
+      "recorded_classification",
+      "points"
+    )
+  )
+  check_columns(
+    fact_organization_membership,
+    c("season", "tier", "conference_organization_key")
+  )
   organization <- dimension_organization |>
     dplyr::select("organization_key", "organization_name")
 
@@ -457,6 +506,13 @@ build_exit_cohort <- function(
   draft_window = 2010:2027,
   max_span = 7L
 ) {
+  check_columns(roster, c("playerId", "season", "team", "position"))
+  check_columns(picks, c("playerId", "year", "round"))
+  check_columns(
+    outcomes,
+    c("playerId", "outcome_signed_undrafted_free_agent_next_draft")
+  )
+  stopifnot(is.numeric(draft_window), is.numeric(max_span))
   reused <- reused_players(roster, max_span)
   signed <- outcomes |>
     dplyr::filter(.data$outcome_signed_undrafted_free_agent_next_draft) |>
@@ -551,6 +607,22 @@ build_exit_cohort <- function(
 #' )
 #' }
 build_team_draft <- function(exits, team_season) {
+  check_columns(
+    exits,
+    c(
+      "team",
+      "last_season",
+      "position_group",
+      "eligible",
+      "drafted",
+      "draft_round",
+      "undrafted_free_agent"
+    )
+  )
+  check_columns(
+    team_season,
+    c("team", "season", "conference", "tier", "tier_label")
+  )
   count_if <- function(condition) {
     rlang::expr(as.integer(sum(
       dplyr::if_else(!!condition, 1L, 0L),

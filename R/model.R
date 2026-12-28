@@ -26,6 +26,8 @@
 #' fit$draft_rate
 #' }
 fit_draft_model <- function(model_table, outcomes) {
+  check_columns(model_table)
+  check_columns(outcomes)
   cli::cli_inform(
     "Model stage is a placeholder (decision 0004); no model is fit yet."
   )
@@ -71,6 +73,17 @@ fit_draft_model <- function(model_table, outcomes) {
 #' mean(risk$left_data)
 #' }
 build_forecast_risk_set <- function(model_table, person_season, outcomes) {
+  check_columns(model_table, c("playerId", "season", "position_group"))
+  check_columns(person_season, c("playerId", "season", "draft_eligible"))
+  check_columns(
+    outcomes,
+    c(
+      "playerId",
+      "season",
+      "outcome_observed_next_draft",
+      "status_end_of_season"
+    )
+  )
   eligible <- person_season |>
     dplyr::select("playerId", "season", "draft_eligible") |>
     dplyr::filter(.data$draft_eligible %in% TRUE)
@@ -115,6 +128,12 @@ build_forecast_risk_set <- function(model_table, person_season, outcomes) {
 #' table(folds$draft_class, folds$role)
 #' }
 build_forecast_folds <- function(risk_set, outcomes, classes = 2022:2026) {
+  check_columns(risk_set, c("playerId", "season"))
+  check_columns(
+    outcomes,
+    c("playerId", "season", "outcome_observed_next_draft", "draft_year")
+  )
+  stopifnot("`classes` must be numeric." = is.numeric(classes))
   years <- risk_set |>
     dplyr::inner_join(
       outcomes |>
@@ -417,19 +436,62 @@ exit_model_frame <- function(rows) {
   )
 }
 
+#' The exit model's formulas
+#'
+#' The two designs of decision 0076 as formulas, for [fit_exit_workflow()] and
+#' [exit_recipe()]: `full` enters the season clock as a factor, `additive` as
+#' a capped number.
+#'
+#' @param variant `full` (the scored model) or `additive` (the ablation).
+#'
+#' @return A formula with `state` on the left.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' exit_formula("additive")
+#' }
+exit_formula <- function(variant = c("full", "additive")) {
+  variant <- match.arg(variant)
+  clock <- if (variant == "full") "season_factor" else "season_index"
+  stats::reformulate(
+    c("team", "tier", "recruiting_status", "hs_stars", clock),
+    response = "state"
+  )
+}
+
+#' The star-by-season-clock interaction of the `full` exit design
+#'
+#' The `interact` argument of [exit_recipe()] and [fit_exit_workflow()] that
+#' goes with `exit_formula("full")`: the star rating crossed with each season
+#' dummy.
+#'
+#' @return A one-sided formula for [recipes::step_interact()].
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' exit_interaction()
+#' }
+exit_interaction <- function() {
+  ~ hs_stars:tidyselect::starts_with("season_factor_")
+}
+
 #' The exit model's recipe
 #'
-#' The recipe behind [fit_exit_workflow()]: the same design the hand-written
-#' formulas of decision 0076 produce. Categorical terms (`team`, `tier`,
-#' `recruiting_status`, and for `full` the season clock as a factor) become
-#' treatment dummies with the alphabetically first level as the reference, a
-#' level unseen in training lands on that reference (`step_novel()` makes a
-#' dummy that `step_zv()` then drops, so an unseen team scores as every dummy
-#' zero), and `full` interacts the star rating with the season dummies. The
-#' `additive` variant enters the clock as a capped number with no interaction.
+#' The recipe behind [fit_exit_workflow()]: the design `formula` with the
+#' handling decision 0076 settled on. Categorical terms become treatment
+#' dummies with the alphabetically first level as the reference, a level
+#' unseen in training lands on that reference (`step_novel()` makes a dummy
+#' that `step_zv()` then drops, so an unseen team scores as every dummy
+#' zero), and `interact`, when given, adds interaction terms after the
+#' dummies exist.
 #'
 #' @param data The group's training rows from [exit_workflow_frame()].
-#' @param variant `full` (the scored model) or `additive` (the ablation).
+#' @param formula The design, with the response on the left; every variable
+#'   must be a column of `data` (see [exit_formula()]).
+#' @param interact Optional one-sided formula for [recipes::step_interact()]
+#'   (see [exit_interaction()]); `NULL` adds none.
 #'
 #' @return An unprepared [recipes::recipe()].
 #' @family model stage
@@ -441,31 +503,67 @@ exit_model_frame <- function(rows) {
 #'   load_fixture("person_season"),
 #'   load_fixture("outcomes")
 #' ))
-#' exit_recipe(exit_workflow_frame(rows))
+#' exit_recipe(exit_workflow_frame(rows), exit_formula("full"), exit_interaction())
 #' }
-exit_recipe <- function(data, variant = c("full", "additive")) {
-  variant <- match.arg(variant)
+exit_recipe <- function(data, formula, interact = NULL) {
   rlang::check_installed(c("recipes"), reason = "for the exit workflow.")
-  if (variant == "full") {
-    recipes::recipe(
-      state ~ team + tier + recruiting_status + hs_stars + season_factor,
-      data = data
-    ) |>
-      recipes::step_novel(recipes::all_nominal_predictors()) |>
-      recipes::step_dummy(recipes::all_nominal_predictors()) |>
-      recipes::step_zv(recipes::all_predictors()) |>
-      recipes::step_interact(
-        ~ hs_stars:tidyselect::starts_with("season_factor_")
-      )
-  } else {
-    recipes::recipe(
-      state ~ team + tier + recruiting_status + hs_stars + season_index,
-      data = data
-    ) |>
-      recipes::step_novel(recipes::all_nominal_predictors()) |>
-      recipes::step_dummy(recipes::all_nominal_predictors()) |>
-      recipes::step_zv(recipes::all_predictors())
+  check_exit_formula(formula, data)
+  recipe <- recipes::recipe(formula, data = data) |>
+    recipes::step_novel(recipes::all_nominal_predictors()) |>
+    recipes::step_dummy(recipes::all_nominal_predictors()) |>
+    recipes::step_zv(recipes::all_predictors())
+  if (!is.null(interact)) {
+    # Inject the formula itself: a bare `interact` would print as a symbol.
+    recipe <- rlang::inject(recipes::step_interact(recipe, !!interact))
   }
+  recipe
+}
+
+#' Check an exit-model formula against the data
+#'
+#' The boundary check of [fit_exit_workflow()] and [exit_recipe()]: a
+#' two-sided formula on `state` whose variables are all columns of `data`.
+#'
+#' @param formula The design formula.
+#' @param data The model frame ([exit_workflow_frame()]).
+#' @param call The environment the error is reported from.
+#'
+#' @return `formula`, invisibly.
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' rows <- build_exit_state_rows(forecast_folded_rows(
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
+#' ))
+#' check_exit_formula(exit_formula(), exit_workflow_frame(rows))
+#' }
+check_exit_formula <- function(formula, data, call = rlang::caller_env()) {
+  if (!inherits(formula, "formula") || length(formula) != 3L) {
+    cli::cli_abort(
+      "{.arg formula} must be two-sided, like {.code state ~ team}.",
+      call = call
+    )
+  }
+  if (!identical(all.vars(formula[[2L]]), "state")) {
+    cli::cli_abort(
+      "{.arg formula} must have {.val state} on the left.",
+      call = call
+    )
+  }
+  absent <- setdiff(all.vars(formula), names(data))
+  if (length(absent)) {
+    cli::cli_abort(
+      c(
+        "{.arg formula} uses {.val {absent}}, not a column of the data.",
+        "i" = "Available: {.val {names(data)}}."
+      ),
+      call = call
+    )
+  }
+  invisible(formula)
 }
 
 #' The exit workflow's model frame
@@ -533,11 +631,13 @@ exit_model_spec <- function(penalty = 1, maxit = 200L) {
 #' training share instead.
 #'
 #' @param train The training rows ([build_exit_state_rows()]), with `state`.
-#' @param recipe_fn A function of one group's training frame
-#'   ([exit_workflow_frame()]) returning an unprepared recipe (default
-#'   [exit_recipe()], the `full` design). It must predict `state`.
+#' @param formula The design, `state` on the left and columns of
+#'   [exit_workflow_frame()] on the right (see [exit_formula()]). Checked
+#'   against the data before any fit.
+#' @param interact Optional interaction formula for [exit_recipe()] (see
+#'   [exit_interaction()]).
 #' @param spec A parsnip classification specification (default
-#'   [exit_model_spec()]).
+#'   [exit_model_spec()]); the engine, penalty and family live here.
 #' @param min_group Position groups below this many training rows merge into
 #'   `Other`.
 #' @param min_fit_rows A group with fewer rows than this is predicted at its
@@ -555,11 +655,17 @@ exit_model_spec <- function(penalty = 1, maxit = 200L) {
 #'   load_fixture("person_season"),
 #'   load_fixture("outcomes")
 #' ))
-#' fit_exit_workflow(rows, min_group = 1L, min_fit_rows = 5L)$groups
+#' fit_exit_workflow(
+#'   rows,
+#'   exit_formula("additive"),
+#'   min_group = 1L,
+#'   min_fit_rows = 5L
+#' )$groups
 #' }
 fit_exit_workflow <- function(
   train,
-  recipe_fn = exit_recipe,
+  formula,
+  interact = NULL,
   spec = exit_model_spec(),
   min_group = 1000L,
   min_fit_rows = 50L
@@ -575,6 +681,7 @@ fit_exit_workflow <- function(
     ))
   }
   frame <- exit_workflow_frame(train)
+  check_exit_formula(formula, frame)
   na_cols <- names(frame)[vapply(frame, anyNA, logical(1))]
   if (length(na_cols)) {
     cli::cli_abort("Missing values in {.val {na_cols}} would drop rows.")
@@ -609,7 +716,7 @@ fit_exit_workflow <- function(
       return(constant(share, nrow(rows)))
     }
     wf <- workflows::workflow() |>
-      workflows::add_recipe(recipe_fn(rows)) |>
+      workflows::add_recipe(exit_recipe(rows, formula, interact)) |>
       workflows::add_model(spec)
     fit <- tryCatch(
       suppressWarnings(parsnip::fit(wf, data = rows)),
@@ -663,7 +770,12 @@ fit_exit_workflow <- function(
 #'   load_fixture("person_season"),
 #'   load_fixture("outcomes")
 #' ))
-#' fit <- fit_exit_workflow(rows, min_group = 1L, min_fit_rows = 5L)
+#' fit <- fit_exit_workflow(
+#'   rows,
+#'   exit_formula("additive"),
+#'   min_group = 1L,
+#'   min_fit_rows = 5L
+#' )
 #' head(predict_exit_workflow(fit, rows))
 #' }
 predict_exit_workflow <- function(fit, new) {
@@ -1085,6 +1197,7 @@ build_exit_fold_probs <- function(
   min_group = 1000L,
   min_fit_rows = 50L
 ) {
+  check_columns(rows, c("draft_class", "role"))
   fold <- dplyr::filter(rows, .data$draft_class == .env$draft_class)
   train <- dplyr::filter(fold, .data$role == "train")
   test <- dplyr::filter(fold, .data$role == "test")
@@ -1098,7 +1211,8 @@ build_exit_fold_probs <- function(
   probs <- lapply(variants, function(variant) {
     fit <- fit_exit_workflow(
       train,
-      recipe_fn = \(d) exit_recipe(d, variant = variant),
+      exit_formula(variant),
+      interact = if (variant == "full") exit_interaction(),
       min_group = min_group,
       min_fit_rows = min_fit_rows
     )
@@ -1230,6 +1344,17 @@ build_exit_model_scores <- function(
   fold_probs = NULL,
   fold_scores = NULL
 ) {
+  check_columns(model_table, c("playerId", "season", "position_group"))
+  check_columns(person_season, c("playerId", "season", "draft_eligible"))
+  check_columns(
+    outcomes,
+    c(
+      "playerId",
+      "season",
+      "outcome_observed_next_draft",
+      "status_end_of_season"
+    )
+  )
   folded <- forecast_folded_rows(model_table, person_season, outcomes, classes)
   rows <- build_exit_state_rows(folded)
   per_fold <- fold_scores %||%
@@ -1288,6 +1413,7 @@ score_exit_fold <- function(
   draws = 200L,
   seed = 20261218L
 ) {
+  check_columns(rows, c("draft_class", "role"))
   fold <- dplyr::filter(rows, .data$draft_class == .env$draft_class)
   train <- dplyr::filter(fold, .data$role == "train")
   test <- dplyr::filter(fold, .data$role == "test")
@@ -1421,6 +1547,17 @@ build_exit_model_predictions <- function(
   min_fit_rows = 50L,
   fold_probs = NULL
 ) {
+  check_columns(model_table, c("playerId", "season", "position_group"))
+  check_columns(person_season, c("playerId", "season", "draft_eligible"))
+  check_columns(
+    outcomes,
+    c(
+      "playerId",
+      "season",
+      "outcome_observed_next_draft",
+      "status_end_of_season"
+    )
+  )
   folded <- forecast_folded_rows(model_table, person_season, outcomes, classes)
   rows <- build_exit_state_rows(folded)
   purrr::map_dfr(classes, function(draft_class) {

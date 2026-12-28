@@ -62,6 +62,7 @@ name_surname <- function(x) {
 #' play_text_mentions(plays)
 #' }
 play_text_mentions <- function(plays) {
+  check_columns(plays, c("id", "playText"))
   txt <- plays$playText |>
     dplyr::coalesce("") |>
     stringr::str_remove("\\(Original Play:.*$") |>
@@ -151,6 +152,9 @@ play_text_mentions <- function(plays) {
 #' match_play_mentions(mentions, directory, by = "gameId")
 #' }
 match_play_mentions <- function(mentions, directory, by = character()) {
+  stopifnot("`by` must be a character vector." = is.character(by))
+  check_columns(mentions, c("jersey", "text_name", by))
+  check_columns(directory, c("playerId", "team", "jersey", "player", by))
   dir <- directory |>
     dplyr::transmute(
       dplyr::across(dplyr::all_of(by)),
@@ -199,6 +203,11 @@ match_play_mentions <- function(mentions, directory, by = character()) {
 #' build_play_mention_directory(load_fixture("roster"), load_fixture("games"))
 #' }
 build_play_mention_directory <- function(roster, games) {
+  check_columns(
+    roster,
+    c("playerId", "season", "team", "jersey", "first_name", "last_name")
+  )
+  check_columns(games, c("id", "season", "homeTeam", "awayTeam"))
   sides <- dplyr::bind_rows(
     dplyr::select(games, gameId = "id", "season", team = "homeTeam"),
     dplyr::select(games, gameId = "id", "season", team = "awayTeam")
@@ -256,6 +265,9 @@ build_play_mention_directory <- function(roster, games) {
 #' )
 #' }
 build_play_text_players <- function(plays, statistic_player_play, directory) {
+  check_columns(plays, c("id", "gameId", "playText"))
+  check_columns(statistic_player_play, c("play_identifier", "identifier_value"))
+  check_columns(directory, c("gameId", "playerId", "team", "jersey", "player"))
   logged <- collect_cols(
     statistic_player_play,
     c("play_identifier", "identifier_value")
@@ -371,6 +383,13 @@ build_play_involvement <- function(
   mentions,
   athlete_teams
 ) {
+  check_columns(plays, c("id", "gameId", "offense", "ppa"))
+  check_columns(
+    statistic_player_play,
+    c("play_identifier", "identifier_value", "statistic")
+  )
+  check_columns(mentions, c("id", "playerId", "team", "role"))
+  check_columns(athlete_teams, c("gameId", "playerId", "team"))
   plays <- dplyr::filter(plays, !is.na(.data$ppa))
   athlete_teams <- dplyr::distinct(
     athlete_teams,

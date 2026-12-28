@@ -27,7 +27,12 @@ rows <- build_exit_state_rows(forecast_folded_rows(
   load_fixture("person_season"),
   load_fixture("outcomes")
 ))
-fit <- fit_exit_workflow(rows, min_group = 1L, min_fit_rows = 5L)
+fit <- fit_exit_workflow(
+  rows,
+  exit_formula("additive"),
+  min_group = 1L,
+  min_fit_rows = 5L
+)
 head(predict_exit_workflow(fit, rows))
 }
 }
@@ -41,9 +46,12 @@ Other model stage:
 \code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
+\code{\link[=check_exit_formula]{check_exit_formula()}},
 \code{\link[=exit_calibration]{exit_calibration()}},
 \code{\link[=exit_fold_probs_for]{exit_fold_probs_for()}},
 \code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
+\code{\link[=exit_formula]{exit_formula()}},
+\code{\link[=exit_interaction]{exit_interaction()}},
 \code{\link[=exit_logit_fit]{exit_logit_fit()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_metrics_interval]{exit_metrics_interval()}},

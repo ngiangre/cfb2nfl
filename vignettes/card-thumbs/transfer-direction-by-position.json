@@ -3,13 +3,14 @@
   "release": "2026-12-20",
   "code_hash": "ea49da1ff7c3bf73d27b74c23613c337",
   "functions": {
-    "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
+    "card_caption": "b17052cb09c6dc7642ce8bc3feb7b775",
+    "check_columns": "3cc6e4f5dbf51d30257bb64bdd324b86",
     "last_complete_cfb_season": "f279fba0ac2a12d60dd7965db5dd1f30",
-    "position_group": "a13592ebddb8398e38c867fba4043a8d",
+    "position_group": "97c8fb9b5de5cc1a69ef6db0bc1ae199",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
     "transfer_direction_levels": "8a564b60a63a731b00831c7e0a722701",
-    "transfer_events": "cca3b6a327371e1c87a4974f5f12abd5",
+    "transfer_events": "adfd5719ae33b5a7a0f0828c5fc000cf",
     "transfer_tier_levels": "6d8438139bdab2139e1eb5571615f99a"
   }
 }

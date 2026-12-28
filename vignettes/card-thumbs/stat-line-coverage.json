@@ -1,10 +1,11 @@
 {
   "id": "stat-line-coverage",
-  "release": "2026-12-07",
+  "release": "2026-12-20",
   "code_hash": "9af2def24deb92dae94da8b6c7de5ac9",
   "functions": {
-    "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "stat_coverage": "39c0ef8a63b3915f0e387bc3eb2a8cbf",
+    "card_caption": "b17052cb09c6dc7642ce8bc3feb7b775",
+    "check_columns": "3cc6e4f5dbf51d30257bb64bdd324b86",
+    "stat_coverage": "ed713b5d4d7be156242ad2065aa7b185",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
   }

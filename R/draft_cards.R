@@ -20,6 +20,16 @@
 #' risk[c("playerId", "season", "draft_year", "status_end_of_season")]
 #' }
 eligible_risk_set <- function(outcomes) {
+  check_columns(
+    outcomes,
+    c(
+      "draft_eligible",
+      "outcome_observed_next_draft",
+      "outcome_drafted_next_draft",
+      "outcome_signed_undrafted_free_agent_next_draft",
+      "outcome_national_football_league_entry_next_draft"
+    )
+  )
   outcomes |>
     dplyr::filter(.data$draft_eligible, .data$outcome_observed_next_draft) |>
     dplyr::mutate(
@@ -47,6 +57,14 @@ eligible_risk_set <- function(outcomes) {
 #' outcome_ledger(risk)
 #' }
 outcome_ledger <- function(risk) {
+  check_columns(
+    risk,
+    c(
+      "outcome_drafted_next_draft",
+      "outcome_signed_undrafted_free_agent_next_draft",
+      "outcome_national_football_league_entry_next_draft"
+    )
+  )
   events <- c(
     sum(risk$outcome_drafted_next_draft),
     sum(risk$outcome_signed_undrafted_free_agent_next_draft),

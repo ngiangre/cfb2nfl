@@ -119,6 +119,23 @@ split_measure <- c(
 #' values
 #' }
 game_stat_values <- function(statistic_player_game, player_game, through) {
+  check_columns(
+    statistic_player_game,
+    c(
+      "league",
+      "game_identifier",
+      "identifier_value",
+      "season",
+      "statistic_category",
+      "statistic",
+      "statistic_value"
+    )
+  )
+  check_columns(
+    player_game,
+    c("playerId", "gameId", "seasonType", "team", "team_conference")
+  )
+  stopifnot("`through` must be a number." = is.numeric(through))
   cols <- c(
     "league",
     "game_identifier",
@@ -196,6 +213,7 @@ game_stat_values <- function(statistic_player_game, player_game, through) {
 #' game_stat_bins(values)
 #' }
 game_stat_bins <- function(values) {
+  check_columns(values, c("stat", "value"))
   values |>
     dplyr::inner_join(
       game_stat_catalog() |> dplyr::select("stat", "width"),
@@ -232,6 +250,8 @@ game_stat_bins <- function(values) {
 #' sum(binned$games) == nrow(values) # every value lands in one bin
 #' }
 bin_game_stats <- function(values, bins, .by = NULL) {
+  check_columns(values, c("stat", "value", .by))
+  check_columns(bins, c("stat", "lo", "width", "top"))
   values |>
     dplyr::inner_join(bins, by = "stat") |>
     dplyr::mutate(
@@ -266,6 +286,11 @@ bin_game_stats <- function(values, bins, .by = NULL) {
 #' game_stat_bin_label(bin = c(3, 0, 450), width = c(1, 10, 10), top = 450)
 #' }
 game_stat_bin_label <- function(bin, width, top) {
+  stopifnot(
+    "`bin`, `width` and `top` must be numeric." = is.numeric(bin) &&
+      is.numeric(width) &&
+      is.numeric(top)
+  )
   dplyr::case_when(
     bin >= top ~ paste(format(top, trim = TRUE), "or more"),
     width <= 1 ~ format(bin, trim = TRUE, drop0trailing = TRUE),
@@ -292,6 +317,9 @@ game_stat_bin_label <- function(bin, width, top) {
 #' game_stat_bar(bin = c(0, 10, 20), width = 10)
 #' }
 game_stat_bar <- function(bin, width) {
+  stopifnot(
+    "`bin` and `width` must be numeric." = is.numeric(bin) && is.numeric(width)
+  )
   width <- rep_len(width, length(bin))
   xmin <- dplyr::if_else(width <= 1, bin - width / 2, bin)
   tibble::tibble(xmin = xmin, xmax = xmin + width, centre = xmin + width / 2)
@@ -317,6 +345,12 @@ game_stat_bar <- function(bin, width) {
 #' )
 #' }
 game_stat_conference <- function(conference, tier) {
+  stopifnot(
+    "`conference` must be a character vector." = is.character(conference) ||
+      is.factor(conference) ||
+      all(is.na(conference))
+  )
+  stopifnot("`tier` must be numeric." = is.numeric(tier) || all(is.na(tier)))
   out <- dplyr::if_else(!is.na(tier) & tier >= 2, conference, "FCS and below")
   dplyr::if_else(out == "Pac-10", "Pac-12", out)
 }

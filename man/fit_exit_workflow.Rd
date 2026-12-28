@@ -6,7 +6,8 @@
 \usage{
 fit_exit_workflow(
   train,
-  recipe_fn = exit_recipe,
+  formula,
+  interact = NULL,
   spec = exit_model_spec(),
   min_group = 1000L,
   min_fit_rows = 50L
@@ -15,12 +16,15 @@ fit_exit_workflow(
 \arguments{
 \item{train}{The training rows (\code{\link[=build_exit_state_rows]{build_exit_state_rows()}}), with \code{state}.}
 
-\item{recipe_fn}{A function of one group's training frame
-(\code{\link[=exit_workflow_frame]{exit_workflow_frame()}}) returning an unprepared recipe (default
-\code{\link[=exit_recipe]{exit_recipe()}}, the \code{full} design). It must predict \code{state}.}
+\item{formula}{The design, \code{state} on the left and columns of
+\code{\link[=exit_workflow_frame]{exit_workflow_frame()}} on the right (see \code{\link[=exit_formula]{exit_formula()}}). Checked
+against the data before any fit.}
+
+\item{interact}{Optional interaction formula for \code{\link[=exit_recipe]{exit_recipe()}} (see
+\code{\link[=exit_interaction]{exit_interaction()}}).}
 
 \item{spec}{A parsnip classification specification (default
-\code{\link[=exit_model_spec]{exit_model_spec()}}).}
+\code{\link[=exit_model_spec]{exit_model_spec()}}); the engine, penalty and family live here.}
 
 \item{min_group}{Position groups below this many training rows merge into
 \code{Other}.}
@@ -51,7 +55,12 @@ rows <- build_exit_state_rows(forecast_folded_rows(
   load_fixture("person_season"),
   load_fixture("outcomes")
 ))
-fit_exit_workflow(rows, min_group = 1L, min_fit_rows = 5L)$groups
+fit_exit_workflow(
+  rows,
+  exit_formula("additive"),
+  min_group = 1L,
+  min_fit_rows = 5L
+)$groups
 }
 }
 \seealso{
@@ -64,9 +73,12 @@ Other model stage:
 \code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
+\code{\link[=check_exit_formula]{check_exit_formula()}},
 \code{\link[=exit_calibration]{exit_calibration()}},
 \code{\link[=exit_fold_probs_for]{exit_fold_probs_for()}},
 \code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
+\code{\link[=exit_formula]{exit_formula()}},
+\code{\link[=exit_interaction]{exit_interaction()}},
 \code{\link[=exit_logit_fit]{exit_logit_fit()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_metrics_interval]{exit_metrics_interval()}},

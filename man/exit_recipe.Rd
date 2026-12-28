@@ -4,25 +4,28 @@
 \alias{exit_recipe}
 \title{The exit model's recipe}
 \usage{
-exit_recipe(data, variant = c("full", "additive"))
+exit_recipe(data, formula, interact = NULL)
 }
 \arguments{
 \item{data}{The group's training rows from \code{\link[=exit_workflow_frame]{exit_workflow_frame()}}.}
 
-\item{variant}{\code{full} (the scored model) or \code{additive} (the ablation).}
+\item{formula}{The design, with the response on the left; every variable
+must be a column of \code{data} (see \code{\link[=exit_formula]{exit_formula()}}).}
+
+\item{interact}{Optional one-sided formula for \code{\link[recipes:step_interact]{recipes::step_interact()}}
+(see \code{\link[=exit_interaction]{exit_interaction()}}); \code{NULL} adds none.}
 }
 \value{
 An unprepared \code{\link[recipes:recipe]{recipes::recipe()}}.
 }
 \description{
-The recipe behind \code{\link[=fit_exit_workflow]{fit_exit_workflow()}}: the same design the hand-written
-formulas of decision 0076 produce. Categorical terms (\code{team}, \code{tier},
-\code{recruiting_status}, and for \code{full} the season clock as a factor) become
-treatment dummies with the alphabetically first level as the reference, a
-level unseen in training lands on that reference (\code{step_novel()} makes a
-dummy that \code{step_zv()} then drops, so an unseen team scores as every dummy
-zero), and \code{full} interacts the star rating with the season dummies. The
-\code{additive} variant enters the clock as a capped number with no interaction.
+The recipe behind \code{\link[=fit_exit_workflow]{fit_exit_workflow()}}: the design \code{formula} with the
+handling decision 0076 settled on. Categorical terms become treatment
+dummies with the alphabetically first level as the reference, a level
+unseen in training lands on that reference (\code{step_novel()} makes a dummy
+that \code{step_zv()} then drops, so an unseen team scores as every dummy
+zero), and \code{interact}, when given, adds interaction terms after the
+dummies exist.
 }
 \examples{
 \dontrun{
@@ -31,7 +34,7 @@ rows <- build_exit_state_rows(forecast_folded_rows(
   load_fixture("person_season"),
   load_fixture("outcomes")
 ))
-exit_recipe(exit_workflow_frame(rows))
+exit_recipe(exit_workflow_frame(rows), exit_formula("full"), exit_interaction())
 }
 }
 \seealso{
@@ -44,9 +47,12 @@ Other model stage:
 \code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
+\code{\link[=check_exit_formula]{check_exit_formula()}},
 \code{\link[=exit_calibration]{exit_calibration()}},
 \code{\link[=exit_fold_probs_for]{exit_fold_probs_for()}},
 \code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
+\code{\link[=exit_formula]{exit_formula()}},
+\code{\link[=exit_interaction]{exit_interaction()}},
 \code{\link[=exit_logit_fit]{exit_logit_fit()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_metrics_interval]{exit_metrics_interval()}},

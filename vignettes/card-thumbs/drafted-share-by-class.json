@@ -1,13 +1,14 @@
 {
   "id": "drafted-share-by-class",
-  "release": "2026-12-07",
+  "release": "2026-12-20",
   "code_hash": "6bed688e3a1946d7ca24c2e60cc191a5",
   "functions": {
-    "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "eligible_risk_set": "f0c10d4f193f3a58cf9e060c8169860c",
-    "fmt": "d4c89f195c447af907ba425a860522de",
+    "card_caption": "b17052cb09c6dc7642ce8bc3feb7b775",
+    "check_columns": "3cc6e4f5dbf51d30257bb64bdd324b86",
+    "eligible_risk_set": "4b1ec18d9e2f9ae11f3ca585806ce5af",
+    "fmt": "5f599746fb12f32a99b7856390d45afe",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
-    "wilson": "65af8ccc8d3f2b6cdd25b54bc520f7d4"
+    "wilson": "3f1df71dcd1b1d67f964d30778a5a716"
   }
 }

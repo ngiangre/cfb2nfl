@@ -267,6 +267,7 @@ position_group_codes <- c(
 #' position_group(c("EDGE", "ATH", NA))
 #' }
 position_group <- function(position) {
+  stopifnot(is.character(position) || all(is.na(position)))
   map <- position_group_codes
   out <- unname(map[position])
   out[is.na(out)] <- "Position not recorded"
@@ -319,6 +320,7 @@ add_position_group <- function(risk, roster) {
 #' combine_position_group(c("SAF", "OG", "CB/WR"))
 #' }
 combine_position_group <- function(pos) {
+  stopifnot(is.character(pos) || all(is.na(pos)))
   map <- c(
     QB = "Quarterback",
     RB = "Running back",

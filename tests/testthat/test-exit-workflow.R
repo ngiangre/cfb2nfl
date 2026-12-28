@@ -20,10 +20,15 @@ wf_split <- function(rows, year = 2025L) {
 test_that("the full and additive designs keep their baseline probabilities", {
   rows <- synth_exit_rows(800)
   s <- wf_split(rows)
-  full <- suppressMessages(fit_exit_workflow(s$train, min_fit_rows = 20L))
+  full <- suppressMessages(fit_exit_workflow(
+    s$train,
+    exit_formula("full"),
+    interact = exit_interaction(),
+    min_fit_rows = 20L
+  ))
   add <- suppressMessages(fit_exit_workflow(
     s$train,
-    recipe_fn = \(d) exit_recipe(d, variant = "additive"),
+    exit_formula("additive"),
     min_fit_rows = 20L
   ))
   p_full <- predict_exit_workflow(full, s$test)
@@ -50,7 +55,12 @@ test_that("the full and additive designs keep their baseline probabilities", {
 test_that("joint log loss from yardstick matches exit_metrics", {
   rows <- synth_exit_rows(800)
   s <- wf_split(rows)
-  fit <- suppressMessages(fit_exit_workflow(s$train, min_fit_rows = 20L))
+  fit <- suppressMessages(fit_exit_workflow(
+    s$train,
+    exit_formula("full"),
+    interact = exit_interaction(),
+    min_fit_rows = 20L
+  ))
   probs <- predict_exit_workflow(fit, s$test)
   ours <- exit_metrics(probs, s$test$state)
   ours <- ours$log_loss[ours$event == "joint"]
@@ -67,10 +77,19 @@ test_that("joint log loss from yardstick matches exit_metrics", {
 test_that("group rules: merge, constant share, and unseen levels", {
   rows <- synth_exit_rows(800)
   s <- wf_split(rows)
-  merged <- suppressMessages(fit_exit_workflow(s$train, min_fit_rows = 20L))
+  merged <- suppressMessages(fit_exit_workflow(
+    s$train,
+    exit_formula("full"),
+    interact = exit_interaction(),
+    min_fit_rows = 20L
+  ))
   expect_equal(unique(merged$groups$model_group), "Other")
   # A group under min_fit_rows is predicted at its training share.
-  const <- suppressMessages(fit_exit_workflow(s$train, min_fit_rows = 1e6L))
+  const <- suppressMessages(fit_exit_workflow(
+    s$train,
+    exit_formula(),
+    min_fit_rows = 1e6L
+  ))
   expect_true(all(vapply(const$fits, \(f) f$kind == "constant", logical(1))))
   p <- predict_exit_workflow(const, s$test)
   expect_equal(nrow(dplyr::distinct(p)), 1L)
@@ -90,7 +109,7 @@ test_that("group rules: merge, constant share, and unseen levels", {
 test_that("fit_exit_workflow validates its input and handles zero rows", {
   rows <- synth_exit_rows()
   expect_error(
-    fit_exit_workflow(dplyr::select(rows, -"state")),
+    fit_exit_workflow(dplyr::select(rows, -"state"), exit_formula()),
     "state"
   )
   bad <- rows
@@ -98,10 +117,14 @@ test_that("fit_exit_workflow validates its input and handles zero rows", {
   # exit_model_frame fills NA stars with 0, so the guard sees none; a missing
   # required column is what aborts.
   expect_error(
-    fit_exit_workflow(dplyr::select(rows, -"team")),
+    fit_exit_workflow(dplyr::select(rows, -"team"), exit_formula()),
     "team"
   )
-  fit <- suppressMessages(fit_exit_workflow(rows, min_fit_rows = 20L))
+  fit <- suppressMessages(fit_exit_workflow(
+    rows,
+    exit_formula(),
+    min_fit_rows = 20L
+  ))
   none <- predict_exit_workflow(fit, rows[0, ])
   expect_equal(names(none), exit_states())
   expect_equal(nrow(none), 0L)
@@ -157,7 +180,12 @@ test_that("a group with two observed states scores every row", {
     .data$state %in% c("continuing", "drafted")
   )
   s <- wf_split(two)
-  new <- suppressMessages(fit_exit_workflow(s$train, min_fit_rows = 20L))
+  new <- suppressMessages(fit_exit_workflow(
+    s$train,
+    exit_formula("full"),
+    interact = exit_interaction(),
+    min_fit_rows = 20L
+  ))
   expect_equal(new$fits$Other$states, c("continuing", "drafted"))
   for (n in c(1L, 2L, nrow(s$test))) {
     p <- predict_exit_workflow(new, s$test[seq_len(n), ])
@@ -175,4 +203,26 @@ test_that("a group with two observed states scores every row", {
     unname(stats::predict(engine, newdata = baked, type = "probs")),
     tolerance = 1e-8
   )
+})
+
+test_that("the formula is an argument, validated against the data", {
+  rows <- synth_exit_rows(800)
+  s <- wf_split(rows)
+  expect_error(
+    fit_exit_workflow(s$train, state ~ team + not_a_column),
+    "not_a_column"
+  )
+  expect_error(fit_exit_workflow(s$train, ~team), "two-sided")
+  expect_error(fit_exit_workflow(s$train, tier ~ team), "state")
+  small <- suppressMessages(fit_exit_workflow(
+    s$train,
+    state ~ tier + hs_stars,
+    min_fit_rows = 20L
+  ))
+  p <- predict_exit_workflow(small, s$test)
+  expect_equal(names(p), exit_states())
+  expect_true(all(abs(rowSums(p) - 1) < 1e-8))
+  zero <- predict_exit_workflow(small, s$test[0, ])
+  expect_equal(names(zero), names(p))
+  expect_equal(nrow(zero), 0L)
 })

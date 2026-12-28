@@ -22,6 +22,7 @@ game_production_stat_cols <- c("pass_yds", "rush_yds", "rec_yds")
 #' opponent_elo_band(c(1250, 1500, 1712, 1815, NA))
 #' }
 opponent_elo_band <- function(elo) {
+  stopifnot("`elo` must be numeric." = is.numeric(elo) || all(is.na(elo)))
   band <- dplyr::case_when(
     is.na(elo) ~ "Unrated",
     elo < 1400 ~ "Under 1400",
@@ -77,6 +78,19 @@ opponent_elo_band_levels <- c(
 #' )]
 #' }
 build_game_production <- function(player_game) {
+  check_columns(
+    player_game,
+    c(
+      "playerId",
+      "gameId",
+      "season",
+      "week",
+      "team",
+      "opponent",
+      "opponent_pregame_elo",
+      game_production_stat_cols
+    )
+  )
   long <- player_game |>
     dplyr::transmute(
       .data$playerId,

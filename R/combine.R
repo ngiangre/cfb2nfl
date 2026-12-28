@@ -165,6 +165,35 @@ link_combine <- function(
   nfl_draft_picks,
   reused = character()
 ) {
+  check_columns(
+    combine,
+    c(
+      "season",
+      "school",
+      "player_name",
+      "draft_year",
+      "draft_round",
+      "draft_ovr",
+      "pfr_id"
+    )
+  )
+  check_columns(
+    picks,
+    c("year", "round", "overall", "name", "playerId", "collegeTeam")
+  )
+  check_columns(
+    statistic_player_season,
+    c("league", "identifier_value", "season", "recorded_team_name")
+  )
+  check_columns(
+    fact_membership_season,
+    c("role", "identifier_value", "first_name", "last_name")
+  )
+  check_columns(roster, c("playerId", "season", "team"))
+  check_columns(
+    nfl_draft_picks,
+    c("season", "round", "pick", "pfr_player_id")
+  )
   if (nrow(combine) == 0) {
     return(dplyr::mutate(
       combine,

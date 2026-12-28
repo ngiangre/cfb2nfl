@@ -1,5 +1,21 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Formula-parameterized exit model and a mechanical design check (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30).
+  `fit_exit_workflow()` now takes the model `formula` (and an optional
+  `interact` formula) instead of a `recipe_fn`, `exit_recipe()` builds its
+  recipe from any formula, and both abort before fitting when the formula is
+  not two-sided on `state` or names a column the data lacks; new
+  `exit_formula()` and `exit_interaction()` give the two existing designs.
+  Probabilities are unchanged. `data-raw/check-function-design.R` (run in
+  `lint.yaml` with `--strict`) fails on environment reads and file I/O inside
+  compute functions (25 legacy cases listed in `inst/design-exemptions.csv`)
+  and on exported functions that do not validate their input; every exported
+  table-taking function now checks its input with the new `check_columns()` or
+  `check_connection()`. `fit_exit_workflow()` lost `recipe_fn` and
+  `exit_recipe()` lost `variant`, with no shims. Card thumbnails were
+  re-rendered for the changed function hashes.
+
 - A faster pipeline (issue
   [#274](https://github.com/ngiangre/cfb2nfl/issues/274); decision
   [0082](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0082-parallel-pipeline-and-split-exit-model.md)).

@@ -57,6 +57,17 @@ funnel_population <- function(outcomes) {
 #' status[c("player_name", "athlete_id", "funnel_status")]
 #' }
 combine_funnel_status <- function(combine, outcomes) {
+  check_columns(combine, c("athlete_id", "season"))
+  check_columns(
+    outcomes,
+    c(
+      "playerId",
+      "season",
+      "draft_year",
+      "draft_eligible",
+      "outcome_observed_next_draft"
+    )
+  )
   keys <- funnel_population(outcomes) |>
     dplyr::distinct(athlete_id = .data$playerId, season = .data$draft_year) |>
     dplyr::mutate(in_population = TRUE)
@@ -101,6 +112,18 @@ combine_funnel_status <- function(combine, outcomes) {
 #' build_combine_funnel(linked, load_fixture("outcomes"))
 #' }
 build_combine_funnel <- function(combine, outcomes) {
+  check_columns(combine, c("athlete_id", "season"))
+  check_columns(
+    outcomes,
+    c(
+      "playerId",
+      "season",
+      "draft_year",
+      "draft_eligible",
+      "outcome_observed_next_draft",
+      "outcome_drafted_next_draft"
+    )
+  )
   invitees <- combine |>
     dplyr::filter(!is.na(.data$athlete_id)) |>
     dplyr::distinct(playerId = .data$athlete_id, draft_year = .data$season) |>

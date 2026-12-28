@@ -118,6 +118,22 @@ career_end_status <- function(
   covid_season = 2020L,
   last_complete_draft = last_complete_nfl_draft()
 ) {
+  check_columns(
+    career,
+    c(
+      "playerId",
+      "first_season",
+      "last_season",
+      "seasons",
+      "transfers",
+      "gap_seasons"
+    )
+  )
+  check_columns(
+    outcomes,
+    c("playerId", "outcome_signed_undrafted_free_agent_next_draft")
+  )
+  check_columns(picks_nfl, c("playerId", "year"))
   data_start <- min(career$first_season)
   last_roster_season <- max(career$last_season)
   # Each career's person: a split transfer's earlier id takes his NFL id.

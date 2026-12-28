@@ -189,6 +189,18 @@ eligible_rows <- function(outcomes) {
 #' never_eligible_entrants(load_fixture("outcomes"), roster_pos)
 #' }
 never_eligible_entrants <- function(outcomes, roster_pos) {
+  check_columns(
+    outcomes,
+    c(
+      "playerId",
+      "player",
+      "season",
+      "draft_eligible",
+      "outcome_national_football_league_entry_next_draft",
+      "outcome_drafted_next_draft"
+    )
+  )
+  check_columns(roster_pos, c("playerId", "season", "position"))
   # The entry row is on the person's own id, so his roster position there
   # joins on it.
   outcomes <- with_person_id(outcomes)
@@ -337,6 +349,7 @@ ending_incidence <- function(endings, by = "group") {
 #' ending_hazards(endings, by = NULL)
 #' }
 ending_hazards <- function(endings, by = "group") {
+  check_columns(endings, c("time", "ending", by))
   endings <- dplyr::filter(endings, .data$time > 0L)
   times <- seq_len(max(endings$time))
   by_cols <- if (is.null(by)) character() else by

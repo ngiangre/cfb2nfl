@@ -1,17 +1,18 @@
 {
   "id": "transfer-share-by-season",
-  "release": "2026-12-07",
+  "release": "2026-12-20",
   "code_hash": "0837f80c6888335a0d817cc7a55ca566",
   "functions": {
-    "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "fmt": "d4c89f195c447af907ba425a860522de",
+    "card_caption": "b17052cb09c6dc7642ce8bc3feb7b775",
+    "check_columns": "3cc6e4f5dbf51d30257bb64bdd324b86",
+    "fmt": "5f599746fb12f32a99b7856390d45afe",
     "last_complete_cfb_season": "f279fba0ac2a12d60dd7965db5dd1f30",
-    "pct": "3413c026fc8c907293b2fb1d96080440",
+    "pct": "6d49af8266848f05e78ebf6bce58a987",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
-    "transfer_rate": "d2d235730e0adcacc08f80c71992fffa",
-    "transfer_share_by_season": "a5aaf880542c47fdae92479972baa75a",
+    "transfer_rate": "5cff14a6a2d0ad555b316d50e5580dcc",
+    "transfer_share_by_season": "b08b81faed87f6ab7042af7a9e650ab1",
     "transfer_tier_levels": "6d8438139bdab2139e1eb5571615f99a",
-    "wilson": "65af8ccc8d3f2b6cdd25b54bc520f7d4"
+    "wilson": "3f1df71dcd1b1d67f964d30778a5a716"
   }
 }

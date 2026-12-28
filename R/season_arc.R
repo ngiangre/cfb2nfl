@@ -40,6 +40,23 @@ season_arc_stat_map <- tibble::tribble(
 #' arc[c("playerId", "season", "season_index", "team", "value")]
 #' }
 season_arc <- function(statistic_player_season, category, stat_type) {
+  check_columns(
+    statistic_player_season,
+    c(
+      "identifier_value",
+      "season",
+      "recorded_team_name",
+      "statistic_category",
+      "statistic",
+      "statistic_value"
+    )
+  )
+  stopifnot(
+    "`category` must be a single string." = is.character(category) &&
+      length(category) == 1L,
+    "`stat_type` must be a single string." = is.character(stat_type) &&
+      length(stat_type) == 1L
+  )
   stats <- college_player_season(statistic_player_season) |>
     dplyr::mutate(
       playerId = .data$identifier_value,
@@ -110,6 +127,7 @@ build_season_arcs <- function(
   statistic_player_season,
   stat_map = season_arc_stat_map
 ) {
+  check_columns(stat_map, c("category", "statType"))
   arcs <- lapply(seq_len(nrow(stat_map)), function(i) {
     season_arc(
       statistic_player_season,

@@ -62,6 +62,21 @@ build_position_path <- function(
   nfl_draft_picks,
   reused = character()
 ) {
+  check_columns(roster, c("playerId", "season", "team", "position"))
+  check_columns(
+    recruiting,
+    c(
+      "playerId",
+      "recruit_name",
+      "committed_to",
+      "hs_class",
+      "recruit_position"
+    )
+  )
+  check_columns(player_season, c("playerId", "player"))
+  check_columns(picks_nfl, c("playerId", "name", "gsis_id", "nfl_matched"))
+  check_columns(nfl_draft_picks, c("gsis_id", "position"))
+  stopifnot(is.character(reused))
   universe <- roster |>
     dplyr::filter(!is.na(.data$playerId), !.data$playerId %in% reused) |>
     dplyr::distinct(.data$playerId)
@@ -255,6 +270,12 @@ build_position_universe_counts <- function(
   reused = character(),
   recruiting = NULL
 ) {
+  check_columns(roster, c("playerId"))
+  check_columns(picks_nfl, c("playerId", "year"))
+  stopifnot(is.character(reused))
+  if (!is.null(recruiting)) {
+    check_columns(recruiting, "playerId")
+  }
   ids <- unique(roster$playerId[
     !is.na(roster$playerId) & !roster$playerId %in% reused
   ])

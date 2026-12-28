@@ -39,6 +39,19 @@ build_dimension_concept <- function(
   play_stat_types,
   stat_taxonomy_tbl
 ) {
+  check_columns(play_types, c("id", "text", "abbreviation"))
+  check_columns(play_stat_types, c("id", "name"))
+  check_columns(
+    stat_taxonomy_tbl,
+    c(
+      "statistic_category",
+      "statistic",
+      "statType",
+      "label",
+      "phase",
+      "description"
+    )
+  )
   play_types <- dplyr::collect(play_types)
   play_stat_types <- dplyr::collect(play_stat_types)
   taxonomy <- dplyr::collect(stat_taxonomy_tbl)
