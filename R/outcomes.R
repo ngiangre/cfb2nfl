@@ -778,15 +778,10 @@ build_outcomes <- function(
     )
 
   # ---- survival bookkeeping (player-level constants) -------------------------
-  out <- out |>
-    dplyr::group_by(.data$playerId) |>
+  # Only the first two columns depend on the player's other rows; they come
+  # from a stable sort rather than a grouped mutate over ~100,000 players.
+  out <- eligibility_clock(out) |>
     dplyr::mutate(
-      eligible_season_index = dplyr::if_else(
-        .data$draft_eligible,
-        cumsum(.data$draft_eligible),
-        NA_integer_
-      ),
-      first_eligible_season = dplyr::first(.data$season[.data$draft_eligible]),
       # Event time in years since HS: entry draft year for entrants (even when
       # the eligibility clock says they were never eligible — an early entrant
       # or an imputed-HS mis-timing — the positivity contract flags nonsense),
@@ -808,7 +803,6 @@ build_outcomes <- function(
         TRUE ~ "left_data"
       )
     ) |>
-    dplyr::ungroup() |>
     dplyr::select(
       -dplyr::any_of(c(
         "next_season",
@@ -1116,4 +1110,62 @@ build_person_season <- function(outcomes, dimension_identifier) {
     dplyr::relocate("person_key", .after = "person_identifier")
   stopifnot(nrow(out) == n)
   out
+}
+
+#' Each player's running count of draft-eligible seasons
+#'
+#' Adds `eligible_season_index` (the player's n-th draft-eligible season, in
+#' row order, `NA` on ineligible rows) and `first_eligible_season` to rows
+#' of one or more players, without grouping.
+#'
+#' @param data Tibble with `playerId`, `season` and logical `draft_eligible`.
+#' @return `data` with the two columns added, in its original row order.
+#' @family outcomes stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' eligibility_clock(
+#'   data.frame(
+#'     playerId = c("a", "a", "b"),
+#'     season = c(2020L, 2021L, 2020L),
+#'     draft_eligible = c(FALSE, TRUE, TRUE)
+#'   )
+#' )
+#' }
+eligibility_clock <- function(data) {
+  eligible <- data$draft_eligible
+  if (anyNA(eligible) || anyNA(data$playerId)) {
+    return(
+      data |>
+        dplyr::mutate(
+          eligible_season_index = dplyr::if_else(
+            .data$draft_eligible,
+            cumsum(.data$draft_eligible),
+            NA_integer_
+          ),
+          first_eligible_season = dplyr::first(
+            .data$season[.data$draft_eligible]
+          ),
+          .by = "playerId"
+        )
+    )
+  }
+  # Radix order is stable, so ties keep the player's row order.
+  ord <- order(data$playerId, method = "radix")
+  back <- integer(length(ord))
+  back[ord] <- seq_along(ord)
+  runs <- player_runs(data$playerId[ord])
+  flag <- eligible[ord]
+  counted <- run_cumsum(as.integer(flag), runs)
+  first_of_group <- data$season[ord][flag][match(
+    seq_len(max(runs$group, 0L)),
+    runs$group[flag]
+  )]
+  data$eligible_season_index <- dplyr::if_else(
+    flag,
+    counted,
+    NA_integer_
+  )[back]
+  data$first_eligible_season <- first_of_group[runs$group][back]
+  data
 }

@@ -1232,3 +1232,35 @@ test_that("the declaration checks pass on the real shape and fail on a bogus row
     stop_on_fail = FALSE
   )))
 })
+
+test_that("eligibility_clock matches the grouped cumulative count", {
+  d <- tibble::tibble(
+    playerId = c("b", "a", "b", "a", "c", "b", "a"),
+    season = c(2021L, 2019L, 2020L, 2020L, 2020L, 2019L, 2021L),
+    draft_eligible = c(TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, TRUE)
+  )
+  want <- dplyr::mutate(
+    d,
+    eligible_season_index = dplyr::if_else(
+      draft_eligible,
+      cumsum(draft_eligible),
+      NA_integer_
+    ),
+    first_eligible_season = dplyr::first(season[draft_eligible]),
+    .by = "playerId"
+  )
+  expect_identical(eligibility_clock(d), want)
+  # A missing flag takes the grouped path and gives the same answer.
+  d$draft_eligible[3] <- NA
+  want_na <- dplyr::mutate(
+    d,
+    eligible_season_index = dplyr::if_else(
+      draft_eligible,
+      cumsum(draft_eligible),
+      NA_integer_
+    ),
+    first_eligible_season = dplyr::first(season[draft_eligible]),
+    .by = "playerId"
+  )
+  expect_identical(eligibility_clock(d), want_na)
+})
