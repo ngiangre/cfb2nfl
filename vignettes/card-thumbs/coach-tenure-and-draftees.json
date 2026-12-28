@@ -1,11 +1,12 @@
 {
   "id": "coach-tenure-and-draftees",
-  "release": "2026-12-07",
+  "release": "2026-12-20",
   "code_hash": "cd3113d395da713d65413accba5203eb",
   "functions": {
-    "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
+    "card_caption": "b17052cb09c6dc7642ce8bc3feb7b775",
+    "check_columns": "3cc6e4f5dbf51d30257bb64bdd324b86",
     "coach_draftee_links": "91e35d1a1b5e00c154f0a8c96e6fb94b",
-    "coach_tenure": "53c4403b8745076d54cbbf43a4c415a3",
+    "coach_tenure": "700a57370ca00c06142a87c430f785c2",
     "harmonize_position": "931d9b7daa25b80c9cd17abd32e7b3fd",
     "id_text": "49f88fb303f7c9b59c636232a2833423",
     "link_coaches_picks": "83be9584fc9412908dde09233fa198f7",

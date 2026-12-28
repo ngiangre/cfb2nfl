@@ -3,14 +3,15 @@
   "release": "2026-12-20",
   "code_hash": "bbec99fe2b11205977798719eb1f9529",
   "functions": {
-    "card_caption": "90453dc3eddd8cfbb0058e614b9c664f",
-    "fmt": "d4c89f195c447af907ba425a860522de",
+    "card_caption": "b17052cb09c6dc7642ce8bc3feb7b775",
+    "check_columns": "3cc6e4f5dbf51d30257bb64bdd324b86",
+    "fmt": "5f599746fb12f32a99b7856390d45afe",
     "last_complete_cfb_season": "f279fba0ac2a12d60dd7965db5dd1f30",
-    "position_group": "a13592ebddb8398e38c867fba4043a8d",
+    "position_group": "97c8fb9b5de5cc1a69ef6db0bc1ae199",
     "position_palette": "11141b2b531ab5b7f31d6c196fcc46be",
-    "rostered_one_team": "5d1cac61b4dced132fd5c17a06d8ad99",
+    "rostered_one_team": "b9e7545d42b134376e701b25c298dd57",
     "scale_colour_position": "4cafb87d0ef9e51cdf13934043361fe6",
-    "stat_line_share": "d9738cdbd2de6219fa6fa79ae565bb13",
+    "stat_line_share": "2f57533fbcc43931d17e526c616422d0",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
   }
