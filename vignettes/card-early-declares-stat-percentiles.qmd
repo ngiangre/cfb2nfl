@@ -143,6 +143,23 @@ summary_pct <- stage_ranked |>
       n, " player-seasons"
     )
   )
+# Only players with a stat line are ranked; say how many offensive players that
+# leaves in each group, as declares are far more likely to have one.
+offence <- c("Quarterback", "Running back", "Receiver", "Tight end")
+stat_keys <- paste(stage_ranked$playerId, stage_ranked$season)
+offence_share <- stage_rows |>
+  filter(group %in% offence) |>
+  summarise(
+    share = mean(paste(playerId, season) %in% stat_keys),
+    .by = entry
+  )
+coverage_note <- paste0(
+  "Offensive players ranked: ",
+  pct(offence_share$share[offence_share$entry == "Declared early"]),
+  " of early declares, ",
+  pct(offence_share$share[offence_share$entry == "Did not declare"]),
+  " of the rest."
+)
 cap_wrap <- function(x, width = 82) {
   paste(strwrap(x, width = width), collapse = "\n")
 }
@@ -178,12 +195,14 @@ p_stage <- ggplot(summary_pct, aes(median, entry, colour = result)) +
     )),
     x = "Stat percentile (position group, season)",
     y = NULL,
-    caption = cap_wrap(
+    caption = cap_wrap(paste(
       card_caption(
         release,
         source = "CFBD season stats and rosters; declarations from Wikipedia (CC BY-SA 4.0) and NFL releases"
-      )
-    )
+      ),
+      coverage_note,
+      sep = ". "
+    ))
   ) +
   theme_card() +
   theme(legend.position = "bottom", strip.text.y = element_text(angle = 0))
