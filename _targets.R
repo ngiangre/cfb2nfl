@@ -9,9 +9,9 @@
 
 library(targets)
 
-# Local worker processes for the targets that opt in with
-# `deployment = "worker"` (decision 0082); everything else runs in the main
-# process. `CFB2NFL_WORKERS=1` runs serially (no controller).
+# Local worker processes: with more than one worker every target is deployed
+# to a worker, so independent branches of the graph build at the same time
+# (decision 0082). `CFB2NFL_WORKERS=1` runs serially in the main process.
 workers <- as.integer(Sys.getenv(
   "CFB2NFL_WORKERS",
   min(4L, max(1L, parallel::detectCores() - 1L))
@@ -20,7 +20,11 @@ workers <- as.integer(Sys.getenv(
 tar_option_set(
   packages = c("dplyr", "arrow", "tibble", "tidyr", "purrr", "pointblank"),
   format = "rds",
-  deployment = "main",
+  deployment = if (workers > 1L) "worker" else "main",
+  # Free each target's dependencies once it is built, so a worker does not
+  # hold every table it has touched.
+  memory = "transient",
+  garbage_collection = TRUE,
   controller = if (workers > 1L) {
     crew::crew_controller_local(workers = workers, seconds_idle = 60)
   }
@@ -1523,8 +1527,7 @@ list(
   tar_target(
     exit_fold_probs,
     build_exit_fold_probs(exit_state_rows, exit_classes),
-    pattern = map(exit_classes),
-    deployment = "worker"
+    pattern = map(exit_classes)
   ),
   tar_target(
     exit_model_scores,
