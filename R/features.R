@@ -842,23 +842,106 @@ add_season_stat_features <- function(model_table, statistic_player_season) {
       dplyr::starts_with("season_"),
       \(x) dplyr::if_else(.data$has_stat_line %in% TRUE, x, NA_real_)
     )) |>
-    dplyr::group_by(.data$playerId) |>
-    dplyr::arrange(.data$season, .by_group = TRUE) |>
+    dplyr::arrange(.data$playerId, .data$season) |>
     dplyr::mutate(
-      stat_seasons = cumsum(dplyr::coalesce(
-        .data$has_stat_line %in% TRUE,
-        FALSE
-      )),
-      dplyr::across(
-        dplyr::starts_with("season_"),
-        list(
-          career = \(x) cumsum(dplyr::coalesce(x, 0)),
-          previous = \(x) dplyr::lag(x)
-        ),
-        .names = "{.fn}_{gsub('^season_', '', .col)}"
+      stat_seasons = run_cumsum(
+        as.integer(dplyr::coalesce(.data$has_stat_line %in% TRUE, FALSE)),
+        player_runs(.data$playerId)
       )
     ) |>
-    dplyr::ungroup()
+    (\(d) {
+      add_career_previous(
+        d,
+        grep("^season_", names(d), value = TRUE),
+        \(x) paste0("career_", sub("^season_", "", x)),
+        \(x) paste0("previous_", sub("^season_", "", x))
+      )
+    })()
+}
+
+#' Career-so-far and previous-season views of per-season columns
+#'
+#' For each column of `cols`, adds `career_<name>` (the running total over the
+#' player's seasons, a missing season counting 0) and `previous_<name>` (the
+#' prior row's value, `NA` on a player's first row). The vectorised form of a
+#' grouped `cumsum()`/`lag()` over `across()`, which spent about a minute on
+#' the 336,000-row model table: rows are ordered by player and season once,
+#' then every column is one pass over the whole vector with the player
+#' boundaries marked, so the values are identical.
+#'
+#' @param data Player-season rows with `playerId` and `season`.
+#' @param cols Names of the per-season columns, in the order their views are
+#'   added.
+#' @param career,previous Functions from a column name to the new name.
+#'
+#' @return `data` ordered by `playerId` and `season`, with the views added
+#'   after its existing columns, `career` then `previous` for each column.
+#' @family features stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' d <- data.frame(playerId = c("a", "a", "b"), season = c(2020, 2021, 2020))
+#' d$season_snaps <- c(10, NA, 5)
+#' add_career_previous(
+#'   d,
+#'   "season_snaps",
+#'   \(x) paste0("career_", sub("^season_", "", x)),
+#'   \(x) paste0("previous_", sub("^season_", "", x))
+#' )
+#' }
+add_career_previous <- function(data, cols, career, previous) {
+  data <- dplyr::arrange(data, .data$playerId, .data$season)
+  n <- nrow(data)
+  if (!n) {
+    return(data)
+  }
+  runs <- player_runs(data$playerId)
+  for (col in cols) {
+    x <- data[[col]]
+    data[[career(col)]] <- run_cumsum(dplyr::coalesce(x, 0), runs)
+    lagged <- x[c(NA_integer_, seq_len(n - 1L))]
+    lagged[runs$starts] <- NA
+    data[[previous(col)]] <- lagged
+  }
+  data
+}
+
+#' Where each player's rows start
+#'
+#' The first row of each player in rows already ordered by player, and the
+#' player's number, for the vectorised running totals.
+#'
+#' @param id Player ids, ordered so each player's rows are adjacent.
+#' @return List: `starts` (logical, first row of each player) and `group`
+#'   (integer player number per row).
+#' @family features stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' player_runs(c("a", "a", "b"))
+#' }
+player_runs <- function(id) {
+  n <- length(id)
+  same <- (id[-1L] == id[-n]) %in% TRUE | (is.na(id[-1L]) & is.na(id[-n]))
+  starts <- c(TRUE, !same)
+  list(starts = starts, group = cumsum(starts))
+}
+
+#' A running total that restarts at each player's first row
+#'
+#' @param v Numeric values, ordered by player.
+#' @param runs Result of [player_runs()] for the same rows.
+#' @return Numeric vector, the cumulative sum within each player.
+#' @family features stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' run_cumsum(c(1, 2, 5), player_runs(c("a", "a", "b")))
+#' }
+run_cumsum <- function(v, runs) {
+  running <- cumsum(v)
+  before <- running[runs$starts] - v[runs$starts]
+  running - before[runs$group]
 }
 
 #' The play-level feature set
@@ -1008,20 +1091,21 @@ add_play_level_features <- function(model_table, statistic_player_play) {
     # The career-so-far views are derived on the model grain, ordered by
     # season within the player: uncovered seasons contribute 0 and the
     # lagged view stays NA until the prior season is covered.
-    dplyr::group_by(.data$playerId) |>
-    dplyr::arrange(.data$season, .by_group = TRUE) |>
+    dplyr::arrange(.data$playerId, .data$season) |>
     dplyr::mutate(
-      play_seasons = cumsum(.data$season >= first),
-      dplyr::across(
-        dplyr::starts_with("season_play_"),
-        list(
-          career = \(x) cumsum(dplyr::coalesce(x, 0)),
-          previous = \(x) dplyr::lag(x)
-        ),
-        .names = "{.fn}_play_{gsub('^season_play_', '', .col)}"
+      play_seasons = run_cumsum(
+        as.integer(.data$season >= first),
+        player_runs(.data$playerId)
       )
     ) |>
-    dplyr::ungroup()
+    (\(d) {
+      add_career_previous(
+        d,
+        grep("^season_play_", names(d), value = TRUE),
+        \(x) paste0("career_play_", sub("^season_play_", "", x)),
+        \(x) paste0("previous_play_", sub("^season_play_", "", x))
+      )
+    })()
   stopifnot(nrow(out) == n_in)
   out
 }

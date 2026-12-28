@@ -9,9 +9,25 @@
 
 library(targets)
 
+# Local worker processes: with more than one worker every target is deployed
+# to a worker, so independent branches of the graph build at the same time
+# (decision 0082). `CFB2NFL_WORKERS=1` runs serially in the main process.
+workers <- as.integer(Sys.getenv(
+  "CFB2NFL_WORKERS",
+  min(4L, max(1L, parallel::detectCores() - 1L))
+))
+
 tar_option_set(
   packages = c("dplyr", "arrow", "tibble", "tidyr", "purrr", "pointblank"),
-  format = "rds"
+  format = "rds",
+  deployment = if (workers > 1L) "worker" else "main",
+  # Free each target's dependencies once it is built, so a worker does not
+  # hold every table it has touched.
+  memory = "transient",
+  garbage_collection = TRUE,
+  controller = if (workers > 1L) {
+    crew::crew_controller_local(workers = workers, seconds_idle = 60)
+  }
 )
 
 # Load all package functions (R/).
@@ -1498,9 +1514,48 @@ list(
   # The stage-1 exit model (decision 0076): one multinomial fit per position
   # group over the five mutually exclusive end-of-season states, scored out of
   # time with bootstrap intervals and published row-level probabilities.
+  # One fit per draft class and variant, shared by the scores and the
+  # predictions (decision 0082): the fits dominate the cost, and each fold is
+  # an independent branch.
+  tar_target(exit_classes, 2022:2026),
+  tar_target(exit_fold_grid, build_exit_fold_grid(exit_classes)),
+  tar_target(
+    exit_state_rows,
+    build_exit_state_rows(
+      forecast_folded_rows(model_table, person_season, outcomes, exit_classes)
+    )
+  ),
+  # One branch per draft class and variant: the fits are the longest chain.
+  tar_target(
+    exit_fold_probs,
+    build_exit_fold_probs(
+      exit_state_rows,
+      exit_fold_grid$draft_class,
+      variants = exit_fold_grid$variant
+    ),
+    pattern = map(exit_fold_grid)
+  ),
+  # The bootstrap of each fold is its own branch, aligned with its fit.
+  tar_target(
+    exit_fold_scores,
+    score_exit_fold(
+      exit_state_rows,
+      exit_fold_grid$draft_class,
+      exit_fold_grid$variant,
+      exit_fold_probs$probs[[1L]]
+    ),
+    pattern = map(exit_fold_grid, exit_fold_probs)
+  ),
   tar_target(
     exit_model_scores,
-    build_exit_model_scores(model_table, person_season, outcomes)
+    build_exit_model_scores(
+      model_table,
+      person_season,
+      outcomes,
+      classes = exit_classes,
+      fold_probs = exit_fold_probs,
+      fold_scores = exit_fold_scores
+    )
   ),
   tar_target(
     ok_exit_scores,
@@ -1510,7 +1565,13 @@ list(
   ),
   tar_target(
     exit_model_predictions,
-    build_exit_model_predictions(model_table, person_season, outcomes)
+    build_exit_model_predictions(
+      model_table,
+      person_season,
+      outcomes,
+      classes = exit_classes,
+      fold_probs = exit_fold_probs
+    )
   ),
   tar_target(
     ok_exit_predictions,

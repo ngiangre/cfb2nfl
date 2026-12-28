@@ -383,25 +383,32 @@ identifier_edges <- function(tables, transfer_links = NULL) {
 #' @param i,j Integer node indices joined by each edge.
 #' @return Integer vector of length `n`: each node's component root.
 identifier_roots <- function(n, i, j) {
-  # find() compresses paths in place, so the forest lives in an environment
-  # shared with the loop rather than being written back with `<<-`.
-  forest <- new.env(parent = emptyenv())
-  forest$parent <- seq_len(n)
-  find <- function(x) {
-    while (forest$parent[x] != x) {
-      forest$parent[x] <- forest$parent[forest$parent[x]]
-      x <- forest$parent[x]
+  # Vectorised hooking: each pass hooks every component root onto the lowest
+  # root it shares an edge with, then flattens the forest, so a root ends as
+  # the lowest node index of its component (as the one-edge-at-a-time loop
+  # gave) in a handful of passes rather than one R call per edge.
+  parent <- seq_len(n)
+  repeat {
+    pi <- parent[i]
+    pj <- parent[j]
+    apart <- pi != pj
+    if (!any(apart)) {
+      break
     }
-    x
-  }
-  for (k in seq_along(i)) {
-    a <- find(i[k])
-    b <- find(j[k])
-    if (a != b) {
-      forest$parent[max(a, b)] <- min(a, b)
+    high <- pmax(pi[apart], pj[apart])
+    low <- pmin(pi[apart], pj[apart])
+    pick <- order(high, low, method = "radix")
+    pick <- pick[!duplicated(high[pick])]
+    parent[high[pick]] <- low[pick]
+    repeat {
+      up <- parent[parent]
+      if (identical(up, parent)) {
+        break
+      }
+      parent <- up
     }
   }
-  vapply(seq_len(n), find, integer(1))
+  parent
 }
 
 #' Resolve every published identifier to the person it identifies
@@ -458,19 +465,21 @@ build_dimension_identifier <- function(tables, transfer_links = NULL) {
     dplyr::distinct(.data$namespace, .data$identifier_value, .keep_all = TRUE)
   nodes$key <- paste(nodes$namespace, nodes$identifier_value)
   n <- nrow(nodes)
-  index <- function(keys) match(keys, nodes$key)
+  # Each edge's end indices, matched once: match() re-hashes every node key.
+  a_index <- match(edges$a_key, nodes$key)
+  b_index <- match(edges$b_key, nodes$key)
 
   # Conflicts: a gsis id matched by name to CFBD ids that transfer_links does
   # not join. Such edges are claimed but not added.
-  tr <- edges[edges$kind == "transfer", ]
-  troot <- identifier_roots(n, index(tr$a_key), index(tr$b_key))
-  out_edges <- edges[edges$kind == "outcome", ]
-  claims <- dplyr::summarise(
-    out_edges,
-    roots = dplyr::n_distinct(troot[index(.data$a_key)]),
-    .by = "b_key"
-  )
-  conflicted_gsis <- claims$b_key[claims$roots > 1L]
+  transfer <- edges$kind == "transfer"
+  troot <- identifier_roots(n, a_index[transfer], b_index[transfer])
+  # A gsis id that claims more than one transfer-root is conflicted.
+  claimed <- edges$kind == "outcome"
+  claim <- unique(data.frame(
+    gsis = edges$b_key[claimed],
+    root = troot[a_index[claimed]]
+  ))
+  conflicted_gsis <- unique(claim$gsis[duplicated(claim$gsis)])
   conflicted_edge <- edges$kind == "outcome" & edges$b_key %in% conflicted_gsis
   edges$added <- !conflicted_edge
   conflict_keys <- unique(c(
@@ -480,7 +489,7 @@ build_dimension_identifier <- function(tables, transfer_links = NULL) {
   nodes$conflicting_link <- nodes$key %in% conflict_keys
 
   added <- edges[edges$added, ]
-  root <- identifier_roots(n, index(added$a_key), index(added$b_key))
+  root <- identifier_roots(n, a_index[edges$added], b_index[edges$added])
   nodes$root <- root
 
   # Strong bridge (decision 0073): a person whose athlete ids stay connected
@@ -488,13 +497,12 @@ build_dimension_identifier <- function(tables, transfer_links = NULL) {
   # source-row evidence (draft slot, combine, same-source rows) even without
   # a transfer fold. The undrafted name match is the one edge a namesake
   # could produce, so it never counts as a bridge.
-  strong <- added[
-    !(added$kind == "outcome" & added$la == "undrafted_name_match"),
-  ]
+  is_strong <- edges$added &
+    !(edges$kind == "outcome" & edges$la == "undrafted_name_match")
   nodes$strong_root <- identifier_roots(
     n,
-    index(strong$a_key),
-    index(strong$b_key)
+    a_index[is_strong],
+    b_index[is_strong]
   )
 
   # Link method per node: the strongest label on its edges. A conflicting
@@ -568,18 +576,13 @@ build_dimension_identifier <- function(tables, transfer_links = NULL) {
         .data$identifier_value %in%
           reused_ids(tables$roster, picks = tables$picks)
     ) |>
-    dplyr::group_by(.data$person_key) |>
     dplyr::mutate(
-      # The person's athlete ids hang together on strong edges alone (one
-      # strong component root among more than one athlete id).
-      strong_bridge = .data$namespace == athlete_ns &
-        sum(.data$namespace == athlete_ns) > 1L &
-        dplyr::n_distinct(.data$strong_root[
-          .data$namespace == athlete_ns
-        ]) ==
-          1L
-    ) |>
-    dplyr::ungroup()
+      strong_bridge = strong_bridge_flag(
+        .data$person_key,
+        .data$namespace == athlete_ns,
+        .data$strong_root
+      )
+    )
 
   nodes |>
     dplyr::select(
@@ -594,6 +597,32 @@ build_dimension_identifier <- function(tables, transfer_links = NULL) {
       "strong_bridge"
     ) |>
     dplyr::arrange(.data$person_key, .data$namespace, .data$identifier_value)
+}
+
+#' Flag a person's athlete ids that hang together on strong edges alone
+#'
+#' One strong component root among more than one athlete id, flagged on the
+#' athlete rows (decision 0073).
+#'
+#' @param person Person key per node.
+#' @param is_athlete Logical, the node is a CFBD athlete id.
+#' @param strong_root Strong component root per node.
+#' @return Logical vector, one per node.
+#' @family link stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' strong_bridge_flag(c("p", "p"), c(TRUE, TRUE), c(1L, 1L))
+#' }
+strong_bridge_flag <- function(person, is_athlete, strong_root) {
+  who <- match(person, unique(person))
+  athletes <- tabulate(who[is_athlete], max(who, 0L))
+  seen <- unique(data.frame(
+    who = who[is_athlete],
+    root = strong_root[is_athlete]
+  ))
+  roots <- tabulate(seen$who, max(who, 0L))
+  is_athlete & athletes[who] > 1L & roots[who] == 1L
 }
 
 # Name of a person from each published source, in the order the person's

@@ -848,3 +848,23 @@ test_that("contract_dimension_identifier accepts the documented exceptions", {
   conf3$person_key <- "college_football_data_athlete:777"
   expect_false(ok(dplyr::bind_rows(conf, conf3)))
 })
+
+test_that("identifier_roots names each component by its lowest node", {
+  expect_identical(
+    identifier_roots(6L, c(2L, 5L, 3L), c(4L, 6L, 4L)),
+    c(1L, 2L, 2L, 2L, 5L, 5L)
+  )
+  expect_identical(identifier_roots(3L, integer(), integer()), 1:3)
+  # A chain whose edges arrive in the worst order still collapses.
+  expect_identical(identifier_roots(5L, 4:1, 5:2), rep(1L, 5))
+})
+
+test_that("strong_bridge_flag needs several athlete ids on one strong root", {
+  person <- c("p1", "p1", "p1", "p2", "p2", "p3")
+  athlete <- c(TRUE, TRUE, FALSE, TRUE, TRUE, TRUE)
+  root <- c(1L, 1L, 9L, 2L, 3L, 4L)
+  expect_identical(
+    strong_bridge_flag(person, athlete, root),
+    c(TRUE, TRUE, FALSE, FALSE, FALSE, FALSE)
+  )
+})

@@ -1,5 +1,19 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- A faster pipeline (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274); decision
+  [0082](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0082-parallel-pipeline-and-split-exit-model.md)).
+  A cold track-mode `tar_make()` takes 11 m 49 s (was 41 m 20 s quiet, 38 m 27 s
+  at the slice 0 baseline), with identical parquet, the contract gate
+  passing and 0 CFBD calls. Targets run on 4 `crew` workers
+  (`CFB2NFL_WORKERS=1` runs serially); the exit model is fitted once per draft
+  class and design and shared by the scores and the predictions, with each
+  fold its own target; the running totals in `model_table`, the eligibility
+  clock in `outcomes` and the identity graph are vectorised. Exit-model
+  interval bounds changed by bootstrap noise only (now seeded per fold);
+  point estimates are unchanged. New `crew` suggestion;
+  `exit_fold_grid()` is now `build_exit_fold_grid()`.
+
 - New card "Where do early declares sit in the stat distributions for their
   position, season and class year?" (issue
   [#293](https://github.com/ngiangre/cfb2nfl/issues/293), feature F28). It

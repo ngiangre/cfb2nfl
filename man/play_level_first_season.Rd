@@ -23,6 +23,7 @@ play_level_first_season()
 \seealso{
 Other features stage:
 \code{\link[=absence_runs]{absence_runs()}},
+\code{\link[=add_career_previous]{add_career_previous()}},
 \code{\link[=add_change_features]{add_change_features()}},
 \code{\link[=add_play_level_features]{add_play_level_features()}},
 \code{\link[=add_season_stat_features]{add_season_stat_features()}},
@@ -59,11 +60,13 @@ Other features stage:
 \code{\link[=play_level_features]{play_level_features()}},
 \code{\link[=play_text_mentions]{play_text_mentions()}},
 \code{\link[=player_appearance_sequence]{player_appearance_sequence()}},
+\code{\link[=player_runs]{player_runs()}},
 \code{\link[=player_season_universe]{player_season_universe()}},
 \code{\link[=playoff_teams]{playoff_teams()}},
 \code{\link[=reused_ids]{reused_ids()}},
 \code{\link[=reused_players]{reused_players()}},
 \code{\link[=roster_transfers]{roster_transfers()}},
+\code{\link[=run_cumsum]{run_cumsum()}},
 \code{\link[=season_arc]{season_arc()}},
 \code{\link[=season_stat_features]{season_stat_features()}},
 \code{\link[=team_game_schedule]{team_game_schedule()}},

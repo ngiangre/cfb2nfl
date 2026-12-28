@@ -78,6 +78,7 @@ Other link stage:
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=roster_status_concepts]{roster_status_concepts()}},
 \code{\link[=source_specs]{source_specs()}},
+\code{\link[=strong_bridge_flag]{strong_bridge_flag()}},
 \code{\link[=surname_variant]{surname_variant()}},
 \code{\link[=token_variant]{token_variant()}},
 \code{\link[=validate_source_spec]{validate_source_spec()}}
