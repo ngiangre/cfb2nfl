@@ -31,6 +31,27 @@ build_player_season <- function(
   statistic_player_season,
   fact_membership_season
 ) {
+  check_columns(
+    statistic_player_season,
+    c(
+      "league",
+      "identifier_value",
+      "season",
+      "recorded_team_name",
+      "recorded_conference"
+    )
+  )
+  check_columns(
+    fact_membership_season,
+    c(
+      "role",
+      "identifier_value",
+      "season",
+      "first_name",
+      "last_name",
+      "position"
+    )
+  )
   membership <- fact_membership_season |>
     dplyr::filter(.data$role == "college_player") |>
     dplyr::transmute(
@@ -100,6 +121,20 @@ build_player_season <- function(
 #' out[out$playerId == "3915511", c("season", "team", "coach_name", "wins")]
 #' }
 link_coaches <- function(player_season, coaches) {
+  check_columns(player_season, c("team", "season"))
+  check_columns(
+    coaches,
+    c(
+      "school",
+      "season",
+      "coach_id",
+      "conference",
+      "srs",
+      "sp_overall",
+      "sp_offense",
+      "sp_defense"
+    )
+  )
   # The spelled-out ps-chain column names (decision 0062): the coaches table
   # keeps its own familiar names; the player-season view renames them.
   dplyr::left_join(
@@ -148,6 +183,8 @@ link_coaches <- function(player_season, coaches) {
 #' out[out$playerId == "3915511", c("season", "team", "conference", "tier_label")]
 #' }
 link_tiers <- function(player_season, tiers) {
+  check_columns(player_season, c("season", "conference"))
+  check_columns(tiers, c("season", "conference", "tier", "tier_label"))
   player_season |>
     dplyr::left_join(
       dplyr::select(tiers, "season", "conference", "tier", "tier_label"),
@@ -502,6 +539,18 @@ recruit_link_method <- function(
 #' dplyr::distinct(out, playerId, player, recruit_matched, hs_stars, hs_rating)
 #' }
 link_recruiting <- function(player_season, recruiting) {
+  check_columns(player_season, c("playerId", "player"))
+  check_columns(
+    recruiting,
+    c(
+      "playerId",
+      "recruit_name",
+      "stars",
+      "rating",
+      "national_rank",
+      "hs_class"
+    )
+  )
   player_season |>
     dplyr::left_join(recruiting, by = "playerId") |>
     dplyr::mutate(
@@ -690,6 +739,21 @@ build_player_trajectory <- function(
 #' out[c("year", "overall", "name", "gsis_id", "nfl_games", "nfl_matched")]
 #' }
 link_nfl_draft <- function(picks, nfl_draft_picks) {
+  check_columns(picks, c("year", "round", "overall", "name"))
+  check_columns(
+    nfl_draft_picks,
+    c(
+      "season",
+      "round",
+      "pick",
+      "gsis_id",
+      "pfr_player_id",
+      "pfr_player_name",
+      "to",
+      "games",
+      "seasons_started"
+    )
+  )
   lookup <- nfl_draft_picks |>
     dplyr::transmute(
       year = .data$season,
@@ -903,6 +967,17 @@ link_transfer_ids <- function(
   max_span = 7L,
   picks = NULL
 ) {
+  check_columns(
+    outcomes,
+    c("playerId", "player", "season", "national_football_league_entry_event")
+  )
+  check_columns(
+    roster,
+    c("playerId", "season", "team", "home_city", "home_state")
+  )
+  if (!is.null(picks)) {
+    check_columns(picks, c("collegeAthleteId", "name", "collegeTeam", "year"))
+  }
   roster <- dplyr::collect(roster)
   school_key <- function(x) tolower(trimws(x))
   hometown_key <- function(city, state) {

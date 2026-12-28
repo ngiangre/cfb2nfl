@@ -323,6 +323,13 @@ read_semantic_model <- function(path = ontology_file("model.yml")) {
 #' build_semantic_graph(read_semantic_model())$edges
 #' }
 build_semantic_graph <- function(model) {
+  stopifnot(
+    "`model` must be a list from read_semantic_model()." = is.list(model),
+    "`model` lacks classes, properties, tables, columns or foreign_keys." = all(
+      c("classes", "properties", "tables", "columns", "foreign_keys") %in%
+        names(model)
+    )
+  )
   class_nodes <- model$classes |>
     dplyr::transmute(
       id = .data$code,
@@ -459,6 +466,13 @@ build_semantic_graph <- function(model) {
 #' semantic_map_overview(read_semantic_model())$edges
 #' }
 semantic_map_overview <- function(model, max_columns = 12L) {
+  stopifnot(
+    "`model` must be a list from read_semantic_model()." = is.list(model),
+    "`model` lacks classes, properties, tables, columns or foreign_keys." = all(
+      c("classes", "properties", "tables", "columns", "foreign_keys") %in%
+        names(model)
+    )
+  )
   graph <- build_semantic_graph(model)
   tooltip <- function(id, definition, extra = NULL) {
     paste0(

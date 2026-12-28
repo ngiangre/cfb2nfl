@@ -121,6 +121,24 @@ clean_source <- function(data, spec, dict_dir = app_sys("dict")) {
 #' dplyr::filter(coaches, school == "Alabama")
 #' }
 clean_coaches <- function(coaches) {
+  check_columns(
+    coaches,
+    c(
+      "id",
+      "firstName",
+      "lastName",
+      "seasons_school",
+      "seasons_conference",
+      "seasons_year",
+      "seasons_games",
+      "seasons_wins",
+      "seasons_losses",
+      "seasons_srs",
+      "seasons_spOverall",
+      "seasons_spOffense",
+      "seasons_spDefense"
+    )
+  )
   coaches |>
     dplyr::transmute(
       coach_id = .data$id,
@@ -181,6 +199,26 @@ clean_coaches <- function(coaches) {
 #' clean_teams(raw)[c("team", "classification", "color", "latitude")]
 #' }
 clean_teams <- function(teams) {
+  check_columns(
+    teams,
+    c(
+      "id",
+      "school",
+      "mascot",
+      "abbreviation",
+      "conference",
+      "classification",
+      "color",
+      "alternateColor",
+      "logo_light",
+      "logo_dark",
+      "venue",
+      "city",
+      "state",
+      "latitude",
+      "longitude"
+    )
+  )
   teams |>
     # Prefer the real program (non-NA classification), then the row with a logo.
     dplyr::arrange(
@@ -247,6 +285,7 @@ clean_teams <- function(teams) {
 #' roster[roster$playerId == "102", c("playerId", "season", "team", "weight")]
 #' }
 clean_roster <- function(roster) {
+  check_columns(roster, c("id", "season"))
   roster |>
     dplyr::mutate(playerId = as.character(.data$id)) |>
     dplyr::select(
@@ -341,6 +380,19 @@ clean_roster <- function(roster) {
 #' )]
 #' }
 clean_recruiting <- function(recruiting) {
+  check_columns(
+    recruiting,
+    c(
+      "athleteId",
+      "name",
+      "year",
+      "stars",
+      "rating",
+      "ranking",
+      "position",
+      "committedTo"
+    )
+  )
   recruiting |>
     dplyr::filter(!is.na(.data$athleteId)) |>
     dplyr::transmute(
@@ -466,6 +518,29 @@ combine_ranges <- list(
 #' clean_combine(raw)[c("player_name", "height", "forty", "draft_year", "pfr_id")]
 #' }
 clean_combine <- function(combine) {
+  check_columns(
+    combine,
+    c(
+      "season",
+      "player_name",
+      "pos",
+      "school",
+      "ht",
+      "wt",
+      "forty",
+      "bench",
+      "vertical",
+      "broad_jump",
+      "cone",
+      "shuttle",
+      "draft_year",
+      "draft_round",
+      "draft_ovr",
+      "draft_team",
+      "pfr_id",
+      "cfb_id"
+    )
+  )
   in_range <- function(x, col) {
     r <- combine_ranges[[col]]
     dplyr::if_else(x >= r[1] & x <= r[2], x, NA)
@@ -553,6 +628,23 @@ clean_combine <- function(combine) {
 #' )]
 #' }
 clean_nfl_rosters <- function(nfl_rosters) {
+  check_columns(
+    nfl_rosters,
+    c(
+      "gsis_id",
+      "season",
+      "jersey_number",
+      "full_name",
+      "team",
+      "position",
+      "status",
+      "years_exp",
+      "height",
+      "weight",
+      "college",
+      "rookie_year"
+    )
+  )
   # nflverse rosters are weekly; a traded player's jersey can change
   # mid-season. The season-level value is the most common non-NA week value,
   # ties resolved to the smaller number.
@@ -688,6 +780,9 @@ conform_to_dict <- function(x, dataset) {
 #' clean_nfl_pbp(pbp)[c("game_id", "play_id", "rusher_player_id", "epa")]
 #' }
 clean_nfl_pbp <- function(nfl_pbp) {
+  if (!is.null(nfl_pbp)) {
+    check_columns(nfl_pbp)
+  }
   conform_to_dict(nfl_pbp, "national_football_league_play_by_play") |>
     dplyr::distinct(.data$game_id, .data$play_id, .keep_all = TRUE)
 }
@@ -720,6 +815,7 @@ clean_nfl_pbp <- function(nfl_pbp) {
 #' }
 clean_nfl_participation <- function(nfl_participation) {
   x <- tibble::as_tibble(nfl_participation %||% tibble::tibble())
+  check_columns(x, if (nrow(x)) "nflverse_game_id", arg = "nfl_participation")
   x$season <- as.integer(substr(x$nflverse_game_id, 1, 4))
   conform_to_dict(x, "national_football_league_participation") |>
     dplyr::distinct(.data$nflverse_game_id, .data$play_id, .keep_all = TRUE)
@@ -753,6 +849,9 @@ clean_nfl_participation <- function(nfl_participation) {
 #' )]
 #' }
 clean_nfl_snap_counts <- function(nfl_snap_counts) {
+  if (!is.null(nfl_snap_counts)) {
+    check_columns(nfl_snap_counts)
+  }
   conform_to_dict(nfl_snap_counts, "nfl_snap_counts") |>
     dplyr::filter(!is.na(.data$pfr_player_id)) |>
     dplyr::distinct(.data$game_id, .data$pfr_player_id, .keep_all = TRUE)
@@ -793,6 +892,7 @@ clean_nfl_snap_counts <- function(nfl_snap_counts) {
 #' }
 clean_nfl_rosters_weekly <- function(nfl_rosters_weekly) {
   x <- tibble::as_tibble(nfl_rosters_weekly %||% tibble::tibble())
+  check_columns(x, arg = "nfl_rosters_weekly")
   if ("gsis_id" %in% names(x)) {
     x <- x[!is.na(x$gsis_id) & nzchar(x$gsis_id), , drop = FALSE]
   }
@@ -857,6 +957,31 @@ clean_nfl_rosters_weekly <- function(nfl_rosters_weekly) {
 #' )]
 #' }
 clean_nfl_player_stats <- function(nfl_player_stats) {
+  check_columns(
+    nfl_player_stats,
+    c(
+      "season_type",
+      "player_id",
+      "season",
+      "player_display_name",
+      "week",
+      "completions",
+      "attempts",
+      "passing_yards",
+      "passing_tds",
+      "passing_interceptions",
+      "carries",
+      "rushing_yards",
+      "rushing_tds",
+      "targets",
+      "receptions",
+      "receiving_yards",
+      "receiving_tds",
+      "def_tackles_solo",
+      "def_sacks",
+      "def_interceptions"
+    )
+  )
   nfl_player_stats |>
     dplyr::filter(.data$season_type == "REG", !is.na(.data$player_id)) |>
     dplyr::group_by(
@@ -960,6 +1085,41 @@ clean_nfl_player_stats <- function(nfl_player_stats) {
 #' games[c("id", "week", "homeTeam", "homePoints", "awayTeam", "awayPoints")]
 #' }
 clean_games <- function(games) {
+  check_columns(
+    games,
+    c(
+      "id",
+      "season",
+      "week",
+      "seasonType",
+      "startDate",
+      "startTimeTBD",
+      "completed",
+      "neutralSite",
+      "conferenceGame",
+      "attendance",
+      "venueId",
+      "venue_name",
+      "homeId",
+      "homeTeam",
+      "homeClassification",
+      "homeConference",
+      "homePoints",
+      "homePregameElo",
+      "homePostgameElo",
+      "homePostgameWinProbability",
+      "awayId",
+      "awayTeam",
+      "awayClassification",
+      "awayConference",
+      "awayPoints",
+      "awayPregameElo",
+      "awayPostgameElo",
+      "awayPostgameWinProbability",
+      "excitementIndex",
+      "notes"
+    )
+  )
   games |>
     dplyr::transmute(
       id = as.integer(.data$id),
@@ -1033,6 +1193,22 @@ clean_games <- function(games) {
 #' clean_game_team_stats(flat)[c("gameId", "team", "category", "stat")]
 #' }
 clean_game_team_stats <- function(game_team_stats) {
+  check_columns(
+    game_team_stats,
+    c(
+      "gameId",
+      "season",
+      "week",
+      "seasonType",
+      "teamId",
+      "team",
+      "conference",
+      "homeAway",
+      "points",
+      "category",
+      "stat"
+    )
+  )
   game_team_stats |>
     dplyr::transmute(
       gameId = as.integer(.data$gameId),
@@ -1098,6 +1274,24 @@ clean_game_team_stats <- function(game_team_stats) {
 #' )]
 #' }
 clean_game_player_stats <- function(game_player_stats) {
+  check_columns(
+    game_player_stats,
+    c(
+      "gameId",
+      "season",
+      "week",
+      "seasonType",
+      "team",
+      "conference",
+      "homeAway",
+      "points",
+      "category",
+      "statType",
+      "playerId",
+      "player",
+      "stat"
+    )
+  )
   game_player_stats |>
     dplyr::transmute(
       gameId = as.integer(.data$gameId),
@@ -1189,6 +1383,10 @@ with_cols <- function(x, cols) {
 #' plays[c("id", "gameId", "down", "playType", "playTypeId", "ppa")]
 #' }
 clean_plays <- function(plays, play_types) {
+  if (!is.null(plays)) {
+    check_columns(plays)
+  }
+  check_columns(play_types, c("id", "text"))
   cols <- c(
     "id",
     "gameId",
@@ -1305,6 +1503,10 @@ clean_plays <- function(plays, play_types) {
 #' nrow(clean_play_stats(NULL, types)) # the empty, typed table
 #' }
 clean_play_stats <- function(play_stats, play_stat_types) {
+  if (!is.null(play_stats)) {
+    check_columns(play_stats)
+  }
+  check_columns(play_stat_types, c("id", "name"))
   cols <- c(
     "gameId",
     "season",

@@ -20,6 +20,7 @@
 #' levels(labelled$group)[1:3]
 #' }
 label_endings <- function(endings) {
+  check_columns(endings, c("group", "high_school_graduation_year_imputed"))
   endings |>
     dplyr::mutate(
       group = factor(
@@ -76,6 +77,7 @@ ending_palette <- function() {
 #' route[c("time", "route", "estimate", "n_risk")]
 #' }
 route_incidence <- function(endings, by = "group") {
+  check_columns(endings, c("ending", "time", by))
   route_lab <- c(
     drafted = "Drafted",
     signed_undrafted_free_agent = "Signed undrafted",
@@ -117,6 +119,8 @@ route_incidence <- function(endings, by = "group") {
 #' thin_position_groups(ci, horizon = 1L)
 #' }
 thin_position_groups <- function(ci, horizon, min_risk = 30) {
+  check_columns(ci, c("time", "n_risk", "group"))
+  stopifnot(is.numeric(horizon), is.numeric(min_risk))
   ci |>
     dplyr::filter(.data$time == horizon, .data$n_risk < min_risk) |>
     dplyr::distinct(.data$group) |>

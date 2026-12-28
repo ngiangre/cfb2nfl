@@ -69,6 +69,7 @@ theme_cfb2nfl <- function(base_size = 16, base_family = "") {
 #' team_color_values(load_fixture("teams"))
 #' }
 team_color_values <- function(teams) {
+  check_columns(teams, c("team", "color"))
   teams |>
     dplyr::filter(
       !is.na(.data$color),
@@ -154,6 +155,7 @@ scale_color_team <- function(teams, na.value = "#6b7280", ...) {
 #' card_caption(as.Date("2026-11-29"), source = "CFBD")
 #' }
 card_caption <- function(release, source = "CFBD, nflverse") {
+  stopifnot(length(release) == 1, is.character(source))
   paste0("Data: ", source, " | data release ", format(release, "%Y-%m-%d"))
 }
 

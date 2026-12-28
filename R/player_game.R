@@ -390,6 +390,10 @@ covered_postseason_games <- function(
   defense_from = 2016L,
   min_defenders = 6L
 ) {
+  check_columns(
+    player_game,
+    c("season", "gameId", "seasonType", "team", "tackles")
+  )
   player_game |>
     collect_cols(c("season", "gameId", "seasonType", "team", "tackles")) |>
     dplyr::filter(.data$seasonType == "postseason") |>
@@ -424,6 +428,18 @@ covered_postseason_games <- function(
 #' playoff_teams(games)
 #' }
 playoff_teams <- function(games) {
+  check_columns(
+    games,
+    c(
+      "season",
+      "seasonType",
+      "startDate",
+      "homeTeam",
+      "awayTeam",
+      "homeClassification",
+      "awayClassification"
+    )
+  )
   sides <- games |>
     dplyr::filter(
       .data$seasonType == "postseason",
@@ -509,6 +525,33 @@ build_postseason_lines <- function(
   defense_from = 2016L,
   min_defenders = 6L
 ) {
+  check_columns(
+    player_game,
+    c(
+      "playerId",
+      "gameId",
+      "season",
+      "seasonType",
+      "team",
+      "team_conference",
+      "pass_att",
+      "rush_car",
+      "rec",
+      "tackles"
+    )
+  )
+  check_columns(
+    outcomes,
+    c(
+      "playerId",
+      "season",
+      "last_season",
+      "draft_eligible",
+      "outcome_observed_next_draft",
+      "outcome_drafted_next_draft",
+      "outcome_national_football_league_entry_next_draft"
+    )
+  )
   pg <- collect_cols(
     player_game,
     c(

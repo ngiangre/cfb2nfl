@@ -58,6 +58,10 @@ transfer_tier_levels <- function() {
 #' )]
 #' }
 transfer_events <- function(player_season_changes) {
+  check_columns(
+    player_season_changes,
+    c("transferred", "transfer_direction", "previous_tier", "tier", "position")
+  )
   tier_names <- c(`1` = "FCS and below", `2` = "Group of Five", `3` = "Power")
   direction_names <- c(
     up = "To a higher tier",
@@ -100,6 +104,8 @@ transfer_events <- function(player_season_changes) {
 #' transfer_share_by_season(load_fixture("player_season_changes"), through = 2025L)
 #' }
 transfer_share_by_season <- function(player_season_changes, through) {
+  check_columns(player_season_changes, c("season", "transferred"))
+  stopifnot(is.numeric(through), length(through) == 1)
   player_season_changes |>
     dplyr::filter(.data$season <= through) |>
     dplyr::group_by(.data$season) |>
@@ -136,6 +142,7 @@ transfer_share_by_season <- function(player_season_changes, through) {
 #' table(moves$move)
 #' }
 transfer_moves <- function(risk) {
+  check_columns(risk, c("transferred", "transfer_direction"))
   direction <- c(
     up = "To a higher tier",
     lateral = "Same tier",
@@ -217,6 +224,8 @@ transfer_draft_rates <- function(
   moves,
   outcome = "outcome_drafted_next_draft"
 ) {
+  stopifnot(is.character(outcome), length(outcome) == 1)
+  check_columns(moves, c("move", outcome))
   rates <- moves |>
     dplyr::group_by(.data$move, .drop = FALSE) |>
     dplyr::summarise(
@@ -274,6 +283,10 @@ transfer_draft_rates <- function(
 #' transfer_expected_drafted(moves)
 #' }
 transfer_expected_drafted <- function(moves) {
+  check_columns(
+    moves,
+    c("move", "group", "eligible_season_index", "outcome_drafted_next_draft")
+  )
   stayed <- moves |>
     dplyr::filter(.data$move == "Stayed") |>
     dplyr::group_by(.data$group, .data$eligible_season_index) |>

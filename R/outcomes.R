@@ -968,6 +968,9 @@ build_roster_enrolled <- function(
   college_stat_lines,
   max_span = 7L
 ) {
+  check_columns(roster, c("playerId", "season", "first_name", "last_name"))
+  check_columns(recruiting, c("playerId", "recruit_name", "hs_class"))
+  check_columns(college_stat_lines, c("playerId", "season"))
   classes <- recruiting |>
     dplyr::filter(!is.na(.data$hs_class)) |>
     dplyr::select("playerId", "recruit_name", "hs_class") |>

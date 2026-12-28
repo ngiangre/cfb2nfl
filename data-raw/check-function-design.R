@@ -17,11 +17,26 @@
 # push compute code away from. They are found by name prefix and by file, and
 # any other exemption is a row of inst/design-exemptions.csv (function, rule,
 # reason). no_env and no_file_io fail the check (exit status 1). validates and
-# zero_rows are reported as a backlog and fail only with --strict, until the
-# per-function cleanup of #274 brings them to 0.
+# zero_rows are reported as a backlog. --strict also fails on `validates` for
+# exported functions (CI runs it); --strict=validates,zero_rows will gate
+# zero_rows once its backlog is cleared.
 
 args <- commandArgs(trailingOnly = TRUE)
-strict <- "--strict" %in% args
+# --strict gates `validates` on exported functions; --strict=a,b names the
+# rules to gate (validates, zero_rows). Everything else is reported only.
+strict_arg <- grep("^--strict", args, value = TRUE)
+strict_rules <- if (!length(strict_arg)) {
+  character()
+} else if (grepl("=", strict_arg[1])) {
+  strsplit(sub("^--strict=", "", strict_arg[1]), ",")[[1]]
+} else {
+  "validates"
+}
+exports <- sub(
+  "^export\\((.*)\\)$",
+  "\\1",
+  grep("^export\\(", readLines("NAMESPACE"), value = TRUE)
+)
 
 boundary_prefixes <- c(
   "read_",
@@ -338,5 +353,11 @@ if (nrow(stale)) {
   print(stale[c("function", "rule")], row.names = FALSE)
 }
 backlog <- violations |> dplyr::filter(!rule %in% c("no_env", "no_file_io"))
-failed <- nrow(hard) > 0 || nrow(stale) > 0 || (strict && nrow(backlog) > 0)
+gated <- backlog |>
+  dplyr::filter(rule %in% strict_rules, .data$`function` %in% exports)
+if (nrow(gated)) {
+  cat("\nGated violations (exported, --strict):\n")
+  print(gated, n = Inf, width = 120)
+}
+failed <- nrow(hard) > 0 || nrow(stale) > 0 || nrow(gated) > 0
 quit(status = as.integer(failed))

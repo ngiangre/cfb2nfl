@@ -22,6 +22,7 @@
 #' draft_rates(dplyr::group_by(td, tier_label))
 #' }
 draft_rates <- function(d) {
+  check_columns(d, c("team", "n_eligible", "n_drafted", "n_udfa"))
   d |>
     dplyr::summarise(
       schools = dplyr::n_distinct(.data$team),
@@ -57,6 +58,7 @@ draft_rates <- function(d) {
 #' realignment_moves(fbs)
 #' }
 realignment_moves <- function(fbs) {
+  check_columns(fbs, c("team", "season", "conference"))
   fbs |>
     dplyr::mutate(
       league = dplyr::if_else(
@@ -96,6 +98,16 @@ realignment_moves <- function(fbs) {
 #' stat_coverage(played)
 #' }
 stat_coverage <- function(played) {
+  check_columns(
+    played,
+    c(
+      "season",
+      "classification",
+      "has_stat_lines",
+      "n_roster",
+      "n_stat_players"
+    )
+  )
   division_order <- c("FBS", "FCS", "Division II and below")
   played |>
     dplyr::mutate(
@@ -147,6 +159,8 @@ stat_coverage <- function(played) {
 #' round(coef(fits$Power), 2)
 #' }
 fit_tier_curves <- function(d, x) {
+  stopifnot(is.character(x), length(x) == 1)
+  check_columns(d, c("tier", "drafted", "eligible", x))
   f <- stats::as.formula(paste("cbind(drafted, eligible - drafted) ~", x))
   lapply(split(d, as.character(d$tier)), \(g) {
     stats::glm(f, family = stats::binomial, data = g)
@@ -183,6 +197,8 @@ fit_tier_curves <- function(d, x) {
 #' )]
 #' }
 expected_draftees <- function(d, x) {
+  stopifnot(is.character(x), length(x) == 1)
+  check_columns(d, c("tier", "drafted", "eligible", x))
   fits <- fit_tier_curves(d, x)
   tier <- as.character(d$tier)
   rate <- rep(NA_real_, nrow(d))
@@ -236,6 +252,7 @@ tier_palette <- function() {
 #' highlight_colors(cols)
 #' }
 highlight_colors <- function(cols) {
+  stopifnot(is.character(cols) || all(is.na(cols)))
   ok <- !is.na(cols) & grepl("^#[0-9a-fA-F]{6}$", cols)
   if (!any(ok)) {
     return(cols)
@@ -289,6 +306,12 @@ school_record <- function(
   credited,
   tier_levels = c("Power", "Group of 5")
 ) {
+  check_columns(
+    fbs_seasons,
+    c("team", "games_played", "wins", "losses", "sp_overall", "tier_label")
+  )
+  check_columns(credited, c("team", "n_eligible", "n_drafted"))
+  stopifnot(is.character(tier_levels))
   record <- fbs_seasons |>
     dplyr::group_by(.data$team) |>
     dplyr::summarise(
@@ -350,6 +373,10 @@ school_record <- function(
 #' )]
 #' }
 school_position_rates <- function(credited) {
+  check_columns(
+    credited,
+    c("team", "position_group", "n_eligible", "n_drafted", "n_udfa")
+  )
   credited |>
     dplyr::filter(.data$position_group %in% position_group_levels()) |>
     dplyr::group_by(.data$team, .data$position_group) |>
@@ -382,6 +409,11 @@ school_position_rates <- function(credited) {
 #' school_division(load_fixture("team_season"), last_season = 2025L)
 #' }
 school_division <- function(team_season, last_season) {
+  check_columns(
+    team_season,
+    c("team", "season", "classification", "conference")
+  )
+  stopifnot(is.numeric(last_season), length(last_season) == 1)
   labels <- c(
     fbs = "FBS",
     fcs = "FCS",

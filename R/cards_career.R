@@ -38,6 +38,7 @@ opponent_band_levels <- c(
 #' signature_positions(load_fixture("roster"))
 #' }
 signature_positions <- function(roster) {
+  check_columns(roster, c("playerId", "position"))
   roster |>
     dplyr::filter(.data$position %in% signature_stats$pos) |>
     dplyr::count(.data$playerId, .data$position, name = "n") |>
@@ -71,6 +72,19 @@ signature_positions <- function(roster) {
 #' values
 #' }
 signature_season_values <- function(sa, positions) {
+  check_columns(
+    sa,
+    c(
+      "statType",
+      "playerId",
+      "category",
+      "season",
+      "season_index",
+      "team",
+      "value"
+    )
+  )
+  check_columns(positions, c("playerId", "pos", "group"))
   sa |>
     dplyr::filter(.data$statType == "YDS") |>
     dplyr::inner_join(
@@ -109,6 +123,11 @@ signature_season_values <- function(sa, positions) {
 #' games
 #' }
 signature_game_values <- function(gp, positions) {
+  check_columns(
+    gp,
+    c("playerId", "stat", "season", "opponent_elo_band", "value", "residual")
+  )
+  check_columns(positions, c("playerId", "pos", "group"))
   gp |>
     dplyr::inner_join(
       positions,
@@ -155,6 +174,8 @@ signature_game_values <- function(gp, positions) {
 #' median_arcs(values, min_players = 1L)
 #' }
 median_arcs <- function(values, min_players = 50L) {
+  check_columns(values, c("group", "season_index", "value"))
+  stopifnot("`min_players` must be a number." = is.numeric(min_players))
   counts <- values |>
     dplyr::count(.data$group, .data$season_index, name = "n")
   keep <- counts |>
@@ -234,6 +255,7 @@ median_arcs <- function(values, min_players = 50L) {
 #' band_gradient(games)
 #' }
 band_gradient <- function(games) {
+  check_columns(games, c("group", "band", "value"))
   games |>
     dplyr::group_by(.data$group, .data$band) |>
     dplyr::summarise(
@@ -310,6 +332,7 @@ band_gradient <- function(games) {
 #' band_drop(band_gradient(games))
 #' }
 band_drop <- function(grad) {
+  check_columns(grad, c("group", "band", "mean_yds"))
   grad |>
     dplyr::filter(.data$band != "Unrated") |>
     dplyr::group_by(.data$group) |>
@@ -385,6 +408,7 @@ band_drop <- function(grad) {
 #' residual_spread(games)
 #' }
 residual_spread <- function(games) {
+  check_columns(games, c("group", "residual", "value"))
   games |>
     dplyr::group_by(.data$group) |>
     dplyr::summarise(
@@ -421,6 +445,10 @@ residual_spread <- function(games) {
 #' )]
 #' }
 rostered_one_team <- function(usage, seasons) {
+  check_columns(
+    usage,
+    c("on_roster", "team_games", "season", "position_group", "playerId")
+  )
   usage |>
     dplyr::filter(
       .data$on_roster,
@@ -449,6 +477,18 @@ rostered_one_team <- function(usage, seasons) {
 #' stat_line_share(usage, seasons = 2019L)
 #' }
 stat_line_share <- function(usage, seasons) {
+  check_columns(
+    usage,
+    c(
+      "on_roster",
+      "team_games",
+      "season",
+      "position_group",
+      "playerId",
+      "games_appeared",
+      "appearance_rate"
+    )
+  )
   rostered_one_team(usage, seasons) |>
     dplyr::group_by(.data$position_group) |>
     dplyr::summarise(
@@ -483,6 +523,14 @@ stat_line_share <- function(usage, seasons) {
 #' labelled[c("playerId", "position_group", "games_appeared", "drafted")]
 #' }
 drafted_stat_line <- function(usage, outcomes, seasons) {
+  check_columns(
+    usage,
+    c("on_roster", "team_games", "season", "position_group", "playerId")
+  )
+  check_columns(
+    outcomes,
+    c("playerId", "season", "draft_eligible", "outcome_drafted_next_draft")
+  )
   labels <- outcomes |>
     dplyr::filter(
       .data$draft_eligible %in% TRUE,
@@ -523,6 +571,7 @@ drafted_stat_line <- function(usage, outcomes, seasons) {
 #' early_stop_comparison(statline)
 #' }
 early_stop_comparison <- function(statline) {
+  check_columns(statline, c("position_group", "career_end"))
   shares <- statline |>
     dplyr::count(.data$position_group, .data$career_end, name = "n") |>
     dplyr::group_by(.data$position_group) |>
@@ -571,6 +620,7 @@ early_stop_comparison <- function(statline) {
 #' absence_summary(absence)
 #' }
 absence_summary <- function(absence) {
+  check_columns(absence, c("position_group", "observable", "absence_shape"))
   absence |>
     dplyr::group_by(.data$position_group) |>
     dplyr::summarise(
@@ -619,6 +669,11 @@ absence_summary <- function(absence) {
 #' decline_summary(decline, absence_summary(absence))
 #' }
 decline_summary <- function(decline, absence_by_pos) {
+  check_columns(
+    decline,
+    c("position_group", "usage_label", "observable", "declined")
+  )
+  check_columns(absence_by_pos, c("position_group", "seasons"))
   decline |>
     dplyr::group_by(.data$position_group, .data$usage_label) |>
     dplyr::summarise(
@@ -673,6 +728,8 @@ decline_summary <- function(decline, absence_by_pos) {
 #' )
 #' }
 final_endings <- function(statline, absence, window, final_endings) {
+  check_columns(statline, c("playerId", "last_season", "career_end"))
+  check_columns(absence, c("playerId", "season", "observable", "absence_shape"))
   statline |>
     dplyr::filter(
       .data$last_season %in% window,
@@ -744,6 +801,10 @@ final_endings <- function(statline, absence, window, final_endings) {
 #' )]
 #' }
 redshirt_spine <- function(flags, attempts, player_games, covered) {
+  check_columns(flags, c("playerId", "season", "team"))
+  check_columns(attempts, c("playerId", "season"))
+  check_columns(player_games, c("playerId", "season", "games_with_stat"))
+  check_columns(covered, c("season", "team", "games_covered"))
   flags |>
     dplyr::left_join(attempts, by = c("playerId", "season")) |>
     dplyr::left_join(player_games, by = c("playerId", "season")) |>
@@ -788,6 +849,8 @@ redshirt_spine <- function(flags, attempts, player_games, covered) {
 #' observability_by_position(stat_rate, last_season = 2025L)
 #' }
 observability_by_position <- function(stat_rate, last_season) {
+  check_columns(stat_rate, c("pos", "season", "volume", "rate"))
+  stopifnot("`last_season` must be a number." = is.numeric(last_season))
   stat_rate |>
     dplyr::filter(.data$season <= last_season) |>
     dplyr::group_by(.data$pos) |>
@@ -815,6 +878,7 @@ observability_by_position <- function(stat_rate, last_season) {
 #' label_text_colour(c("#9e1b32", "#fdd023", "#F2E6B1"))
 #' }
 label_text_colour <- function(hex) {
+  stopifnot("`hex` must be colours." = is.character(hex))
   m <- grDevices::col2rgb(hex) / 255
   lin <- ifelse(m <= 0.03928, m / 12.92, ((m + 0.055) / 1.055)^2.4)
   lum <- 0.2126 * lin[1, ] + 0.7152 * lin[2, ] + 0.0722 * lin[3, ]

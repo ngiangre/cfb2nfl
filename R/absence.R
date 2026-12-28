@@ -102,6 +102,10 @@ classify_absence <- function(appeared, streak = 3L, min_gap = 2L) {
 #' )]
 #' }
 absence_runs <- function(seq, streak = 3L, min_gap = 2L) {
+  check_columns(
+    seq,
+    c("playerId", "season", "team", "gameId", "appeared", "seasonType", "week")
+  )
   ordered <- seq |>
     dplyr::group_by(.data$season, .data$team, .data$gameId) |>
     dplyr::filter(any(.data$appeared)) |>
@@ -239,6 +243,11 @@ usage_signal_map <- function() {
 #' )]
 #' }
 usage_decline <- function(player_game, positions, min_games = 6L, ratio = 0.5) {
+  check_columns(
+    player_game,
+    c("playerId", "season", "team", "seasonType", "week", "gameId")
+  )
+  check_columns(positions, c("playerId", "season", "team", "position_group"))
   map <- usage_signal_map()
   pos <- positions |>
     dplyr::transmute(

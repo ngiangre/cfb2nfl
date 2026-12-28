@@ -101,6 +101,7 @@ card_project_copy <- function(card_id, root = card_root()) {
 #' card_code(file.path(card_root(), "vignettes", "card-naive-baseline.qmd"))
 #' }
 card_code <- function(card) {
+  stopifnot(is.character(card), length(card) == 1L, file.exists(card))
   lines <- readLines(card, warn = FALSE)
   open <- grepl("^\\s*```+\\s*\\{r", lines)
   close <- grepl("^\\s*```+\\s*$", lines)
@@ -212,6 +213,7 @@ card_functions <- function(
   root = card_root(),
   index = r_function_index(root)
 ) {
+  stopifnot(is.character(card), length(card) == 1L)
   index <- index[setdiff(names(index), card_machinery)]
   exprs <- parse(text = card_code(card), keep.source = FALSE)
   found <- intersect(all.names(exprs), names(index))
@@ -281,6 +283,7 @@ card_hashes <- function(
 #' cat(wrapped$labels$title)
 #' }
 card_label_wrap <- function(p, title_width = 40, subtitle_width = 55) {
+  stopifnot(inherits(p, "ggplot"))
   wrap <- function(x, width) {
     if (is.null(x) || !is.character(x)) {
       return(x)
@@ -419,6 +422,7 @@ card_freshness <- function(
   root = card_root(),
   index = r_function_index(root)
 ) {
+  stopifnot(is.character(card), length(card) == 1L, is.character(id))
   png <- file.path(dir, paste0(id, ".png"))
   json <- file.path(dir, paste0(id, ".json"))
   if (!file.exists(png) || !file.exists(json)) {

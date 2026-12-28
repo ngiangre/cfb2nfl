@@ -27,6 +27,7 @@
 #' )
 #' }
 schema_hash <- function(data) {
+  check_columns(data)
   if (is_lazy_arrow(data)) {
     data <- dplyr::collect(utils::head(data, 0L))
   }
@@ -184,6 +185,7 @@ audit_step <- function(
   contract_passed = NA,
   linked = NULL
 ) {
+  check_columns(output)
   n_keys_out <- if (!is.null(keys) && all(keys %in% names(output))) {
     dplyr::n_distinct(collect_cols(output, keys)[keys])
   } else {
@@ -253,6 +255,13 @@ audit_step <- function(
 #' update_schema_history(tomorrow, path)[c("step", "schema_hash", "timestamp")]
 #' }
 update_schema_history <- function(audit_log, path) {
+  check_columns(
+    audit_log,
+    c("step", "n_cols_out", "schema_hash", "timestamp", "git_sha")
+  )
+  stopifnot(
+    "`path` must be a single string." = is.character(path) && length(path) == 1L
+  )
   keep <- c("step", "n_cols_out", "schema_hash", "timestamp", "git_sha")
   new <- audit_log[keep]
   # timestamps round-trip through CSV as character; compare on one type
@@ -293,6 +302,7 @@ update_schema_history <- function(audit_log, path) {
 #' names(slim_audit_log(log))
 #' }
 slim_audit_log <- function(audit_log) {
+  check_columns(audit_log)
   dplyr::select(audit_log, -dplyr::any_of("na_by_col"))
 }
 
@@ -411,6 +421,8 @@ parity_snapshot <- function(
 #' parity_diff(a, b)
 #' }
 parity_diff <- function(before, after) {
+  check_columns(before, c("section", "id", "value"))
+  check_columns(after, c("section", "id", "value"))
   key <- function(x) {
     x <- dplyr::mutate(
       x,

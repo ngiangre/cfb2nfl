@@ -26,6 +26,8 @@
 #' fit$draft_rate
 #' }
 fit_draft_model <- function(model_table, outcomes) {
+  check_columns(model_table)
+  check_columns(outcomes)
   cli::cli_inform(
     "Model stage is a placeholder (decision 0004); no model is fit yet."
   )
@@ -71,6 +73,17 @@ fit_draft_model <- function(model_table, outcomes) {
 #' mean(risk$left_data)
 #' }
 build_forecast_risk_set <- function(model_table, person_season, outcomes) {
+  check_columns(model_table, c("playerId", "season", "position_group"))
+  check_columns(person_season, c("playerId", "season", "draft_eligible"))
+  check_columns(
+    outcomes,
+    c(
+      "playerId",
+      "season",
+      "outcome_observed_next_draft",
+      "status_end_of_season"
+    )
+  )
   eligible <- person_season |>
     dplyr::select("playerId", "season", "draft_eligible") |>
     dplyr::filter(.data$draft_eligible %in% TRUE)
@@ -115,6 +128,12 @@ build_forecast_risk_set <- function(model_table, person_season, outcomes) {
 #' table(folds$draft_class, folds$role)
 #' }
 build_forecast_folds <- function(risk_set, outcomes, classes = 2022:2026) {
+  check_columns(risk_set, c("playerId", "season"))
+  check_columns(
+    outcomes,
+    c("playerId", "season", "outcome_observed_next_draft", "draft_year")
+  )
+  stopifnot("`classes` must be numeric." = is.numeric(classes))
   years <- risk_set |>
     dplyr::inner_join(
       outcomes |>
@@ -1158,6 +1177,7 @@ build_exit_fold_probs <- function(
   min_group = 1000L,
   min_fit_rows = 50L
 ) {
+  check_columns(rows, c("draft_class", "role"))
   fold <- dplyr::filter(rows, .data$draft_class == .env$draft_class)
   train <- dplyr::filter(fold, .data$role == "train")
   test <- dplyr::filter(fold, .data$role == "test")
@@ -1304,6 +1324,17 @@ build_exit_model_scores <- function(
   fold_probs = NULL,
   fold_scores = NULL
 ) {
+  check_columns(model_table, c("playerId", "season", "position_group"))
+  check_columns(person_season, c("playerId", "season", "draft_eligible"))
+  check_columns(
+    outcomes,
+    c(
+      "playerId",
+      "season",
+      "outcome_observed_next_draft",
+      "status_end_of_season"
+    )
+  )
   folded <- forecast_folded_rows(model_table, person_season, outcomes, classes)
   rows <- build_exit_state_rows(folded)
   per_fold <- fold_scores %||%
@@ -1362,6 +1393,7 @@ score_exit_fold <- function(
   draws = 200L,
   seed = 20261218L
 ) {
+  check_columns(rows, c("draft_class", "role"))
   fold <- dplyr::filter(rows, .data$draft_class == .env$draft_class)
   train <- dplyr::filter(fold, .data$role == "train")
   test <- dplyr::filter(fold, .data$role == "test")
@@ -1495,6 +1527,17 @@ build_exit_model_predictions <- function(
   min_fit_rows = 50L,
   fold_probs = NULL
 ) {
+  check_columns(model_table, c("playerId", "season", "position_group"))
+  check_columns(person_season, c("playerId", "season", "draft_eligible"))
+  check_columns(
+    outcomes,
+    c(
+      "playerId",
+      "season",
+      "outcome_observed_next_draft",
+      "status_end_of_season"
+    )
+  )
   folded <- forecast_folded_rows(model_table, person_season, outcomes, classes)
   rows <- build_exit_state_rows(folded)
   purrr::map_dfr(classes, function(draft_class) {

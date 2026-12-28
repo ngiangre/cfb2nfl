@@ -84,6 +84,7 @@ coach_draftee_links <- function(
 #' )
 #' }
 coach_tenure <- function(coaches, producer_ids, from = 2013L, to = 2025L) {
+  check_columns(coaches, c("coach_id", "season"))
   coaches |>
     dplyr::filter(.data$season >= .env$from, .data$season <= .env$to) |>
     dplyr::distinct(.data$coach_id, .data$season) |>
@@ -138,6 +139,15 @@ coach_tenure <- function(coaches, producer_ids, from = 2013L, to = 2025L) {
 #' coach_change_rates(risk, by = "tier", min_at_risk = 1L)
 #' }
 coach_change_rates <- function(risk, by = character(), min_at_risk = 30L) {
+  check_columns(
+    risk,
+    c(
+      "route",
+      "outcome_drafted_next_draft",
+      "outcome_national_football_league_entry_next_draft",
+      by
+    )
+  )
   risk <- dplyr::filter(risk, !is.na(.data$route))
   out <- risk |>
     dplyr::group_by(dplyr::across(dplyr::all_of(c(by, "route")))) |>

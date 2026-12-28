@@ -26,6 +26,20 @@
 #' team_game_schedule(load_fixture("games"))
 #' }
 team_game_schedule <- function(games) {
+  check_columns(
+    games,
+    c(
+      "id",
+      "season",
+      "week",
+      "seasonType",
+      "homeTeam",
+      "awayTeam",
+      "homePoints",
+      "awayPoints",
+      "completed"
+    )
+  )
   done <- games |>
     dplyr::filter(
       .data$completed,
@@ -114,6 +128,8 @@ player_season_universe <- function(player_game, roster) {
 #' seq[seq$playerId == "3915511" & seq$season == 2019, c("gameId", "week", "appeared")]
 #' }
 player_appearance_sequence <- function(player_game, roster, games) {
+  check_columns(player_game, c("playerId", "gameId", "season", "team"))
+  check_columns(roster, c("playerId", "season", "team"))
   universe <- player_season_universe(player_game, roster)
   appeared <- player_game |>
     dplyr::transmute(
@@ -177,6 +193,14 @@ player_appearance_sequence <- function(player_game, roster, games) {
 #' usage[usage$season == 2019 & !is.na(usage$games_appeared), ]
 #' }
 build_player_usage <- function(player_game, roster, games) {
+  check_columns(
+    player_game,
+    c("playerId", "season", "team", "pass_att", "rush_car", "rec", "tackles")
+  )
+  check_columns(
+    roster,
+    c("playerId", "season", "team", "position", "class_year")
+  )
   seq <- player_appearance_sequence(player_game, roster, games)
   universe <- player_season_universe(player_game, roster)
 
