@@ -34,3 +34,6 @@ jobs:
         shell: Rscript {0}
         env:
           LINTR_ERROR_ON_LINT: true
+
+      - name: Function design check
+        run: Rscript data-raw/check-function-design.R

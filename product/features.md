@@ -1111,8 +1111,12 @@ acceptance criteria.
   formula (`exit_formula()`) and an optional interaction, validates both
   against the data, and reproduces the frozen baseline probabilities;
   `fit_draft_model()` is still a placeholder stub that fits nothing, so it
-  has no formula to take (needs a decision). Not started: the design check
-  and the card architecture.
+  has no formula to take (needs a decision). The mechanical design check
+  (`data-raw/check-function-design.R`, in `lint.yaml`) gates no environment
+  reads and no file I/O in compute functions, with the 25 legacy cases listed
+  in `inst/design-exemptions.csv` (the list only shrinks); input validation
+  (301 functions) and zero-row tests (390) are reported, not yet gated.
+  Not started: the card architecture.
 - **Tasks:**
 <!-- tasks F30 -->
 - [ ] [#274](https://github.com/ngiangre/cfb2nfl/issues/274) refactor: streamline pipeline, halve R/ functions, and speed up site render
