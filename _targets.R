@@ -1518,16 +1518,33 @@ list(
   # predictions (decision 0082): the fits dominate the cost, and each fold is
   # an independent branch.
   tar_target(exit_classes, 2022:2026),
+  tar_target(exit_fold_grid, exit_fold_grid(exit_classes)),
   tar_target(
     exit_state_rows,
     build_exit_state_rows(
       forecast_folded_rows(model_table, person_season, outcomes, exit_classes)
     )
   ),
+  # One branch per draft class and variant: the fits are the longest chain.
   tar_target(
     exit_fold_probs,
-    build_exit_fold_probs(exit_state_rows, exit_classes),
-    pattern = map(exit_classes)
+    build_exit_fold_probs(
+      exit_state_rows,
+      exit_fold_grid$draft_class,
+      variants = exit_fold_grid$variant
+    ),
+    pattern = map(exit_fold_grid)
+  ),
+  # The bootstrap of each fold is its own branch, aligned with its fit.
+  tar_target(
+    exit_fold_scores,
+    score_exit_fold(
+      exit_state_rows,
+      exit_fold_grid$draft_class,
+      exit_fold_grid$variant,
+      exit_fold_probs$probs[[1L]]
+    ),
+    pattern = map(exit_fold_grid, exit_fold_probs)
   ),
   tar_target(
     exit_model_scores,
@@ -1536,7 +1553,8 @@ list(
       person_season,
       outcomes,
       classes = exit_classes,
-      fold_probs = exit_fold_probs
+      fold_probs = exit_fold_probs,
+      fold_scores = exit_fold_scores
     )
   ),
   tar_target(

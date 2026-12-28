@@ -1111,6 +1111,31 @@ build_exit_fold_probs <- function(
   )
 }
 
+#' The exit model's folds, one row per draft class and variant
+#'
+#' The branch grid of the pipeline's fit and score targets, in the order the
+#' scores stack them (class, then `full` before `additive`).
+#'
+#' @param classes Draft classes to score.
+#' @param variants Designs to fit.
+#'
+#' @return A tibble with `draft_class` and `variant`.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' exit_fold_grid(2022:2023)
+#' }
+exit_fold_grid <- function(
+  classes = 2022:2026,
+  variants = c("full", "additive")
+) {
+  tibble::tibble(
+    draft_class = rep(as.integer(classes), each = length(variants)),
+    variant = rep(variants, times = length(classes))
+  )
+}
+
 # One fold's probabilities for a variant, from a precomputed table or a fit.
 exit_fold_probs_for <- function(
   fold_probs,
@@ -1162,6 +1187,9 @@ exit_fold_probs_for <- function(
 #'   rerun stores the same intervals.
 #' @param fold_probs The fold fits ([build_exit_fold_probs()], stacked over the
 #'   classes), so scores and predictions share one fit; `NULL` fits them here.
+#' @param fold_scores The per-fold scores ([score_exit_fold()], stacked in
+#'   [exit_fold_grid()] order), so each fold's bootstrap can be its own target;
+#'   `NULL` scores the folds here.
 #'
 #' @return A tibble, one row per draft class (or the across-classes row) ×
 #'   variant × scope × event.
@@ -1185,50 +1213,112 @@ build_exit_model_scores <- function(
   min_fit_rows = 50L,
   draws = 200L,
   seed = 20261218L,
-  fold_probs = NULL
+  fold_probs = NULL,
+  fold_scores = NULL
 ) {
   folded <- forecast_folded_rows(model_table, person_season, outcomes, classes)
   rows <- build_exit_state_rows(folded)
+  per_fold <- fold_scores %||%
+    purrr::map_dfr(classes, function(draft_class) {
+      purrr::map_dfr(c("full", "additive"), function(variant) {
+        probs <- exit_fold_probs_for(
+          fold_probs,
+          rows,
+          draft_class,
+          variant,
+          min_group,
+          min_fit_rows
+        )
+        score_exit_fold(rows, draft_class, variant, probs, draws, seed)
+      })
+    })
+  summarise_exit_scores(per_fold)
+}
+
+#' Score one fold and variant of the exit model
+#'
+#' The bootstrap half of [build_exit_model_scores()] for a single draft class
+#' and variant, so the pipeline can run each as its own target. The stream is
+#' seeded here, after any fit (the `nnet` start draws from the global stream),
+#' as `seed + 10 * draft_class + (variant == "additive")`, so the intervals do
+#' not depend on where the fit ran or in which order folds are scored; the
+#' caller's own stream is restored.
+#'
+#' @param rows The stacked fold rows ([build_exit_state_rows()]).
+#' @param draft_class,variant The fold and the design that produced `probs`.
+#' @param probs The fold's predicted state probabilities
+#'   ([build_exit_fold_probs()]).
+#' @param draws Bootstrap resamples per metric interval.
+#' @param seed Base seed ([build_exit_model_scores()]).
+#'
+#' @return A tibble of score rows with `draft_class` and `variant` first
+#'   ([exit_fold_scores()]); `NULL` where the class has no training or no test
+#'   rows.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' rows <- build_exit_state_rows(forecast_folded_rows(
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
+#' ))
+#' fp <- build_exit_fold_probs(rows, 2022L, "full", 1L, 5L)
+#' score_exit_fold(rows, 2022L, "full", fp$probs[[1]], draws = 20L)
+#' }
+score_exit_fold <- function(
+  rows,
+  draft_class,
+  variant,
+  probs,
+  draws = 200L,
+  seed = 20261218L
+) {
+  fold <- dplyr::filter(rows, .data$draft_class == .env$draft_class)
+  train <- dplyr::filter(fold, .data$role == "train")
+  test <- dplyr::filter(fold, .data$role == "test")
+  if (!nrow(train) || !nrow(test)) {
+    return(NULL)
+  }
   old <- if (exists(".Random.seed", envir = globalenv())) {
     get(".Random.seed", envir = globalenv())
   }
-  set.seed(seed)
   on.exit(
     if (is.null(old)) {
-      rm(".Random.seed", envir = globalenv())
+      if (exists(".Random.seed", envir = globalenv())) {
+        rm(".Random.seed", envir = globalenv())
+      }
     } else {
       assign(".Random.seed", old, envir = globalenv())
     },
     add = TRUE
   )
-  per_fold <- purrr::map_dfr(classes, function(draft_class) {
-    fold <- dplyr::filter(rows, .data$draft_class == .env$draft_class)
-    train <- dplyr::filter(fold, .data$role == "train")
-    test <- dplyr::filter(fold, .data$role == "test")
-    if (!nrow(train) || !nrow(test)) {
-      return(NULL)
-    }
-    purrr::map_dfr(c("full", "additive"), function(variant) {
-      probs <- exit_fold_probs_for(
-        fold_probs,
-        rows,
-        draft_class,
-        variant,
-        min_group,
-        min_fit_rows
-      )
-      # One stream per fold and variant, so the intervals do not depend on
-      # whether the fits ran here or in their own targets (the `nnet` start
-      # draws from the global stream, so seed after any fit).
-      set.seed(seed + 10L * as.integer(draft_class) + (variant == "additive"))
-      exit_fold_scores(probs, test, train, draws) |>
-        dplyr::mutate(
-          draft_class = draft_class,
-          variant = variant,
-          .before = 1L
-        )
-    })
-  })
+  set.seed(seed + 10L * as.integer(draft_class) + (variant == "additive"))
+  exit_fold_scores(probs, test, train, draws) |>
+    dplyr::mutate(
+      draft_class = draft_class,
+      variant = variant,
+      .before = 1L
+    )
+}
+
+#' Add the across-classes rows to the per-fold exit scores
+#'
+#' The second half of [build_exit_model_scores()]: the across-classes row
+#' (`draft_class` `NA`) carries the mean of the fold metrics with the counts
+#' summed, and the rows are ordered by variant, scope, position group, class
+#' and event.
+#'
+#' @param per_fold The stacked per-fold scores ([score_exit_fold()]).
+#'
+#' @return The published score table.
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' head(summarise_exit_scores(load_fixture("exit_model_scores")))
+#' }
+summarise_exit_scores <- function(per_fold) {
   mean_or_na <- function(x) {
     if (all(is.na(x))) NA_real_ else mean(x, na.rm = TRUE)
   }

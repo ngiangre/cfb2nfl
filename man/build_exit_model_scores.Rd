@@ -13,7 +13,8 @@ build_exit_model_scores(
   min_fit_rows = 50L,
   draws = 200L,
   seed = 20261218L,
-  fold_probs = NULL
+  fold_probs = NULL,
+  fold_scores = NULL
 )
 }
 \arguments{
@@ -38,6 +39,10 @@ rerun stores the same intervals.}
 
 \item{fold_probs}{The fold fits (\code{\link[=build_exit_fold_probs]{build_exit_fold_probs()}}, stacked over the
 classes), so scores and predictions share one fit; \code{NULL} fits them here.}
+
+\item{fold_scores}{The per-fold scores (\code{\link[=score_exit_fold]{score_exit_fold()}}, stacked in
+\code{\link[=exit_fold_grid]{exit_fold_grid()}} order), so each fold's bootstrap can be its own target;
+\code{NULL} scores the folds here.}
 }
 \value{
 A tibble, one row per draft class (or the across-classes row) ×
@@ -70,6 +75,7 @@ Other model stage:
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
 \code{\link[=exit_calibration]{exit_calibration()}},
+\code{\link[=exit_fold_grid]{exit_fold_grid()}},
 \code{\link[=exit_fold_scores]{exit_fold_scores()}},
 \code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
 \code{\link[=exit_logit_fit]{exit_logit_fit()}},
@@ -85,8 +91,10 @@ Other model stage:
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
 \code{\link[=forecast_folded_rows]{forecast_folded_rows()}},
 \code{\link[=predict_exit_workflow]{predict_exit_workflow()}},
+\code{\link[=score_exit_fold]{score_exit_fold()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
-\code{\link[=shrink_rate]{shrink_rate()}}
+\code{\link[=shrink_rate]{shrink_rate()}},
+\code{\link[=summarise_exit_scores]{summarise_exit_scores()}}
 }
 \concept{model stage}

@@ -42,6 +42,7 @@ Other model stage:
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
 \code{\link[=exit_calibration]{exit_calibration()}},
+\code{\link[=exit_fold_grid]{exit_fold_grid()}},
 \code{\link[=exit_fold_scores]{exit_fold_scores()}},
 \code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
 \code{\link[=exit_logit_fit]{exit_logit_fit()}},
@@ -57,7 +58,9 @@ Other model stage:
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
 \code{\link[=forecast_folded_rows]{forecast_folded_rows()}},
 \code{\link[=predict_exit_workflow]{predict_exit_workflow()}},
+\code{\link[=score_exit_fold]{score_exit_fold()}},
 \code{\link[=share_difference]{share_difference()}},
-\code{\link[=shrink_rate]{shrink_rate()}}
+\code{\link[=shrink_rate]{shrink_rate()}},
+\code{\link[=summarise_exit_scores]{summarise_exit_scores()}}
 }
 \concept{model stage}

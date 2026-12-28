@@ -378,3 +378,37 @@ test_that("exit_logit_fit matches glm.fit, including where it falls back", {
   )
   expect_equal(exit_calibration(c(0.1, 0.2), c(0, 0)), c(NA_real_, NA_real_))
 })
+
+test_that("per-fold scoring targets reproduce the inline scores", {
+  world <- synth_exit_world(900)
+  mt <- synth_model_table(world$risk)
+  classes <- 2025:2026
+  rows <- build_exit_state_rows(forecast_folded_rows(
+    mt,
+    world$risk,
+    world$outcomes,
+    classes
+  ))
+  grid <- exit_fold_grid(classes)
+  expect_equal(nrow(grid), 4L)
+  probs <- purrr::map2(
+    grid$draft_class,
+    grid$variant,
+    \(k, v) build_exit_fold_probs(rows, k, v, min_fit_rows = 20L)
+  )
+  fold_scores <- purrr::pmap_dfr(
+    list(grid$draft_class, grid$variant, probs),
+    \(k, v, p) score_exit_fold(rows, k, v, p$probs[[1L]], draws = 9L)
+  )
+  args <- list(mt, world$risk, world$outcomes, classes = classes)
+  expect_identical(
+    do.call(
+      build_exit_model_scores,
+      c(args, list(fold_scores = fold_scores))
+    ),
+    do.call(
+      build_exit_model_scores,
+      c(args, list(min_fit_rows = 20L, draws = 9L))
+    )
+  )
+})
