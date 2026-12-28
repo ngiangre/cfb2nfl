@@ -117,36 +117,6 @@ stage_ranked <- ranked |>
 ```
 
 ```{r}
-#| label: coverage
-# Coverage: of the matched-class seasons in each position group, the share with
-# a stat line for a ranked stat. The figure ranks only these players.
-ranked_keys <- paste(ranked$playerId, ranked$season)
-coverage <- stage_rows |>
-  filter(group %in% specs$group) |>
-  mutate(has_ranked_stat = paste(playerId, season) %in% ranked_keys) |>
-  summarise(
-    players = n(),
-    ranked = sum(has_ranked_stat),
-    .by = c(group, stage, entry)
-  ) |>
-  mutate(share = ranked / players)
-coverage |>
-  mutate(group = factor(group, position_group_levels())) |>
-  arrange(group, stage, entry) |>
-  transmute(group, stage, entry, players, share = pct(share)) |>
-  knitr::kable(
-    col.names = c(
-      "Position group",
-      "Seasons since high school",
-      "Entry",
-      "Player-seasons",
-      "With a ranked stat line"
-    ),
-    caption = "Player-seasons in the first figure, by position group, seasons since high school and whether the player declared early; players without a stat line are not ranked."
-  )
-```
-
-```{r}
 #| label: figure-stage
 # One headline stat per group, compared at the same seasons since high school.
 headline <- specs |> filter(headline)
@@ -199,12 +169,14 @@ p_stage <- ggplot(summary_pct, aes(median, entry, colour = result)) +
     name = NULL
   ) +
   labs(
-    title = "Early declares against players at the same class year",
+    title = "Stat percentiles at the same class year",
     subtitle = cap_wrap(paste0(
-      "Median stat percentile within position group and season, with the middle half as a bar; draft-eligible players with a matched recruiting class and a stat line, so defence starts in ",
+      "Early declares and other eligible players, ",
+      and_join(sort(unique(summary_pct$stage))),
+      " seasons after high school; dot is the median, bar the middle half. Defence starts in ",
       defence_start
     )),
-    x = "Stat percentile within position group and season",
+    x = "Stat percentile (position group, season)",
     y = NULL,
     caption = cap_wrap(
       card_caption(
@@ -284,11 +256,11 @@ p_class <- ggplot(
     colour = "#374151"
   ) +
   labs(
-    title = "Drafted early declares against others in the same draft class",
+    title = "Drafted early declares vs. their draft class",
     subtitle = cap_wrap(
-      "Difference in median stat percentile, early declares less other draftees, per draft class (dots) and on average (diamonds); classes with at least three players on each side"
+      "Median stat percentile of early declares minus other draftees; each dot is one draft class, the diamond their average"
     ),
-    x = "Difference in stat percentile points",
+    x = "Percentile points above other draftees",
     y = NULL,
     caption = cap_wrap(
       card_caption(

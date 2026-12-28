@@ -5,7 +5,7 @@
   [#293](https://github.com/ngiangre/cfb2nfl/issues/293), feature F28). It
   places a player's stat percentile within position group and season for early
   declares and players who did not declare, at the same seasons since high
-  school (matched recruiting classes only), with stat-line coverage in a table,
+  school (matched recruiting classes only),
   and compares drafted declares with other draftees of the same class. New
   `build_stat_percentiles()` and a `stat-percentile` glossary term. No
   pipeline, schema or data change.
