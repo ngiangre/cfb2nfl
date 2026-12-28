@@ -1,9 +1,31 @@
 # F30 close-out: every remaining criterion in one PR (issue #274)
 
 Status 2026-12-28: plan, nothing implemented. Branch `refactor/f30-close-out`
-from `main` after slice 5 (`perf/f30-slice5`) merges. Slice 5 already meets
-the cold-build criterion (11 m 49 s against a 19 m 14 s ceiling); this PR
-closes the other seven and ticks all eight boxes in `product/features.md`.
+from `main` at `5a182836` (slice 5, #297, and the formula/design-check PR,
+#298, are both merged). Slice 5 already meets the cold-build criterion
+(11 m 49 s against a 19 m 14 s ceiling); this PR closes the other seven and
+ticks all eight boxes in `product/features.md`.
+
+## Where `main` stands (2026-12-28, `5a182836`)
+
+Measured on the checkout with no pipeline run; Step 0 re-measures with the
+committed count script.
+
+| Measure | Slice 0 | Now | Criterion |
+|---|---|---|---|
+| Cold track-mode `tar_make()` | 38 m 27 s | 11 m 49 s (#297, decision 0082) | at most 19 m 14 s: **met** |
+| `tar_target`-family calls in `_targets.R` | 236 | 223 (regex count; the card's 218 used a narrower one) | at most 141 |
+| Targets in `tar_manifest()` | not recorded | 251 (246 at slice 3; #297 split the exit model into per-fold targets) | not the criterion's count |
+| `_targets.R` lines | 2,751 | 2,831 | reads as a table of contents |
+| Top-level functions in `R/` | 661 (another count) | 637 (parse count), **up** from 616 at slice 3: #298 added validation helpers (`check_columns()`, `check_connection()`) and #297 split the exit-model builders | about 350 |
+| Design check | none | `data-raw/check-function-design.R --strict` in `lint.yaml`: `no_env` and `no_file_io` gate, with 25 exemptions; `validates` gates **exported** functions only; non-exported `validates` and `zero_rows` are reported, not gated | 0 violations, every mechanical rule gated |
+| Exit model | `fit_exit_model()` with internal formulas | `fit_exit_workflow(train, formula, interact, spec, ...)` takes the formula and validates it (`check_exit_formula()`); fitted once per draft class and variant, shared by scores and predictions; the fit is **not stored** (only probabilities); bootstrap seeded per fold | the task/candidate interface of Step 5 |
+| `fit_draft_model()` | stub | still a stub | deleted (decision 0083) |
+| `exit_model_frame()`, `exit_workflow_frame()` | present | both still present (decision 0079 said delete after parity) | delete in Step 5 |
+| `test-examples.R` | not recorded | about 72 s (2026-12-27, not re-timed after #298 added examples) | under 30 s |
+| `R/examples.R` toy world | 2,077 lines | gone (slices 1a and 1b) | gone: **this part met** |
+| Site render (CI) | 22.7 to 33.9 min | 6.1 min warm, about 27.9 min cold freeze (not re-measured since #281) | under 8 cold, under 3 warm |
+| Card architecture | per-card `load_all()` | unchanged | one folder per card |
 
 One PR is a review-size risk (it will touch most of `R/`, `_targets.R`, the
 cards and the CI). Mitigation: the branch is a stack of **self-contained
@@ -27,10 +49,15 @@ PR; the card then says so and the criterion stays unticked.
    `name <- function` via `getParseData`, the dead-code sweep method), target
    calls in `_targets.R` (after `tar_map()` expansion count manifest rows too,
    report both), lines per file. Record the baseline on `main` in
-   `plans/refactor-baseline.md` ("close-out baseline"): about 616 functions
-   and 218 target calls. State which count the criteria use: **functions by
-   the script, targets by the `tar_manifest()` row count** (236 at slice 0 is
-   a manifest count; confirm and use the same, goal at most 141).
+   `plans/refactor-baseline.md` ("close-out baseline"): about 637 functions
+   and 223 target calls (251 manifest rows). The criteria use **functions by
+   the script and targets as `tar_target`-family calls in `_targets.R`**:
+   the slice 0 figure of 236 was that call count (slice 3's table), not a
+   manifest count, so the goal is at most 141 calls. Report manifest rows
+   beside it so dynamic branching stays visible.
+   Also re-run `data-raw/check-function-design.R` in report mode and record
+   the non-exported `validates` and the `zero_rows` backlogs, and time
+   `test-examples.R` three times.
 2. Snapshot the **reader-facing oracle** before anything changes (feeds step 6):
    every card's computed numbers (see step 6), the URL list from
    `docs/` plus every `aliases:`, the man-page example list, and
@@ -38,10 +65,12 @@ PR; the card then says so and the criterion stays unticked.
 3. Freeze the exit model's out-of-time probabilities and scores per
    variant and fold (`parity/f30-exit-oracle.rds`), which step 5 reproduces.
 
-## Step 1. Function count: 616 to at most 350 (the biggest cut)
+## Step 1. Function count: 637 to at most 350 (the biggest cut)
 
 This is most of the work, so it goes first; every later step is cheaper on
-less code. About 266 functions must go.
+less code. About 287 functions must go. The count rose by about 20 since
+slice 3, so new helpers (#298's validation helpers among them) must earn
+their place under the same rules.
 
 1. **Dead-code sweep round 3** with the slice 2 rules, re-run on the current
    tip (slices 3 to 5 orphaned helpers). Delete outright; delete their tests.
@@ -69,7 +98,7 @@ less code. About 266 functions must go.
    before declaring the criterion unmet (do not delete live code to hit a
    number).
 
-## Step 2. `_targets.R`: 236 to at most 141 targets
+## Step 2. `_targets.R`: 223 to at most 141 target calls
 
 Runs after step 1 because deleting functions deletes their targets.
 
@@ -82,8 +111,10 @@ Runs after step 1 because deleting functions deletes their targets.
 3. Collapse explorer asset targets and one-consumer intermediates into their
    consumer (the function call moves inside the downstream target) when the
    intermediate is not read by a card or contract.
-4. Keep the per-fold exit-model branching from slice 5 (dynamic branching
-   counts as one target in the file and is the reason the build is fast).
+4. Keep the per-fold exit-model branching from slice 5 (#297; dynamic
+   branching counts as one call in the file and is the reason the build is
+   fast). Step 5 renames these branches and adds only `forecast_candidates`
+   and `forecast_fold_fits`.
 5. Gate: `tar_validate()` clean; a cold run, then `tar_outdated()` empty;
    target names read by cards (`tar_read()`) unchanged or the cards updated
    in the same commit. Target count from the script and `tar_manifest()`.
@@ -105,12 +136,15 @@ Runs after step 1 because deleting functions deletes their targets.
    `parity_snapshot`: boundary readers. Many disappear in step 1.
    Delete the CSV when empty; the gate fails on any violation with no
    exemption mechanism.
-2. **Promote the reported rules to gates** in `data-raw/check-function-design.R`:
-   - input validated at the boundary: define "validated" mechanically (a
-     `check_*`/`stopifnot`/`rlang::arg_match`/`abort` call on each data-frame
-     argument in the first N lines, or an explicit `# nolint design:` is not
-     allowed). Remaining 0 to 1 hundred functions without it get a
-     `check_columns(data, cols)` call (one shared helper).
+2. **Promote the reported rules to gates** in `data-raw/check-function-design.R`
+   (`--strict` already gates `validates` for exported functions since #298,
+   and the script already accepts `--strict=validates,zero_rows`):
+   - input validated at the boundary: extend the `validates` gate from
+     exported to all compute functions. The mechanical definition already
+     exists (a `cli_abort`/`stopifnot`/`arg_match`/`check_*`/`contract_*`
+     call); the remaining non-exported functions get the existing
+     `check_columns()` or `check_connection()` from #298. Many leave in
+     step 1.
    - zero-rows-in/zero-rows-out: a generated test, not 390 hand-written ones.
      `tests/testthat/test-zero-rows.R` iterates over a registry
      (`inst/design-contract.csv`: function, fixture, data argument) and asserts
@@ -122,11 +156,16 @@ Runs after step 1 because deleting functions deletes their targets.
    review table `plans/f30-function-review.md` listing every surviving
    function once (about 350 rows); fill it with a script that pre-checks
    data-first and defaults, and a human pass for "one job".
-4. `lint.yaml` already runs the check; confirm it fails the build.
+4. `lint.yaml` already runs the check with `--strict`; change it to
+   `--strict=validates,zero_rows` once both backlogs are 0 (and widen
+   `validates` to non-exported functions), and confirm a violation fails
+   the build.
 
 ## Step 4. Examples and tests on real data, `test-examples.R` under 30 s
 
-Current: 602 pages in about 72 s; the toy world `R/examples.R` is already gone.
+Current: 602 pages in about 72 s on 2026-12-27, before #298 added examples
+for the new validation helpers (re-time in Step 0); the toy world
+`R/examples.R` is already gone.
 
 1. Profile `test-examples.R` per page (`system.time` each) and list the slowest
    40. The count falls about 40% from step 1, which alone gets to about 45 s.
@@ -146,11 +185,19 @@ Current: 602 pages in about 72 s; the toy world `R/examples.R` is already gone.
 
 ## Step 5. One model interface: tasks and candidates
 
-Today the generic fitting code carries the exit task's name
-(`fit_exit_workflow()`, `exit_model_spec()`, `exit_forecast_rset()`,
-`exit_metrics()`, `build_exit_fold_probs()`, `score_exit_fold()`), and model
-variants are a hard-coded `variants = c("full", "additive")`. A new model
-means editing function bodies. This step separates **what is predicted**
+Since #298, `fit_exit_workflow()` takes the formula (`exit_formula()`,
+`exit_interaction()`) and validates it (`check_exit_formula()`), so the
+formula half of the F30 criterion is done for the exit model. What is left:
+the generic code still carries the exit task's name (`fit_exit_workflow()`,
+`predict_exit_workflow()`, `exit_model_spec()`, `exit_recipe()`,
+`exit_forecast_rset()`, `exit_metrics()`, `exit_metrics_interval()`,
+`exit_calibration()`, `exit_logit_fit()`, `build_exit_fold_grid()`,
+`build_exit_fold_probs()`, `exit_fold_probs_for()`,
+`build_exit_fold_scores()`, `score_exit_fold()`, `summarise_exit_scores()`);
+variants are still a grid of names (`variants = c("full", "additive")` in
+`build_exit_fold_grid()`) mapped to formulas in code; fits are discarded
+after prediction; and `exit_model_frame()`/`exit_workflow_frame()` remain.
+A new model still means editing function bodies. This step separates **what is predicted**
 (a task) from **how** (a candidate), so the F30 formula criterion holds for
 every model and F31's leaderboard costs only registry rows.
 

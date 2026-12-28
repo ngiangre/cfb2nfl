@@ -1233,24 +1233,36 @@ acceptance criteria.
 - **Review:** feature-reviewer 2026-12-19: aligned after changes (4
   findings, all applied; G3 dropped, the order ahead of G2 is the
   maintainer's call)
-- **Progress (2026-12-27):** slices 0 to 4 are merged; slice 5 is on a
-  branch. The cold-build criterion is met: 11 m 49 s against the 19 m 14 s
-  ceiling (slice 0: 38 m 27 s), identical parquet, 0 CFBD calls, gate passing
-  (decision 0082). Still open: 218 target calls in `_targets.R` against 236
-  at baseline (goal at least 40% fewer), slice 4 cut 8 functions from `R/`
-  (628 to 620 by one grep count; the 661 baseline used another count, goal
-  about 350), `test-examples.R` about 72 s (goal under 30 s), and the site
-  render is not remeasured since slice 0. Formula parameterization of the
-  exit model is done on a branch (2026-12-27): `fit_exit_workflow()` takes the
-  formula (`exit_formula()`) and an optional interaction, validates both
-  against the data, and reproduces the frozen baseline probabilities;
-  `fit_draft_model()` is still a placeholder stub that fits nothing, so it
-  has no formula to take (needs a decision). The mechanical design check
-  (`data-raw/check-function-design.R`, in `lint.yaml`) gates no environment
-  reads and no file I/O in compute functions, with the 25 legacy cases listed
-  in `inst/design-exemptions.csv` (the list only shrinks); input validation
-  (301 functions) and zero-row tests (390) are reported, not yet gated.
-  Not started: the card architecture.
+- **Progress (2026-12-28):** slices 0 to 5 are merged (#297), and so is
+  the formula and design-check PR (#298). The remaining criteria close in
+  one PR, planned in `plans/f30-close-out.md`. Met: the cold build, at
+  11 m 49 s against the 19 m 14 s ceiling (slice 0: 38 m 27 s), with
+  identical parquet, 0 CFBD calls and the gate passing (decision 0082); and
+  `R/examples.R`'s toy world is gone. Still open, counted on `main` at
+  `5a182836`:
+  - **Targets:** 223 `tar_target`-family calls in `_targets.R` against 236
+    at baseline (goal at most 141; 251 manifest rows).
+  - **Functions:** 637 top-level functions in `R/` by a parse count, up from
+    616 at slice 3 (#298 added validation helpers, #297 split the exit-model
+    builders; goal about 350).
+  - **Examples:** `test-examples.R` about 72 s on 2026-12-27, not re-timed
+    after #298 (goal under 30 s).
+  - **Site render:** 6.1 min warm on CI after #281, and about 27.9 min with a
+    cold freeze cache, not re-measured since (goals under 3 and under 8).
+  - **Design check:** `data-raw/check-function-design.R --strict` runs in
+    `lint.yaml`. It fails CI on environment reads and file I/O in compute
+    functions (25 legacy cases in `inst/design-exemptions.csv`, a list that
+    only shrinks) and on exported functions that do not validate their
+    input (`check_columns()`, `check_connection()`). Validation of
+    non-exported functions and zero-row tests are reported, not gated.
+  - **Models:** `fit_exit_workflow()` takes the formula (`exit_formula()`)
+    and an optional interaction, validates both against the data, and
+    reproduces the frozen baseline probabilities. The close-out plan
+    generalises this into forecast tasks and candidates with stored fits,
+    which F31 and F32 build on. `fit_draft_model()` is still a stub that
+    fits nothing; the plan deletes it (decision 0083), since stage 2
+    (#234) becomes a second task through the same functions.
+  - **Card architecture:** not started.
 - **Tasks:**
 <!-- tasks F30 -->
 - [ ] [#274](https://github.com/ngiangre/cfb2nfl/issues/274) refactor: streamline pipeline, halve R/ functions, and speed up site render
