@@ -22,7 +22,7 @@ Statuses: `idea` → `accepted` (passed the `feature-reviewer` agent) →
 shipped before 2026-11-22 were backfilled from the repo history and have no
 acceptance criteria.
 
-<!-- Next free ID: F31 -->
+<!-- Next free ID: F33 -->
 
 ## G1 · Answer the project's questions with evidence
 
@@ -490,6 +490,140 @@ acceptance criteria.
 - **Tasks:**
 <!-- tasks F27 -->
 - [x] [PR #218](https://github.com/ngiangre/cfb2nfl/pull/218) docs(cards): card review chunk 8, the combine link gap (F17, F27)
+<!-- /tasks -->
+
+### F31 · A model leaderboard: many candidates scored on the same folds
+
+- **Goals:** G2, C1 · **Personas:** P1, P2 · **Status:** accepted
+- **Links:** decisions 0041, 0058, 0076, 0079; builds on F17 and on F30
+  Step 5 (the forecast task/candidate interface and stored fits,
+  `plans/f30-close-out.md`, to be recorded as decision 0083);
+  feeds F27, F32 and stage 2 (#234)
+- **Why:** F17 ships one exit forecast with an additive diagnostic. Whether
+  it is the right model is still open: no other engine, feature set or
+  pooling choice has been scored against it on the same rows. P2 wants to
+  see which modeling choices matter and by how much, with the uncertainty
+  shown. P1 wants to trust that the forecast on the site beat the
+  alternatives fairly, not by luck of one fold or of trying many models.
+- **Acceptance criteria:**
+  - [ ] The exit task is scored for a first set of candidates: the F17
+    baseline (`exit_full`), `exit_additive`, a pooled fit with position
+    group as a predictor, one penalized multinomial, one tree ensemble and
+    the training-share null model. A new candidate is added without editing
+    any function body, and an unchanged candidate is never refit.
+  - [ ] Every candidate is scored out of time on the same draft-class folds
+    (2022 to 2026), the same rows and the same bootstrap draws, so
+    differences from the baseline are paired; a contract fails if two
+    candidates of one task were scored on different rows.
+  - [ ] A leaderboard table per task: one row per candidate with each
+    metric's estimate and interval (joint log loss primary, calibration,
+    top-N precision), the paired difference from the baseline with its
+    interval, and fit time. Rankings never mix tasks.
+  - [ ] Leaderboard figures, following the card rules: the primary metric by
+    candidate with intervals (baseline highlighted, the rest dark grey), and
+    the metric by draft class, so a reader sees whether a lead holds every
+    year.
+  - [ ] A fan can read, in plain words computed from the table, whether any
+    alternative beat the published model, and by how much.
+  - [ ] The published forecast stays the F17 model unless a candidate beats
+    it under a stated multiplicity rule: candidates are ranked by joint log
+    loss pooled over the 2022 to 2025 folds, and the single best one must
+    also beat the baseline on the held-back 2026 class, with the paired
+    interval excluding zero. The 2026 class is the holdout for this round
+    only; a later round of candidates before the freeze needs a new rule in
+    the decision record. The page reports the rule and both results. A
+    switch is its own decision record.
+  - [ ] Any switch lands before F17's frozen `forecast-2027-after-season`
+    release; after the freeze the leaderboard only scores later candidates
+    and never changes a frozen release.
+  - [ ] Adding the first candidate set raises the measured cold
+    `tar_make()` by no more than the minutes set in the decision record, or
+    expensive candidates run behind a flag that the page records.
+- **Out of scope:** explaining predictions (SHAP, F32); hyperparameter
+  search beyond the listed candidates (a tuning grid is a later candidate
+  type, with tuning nested inside each fold's training seasons); pre-draft
+  candidates with combine data (F27 adds them); stage 2 draft-round models
+  (#234, a second task through the same leaderboard).
+- **Cost:** 0 CFBD calls; the leaderboard scores are target-only until a
+  second consumer (decision 0041), never a new published table; one card
+  or an Analysis section; the penalized-multinomial and tree-ensemble
+  engine packages (for example `glmnet`, `ranger` or `xgboost`) in
+  Suggests; one decision record, numbered after F30's (0083 to 0085), for
+  the primary metric, the multiplicity rule, the switch rule and the build
+  budget.
+- **Order:** after F30 Step 5 ships. It must not delay F17's 2027
+  after-season freeze or its named-player lookup; if time is short before
+  the 2027 draft, F17 goes first (the maintainer's call). A switch not
+  decided by the freeze date the maintainer sets is dropped for 2027, and
+  the baseline ships.
+- **Review:** feature-reviewer 2026-12-28: aligned after changes (6);
+  re-review 2026-12-28: aligned after changes (3), all applied; third
+  pass 2026-12-28: aligned
+- **Tasks:**
+<!-- tasks F31 -->
+- [ ] [#299](https://github.com/ngiangre/cfb2nfl/issues/299) docs(decisions): leaderboard primary metric, multiplicity rule and switch rule (F31)
+- [ ] [#300](https://github.com/ngiangre/cfb2nfl/issues/300) feat(model): register and score the first exit-model candidates on paired folds (F31)
+- [ ] [#301](https://github.com/ngiangre/cfb2nfl/issues/301) feat(model): build the leaderboard table and apply the selection rule (F31)
+- [ ] [#302](https://github.com/ngiangre/cfb2nfl/issues/302) docs(cards): which model forecasts best, and did any beat the published one? (F31)
+<!-- /tasks -->
+
+### F32 · Why the forecast says what it says: SHAP explanations from the stored fits
+
+- **Goals:** G2, C1 · **Personas:** P1, P2 · **Status:** accepted
+- **Links:** decisions 0058, 0076, 0079; builds on F30 Step 5 (stored
+  fits, `forecast_fold_fits`), F17 (the frozen release and the
+  named-player lookup, #236) and F31 (which candidates are worth
+  explaining); VISION §5 (association, not causation)
+- **Why:** a probability alone does not tell P1 why a named player is
+  likely to be drafted, or P2 which features drive each exit state in each
+  position group. Explanations computed from the very fits that produced
+  the published probabilities let both check that the model leans on
+  sensible signals, which is part of trusting it (C1).
+- **Acceptance criteria:**
+  - [ ] For any stored fit, predictions are explained without a refit: one
+    attribution per original feature (team, stars, season index, not dummy
+    columns) and per exit state, recording the position-group fit each row
+    came from. The same explanation runs interactively from a stored fit and
+    as a pipeline target, giving identical values.
+  - [ ] Explanations cannot leak: an explanation is refused unless its
+    background rows come from the fit's own training seasons, checked
+    against the training rows the fit records, never the assessed draft
+    class.
+  - [ ] A contract checks additivity: for every explained row and state, the
+    baseline plus the attributions equals the predicted probability within
+    a stated tolerance, and the explained predictions match the published
+    fold probabilities.
+  - [ ] A figure of the features that move each exit state most, by position
+    group, for the published model, and for F31's runner-up when its
+    paired difference from the published model has an interval including
+    zero. Every explained candidate keeps its fits (`keep_fit: true`);
+    a candidate whose fits are not kept cannot be explained.
+  - [ ] (Second slice.) A fan looking up a named player on the forecast page
+    sees the features behind that player's drafted probability, worded as
+    association ("players with this profile were drafted more often"),
+    never as cause. The explanation comes from the fit behind the frozen
+    2027 release, recorded in its manifest, and a contract checks that the
+    fit's training rows exclude the 2027 class.
+- **Out of scope:** causal effects of any feature; explanations of
+  candidates F31 does not rank near the top; global surrogate models.
+- **Cost:** 0 CFBD calls; attributions target-only, never in the DuckDB;
+  Kernel SHAP compute per explained fit (explained rows sampled if the cold
+  build needs it); `kernelshap` and `shapviz` in Suggests; one decision
+  record, numbered after F30's and F31's, for the explanation method and
+  the additivity tolerance.
+- **Order:** the first slice (the position-group figure plus the leakage
+  and additivity contracts) needs only F30 Step 5, since it explains the
+  published model; the runner-up waits for F31's leaderboard; the
+  named-player view is a second slice after F17's lookup (#236) ships. It
+  must not delay F17's freeze or its named-player lookup.
+- **Review:** feature-reviewer 2026-12-28: aligned after changes (4), all
+  applied; re-review 2026-12-28: aligned
+- **Tasks:**
+<!-- tasks F32 -->
+- [ ] [#303](https://github.com/ngiangre/cfb2nfl/issues/303) feat(model): SHAP explanations from stored fits with a training-only background (F32)
+- [ ] [#304](https://github.com/ngiangre/cfb2nfl/issues/304) feat(model): cache SHAP explanations behind an additivity contract (F32)
+- [ ] [#305](https://github.com/ngiangre/cfb2nfl/issues/305) docs(cards): which player traits move each career ending most, by position group? (F32)
+- [ ] [#306](https://github.com/ngiangre/cfb2nfl/issues/306) feat(explorer): show the features behind a named player's drafted probability (F32)
 <!-- /tasks -->
 
 ## G3 · Let fans go from a question to an answer to the next question
@@ -1099,27 +1233,54 @@ acceptance criteria.
 - **Review:** feature-reviewer 2026-12-19: aligned after changes (4
   findings, all applied; G3 dropped, the order ahead of G2 is the
   maintainer's call)
-- **Progress (2026-12-27):** slices 0 to 4 are merged; slice 5 is on a
-  branch. The cold-build criterion is met: 11 m 49 s against the 19 m 14 s
-  ceiling (slice 0: 38 m 27 s), identical parquet, 0 CFBD calls, gate passing
-  (decision 0082). Still open: 218 target calls in `_targets.R` against 236
-  at baseline (goal at least 40% fewer), slice 4 cut 8 functions from `R/`
-  (628 to 620 by one grep count; the 661 baseline used another count, goal
-  about 350), `test-examples.R` about 72 s (goal under 30 s), and the site
-  render is not remeasured since slice 0. Formula parameterization of the
-  exit model is done on a branch (2026-12-27): `fit_exit_workflow()` takes the
-  formula (`exit_formula()`) and an optional interaction, validates both
-  against the data, and reproduces the frozen baseline probabilities;
-  `fit_draft_model()` is still a placeholder stub that fits nothing, so it
-  has no formula to take (needs a decision). The mechanical design check
-  (`data-raw/check-function-design.R`, in `lint.yaml`) gates no environment
-  reads and no file I/O in compute functions, with the 25 legacy cases listed
-  in `inst/design-exemptions.csv` (the list only shrinks); input validation
-  (301 functions) and zero-row tests (390) are reported, not yet gated.
-  Not started: the card architecture.
+- **Progress (2026-12-28):** slices 0 to 5 are merged (#297), and so is
+  the formula and design-check PR (#298). The remaining criteria close in
+  one PR, planned in `plans/f30-close-out.md`. Met: the cold build, at
+  11 m 49 s against the 19 m 14 s ceiling (slice 0: 38 m 27 s), with
+  identical parquet, 0 CFBD calls and the gate passing (decision 0082); and
+  `R/examples.R`'s toy world is gone. Still open, counted on `main` at
+  `5a182836`:
+  - **Targets:** 223 `tar_target`-family calls in `_targets.R` against 236
+    at baseline (goal at most 141; 251 manifest rows).
+  - **Functions:** 637 top-level functions in `R/` by a parse count, up from
+    616 at slice 3 (#298 added validation helpers, #297 split the exit-model
+    builders; goal about 350).
+  - **Examples:** `test-examples.R` about 72 s on 2026-12-27, not re-timed
+    after #298 (goal under 30 s).
+  - **Site render:** 6.1 min warm on CI after #281, and about 27.9 min with a
+    cold freeze cache, not re-measured since (goals under 3 and under 8).
+  - **Design check:** `data-raw/check-function-design.R --strict` runs in
+    `lint.yaml`. It fails CI on environment reads and file I/O in compute
+    functions (25 legacy cases in `inst/design-exemptions.csv`, a list that
+    only shrinks) and on exported functions that do not validate their
+    input (`check_columns()`, `check_connection()`). Validation of
+    non-exported functions and zero-row tests are reported, not gated.
+  - **Models:** `fit_exit_workflow()` takes the formula (`exit_formula()`)
+    and an optional interaction, validates both against the data, and
+    reproduces the frozen baseline probabilities. The close-out plan
+    generalises this into forecast tasks and candidates with stored fits,
+    which F31 and F32 build on. `fit_draft_model()` is still a stub that
+    fits nothing; the plan deletes it (decision 0083), since stage 2
+    (#234) becomes a second task through the same functions.
+  - **Card architecture:** not started.
 - **Tasks:**
 <!-- tasks F30 -->
 - [ ] [#274](https://github.com/ngiangre/cfb2nfl/issues/274) refactor: streamline pipeline, halve R/ functions, and speed up site render
+- [x] [PR #275](https://github.com/ngiangre/cfb2nfl/pull/275) docs(product): add the F30 lean-codebase feature card (#274)
+- [x] [PR #276](https://github.com/ngiangre/cfb2nfl/pull/276) docs(plans): F30 slice 0 baseline for the pipeline and site render (#274)
+- [x] [PR #277](https://github.com/ngiangre/cfb2nfl/pull/277) ci(site): persist the targets store between site builds (F30, #274)
+- [x] [PR #278](https://github.com/ngiangre/cfb2nfl/pull/278) ci(site): cache the Quarto freeze keyed on data release
+- [x] [PR #279](https://github.com/ngiangre/cfb2nfl/pull/279) feat(fixtures): real-data fixtures and load_fixture() (F30 slice 1a)
+- [x] [PR #280](https://github.com/ngiangre/cfb2nfl/pull/280) feat(data): private data release (decision 0077)
+- [x] [PR #281](https://github.com/ngiangre/cfb2nfl/pull/281) ci(site): turn off code-link (one R session per page)
+- [x] [PR #282](https://github.com/ngiangre/cfb2nfl/pull/282) docs(plans): F30 baseline progress log
+- [x] [PR #283](https://github.com/ngiangre/cfb2nfl/pull/283) docs(f30): accept decision 0077, link it from F30, note fixtures setup
+- [x] [PR #284](https://github.com/ngiangre/cfb2nfl/pull/284) test(fixtures): port tests and examples off the toy world, delete R/examples.R (F30 slice 1b)
+- [x] [PR #285](https://github.com/ngiangre/cfb2nfl/pull/285) refactor(dead-code): remove 19 unreachable functions (F30 slice 2)
+- [x] [PR #290](https://github.com/ngiangre/cfb2nfl/pull/290) feat(model): fit the exit model as a tidymodels workflow (F30 slice A)
+- [x] [PR #291](https://github.com/ngiangre/cfb2nfl/pull/291) refactor(sources): spec-driven sources (F30 slice 3, #274)
+- [x] [PR #297](https://github.com/ngiangre/cfb2nfl/pull/297) perf(pipeline): parallel targets and a split exit model (F30 slice 5)
+- [x] [PR #298](https://github.com/ngiangre/cfb2nfl/pull/298) refactor(model): formula-parameterized exit model, design check, boundary validation (F30)
 <!-- /tasks -->
 
 ## C2 · Stay current within the API budget
@@ -1152,5 +1313,9 @@ acceptance criteria.
 - [x] [#263](https://github.com/ngiangre/cfb2nfl/issues/263) feat(data): early draft declarations - licensing, feasibility card, declared_early on outcomes (F28)
 - [x] [PR #264](https://github.com/ngiangre/cfb2nfl/pull/264) feat(data): early-declaration lists, linker, feasibility card (F28 phase 1)
 - [x] [PR #265](https://github.com/ngiangre/cfb2nfl/pull/265) feat(outcomes): declared_early label from the committed declaration lists (F28)
+- [x] [#292](https://github.com/ngiangre/cfb2nfl/issues/292) feat(card): do early declares match the high school class clock and stay off college rosters? (F28)
+- [x] [#293](https://github.com/ngiangre/cfb2nfl/issues/293) feat(card): where do early declares sit in the player stat distributions? (F28)
+- [x] [PR #295](https://github.com/ngiangre/cfb2nfl/pull/295) feat(card): do early declares match the class clock and stay off college rosters? (F28, #292)
+- [x] [PR #296](https://github.com/ngiangre/cfb2nfl/pull/296) feat(card): where do early declares sit in the stat distributions? (F28, #293)
 <!-- /tasks -->
 
