@@ -360,6 +360,7 @@ export(write_release_stamp)
 import(shiny)
 importFrom(rlang,
   "%||%",
+  ":=",
   .data
 )
 importFrom(shiny,shinyApp)
