@@ -2,15 +2,15 @@
 title: "How many college players ever get a shot at the draft?"
 aliases: [card-roster-player-leaves-by-season.html]
 image: card-thumbs/career-study-population.png
-image-alt: "Flow chart from every player on a college roster down to the draft-eligible players with a recorded position, the study population, with side boxes for players not yet draft-eligible, players ruled out, and players with no position, and the study population split into its career endings: drafted, signed undrafted, eligibility ended undrafted and still playing, with drafted split again into one box per draft round, round 1 darkest green. A second panel stacks every roster player by final college season, the same paths season by season."
+image-alt: "A flow chart that starts with every player on a college roster and ends with the study group: players who can enter the draft and have a recorded position. Side boxes show players who cannot enter the draft yet, players ruled out, and players with no position. The study group is then split by how careers ended: drafted, signed undrafted, eligibility ended undrafted, and still playing. Drafted players are split again by draft round, with round 1 in the darkest green. A second chart shows the same paths for every roster player, grouped by final college season."
 categories: ["Topic: Draft outcomes", "Topic: Career shape", "Position: All positions", "Population: Draft-eligible players", "Population: College athletes", "Figure: Flow chart", "Question: Exit forecast"]
 status: graduated
 graduated_to: analysis.html#study-population
 terms: [career-eligible-season, final-college-season, not-yet-draft-eligible, study-population, ruled-out, first-eligible-position, career-drafted, draft-round, career-signed-undrafted, eligibility-ended, career-still-playing, awaiting-first-draft, missed-season, seasons-and-players]
 followups:
-  - text: "Find the earlier college years of the NFL entrants ruled out, so their clocks start on time."
+  - text: "Some players who reached the NFL were ruled out. Find their earlier college years so their eligibility count starts at the right time."
     link: "F22"
-  - text: "Find the roster records listed before a player enrolled, which start an estimated clock too early."
+  - text: "Find roster records dated before a player joined college. They start the estimated eligibility count too early."
     link: "F22"
 ---
 
