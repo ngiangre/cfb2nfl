@@ -71,6 +71,7 @@ Suggests:
     scales,
     survival,
     targets,
+    tarchetypes,
     testthat (>= 3.0.0),
     thematic,
     withr
