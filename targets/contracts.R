@@ -401,13 +401,21 @@ contract_commands <- list(
   ),
   position_path = quote(
     pointblank::all_passed(
-      contract_position_path(
-        position_path,
-        n_universe = position_counts$n_universe,
-        n_picks_universe = position_counts$n_picks_universe,
-        n_recruits_universe = position_counts$n_recruits_universe,
-        stop_on_fail = FALSE
-      )
+      {
+        position_counts <- build_position_universe_counts(
+          membership_roster(fact_membership_season, dimension_organization),
+          picks_nfl,
+          reused,
+          recruiting
+        )
+        contract_position_path(
+          position_path,
+          n_universe = position_counts$n_universe,
+          n_picks_universe = position_counts$n_picks_universe,
+          n_recruits_universe = position_counts$n_recruits_universe,
+          stop_on_fail = FALSE
+        )
+      }
     )
   ),
   position_mapping = quote(
@@ -656,7 +664,7 @@ contract_commands <- list(
   risk_set = quote(
     pointblank::all_passed(
       contract_forecast_risk_set(
-        forecast_risk_set,
+        build_forecast_risk_set(model_table, person_season, outcomes),
         model_table,
         person_season,
         outcomes,

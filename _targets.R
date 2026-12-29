@@ -708,13 +708,12 @@ list(
   # default error = "stop" aborts the run, so CI never publishes a failing
   # build). NA (steps without a contract yet) is not a failure.
   contract_targets,
-  tar_combine(contract_results, contract_targets, command = list(!!!.x)),
-  tar_target(contract_gate, assert_contracts_pass(contract_results)),
-  # ---- link-step contracts (audit-hygiene workstream C) ----------------------
-  tar_target(
-    forecast_risk_set,
-    build_forecast_risk_set(model_table, person_season, outcomes)
+  tar_combine(
+    contract_gate,
+    contract_targets,
+    command = assert_contracts_pass(list(!!!.x))
   ),
+  # ---- link-step contracts (audit-hygiene workstream C) ----------------------
   # The stage-1 exit model (decision 0076): one multinomial fit per position
   # group over the five mutually exclusive end-of-season states, scored out of
   # time with bootstrap intervals and published row-level probabilities.
@@ -820,11 +819,10 @@ list(
   # per-draft-year lists (no API calls), linked to CFBD ids by the guarded
   # name + school rule. A label source only (declared_early on outcomes);
   # matched rows feed the label, unmatched rows stay off the table.
-  tar_target(declarations, read_declarations()),
   tar_target(
     declarations_linked,
     link_declarations(
-      declarations,
+      read_declarations(),
       dplyr::mutate(
         roster_enrolled,
         player = paste(.data$first_name, .data$last_name)
@@ -848,15 +846,6 @@ list(
       picks_nfl,
       nfl_draft_picks,
       reused = reused
-    )
-  ),
-  tar_target(
-    position_counts,
-    build_position_universe_counts(
-      membership_roster(fact_membership_season, dimension_organization),
-      picks_nfl,
-      reused,
-      recruiting
     )
   ),
 
@@ -990,22 +979,6 @@ list(
     )
   ),
   tar_target(
-    athlete_names,
-    dplyr::inner_join(
-      dplyr::filter(
-        collect_cols(
-          dimension_identifier,
-          c("namespace", "identifier_value", "person_key")
-        ),
-        .data$namespace == "college_football_data_athlete"
-      ),
-      collect_cols(dimension_person, c("person_key", "full_name")),
-      by = "person_key"
-    ) |>
-      dplyr::select("identifier_value", "full_name") |>
-      dplyr::distinct()
-  ),
-  tar_target(
     explorer_plays,
     build_explorer_plays(
       fact_play,
@@ -1014,7 +987,19 @@ list(
       statistic_player_play,
       explorer_player_seasons,
       explorer_text_players,
-      athlete_names
+      dplyr::inner_join(
+        dplyr::filter(
+          collect_cols(
+            dimension_identifier,
+            c("namespace", "identifier_value", "person_key")
+          ),
+          .data$namespace == "college_football_data_athlete"
+        ),
+        collect_cols(dimension_person, c("person_key", "full_name")),
+        by = "person_key"
+      ) |>
+        dplyr::select("identifier_value", "full_name") |>
+        dplyr::distinct()
     ),
     format = format_arrow_lazy()
   ),
@@ -1030,28 +1015,24 @@ list(
   # every player-season's headline stats and percentiles, one parquet file
   # per position group.
   tar_target(
-    explorer_player_outcomes,
-    {
-      explorer_nfl_rosters <- membership_nfl_roster(fact_membership_season)
-      build_explorer_player_outcomes(
-        career_end_status(career, outcomes, picks_nfl),
-        picks_nfl,
-        explorer_meta$default_season,
-        udfa_signings = explorer_udfa_signings(
-          outcomes,
-          explorer_nfl_rosters,
-          explorer_nfl_team_cities(picks_nfl, explorer_nfl_rosters)
-        )
-      )
-    }
-  ),
-  tar_target(
     explorer_player_seasons,
     build_explorer_player_seasons(
       statistic_player_season,
       tiers,
       explorer_teams,
-      explorer_player_outcomes,
+      local({
+        explorer_nfl_rosters <- membership_nfl_roster(fact_membership_season)
+        build_explorer_player_outcomes(
+          career_end_status(career, outcomes, picks_nfl),
+          picks_nfl,
+          explorer_meta$default_season,
+          udfa_signings = explorer_udfa_signings(
+            outcomes,
+            explorer_nfl_rosters,
+            explorer_nfl_team_cities(picks_nfl, explorer_nfl_rosters)
+          )
+        )
+      }),
       membership_roster(fact_membership_season, dimension_organization),
       explorer_meta$default_season
     )
@@ -1206,24 +1187,21 @@ list(
   ),
   # ---- season, organization and place dimensions (F26 slice 3a) -------------
   tar_target(membership_seasons, min(tiers$season):current_season()),
-  # Organization keys must precede the membership facts. Venue and home-place
-  # keys do not depend on roster hometowns, so this base place table breaks the
-  # otherwise circular fact -> roster -> place -> organization dependency.
-  tar_target(
-    dimension_place_base,
-    build_dimension_place(
-      teams,
-      tibble::tibble(home_city = character(), home_state = character()),
-      picks,
-      nfl_club_crosswalk()
-    )
-  ),
   tar_target(
     dimension_organization,
     build_dimension_organization(
       teams,
       tiers,
-      dimension_place_base,
+      # Organization keys must precede the membership facts. Venue and
+      # home-place keys do not depend on roster hometowns, so this base place
+      # table breaks the otherwise circular fact -> roster -> place ->
+      # organization dependency.
+      build_dimension_place(
+        teams,
+        tibble::tibble(home_city = character(), home_state = character()),
+        picks,
+        nfl_club_crosswalk()
+      ),
       fact_team_game = fact_team_game
     )
   ),
@@ -1438,7 +1416,9 @@ list(
         fact_organization_membership = fact_organization_membership,
         fact_membership_season = fact_membership_season,
         fact_membership_week = fact_membership_week,
-        audit_log = db_audit_log
+        # Slimmed lineage log (decision 0027): drops the nested na_by_col
+        # list column so it is flat SQL.
+        audit_log = slim_audit_log(audit_log)
       ),
       "data/cfb2nfl.duckdb",
       views = semantic_views(),
@@ -1927,9 +1907,6 @@ list(
       )
     )
   ),
-  # Slimmed lineage log bundled into the DuckDB asset (decision 0027): drops
-  # the nested na_by_col list column so it is flat SQL.
-  tar_target(db_audit_log, slim_audit_log(audit_log)),
 
   # ---- schema history: schema_hash across refreshes (audit-hygiene D) -------
   # Refresh mode appends this run's hashes to data/audit_history.csv (seeded
