@@ -62,7 +62,8 @@ the mean of the fold metrics with the counts summed.
 scores <- build_exit_model_scores(
   load_fixture("model_table"),
   load_fixture("person_season"),
-  load_fixture("outcomes")
+  load_fixture("outcomes"),
+  draws = 9L
 )
 scores[scores$scope == "pooled", ]
 }

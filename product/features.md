@@ -1264,8 +1264,12 @@ acceptance criteria.
     stored per fold (`exit_fold_fits`) for F31 and F32. Not built: the
     `forecast_task()` object, generic `predict_candidate()`/`score_candidate()`
     names, and deleting the stub `fit_draft_model()`.
-  - **Examples:** `test-examples.R` about 72 s on 2026-12-27, not re-timed
-    (goal under 30 s).
+  - **Examples:** `test-examples.R` takes 77 s on 2026-12-30 (goal under 30 s);
+    the examples alone run 608 pages in about 68 s. A session cache for
+    `load_fixture()` saved about 2 s and a lighter exit-scores example 4.5 s.
+    The 25 heaviest pages (app, card and contract examples) take about 34 s
+    and 427 pages take under 0.05 s each, so the rest needs fewer functions
+    (Step 1) as well as lighter examples.
   - **Site render:** 6.1 min warm on CI after #281, and about 27.9 min with a
     cold freeze cache, not re-measured since (goals under 3 and under 8).
   - **Card architecture:** not started.

@@ -25,7 +25,13 @@ load_fixture <- function(name) {
       "i" = "CFBD fixtures are built from {.path data/}: run {.code Rscript data-raw/make-fixtures.R}."
     ))
   }
-  tibble::as_tibble(arrow::read_parquet(path))
+  # Read each fixture once per session: examples and tests ask for the same
+  # few tables hundreds of times, and a tibble is copied on modification.
+  key <- paste0("fixture:", name)
+  if (is.null(fixture_cache[[key]])) {
+    fixture_cache[[key]] <- tibble::as_tibble(arrow::read_parquet(path))
+  }
+  fixture_cache[[key]]
 }
 
 #' @rdname load_fixture
