@@ -15,7 +15,6 @@
 "conform_to_dict","no_file_io","legacy, to move to a read_*()/argument (#274): read_yaml"
 "contract_explorer_shell","no_file_io","legacy, to move to a read_*()/argument (#274): list.files"
 "contract_explorer_plays_files","no_file_io","legacy, to move to a read_*()/argument (#274): dir.exists, list.files"
-"erd_asset","no_file_io","legacy, to move to a read_*()/argument (#274): file.exists"
 "erd_network","no_file_io","legacy, to move to a read_*()/argument (#274): readLines"
 "querychat_setup","no_file_io","legacy, to move to a read_*()/argument (#274): list.files, readLines"
 "ontology_file","no_file_io","legacy, to move to a read_*()/argument (#274): file.exists"

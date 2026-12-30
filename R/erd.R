@@ -45,25 +45,6 @@ erd_group_colors <- c(
   "Other" = "#B0B0B0"
 )
 
-#' Load a file bundled under `inst/`
-#'
-#' Delegates to `app_sys()`, which reads `inst/` from the project checkout.
-#' @param rel Path under `inst/`, e.g. `"data-model.md"`.
-#' @return A single path to the file. Errors when it is missing.
-#' @family app modules
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' basename(erd_asset("data-model.md"))
-#' }
-erd_asset <- function(rel) {
-  p <- app_sys(rel)
-  if (!file.exists(p)) {
-    stop(sprintf("packaged asset not found: %s", rel), call. = FALSE)
-  }
-  p
-}
-
 #' Parse the mermaid erDiagram block from the data-model doc
 #'
 #' Extracts the entity-relationship graph as tidy nodes/edges data frames so
@@ -224,7 +205,11 @@ erd_network <- function(
   click_input = "erd_click",
   n_rows = NULL
 ) {
-  md <- readLines(erd_asset("data-model.md"))
+  md_path <- app_sys("data-model.md")
+  if (!file.exists(md_path)) {
+    stop("packaged asset not found: data-model.md", call. = FALSE)
+  }
+  md <- readLines(md_path)
   g <- parse_erd_mermaid(md)
 
   keep <- g$nodes$id %in% tables

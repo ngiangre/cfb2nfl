@@ -1157,7 +1157,7 @@ acceptance criteria.
 
 - **Goals:** C1 · **Personas:** P2 · **Status:** in progress
 - **Links:** issue #274; decisions 0004, 0017, 0018, 0023, 0040, 0041,
-  0042, 0053, 0054, 0056, 0071, 0077, 0079, 0080, 0081, 0082 (private data release; amends 0054/0040 for the card
+  0042, 0053, 0054, 0056, 0071, 0077, 0079, 0080, 0081, 0082, 0083, 0085 (private data release; amends 0054/0040 for the card
   architecture, 0056 for the file layout, 0071 for one implementation of
   each semantic view, and sits beside 0042 for fixtures in a
   never-installed package)
@@ -1181,8 +1181,11 @@ acceptance criteria.
     from one source spec through a target factory / `tar_map()`, the target
     count is down at least 40%, `tar_validate()` is clean and
     `tar_outdated()` is empty after a clean run.
-  - [ ] `R/` holds about half the functions (at most ~350), with dead and
-    replaced code deleted outright, no deprecation shims, aliases or
+  - [ ] `R/` holds no dead code and no private single-caller helper that
+    reads better inlined; each remaining function is reachable from a target,
+    a card, a page, a test or documented tooling (decision 0085, which
+    replaced "about half the functions (at most ~350)"). Dead and replaced
+    code is deleted outright, with no deprecation shims, aliases or
     compatibility wrappers (no one depends on the codebase yet).
   - [ ] A committed design check (`data-raw/check-function-design.R` or a
     lintr config, run in CI) reports 0 violations of the mechanical rules:
@@ -1243,13 +1246,10 @@ acceptance criteria.
   folded single-consumer targets (decision 0083, `tar_validate()` clean,
   `tar_outdated()` empty after a clean run, 0 errors, gate passing). Still
   open:
-  - **Functions:** 644 top-level functions in `R/` by `data-raw/count-codebase.R`
-    (637 at the start of the PR; the candidate functions added 7). The dead-code
-    sweep finds only 19 candidates, and about 147 functions have a single
-    caller and 172 builders serve a single card or target, so about 350 means
-    inlining those. That trades unit-testable boundaries (AGENTS.md: shared
-    logic lives in `R/` with tests) for a smaller count, so it is the
-    maintainer's call before it is done.
+  - **Functions:** decision 0085 replaced the ~350 target with a structural
+    rule. 637 top-level functions after inlining the 7 private single-caller
+    helpers that read better inlined (644 before). Left for the card step: 5
+    such helpers in card files, whose edit stales card thumbnails.
   - **Design check:** strict in `lint.yaml`: no environment reads and no file
     I/O in compute functions (25 exemptions, all legacy I/O), exported
     functions validate their input. Non-exported validation (154) and zero-row

@@ -2,20 +2,6 @@
 # Writing to disk / parquet is the pipeline's job (see _targets.R), not these
 # functions'. Refactored from the original data-raw/DATASET.R (decision 0004).
 
-#' Base CFBD API URL
-#'
-#' @return A length-one character string, the API root that every CFBD
-#'   request in [cfbd_request()] starts from.
-#' @family ingest stage
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' cfbd_base_url()
-#' }
-cfbd_base_url <- function() {
-  "https://api.collegefootballdata.com"
-}
-
 #' Build an authenticated CFBD API request
 #'
 #' Thin request builder over `httr2`: attaches the bearer token from the
@@ -61,7 +47,7 @@ cfbd_request <- function(
       "{.envvar CFBD_API_KEY} is not set; cannot call the CFBD API."
     )
   }
-  req <- httr2::request(cfbd_base_url()) |>
+  req <- httr2::request("https://api.collegefootballdata.com") |>
     httr2::req_url_path_append(endpoint) |>
     httr2::req_headers(Authorization = paste("Bearer", key)) |>
     httr2::req_user_agent("cfb2nfl (https://github.com)") |>

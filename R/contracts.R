@@ -1584,44 +1584,18 @@ contract_game_player_stats <- function(
       pointblank::vars(gameId, playerId, category, statType)
     ) |>
     pointblank::specially(
-      fn = box_scores_list_many_players,
+      # Box scores list several players per team-game: fewer than 100
+      # team-games, or at least half of them with more than one rusher.
+      fn = function(x) {
+        rushers <- x |>
+          dplyr::filter(.data$category == "rushing", .data$statType == "CAR") |>
+          dplyr::count(.data$gameId, .data$team, name = "n_players")
+        nrow(rushers) < 100L || mean(rushers$n_players > 1L) >= 0.5
+      },
       label = "most team-games list more than one rusher"
     ) |>
     pointblank::interrogate()
   enforce_contract(agent, "game_player_stats", stop_on_fail)
-}
-
-#' Do the box scores list more than one rusher per team-game?
-#'
-#' A truncated `/games/players` pull keeps one athlete per stat type (the
-#' flatten bug fixed in decision 0029), so every team-game shows a single
-#' ball carrier. At least half the team-games with carries must list more
-#' than one rusher; the check applies once there are `min_team_games`.
-#'
-#' @param x Cleaned player game stats ([clean_game_player_stats()]).
-#' @param min_team_games Team-games needed before the check applies.
-#' @return A single logical: `TRUE` when fewer than `min_team_games`
-#'   team-games have carries, or when at least half of them list two or more
-#'   rushers.
-#' @family contracts
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' gps <- load_fixture("game_player_stats")
-#' # The fixture keeps one ball carrier per team-game: the shape of a truncated pull.
-#' box_scores_list_many_players(gps, min_team_games = 1L)
-#' # A teammate also carries the ball: two rushers, as an untruncated pull lists.
-#' teammate <- dplyr::mutate(
-#'   gps[gps$statType == "CAR", ],
-#'   playerId = "0", player = "A Teammate", stat = "6"
-#' )
-#' box_scores_list_many_players(dplyr::bind_rows(gps, teammate), min_team_games = 1L)
-#' }
-box_scores_list_many_players <- function(x, min_team_games = 100L) {
-  rushers <- x |>
-    dplyr::filter(.data$category == "rushing", .data$statType == "CAR") |>
-    dplyr::count(.data$gameId, .data$team, name = "n_players")
-  nrow(rushers) < min_team_games || mean(rushers$n_players > 1L) >= 0.5
 }
 
 #' Data contract for the game fact

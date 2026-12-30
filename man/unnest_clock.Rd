@@ -40,7 +40,6 @@ unnest_clock(raw)[c("id", "clock_minutes", "clock_seconds")]
 }
 \seealso{
 Other ingest stage:
-\code{\link[=cfbd_base_url]{cfbd_base_url()}},
 \code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_get]{cfbd_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},

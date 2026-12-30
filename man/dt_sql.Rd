@@ -73,7 +73,6 @@ Other app modules:
 \code{\link[=app_ui]{app_ui()}},
 \code{\link[=disable_autoreload]{disable_autoreload()}},
 \code{\link[=dt_ajax_handler]{dt_ajax_handler()}},
-\code{\link[=erd_asset]{erd_asset()}},
 \code{\link[=erd_key_namespace]{erd_key_namespace()}},
 \code{\link[=erd_legend]{erd_legend()}},
 \code{\link[=erd_network]{erd_network()}},

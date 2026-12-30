@@ -28,7 +28,6 @@ try(assert_contracts_pass(list(roster = TRUE, picks = FALSE)))
 }
 \seealso{
 Other contracts:
-\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
 \code{\link[=contract_coach_link]{contract_coach_link()}},

@@ -1,5 +1,14 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Function-count criterion replaced (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30; decision
+  [0085](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0085-function-count-criterion.md)).
+  F30 no longer targets about 350 functions; it requires no dead code and no
+  private single-caller helper that would read better inlined. Seven such
+  helpers (`na_counts`, `box_scores_list_many_players`, `erd_asset`,
+  `fixture_path`, `cfbd_base_url`, `nickname_of`, `wiki_parse_years`) are
+  inlined into their callers.
+
 - Contracts, candidates and stored fits (issue
   [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30; decision
   [0083](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0083-forecast-candidates-and-contract-table.md)).

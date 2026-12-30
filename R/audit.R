@@ -76,8 +76,8 @@ current_git_sha <- function() {
 #'   input's distinct key combinations still in the output, `NA` for an empty
 #'   input) and `keys_dropped` (how many are gone). `na_profile()`: a tibble,
 #'   one row per column with any `NA`, with `col`, `n_na` and `na_rate`, most
-#'   missing first. `na_counts()`: an integer vector of `NA` counts, one per
-#'   column (a lazy table is read one column at a time, counting `NaN` too).
+#'   missing first (a lazy table is read one column at a time, counting `NaN`
+#'   too).
 #' @family audit
 #' @keywords internal
 #' @examples
@@ -87,7 +87,6 @@ current_git_sha <- function() {
 #' kept <- roster[roster$team != "Troy", ]
 #' key_coverage(roster, kept, c("playerId", "season", "team"))
 #' na_profile(roster)
-#' na_counts(roster[c("playerId", "weight")])
 #' }
 key_coverage <- function(input, output, keys) {
   in_keys <- dplyr::distinct(collect_cols(input, keys)[keys])
@@ -110,25 +109,24 @@ na_profile <- function(data) {
   n <- n_rows(data)
   prof <- tibble::tibble(
     col = names(data),
-    n_na = na_counts(data)
+    # NA count per column; a lazy table is read one column at a time.
+    n_na = unname(vapply(
+      names(data),
+      function(col) {
+        values <- if (is_lazy_arrow(data)) {
+          collect_cols(data, col)[[col]]
+        } else {
+          data[[col]]
+        }
+        sum(is.na(values))
+      },
+      integer(1)
+    ))
   ) |>
     dplyr::mutate(na_rate = .data$n_na / .env$n) |>
     dplyr::filter(.data$n_na > 0) |>
     dplyr::arrange(dplyr::desc(.data$n_na))
   prof
-}
-
-#' @rdname audit_metrics
-na_counts <- function(data) {
-  count <- function(x) sum(is.na(x))
-  if (!is_lazy_arrow(data)) {
-    return(unname(vapply(data, count, integer(1))))
-  }
-  unname(vapply(
-    names(data),
-    function(col) count(collect_cols(data, col)[[col]]),
-    integer(1)
-  ))
 }
 
 #' Record an audit row for one pipeline step

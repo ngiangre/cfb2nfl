@@ -17,7 +17,8 @@
 #' }
 load_fixture <- function(name) {
   stopifnot(is.character(name), length(name) == 1L)
-  path <- fixture_path(name)
+  files <- fixture_files()
+  path <- files[tools::file_path_sans_ext(basename(files)) == name]
   if (!length(path)) {
     cli::cli_abort(c(
       "No fixture {.val {name}}.",
@@ -122,26 +123,16 @@ fixture_cache <- new.env(parent = emptyenv())
 
 #' The fixture files on disk
 #'
-#' @return `fixture_files()`: the paths of every fixture parquet, nflverse and
-#'   CFBD. `fixture_path(name)`: the path of the one named `name`, or
-#'   `character(0)` when it is not built here.
-#' @param name A fixture name.
+#' @return The paths of every fixture parquet, nflverse and CFBD.
 #' @family shared helpers
 #' @keywords internal
 #' @examples
 #' \dontrun{
 #' basename(fixture_files())
-#' fixture_path("nfl_draft_picks")
 #' }
 fixture_files <- function() {
   dir <- app_sys("extdata", "fixtures")
   list.files(dir, pattern = "\\.parquet$", recursive = TRUE, full.names = TRUE)
-}
-
-#' @rdname fixture_files
-fixture_path <- function(name) {
-  files <- fixture_files()
-  files[tools::file_path_sans_ext(basename(files)) == name]
 }
 
 #' The CFBD fixtures as one release asset

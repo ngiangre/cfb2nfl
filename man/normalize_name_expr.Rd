@@ -54,7 +54,6 @@ Other link stage:
 \code{\link[=name_agrees]{name_agrees()}},
 \code{\link[=name_variant]{name_variant()}},
 \code{\link[=new_source_spec]{new_source_spec()}},
-\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=pair_edges]{pair_edges()}},
 \code{\link[=position_code_concepts]{position_code_concepts()}},

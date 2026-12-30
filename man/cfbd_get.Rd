@@ -45,7 +45,6 @@ if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
 \code{\link[=cfbd_log_call]{cfbd_log_call()}} for the call log.
 
 Other ingest stage:
-\code{\link[=cfbd_base_url]{cfbd_base_url()}},
 \code{\link[=cfbd_game_get]{cfbd_game_get()}},
 \code{\link[=cfbd_log_call]{cfbd_log_call()}},
 \code{\link[=cfbd_request]{cfbd_request()}},

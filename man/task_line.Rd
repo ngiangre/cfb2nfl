@@ -45,8 +45,7 @@ Other developer tools:
 \code{\link[=sync_feature_tasks]{sync_feature_tasks()}},
 \code{\link[=verify_wikipedia_ratings]{verify_wikipedia_ratings()}},
 \code{\link[=wiki_extract]{wiki_extract()}},
-\code{\link[=wiki_parse_star]{wiki_parse_star()}},
-\code{\link[=wiki_parse_years]{wiki_parse_years()}}
+\code{\link[=wiki_parse_star]{wiki_parse_star()}}
 }
 \concept{developer tools}
 \keyword{internal}
