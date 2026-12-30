@@ -868,3 +868,24 @@ test_that("strong_bridge_flag needs several athlete ids on one strong root", {
     c(TRUE, TRUE, FALSE, FALSE, FALSE, FALSE)
   )
 })
+
+test_that("identifier_edges and identifier_name_sources keep their columns on zero rows", {
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
+  tables <- list(
+    roster = load_fixture("roster"),
+    picks = load_fixture("picks"),
+    nfl_draft_picks = load_fixture("nfl_draft_picks")
+  )
+  none <- lapply(tables, \(x) x[0, ])
+  edges <- identifier_edges(tables)
+  expect_identical(
+    names(suppressWarnings(identifier_edges(none))),
+    names(edges)
+  )
+  expect_identical(nrow(suppressWarnings(identifier_edges(none))), 0L)
+  names_src <- identifier_name_sources(tables)
+  expect_identical(
+    names(suppressWarnings(identifier_name_sources(none))),
+    names(names_src)
+  )
+})

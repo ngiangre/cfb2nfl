@@ -1,5 +1,16 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The zero-row registry (`inst/design-contract.csv`) pairs each function with
+  the table its callers pass it (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30). The old
+  discovery kept the first fixture that did not error, so 45 of 65 rows tested
+  an unrelated table whose columns came back `NULL`. `test-zero-rows.R` now
+  also requires the function to run on the full fixture without a warning and
+  to read it: renaming every column must change the answer. 51 functions keep
+  a registry row; 7 get a zero-row assertion in their own tests; 5 whose
+  input is not a table are exempt. `ending_incidence()` now returns its
+  columns on zero rows instead of an empty, column-less table.
+
 - Function-count criterion replaced (issue
   [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30; decision
   [0085](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0085-function-count-criterion.md)).

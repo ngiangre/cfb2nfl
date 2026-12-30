@@ -24,3 +24,8 @@
 "tar_source_table","no_file_io","legacy, to move to a read_*()/argument (#274): open_dataset, read_parquet"
 "stat_taxonomy","no_file_io","legacy, to move to a read_*()/argument (#274): read.csv"
 "build_player_season_stats","zero_rows","output columns are the stat names found in the data (pivot_wider), so zero rows cannot carry them"
+"card_expression_violations","zero_rows","input is not a table: card code lines"
+"card_figure_text_violations","zero_rows","input is not a table: parsed figure expressions"
+"highlight_colors","zero_rows","input is not a table: a colour vector"
+"alignment_checks","zero_rows","input is not a table: the parsed semantic model list"
+"parse_query_joins","zero_rows","input is not a table: SQL query strings"

@@ -134,6 +134,10 @@ test_that("build_exit_state_rows drops censoring and labels the five states", {
     status_end_of_season = c("continuing", "censored", "drafted", "left_data")
   )
   rows <- build_exit_state_rows(folded)
+  empty <- build_exit_state_rows(folded[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(rows))
+  expect_identical(levels(empty$state), levels(rows$state))
   expect_equal(nrow(rows), 3L)
   expect_s3_class(rows$state, "factor")
   expect_equal(levels(rows$state), exit_states())
@@ -396,6 +400,10 @@ test_that("per-fold scoring targets reproduce the inline scores", {
     list(grid$draft_class, grid$variant, probs),
     \(k, v, p) score_exit_fold(rows, k, v, p$probs[[1L]], draws = 9L)
   )
+  summary <- summarise_exit_scores(fold_scores)
+  empty <- summarise_exit_scores(fold_scores[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(summary))
   args <- list(mt, world$risk, world$outcomes, classes = classes)
   expect_identical(
     do.call(

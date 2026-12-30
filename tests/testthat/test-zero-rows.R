@@ -23,16 +23,24 @@ for (i in seq_len(nrow(registry))) {
     fixture <- registry$fixture[i]
     test_that(paste0(fn, " keeps its columns on zero rows"), {
       f <- get(fn, envir = asNamespace("cfb2nfl"))
-      full <- load_fixture(fixture)
-      empty <- f(full[0, , drop = FALSE])
+      full <- dplyr::collect(load_fixture(fixture))
+      # The fixture must be a real input: the function runs on it ...
+      some <- expect_no_warning(suppressMessages(f(full)))
+      # min()/max() over dplyr's empty prototype may warn; the contract here
+      # is the columns.
+      empty <- suppressWarnings(f(full[0, , drop = FALSE]))
       expect_s3_class(empty, "data.frame")
       expect_identical(nrow(empty), 0L)
-      some <- tryCatch(f(utils::head(full, 200L)), error = \(e) NULL)
-      skip_if(
-        is.null(some),
-        "the function needs more than a zero-row check can give it"
-      )
       expect_identical(names(empty), names(some))
+      # ... and reads it: with every column renamed, the answer changes (a
+      # fixture it never reads would pass the checks above with NULL columns).
+      blind <- full
+      names(blind) <- paste0("zz_", names(full))
+      blind_out <- tryCatch(
+        suppressMessages(suppressWarnings(f(blind))),
+        error = \(e) e
+      )
+      expect_false(identical(blind_out, some))
     })
   })
 }

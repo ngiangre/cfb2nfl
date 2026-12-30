@@ -208,6 +208,7 @@ test_that("slim_audit_log drops the nested NA profile and keeps the scalars", {
   slim <- slim_audit_log(log)
   expect_false("na_by_col" %in% names(slim))
   expect_equal(nrow(slim), 1L)
+  expect_identical(names(slim_audit_log(log[0, ])), names(slim))
 })
 
 test_that("build_duckdb fails a bundle over the release-asset limit", {

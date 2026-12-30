@@ -85,6 +85,9 @@ test_that("clean_nfl_rosters_weekly drops id-less rows and keeps team moves", {
     jersey_number = c("12", "7", "3", "12")
   )
   out <- suppressMessages(clean_nfl_rosters_weekly(raw))
+  empty <- suppressMessages(clean_nfl_rosters_weekly(raw[0, ]))
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(out))
   # The traded player keeps a row for each team in the week of the move;
   # an empty id (nflverse ships a few) is as unlinkable as NA.
   expect_identical(nrow(out), 2L)

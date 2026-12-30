@@ -27,6 +27,9 @@ endings_fixture <- function() {
 test_that("ending_incidence matches a hand-computed Aalen-Johansen estimate", {
   skip_if_not_installed("survival")
   ci <- ending_incidence(endings_fixture())
+  empty <- ending_incidence(endings_fixture()[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(ci))
   at <- function(t, s) ci$estimate[ci$time == t & ci$state == s]
   # Season 1: 5 at risk, 1 drafted, 1 ended -> 0.2 each, 0.6 still playing.
   expect_equal(at(1, "drafted"), 0.2)

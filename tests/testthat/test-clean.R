@@ -66,6 +66,7 @@ test_that("clean_roster keys on a string playerId", {
     homeState = "CA"
   )
   out <- clean_roster(raw)
+  expect_identical(names(clean_roster(raw[0, ])), names(out))
   expect_equal(out$playerId, "55")
   expect_type(out$season, "integer")
   expect_equal(out$season, 2018L)

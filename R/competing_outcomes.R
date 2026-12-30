@@ -271,6 +271,21 @@ ending_incidence <- function(endings, by = "group") {
   )
   states <- names(ending_labels())
   endings <- dplyr::filter(endings, .data$time > 0L)
+  if (!nrow(endings)) {
+    # No careers, no curve: the same columns, zero rows.
+    empty <- tibble::tibble(
+      time = integer(),
+      state = character(),
+      estimate = double(),
+      lower = double(),
+      upper = double(),
+      n_risk = integer()
+    )
+    if (!is.null(by)) {
+      empty <- tibble::add_column(empty, !!by := endings[[by]], .before = 1)
+    }
+    return(empty)
+  }
   groups <- if (is.null(by)) list(endings) else split(endings, endings[[by]])
   purrr::imap(groups, function(d, g) {
     present <- intersect(states, unique(d$ending))
