@@ -133,6 +133,9 @@ test_that("every example runs without error, offline and without data", {
   # R CMD check runs the tests from an installed copy with no vignettes/
   # (.Rbuildignore), so the card examples have no cards to read there.
   has_cards <- dir.exists(test_path("..", "..", "vignettes"))
+  has_bundle <- all(
+    c("outcomes", "dimension_organization") %in% fixture_names()
+  )
   withr::local_dir(withr::local_tempdir())
   ns <- asNamespace("cfb2nfl")
   timings <- c()
@@ -166,7 +169,16 @@ test_that("every example runs without error, offline and without data", {
     # examples have nothing to read.
     no_cards <- !has_cards &&
       grepl("cannot open the connection", err, fixed = TRUE)
-    if (!is.null(err) && !grepl("No fixture", err, fixed = TRUE) && !no_cards) {
+    # Fork PRs get no CFBD fixtures, so fixture_duckdb() builds a partial
+    # bundle and examples fail on tables that exist only in the full one.
+    no_bundle <- !has_bundle &&
+      grepl("Catalog Error|No CFBD fixtures", err)
+    if (
+      !is.null(err) &&
+        !grepl("No fixture", err, fixed = TRUE) &&
+        !no_cards &&
+        !no_bundle
+    ) {
       failures[page] <- err
     }
   }
