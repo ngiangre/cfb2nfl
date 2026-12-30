@@ -1247,7 +1247,7 @@ acceptance criteria.
   `tar_outdated()` empty after a clean run, 0 errors, gate passing). Still
   open:
   - **Functions:** decision 0085 replaced the ~350 target with a structural
-    rule. 637 top-level functions after inlining the 7 private single-caller
+    rule. 629 top-level functions (637 before Step 5) after inlining the 7 private single-caller
     helpers that read better inlined (644 before). Left for the card step: 5
     such helpers in card files, whose edit stales card thumbnails.
   - **Design check:** strict in `lint.yaml`
@@ -1255,13 +1255,13 @@ acceptance criteria.
     in compute functions (25 exemptions, all legacy I/O), exported functions
     validate their input, and every compute function with a table first
     argument has a zero-row test (0 left; a violation fails the build).
-    Non-exported validation (150) is reported, not gated. `zero_rows`
+    Non-exported validation (146) is reported, not gated. `zero_rows`
     applies by type: only where the first argument is a table, read from the
     man page or the code, and `@return` is not a plot, widget, scale, R6
     object, function, vector, list, scalar, formula, expression, recipe,
     rset, workflow or other object, nor a one-row summary (exempt by type:
-    71 contracts and hooks, 102 non-table inputs, 34 non-table returns, 3
-    one-row returns; 10 exemptions with a reason, such as model fits and
+    71 contracts and hooks, 108 non-table inputs, 32 non-table returns, 3
+    one-row returns; 8 exemptions with a reason, such as a model fit and
     NULL-by-design returns). The registry (`inst/design-contract.csv`)
     covers 100 functions with the inputs their callers pass; 7 connection
     readers are tested against `fixture_duckdb(empty = TRUE)`; the other 110
@@ -1269,11 +1269,17 @@ acceptance criteria.
   - **Reader-facing outputs:** exit-model predictions and scores reproduce the
     frozen oracle exactly through the candidate registry; the card, URL and
     man-page diff is not done.
-  - **Models:** the exit designs are registry rows
-    (`inst/models/candidates.yml`) fitted by `fit_candidate()`, and the fits are
-    stored per fold (`exit_fold_fits`) for F31 and F32. Not built: the
-    `forecast_task()` object, generic `predict_candidate()`/`score_candidate()`
-    names, and deleting the stub `fit_draft_model()`.
+  - **Models:** one interface (decision 0083): a task (`forecast_task()`,
+    `exit_task()`) says what is predicted and a registry row
+    (`inst/models/candidates.yml`) how; `fit_candidate()` takes the formula
+    and spec from the row, validates them and the out-of-time guard, and
+    `predict_candidate()`/`score_candidate()` serve any task. The stub
+    `fit_draft_model()` and the exit-named generics are deleted (629
+    functions). Each fold and candidate is fitted once (`forecast_fold_fits`),
+    the fit stored only where `keep_fit` (`exit_full`, 104.7 MB, from about 310 MB), and
+    `exit_model_scores`/`exit_model_predictions` match the frozen oracle
+    (`identical()`). The criterion text still names `fit_draft_model()` and
+    `fit_exit_workflow()`.
   - **Examples:** `test-examples.R` takes 77 s on 2026-12-30 (goal under 30 s);
     the examples alone run 608 pages in about 68 s. A session cache for
     `load_fixture()` saved about 2 s and a lighter exit-scores example 4.5 s.

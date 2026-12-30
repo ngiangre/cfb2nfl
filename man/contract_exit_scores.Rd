@@ -7,7 +7,7 @@
 contract_exit_scores(scores, classes = 2022:2026, stop_on_fail = TRUE)
 }
 \arguments{
-\item{scores}{The scores (\code{\link[=build_exit_model_scores]{build_exit_model_scores()}}).}
+\item{scores}{The scores (\code{\link[=summarise_candidate_scores]{summarise_candidate_scores()}}).}
 
 \item{classes}{The draft classes the folds cover.}
 

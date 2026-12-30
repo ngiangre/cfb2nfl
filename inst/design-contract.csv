@@ -92,7 +92,6 @@
 "membership_coaches","fact_membership_season","fact","organization=dimension_organization"
 "build_fact_membership_week","@membership_nfl_roster_weekly(load_fixture(""fact_membership_week""))","nfl_rosters_weekly","organization=dimension_organization"
 "membership_school","fact_membership_season","fact","organization=dimension_organization"
-"build_exit_model_predictions","model_table","model_table","person_season=person_season;outcomes=outcomes"
 "build_fact_organization_membership","dimension_organization","organization","conference_tiers=tiers;coaches=@membership_coaches(load_fixture(""fact_membership_season""), load_fixture(""dimension_organization""));statistic_player_season=statistic_player_season"
 "build_outcomes","ps_pop","ps_pop","career=career;recruiting=recruiting;picks_nfl=picks_nfl;nfl_rosters=@membership_nfl_roster(load_fixture(""fact_membership_season""));statistic_player_season=statistic_player_season"
 "build_position_path","roster","roster","recruiting=recruiting;player_season=player_season;picks_nfl=picks_nfl;nfl_draft_picks=nfl_draft_picks"

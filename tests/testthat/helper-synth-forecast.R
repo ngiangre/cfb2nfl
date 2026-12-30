@@ -82,7 +82,8 @@ synth_exit_rows <- function(n = 600, seed = 1) {
         "playerId",
         "season",
         "status_end_of_season",
-        "draft_year"
+        "draft_year",
+        "person_identifier"
       ),
       by = c("playerId", "season")
     ) |>
@@ -91,4 +92,78 @@ synth_exit_rows <- function(n = 600, seed = 1) {
 
 synth_model_table <- function(risk) {
   dplyr::select(risk, -"draft_eligible", -"left_data", -"eligible_season_index")
+}
+
+# A one-class exit task over synthetic exit rows: train on drafts before
+# `year`, test on the class itself (the out-of-time split of one fold).
+synth_exit_task <- function(
+  rows = synth_exit_rows(800),
+  year = 2025L,
+  min_fit_rows = 20L,
+  min_group = 1000L
+) {
+  rows <- rows |>
+    dplyr::filter(.data$draft_year <= year) |>
+    dplyr::mutate(
+      draft_class = year,
+      role = dplyr::if_else(.data$draft_year < year, "train", "test")
+    )
+  exit_task(
+    rows,
+    classes = year,
+    min_group = min_group,
+    min_fit_rows = min_fit_rows
+  )
+}
+
+# A registry row with its design replaced, as a new candidate would be.
+synth_candidate <- function(
+  formula,
+  interaction = NA_character_,
+  grouping = "position_group",
+  id = "exit_test"
+) {
+  dplyr::mutate(
+    read_candidates()[1, ],
+    candidate = .env$id,
+    variant = .env$id,
+    formula = .env$formula,
+    interaction = .env$interaction,
+    grouping = .env$grouping
+  )
+}
+
+# The pipeline's fold chain on a synthetic world: task, grid, one fit and one
+# score per branch, then the published scores and predictions.
+synth_forecast <- function(
+  n = 900,
+  classes = 2025:2026,
+  draws = 9L,
+  candidates = read_candidates()
+) {
+  world <- synth_exit_world(n)
+  rows <- build_exit_state_rows(forecast_folded_rows(
+    synth_model_table(world$risk),
+    world$risk,
+    world$outcomes,
+    classes
+  ))
+  task <- exit_task(rows, classes = classes, min_fit_rows = 20L)
+  grid <- build_forecast_fold_grid(task, candidates)
+  fits <- suppressMessages(purrr::map_dfr(
+    seq_len(nrow(grid)),
+    \(i) fit_forecast_fold(task, grid[i, ])
+  ))
+  fold_scores <- purrr::map_dfr(
+    seq_len(nrow(fits)),
+    \(i) score_forecast_fold(task, fits[i, ], draws = draws)
+  )
+  list(
+    task = task,
+    grid = grid,
+    fits = fits,
+    fold_scores = fold_scores,
+    scores = summarise_candidate_scores(fold_scores),
+    predictions = build_exit_model_predictions(task, fits)
+  )
 }

@@ -6,16 +6,19 @@
 #   variant     the label the published scores carry in their `variant` column
 #   formula     the design, response on the left
 #   interaction optional one-sided formula for the recipe's step_interact()
+#   engine      the parsnip engine (`nnet`, a multinomial logit, is the only one)
 #   penalty     nnet weight decay (the multinomial's `penalty`)
 #   maxit       optimiser iteration cap
-#   grouping    `position_group` (one fit per group) is the only grouping so far
-#   keep_fit    store the fitted workflows (needed to explain them, F32)
+#   grouping    a column of the task rows (one fit per value) or `pooled`
+#   keep_fit    store the fitted workflows (needed to explain them, F32); a
+#               fit is about 34 MB per fold, so only the shipped model keeps it
 candidates:
   - candidate: exit_full
     task: exit
     variant: full
     formula: state ~ team + tier + recruiting_status + hs_stars + season_factor
     interaction: ~ hs_stars:tidyselect::starts_with("season_factor_")
+    engine: nnet
     penalty: 1
     maxit: 200
     grouping: position_group
@@ -26,8 +29,9 @@ candidates:
     variant: additive
     formula: state ~ team + tier + recruiting_status + hs_stars + season_index
     interaction: ~
+    engine: nnet
     penalty: 1
     maxit: 200
     grouping: position_group
-    keep_fit: true
+    keep_fit: false
     description: The season-terms ablation reported as a diagnostic.

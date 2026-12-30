@@ -720,76 +720,47 @@ list(
   # The stage-1 exit model (decision 0076): one multinomial fit per position
   # group over the five mutually exclusive end-of-season states, scored out of
   # time with bootstrap intervals and published row-level probabilities.
-  # One fit per draft class and variant, shared by the scores and the
-  # predictions (decision 0082): the fits dominate the cost, and each fold is
-  # an independent branch.
-  # The models scored on the exit task: one registry row each (decision 0083).
+  # What is predicted is a task, how is a candidate row (decision 0083): the
+  # registry, the exit task, then one branch per draft class and candidate.
   tar_target(
     forecast_candidates,
     check_candidates(read_candidates(app_sys("models/candidates.yml")))
   ),
   tar_target(
-    exit_fold_grid,
-    build_exit_fold_grid(
-      exit_classes,
-      forecast_candidates$variant[forecast_candidates$task == "exit"]
+    exit_forecast_task,
+    exit_task(
+      build_exit_state_rows(
+        forecast_folded_rows(model_table, person_season, outcomes, exit_classes)
+      ),
+      classes = exit_classes
     )
   ),
   tar_target(
-    exit_state_rows,
-    build_exit_state_rows(
-      forecast_folded_rows(model_table, person_season, outcomes, exit_classes)
-    )
+    forecast_fold_grid,
+    build_forecast_fold_grid(exit_forecast_task, forecast_candidates)
   ),
-  # One branch per draft class and candidate: the fits are the longest chain.
-  # They are stored slimmed (fit_candidate()), so they can be explained later
-  # without a refit, and the probabilities below are read from them.
+  # The fits are the longest chain (decision 0082), one fit per fold and
+  # candidate shared by the scores and the predictions. A fit is stored
+  # slimmed only where the registry says keep_fit, so it can be explained
+  # later (F32) without a refit; every branch keeps its probabilities.
   tar_target(
-    exit_fold_fits,
-    build_exit_fold_fit(
-      exit_state_rows,
-      exit_fold_grid$draft_class,
-      variants = exit_fold_grid$variant,
-      candidates = forecast_candidates
-    ),
-    pattern = map(exit_fold_grid)
-  ),
-  tar_target(
-    exit_fold_probs,
-    predict_exit_fold(exit_state_rows, exit_fold_fits),
-    pattern = map(exit_fold_fits)
+    forecast_fold_fits,
+    fit_forecast_fold(exit_forecast_task, forecast_fold_grid),
+    pattern = map(forecast_fold_grid)
   ),
   # The bootstrap of each fold is its own branch, aligned with its fit.
   tar_target(
-    exit_fold_scores,
-    score_exit_fold(
-      exit_state_rows,
-      exit_fold_grid$draft_class,
-      exit_fold_grid$variant,
-      exit_fold_probs$probs[[1L]]
-    ),
-    pattern = map(exit_fold_grid, exit_fold_probs)
+    forecast_fold_scores,
+    score_forecast_fold(exit_forecast_task, forecast_fold_fits),
+    pattern = map(forecast_fold_fits)
   ),
   tar_target(
     exit_model_scores,
-    build_exit_model_scores(
-      model_table,
-      person_season,
-      outcomes,
-      classes = exit_classes,
-      fold_probs = exit_fold_probs,
-      fold_scores = exit_fold_scores
-    )
+    summarise_candidate_scores(forecast_fold_scores)
   ),
   tar_target(
     exit_model_predictions,
-    build_exit_model_predictions(
-      model_table,
-      person_season,
-      outcomes,
-      classes = exit_classes,
-      fold_probs = exit_fold_probs
-    )
+    build_exit_model_predictions(exit_forecast_task, forecast_fold_fits)
   ),
 
   # ---- link -----------------------------------------------------------------
@@ -1391,9 +1362,6 @@ list(
     person_season,
     build_person_season(outcomes, dimension_identifier)
   ),
-
-  # ---- model + report (placeholders) ----------------------------------------
-  tar_target(model_fit, fit_draft_model(model_table, outcomes)),
 
   # ---- package: bundle cleaned tables into a queryable DuckDB asset ----------
   # One SQL-queryable file carrying the cleaned, contract-checked tables (the

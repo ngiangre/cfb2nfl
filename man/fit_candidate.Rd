@@ -4,27 +4,43 @@
 \alias{fit_candidate}
 \title{Fit one candidate on a fold's training rows}
 \usage{
-fit_candidate(train, candidate, min_group = 1000L, min_fit_rows = 50L)
+fit_candidate(train, candidate, task)
 }
 \arguments{
-\item{train}{Training rows (\code{\link[=build_exit_state_rows]{build_exit_state_rows()}}), with \code{state},
-\code{playerId} and \code{season}.}
+\item{train}{Training rows of \code{task} (\code{\link[=fold_rows]{fold_rows()}}), with \code{playerId} and
+\code{season}.}
 
 \item{candidate}{One row of \code{\link[=read_candidates]{read_candidates()}}.}
 
-\item{min_group, min_fit_rows}{Group rules (\code{\link[=fit_exit_workflow]{fit_exit_workflow()}}).}
+\item{task}{The task (\code{\link[=forecast_task]{forecast_task()}}) giving the response, its levels
+and the group rules.}
 }
 \value{
-A \code{cfb_exit_workflow} carrying \code{candidate} (the registry row) and
-\code{train_rows} (the training \code{playerId} and \code{season}).
+A \code{cfb_candidate_fit}: the per-group fits (a fitted workflow, or a
+constant share), the group map, the levels, the levels each group never
+saw, and \code{task}, \code{candidate} (the registry row) and \code{train_rows} (the
+training \code{playerId} and \code{season}).
 }
 \description{
-The one fit function of the model stage: the candidate's formula,
-interaction and engine settings go to \code{\link[=fit_exit_workflow]{fit_exit_workflow()}}, the fitted
-workflows are slimmed with butcher's \verb{axe_*()} steps (the prepped recipe keeps
-a copy of the training data otherwise), and the fit records which candidate
-and which training rows it came from, so a stored fit can be explained
-later without leaking the assessed class.
+The one fit function of the model stage. The candidate's formula is
+checked against the rows (two-sided, the task's response on the left, every
+variable a column, none missing) and so is the out-of-time guard (no
+training row whose draft is at or after the class it trains for). Then one
+workflow per group of the candidate's \code{grouping} (or one, \code{pooled}), so
+every term interacts with the group. Groups thinner than the task's
+\code{min_group} merge into \code{Other}; a group with fewer than \code{min_fit_rows} rows,
+one observed level, no reference level or a failed fit is predicted at its
+training share instead.
+}
+\details{
+The recipe turns categorical terms into treatment dummies with the
+alphabetically first level as the reference; a level unseen in training
+lands on that reference (\code{step_novel()} makes a dummy that \code{step_zv()} then
+drops), and the interaction, when given, is added after the dummies exist.
+The fitted workflows are slimmed with butcher's \verb{axe_*()} steps (the prepped
+recipe keeps a copy of the training data otherwise), and the fit records its
+task, candidate and training rows, so a stored fit can be explained later
+without leaking the assessed class.
 }
 \examples{
 \dontrun{
@@ -33,47 +49,39 @@ rows <- build_exit_state_rows(forecast_folded_rows(
   load_fixture("person_season"),
   load_fixture("outcomes")
 ))
-fit_candidate(rows, read_candidates()[2, ], min_group = 1L, min_fit_rows = 5L)
+task <- exit_task(rows, min_group = 1L, min_fit_rows = 5L)
+fit_candidate(fold_rows(task, 2024L), read_candidates()[2, ], task)$groups
 }
 }
 \seealso{
 Other model stage:
-\code{\link[=build_exit_fold_fit]{build_exit_fold_fit()}},
-\code{\link[=build_exit_fold_grid]{build_exit_fold_grid()}},
-\code{\link[=build_exit_fold_probs]{build_exit_fold_probs()}},
-\code{\link[=build_exit_fold_scores]{build_exit_fold_scores()}},
 \code{\link[=build_exit_model_predictions]{build_exit_model_predictions()}},
-\code{\link[=build_exit_model_scores]{build_exit_model_scores()}},
 \code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
+\code{\link[=build_forecast_fold_grid]{build_forecast_fold_grid()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
 \code{\link[=candidate_formula]{candidate_formula()}},
+\code{\link[=candidate_spec]{candidate_spec()}},
 \code{\link[=check_candidates]{check_candidates()}},
-\code{\link[=check_exit_formula]{check_exit_formula()}},
-\code{\link[=exit_calibration]{exit_calibration()}},
-\code{\link[=exit_fold_probs_for]{exit_fold_probs_for()}},
-\code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
-\code{\link[=exit_formula]{exit_formula()}},
-\code{\link[=exit_interaction]{exit_interaction()}},
-\code{\link[=exit_logit_fit]{exit_logit_fit()}},
+\code{\link[=check_task]{check_task()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
-\code{\link[=exit_metrics_interval]{exit_metrics_interval()}},
-\code{\link[=exit_model_frame]{exit_model_frame()}},
-\code{\link[=exit_model_spec]{exit_model_spec()}},
-\code{\link[=exit_recipe]{exit_recipe()}},
 \code{\link[=exit_states]{exit_states()}},
-\code{\link[=exit_workflow_frame]{exit_workflow_frame()}},
-\code{\link[=fit_draft_model]{fit_draft_model()}},
-\code{\link[=fit_exit_workflow]{fit_exit_workflow()}},
+\code{\link[=exit_task]{exit_task()}},
+\code{\link[=fit_forecast_fold]{fit_forecast_fold()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
+\code{\link[=fold_rows]{fold_rows()}},
 \code{\link[=forecast_folded_rows]{forecast_folded_rows()}},
-\code{\link[=predict_exit_fold]{predict_exit_fold()}},
-\code{\link[=predict_exit_workflow]{predict_exit_workflow()}},
+\code{\link[=forecast_rset]{forecast_rset()}},
+\code{\link[=forecast_task]{forecast_task()}},
+\code{\link[=logit_calibration]{logit_calibration()}},
+\code{\link[=predict_candidate]{predict_candidate()}},
+\code{\link[=read_candidate_fit]{read_candidate_fit()}},
 \code{\link[=read_candidates]{read_candidates()}},
-\code{\link[=score_exit_fold]{score_exit_fold()}},
+\code{\link[=score_candidate]{score_candidate()}},
+\code{\link[=score_forecast_fold]{score_forecast_fold()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}},
-\code{\link[=summarise_exit_scores]{summarise_exit_scores()}}
+\code{\link[=summarise_candidate_scores]{summarise_candidate_scores()}}
 }
 \concept{model stage}

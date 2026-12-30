@@ -427,7 +427,7 @@ all of it. Years 2010–2026.
   `position_path.R`, `usage.R`, `player_game.R`, `play_involvement.R`,
   `absence.R`, `season_arc.R`, `game_production.R`, `combine_funnel.R`),
   outcomes stage (`outcomes.R`, `career_end.R`, `competing_outcomes.R`),
-  model stage (`model.R`, `rates.R`), contracts (`contracts.R`), audit
+  model stage (`model.R`, `candidates.R`, `rates.R`), contracts (`contracts.R`), audit
   (`audit.R`), data assets (`duckdb.R`, `lazy.R`, `semantic_views.R`), explorer assets
   (`explorer*.R`, `semantic_map.R`), card helpers (`card.R`, `card_style.R`, `cards_*.R`,
   `draft_cards.R`, `endings_cards.R`), app modules (`app_*.R`, `mod_*.R`,

@@ -586,3 +586,16 @@ Slowest targets now (s): `exit_fold_probs` branches 69 to 105 (653 summed),
 `exit_fold_scores` branches 15 to 20 (190 summed), `ok_statistic_player_game`
 76. Not done in this slice: contract and explorer stragglers (each under a
 minute), which no longer sit on the critical path.
+
+## F30 close-out Step 5: stored fits (2026-12-30)
+
+`forecast_fold_fits` (10 branches, draft classes 2022-2026 by `exit_full` and
+`exit_additive`) stores the slimmed fit only for registry rows with
+`keep_fit: true` (`exit_full`), plus every branch's probabilities:
+104.7 MB in `_targets/objects` (five `exit_full` branches 17.0 to 24.9 MB,
+five `exit_additive` branches 0.3 MB each), from about 310 MB when every fit
+was kept. Fit branches summed 18 m 24 s, scores 3 m 1 s; the exit chain
+alone (`tar_make(names = ...)`, 8 workers) took 10 m 13 s wall including the
+upstream `model_table`/outcomes rebuild. `exit_model_scores` and
+`exit_model_predictions` are `identical()` to `parity/f30-exit-oracle.rds`;
+0 CFBD calls.

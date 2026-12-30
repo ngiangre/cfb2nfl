@@ -1,5 +1,25 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- One model interface: a forecast task says what is predicted, a candidate
+  row says how (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274),
+  feature F30,
+  [decision 0083](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0083-forecast-candidates-and-contract-table.md)).
+  `forecast_task()`/`exit_task()` carry the rows, response levels, folds,
+  metric set and group rules; `fit_candidate()`, `predict_candidate()`,
+  `score_candidate()` and `summarise_candidate_scores()` take any task and any
+  registry row (`candidate_spec()` builds the engine, a `pooled` grouping
+  fits one model). The exit encoding moves into `build_exit_state_rows()`.
+  Deleted with no shims: the stub `fit_draft_model()` and its `model_fit`
+  target, `fit_exit_workflow()`, `predict_exit_workflow()`,
+  `exit_model_frame()`, `exit_workflow_frame()`, `exit_formula()`,
+  `exit_interaction()`, `exit_recipe()`, `exit_model_spec()` and the
+  exit-named fold, metric and score helpers (23 functions deleted, 15 added:
+  629 top-level functions, from 637). The
+  pipeline fits each fold and candidate once (`forecast_fold_fits`) and
+  stores the fit only where the registry says `keep_fit` (now `exit_full`
+  only); `read_candidate_fit()` reads one back. `exit_model_scores` and
+  `exit_model_predictions` are identical to the frozen oracle.
+
 - Every compute function with a table input has a zero-row test, and CI
   gates it (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274),
   feature F30): `lint.yaml` runs the design check with
