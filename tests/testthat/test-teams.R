@@ -387,14 +387,15 @@ test_that("build_team_season keeps its columns on zero rows", {
   f <- team_fixture()
   # run_team_season builds the seven tables; capture them, then run the
   # builder on the full and the emptied set.
-  args <- NULL
+  captured <- new.env()
   testthat::with_mocked_bindings(
     run_team_season(f),
     compute_derived = function(fn, ...) {
-      args <<- list(...)
+      captured$args <- list(...)
       tibble::tibble(season = integer(), team = character())
     }
   )
+  args <- captured$args
   full <- do.call(compute_derived, c(list(build_team_season), args))
   empty <- do.call(
     compute_derived,
