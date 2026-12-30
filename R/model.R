@@ -1657,7 +1657,23 @@ build_exit_model_predictions <- function(
   )
   folded <- forecast_folded_rows(model_table, person_season, outcomes, classes)
   rows <- build_exit_state_rows(folded)
-  purrr::map_dfr(classes, function(draft_class) {
+  # The columns when no class has a fold to score (zero rows in).
+  none <- tibble::tibble(
+    playerId = character(),
+    season = integer(),
+    person_identifier = character(),
+    draft_class = integer(),
+    position_group = character(),
+    status_end_of_season = character(),
+    !!!stats::setNames(
+      rep(list(double()), length(exit_states()) + 1L),
+      paste0(
+        "probability_",
+        c(exit_states(), "national_football_league_entry")
+      )
+    )
+  )
+  scored <- purrr::map_dfr(classes, function(draft_class) {
     fold <- dplyr::filter(rows, .data$draft_class == .env$draft_class)
     train <- dplyr::filter(fold, .data$role == "train")
     test <- dplyr::filter(fold, .data$role == "test")
@@ -1685,6 +1701,7 @@ build_exit_model_predictions <- function(
     ) |>
       dplyr::bind_cols(probs)
   })
+  if (nrow(scored)) scored else none
 }
 
 #' Contract for the exit model scores

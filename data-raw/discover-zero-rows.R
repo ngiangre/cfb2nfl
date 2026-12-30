@@ -14,9 +14,12 @@
 #      errors, warns or returns something different (`$` on a missing column
 #      is NULL, so without this an unread fixture passes).
 #
-# Other required arguments get the full fixture named like them (recorded in
-# `other_arguments` as `arg=fixture` pairs separated by `;`); only the first
-# argument is renamed; every table argument is sliced to zero rows.
+# Other required arguments get the full fixture named like them, or the value
+# in `values` below (recorded in `other_arguments` as `arg=fixture` or
+# `arg=@<expression>` pairs separated by `;`); only the first argument is
+# renamed; every table argument is sliced to zero rows. A dbplyr builder runs
+# through compute_derived(), as its callers run it. The input and caller
+# helpers are tests/testthat/helper-zero-rows.R, shared with the test.
 #
 # Functions are the existing registry rows plus any listed in a design-check
 # violations CSV given as the first argument. Run from the repo root:
@@ -25,6 +28,7 @@
 # a zero-row assertion in its own test (with inline rows) or, when its input
 # is not a table, a zero_rows exemption with that reason.
 pkgload::load_all(quiet = TRUE)
+source("tests/testthat/helper-zero-rows.R")
 todo <- utils::read.csv("inst/design-contract.csv", check.names = FALSE)[[
   "function"
 ]]
@@ -54,7 +58,10 @@ inputs <- c(
   team_game_schedule = "games_joined",
   playoff_teams = "games",
   reused_players = "roster_enrolled",
-  build_career_summary = "roster_enrolled"
+  build_career_summary = "roster_enrolled",
+  membership_roster = "fact_membership_season",
+  membership_coaches = "fact_membership_season",
+  membership_school = "fact_membership_season"
 )
 # Raw argument names whose cleaned/published fixture goes by another name.
 aliases <- c(
@@ -62,17 +69,49 @@ aliases <- c(
   nfl_participation = "national_football_league_participation",
   plays = "fact_play",
   membership_season = "fact_membership_season",
-  membership_week = "fact_membership_week"
+  membership_week = "fact_membership_week",
+  organization = "dimension_organization",
+  conference_tiers = "tiers",
+  place = "dimension_place",
+  identifier = "dimension_identifier"
 )
+# Arguments that are not a published table: the scalar or derived table the
+# callers pass (read from the call sites), keyed `function:argument` for one
+# function or `argument` for all. Seasons sit inside the fixture window.
+fact_season <- 'load_fixture("fact_membership_season")'
+values <- c(
+  stat_taxonomy_tbl = "@stat_taxonomy()",
+  college_stat_lines = '@load_fixture("player_stats")[c("playerId", "season", "team")]',
+  coaches = paste0(
+    "@membership_coaches(",
+    fact_season,
+    ', load_fixture("dimension_organization"))'
+  ),
+  nfl_rosters = paste0("@membership_nfl_roster(", fact_season, ")"),
+  nfl_rosters_weekly = '@membership_nfl_roster_weekly(load_fixture("fact_membership_week"))',
+  roster_pos = '@dplyr::distinct(load_fixture("roster"), playerId, season, .keep_all = TRUE)[c("playerId", "season", "position")]',
+  through = "@last_complete_cfb_season()",
+  last_season = "@last_complete_cfb_season()",
+  seasons = "@2014:2025",
+  `usage_decline:positions` = "player_usage",
+  `signature_season_values:positions` = '@signature_positions(load_fixture("roster"))',
+  `signature_game_values:positions` = '@signature_positions(load_fixture("roster"))'
+)
+# The registry spec for argument `a` of function `fn`, or NA.
+spec_for <- function(fn, a) {
+  key <- c(paste0(fn, ":", a), a)
+  hit <- key[key %in% names(values)]
+  if (length(hit)) {
+    return(values[[hit[1]]])
+  }
+  intersect(c(a, aliases[a]), fx)[1]
+}
 
 fx <- fixture_names()
 cache <- new.env()
 fixture <- function(name) {
   if (is.null(cache[[name]])) {
-    cache[[name]] <- tryCatch(
-      dplyr::collect(load_fixture(name)),
-      error = \(e) FALSE
-    )
+    cache[[name]] <- tryCatch(zero_row_input(name), error = \(e) FALSE)
   }
   cache[[name]]
 }
@@ -99,7 +138,8 @@ run <- function(f, x, quiet = FALSE) {
   )
 }
 qualifies <- function(f, x, others = list()) {
-  g <- \(y) do.call(f, c(list(y), others))
+  call <- zero_row_caller(f)
+  g <- \(y) call(y, others)
   if (!is.data.frame(x) || !nrow(x)) {
     return(FALSE)
   }
@@ -108,12 +148,8 @@ qualifies <- function(f, x, others = list()) {
     return(FALSE)
   }
   # Zero rows in means every table input is empty, not just the first.
-  none <- lapply(others, \(o) if (is.data.frame(o)) o[0, , drop = FALSE] else o)
-  empty <- run(
-    \(y) do.call(f, c(list(y), none)),
-    x[0, , drop = FALSE],
-    quiet = TRUE
-  )
+  none <- zero_row_empty(others)
+  empty <- run(\(y) call(y, none), x[0, , drop = FALSE], quiet = TRUE)
   if (
     !is.data.frame(empty) ||
       nrow(empty) ||
@@ -131,24 +167,20 @@ missing <- character()
 for (fn in todo) {
   f <- get(fn, envir = asNamespace("cfb2nfl"))
   arg <- names(formals(f))[1]
-  nm <- if (fn %in% names(inputs)) {
-    inputs[[fn]]
-  } else {
-    intersect(c(arg, aliases[arg]), fx)[1]
-  }
-  # Every other required argument gets the full fixture named like it; a
-  # function with one that has no fixture is left to its own tests.
+  nm <- if (fn %in% names(inputs)) inputs[[fn]] else spec_for(fn, arg)
+  # Every other required argument gets the full fixture named like it or its
+  # `values` entry; a function with one that has neither is left to its own
+  # tests.
   fm <- formals(f)
   need <- setdiff(
     names(fm)[vapply(fm, \(a) identical(a, quote(expr = )), NA)],
     arg
   )
-  other_fx <- vapply(
-    need,
-    \(a) intersect(c(a, aliases[a]), fx)[1],
-    character(1)
-  )
+  other_fx <- vapply(need, \(a) spec_for(fn, a), character(1))
   others <- if (!anyNA(other_fx)) lapply(other_fx, fixture)
+  if (!is.null(others) && any(vapply(others, isFALSE, NA))) {
+    others <- NULL
+  }
   hit <- if (
     !is.na(nm) && !is.null(others) && qualifies(f, fixture(nm), others)
   ) {

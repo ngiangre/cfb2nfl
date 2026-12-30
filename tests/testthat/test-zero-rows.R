@@ -1,8 +1,8 @@
 # Zero rows in, zero rows out with the same columns (F30, #274). One test per
 # row of inst/design-contract.csv, written by data-raw/discover-zero-rows.R:
 # the function, the fixture its callers pass as its first argument, and the
-# full fixtures for any other required argument (`other_arguments`,
-# `arg=fixture` pairs separated by `;`).
+# input for any other required argument (`other_arguments`, `arg=fixture` or
+# `arg=@<expression>` pairs separated by `;`; see helper-zero-rows.R).
 registry <- utils::read.csv(
   app_sys("design-contract.csv"),
   stringsAsFactors = FALSE,
@@ -13,11 +13,9 @@ other_fixtures <- function(spec) {
   if (!nzchar(spec)) {
     return(character())
   }
-  pairs <- strsplit(strsplit(spec, ";", fixed = TRUE)[[1]], "=", fixed = TRUE)
-  stats::setNames(
-    vapply(pairs, `[`, "", 2L),
-    vapply(pairs, `[`, "", 1L)
-  )
+  # Split each pair at its first `=`: an expression may hold more.
+  pairs <- strsplit(spec, ";", fixed = TRUE)[[1]]
+  stats::setNames(sub("^[^=]*=", "", pairs), sub("=.*", "", pairs))
 }
 
 test_that("every registry row names a function and fixtures", {
@@ -31,6 +29,7 @@ test_that("every registry row names a function and fixtures", {
     registry$fixture,
     unlist(lapply(registry$other_arguments, other_fixtures))
   )
+  used <- used[!startsWith(used, "@")]
   skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
   expect_true(all(used %in% fixture_names()))
 })
@@ -42,22 +41,19 @@ for (i in seq_len(nrow(registry))) {
     others <- other_fixtures(registry$other_arguments[i])
     test_that(paste0(fn, " keeps its columns on zero rows"), {
       # CFBD fixtures are restored from the private release; fork PRs lack it.
-      skip_if_not(
-        all(c(fixture, others) %in% fixture_names()),
-        "CFBD fixtures not built"
-      )
-      f <- get(fn, envir = asNamespace("cfb2nfl"))
-      rest <- lapply(others, \(nm) dplyr::collect(load_fixture(nm)))
-      g <- \(x) do.call(f, c(list(x), rest))
-      full <- dplyr::collect(load_fixture(fixture))
+      skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
+      call <- zero_row_caller(get(fn, envir = asNamespace("cfb2nfl")))
+      rest <- lapply(others, zero_row_input)
+      g <- \(x) call(x, rest)
+      full <- zero_row_input(fixture)
       # The fixture must be a real input: the function runs on it ...
       some <- expect_no_warning(suppressMessages(g(full)))
       # min()/max() over dplyr's empty prototype may warn; the contract here
       # is the columns.
       # Zero rows in means every table input is empty.
-      none <- lapply(rest, \(o) o[0, , drop = FALSE])
+      none <- zero_row_empty(rest)
       empty <- suppressMessages(suppressWarnings(
-        do.call(f, c(list(full[0, , drop = FALSE]), none))
+        call(full[0, , drop = FALSE], none)
       ))
       expect_s3_class(empty, "data.frame")
       expect_identical(nrow(empty), 0L)

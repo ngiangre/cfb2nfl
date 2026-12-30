@@ -292,7 +292,10 @@ normalize_name_expr <- function(column) {
 #' name_variant("Mo Hurst", "Maurice Hurst", initials = FALSE)
 #' }
 name_variant <- function(a, b, initials = TRUE) {
-  mapply(
+  # map2_lgl, not mapply: mapply returns list() on zero-length input.
+  purrr::map2_lgl(
+    a,
+    b,
     function(a, b) {
       if (is.na(a) || is.na(b)) {
         return(NA)
@@ -303,10 +306,7 @@ name_variant <- function(a, b, initials = TRUE) {
         return(FALSE)
       }
       surname_variant(ta, tb) && given_name_variant(ta, tb, initials)
-    },
-    a,
-    b,
-    USE.NAMES = FALSE
+    }
   )
 }
 
@@ -464,11 +464,11 @@ recruit_link_method <- function(
   first_season,
   early_teams
 ) {
-  school_year <- mapply(
-    function(c, t) !is.na(c) && c %in% t,
+  # map2_lgl, not mapply: mapply returns list() on zero rows.
+  school_year <- purrr::map2_lgl(
     committed_to,
     early_teams,
-    USE.NAMES = FALSE
+    \(c, t) !is.na(c) && c %in% t
   ) &
     dplyr::coalesce((first_season - hs_class) %in% 0:2, FALSE)
   has_name <- !is.na(player)

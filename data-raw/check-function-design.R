@@ -253,8 +253,10 @@ fns$first_required <- vapply(
 #          would hide a table.
 #   other  anything else: vectors, strings, specs, card code, models.
 #   non_table_return  a table argument, but @return documents a plot,
-#          widget, scale, R6 object, function or invisible value: there are
-#          no zero rows out to compare.
+#          widget, scale, R6 object, function, vector, list, scalar or
+#          invisible value: there are no zero rows out to compare.
+#   one_row_return  a table argument, but @return documents a one-row
+#          summary: zero rows in gives one row out by design.
 table_pkgs <- c("dplyr", "tidyr", "dbplyr", "arrow", "tibble", "DBI", "ggplot2")
 table_helpers <- c(
   "check_columns",
@@ -398,8 +400,8 @@ repeat {
   tables <- now
 }
 # What the function returns, from its @return: zero rows out has no meaning
-# for a plot, widget, scale, R6 object, function or a value returned
-# invisibly, unless the text also names a table.
+# for a plot, widget, scale, R6 object, function, vector, list, scalar or a
+# value returned invisibly, unless the text also names a table.
 returns_table <- vapply(
   fns$name,
   \(n) {
@@ -407,10 +409,25 @@ returns_table <- vapply(
     is.na(v) ||
       grepl("tibble|data ?frame|table|rows", v, ignore.case = TRUE) ||
       !grepl(
-        "ggplot|plotly|girafe|htmlwidget|scale|R6|QueryChat|^ *an? function|invisibly",
+        paste0(
+          "ggplot|plotly|girafe|htmlwidget|scale|R6|QueryChat|invisibly|",
+          "\\bvector\\b|",
+          "^ *(an?|one|the) (single |named |scalar )?",
+          "(function|logical|character|numeric|integer|double|list|",
+          "number|string|count|proportion|share)\\b"
+        ),
         v,
         ignore.case = TRUE
       )
+  },
+  NA
+)
+# A one-row summary: zero rows in gives one row out by design.
+returns_one_row <- vapply(
+  fns$name,
+  \(n) {
+    v <- rd_value[n]
+    !is.na(v) && grepl("\\b(one|single)-row\\b", v, ignore.case = TRUE)
   },
   NA
 )
@@ -423,6 +440,7 @@ fns$first_input <- dplyr::case_when(
     ) ~
     "agent",
   fns$name %in% tables & !returns_table ~ "non_table_return",
+  fns$name %in% tables & returns_one_row ~ "one_row_return",
   fns$name %in% tables ~ "table",
   TRUE ~ "other"
 )
@@ -532,11 +550,12 @@ cat(sprintf(
 ))
 compute_req <- !fns$boundary & fns$first_required
 cat(sprintf(
-  "zero_rows applies to %d compute functions with a table first argument (exempt by type: %d agents, %d other inputs, %d non-table returns)\n",
+  "zero_rows applies to %d compute functions with a table first argument (exempt by type: %d agents, %d other inputs, %d non-table returns, %d one-row returns)\n",
   sum(compute_req & fns$first_input == "table"),
   sum(compute_req & fns$first_input == "agent"),
   sum(compute_req & fns$first_input == "other"),
-  sum(compute_req & fns$first_input == "non_table_return")
+  sum(compute_req & fns$first_input == "non_table_return"),
+  sum(compute_req & fns$first_input == "one_row_return")
 ))
 counts <- dplyr::count(violations, rule)
 for (rule in c("no_env", "no_file_io", "validates", "zero_rows")) {

@@ -1253,17 +1253,19 @@ acceptance criteria.
   - **Design check:** strict in `lint.yaml`: no environment reads and no file
     I/O in compute functions (25 exemptions, all legacy I/O), exported
     functions validate their input. Non-exported validation (150) and zero-row
-    tests (119 functions without one) are reported, not gated. `zero_rows`
+    tests (79 functions without one) are reported, not gated. `zero_rows`
     applies by type: only to a compute function whose first argument is a
     table, read from its man page or its code, and whose `@return` is not a
-    plot, widget, scale, R6 object, function or invisible value (exempt by
-    type: 71 contracts and hooks, 102 non-table inputs, 18 non-table
-    returns). The registry (`inst/design-contract.csv`) covers 75 functions,
-    each with the fixtures its callers pass and a check that it reads them;
-    7 more assert zero rows in their own tests; 7 connection readers are
-    tested against `fixture_duckdb(empty = TRUE)`; one exemption pivots its
-    columns from the data. Of the 119: 114 table transforms and 5 that
-    clean raw API rows.
+    plot, widget, scale, R6 object, function, vector, list, scalar or
+    invisible value, nor a one-row summary (exempt by type: 71 contracts and
+    hooks, 102 non-table inputs, 26 non-table returns, 3 one-row returns).
+    The registry (`inst/design-contract.csv`) covers 100 functions, each with
+    the inputs its callers pass (a fixture, or a scalar or derived table
+    written as an R expression) and a check that it reads them; dbplyr
+    builders run through `compute_derived()`; 7 more assert zero rows in their
+    own tests; 7 connection readers are tested against
+    `fixture_duckdb(empty = TRUE)`; one exemption pivots its columns from the
+    data.
   - **Reader-facing outputs:** exit-model predictions and scores reproduce the
     frozen oracle exactly through the candidate registry; the card, URL and
     man-page diff is not done.

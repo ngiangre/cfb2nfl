@@ -1,5 +1,23 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Five functions keep their columns on zero rows (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30):
+  `add_season_stat_features()` and `add_play_level_features()` (the career
+  and previous-season views are now added on zero rows, and every season
+  statistic gets its columns even when no row logged it),
+  `build_position_path()` (`name_variant()` and the recruit link guard used
+  `mapply()`, which returns a list on zero rows), `build_exit_model_predictions()`
+  and, run through `compute_derived()` as its callers run it,
+  `build_exit_cohort()`. The design check exempts functions whose `@return`
+  is a vector, list or scalar, or a one-row summary; the zero-row registry
+  takes scalars and derived tables as R expressions and now covers 100
+  functions (79 left without a zero-row test).
+  The model table gains the touchdown features `features.yml` declared
+  (`season_`, `career_` and `previous_` `passing_tds`, `rushing_tds`,
+  `receiving_tds`): since the statistic tables named them `<category>_td`
+  (decision 0067) `add_season_stat_features()` had silently dropped them. The
+  exit model's formulas do not use them, so its predictions are unchanged.
+
 - The zero-row registry (`inst/design-contract.csv`) pairs each function with
   the table its callers pass it (issue
   [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30). The old
