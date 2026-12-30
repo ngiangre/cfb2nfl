@@ -1175,6 +1175,8 @@ build_exit_fold_scores <- function(probs, test, train, draws = 200L) {
 #'   `Other` ([fit_exit_workflow()]).
 #' @param min_fit_rows A group below this many rows is predicted at its
 #'   training share ([fit_exit_workflow()]).
+#' @param candidates The registry ([read_candidates()]) the variants are read
+#'   from.
 #'
 #' @return A tibble with one row per variant: `draft_class`, `variant` and the
 #'   list column `probs` (a tibble per [predict_exit_workflow()]). Zero rows
@@ -1195,33 +1197,127 @@ build_exit_fold_probs <- function(
   draft_class,
   variants = c("full", "additive"),
   min_group = 1000L,
-  min_fit_rows = 50L
+  min_fit_rows = 50L,
+  candidates = read_candidates()
+) {
+  check_columns(rows, c("draft_class", "role"))
+  fits <- build_exit_fold_fit(
+    rows,
+    draft_class,
+    variants = variants,
+    min_group = min_group,
+    min_fit_rows = min_fit_rows,
+    candidates = candidates
+  )
+  predict_exit_fold(rows, fits)
+}
+
+#' Fit the candidates of one fold
+#'
+#' One fit per candidate on a draft class's training rows
+#' ([fit_candidate()]), kept with the candidate and class they belong to so a
+#' stored fit names what it was trained on. A class with no training or no
+#' test rows has no fit.
+#'
+#' @param rows The stacked fold rows ([build_exit_state_rows()]), with
+#'   `draft_class` and `role`.
+#' @param draft_class The fold's draft class.
+#' @param variants Candidate variants to fit (the registry's `variant`).
+#' @param min_group,min_fit_rows Group rules ([fit_exit_workflow()]).
+#' @param candidates The registry ([read_candidates()]).
+#'
+#' @return A tibble with `draft_class`, `candidate`, `variant` and the list
+#'   column `fit`, one row per candidate.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' rows <- build_exit_state_rows(forecast_folded_rows(
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
+#' ))
+#' build_exit_fold_fit(rows, 2024L, "additive", min_fit_rows = 20L)
+#' }
+build_exit_fold_fit <- function(
+  rows,
+  draft_class,
+  variants = c("full", "additive"),
+  min_group = 1000L,
+  min_fit_rows = 50L,
+  candidates = read_candidates()
 ) {
   check_columns(rows, c("draft_class", "role"))
   fold <- dplyr::filter(rows, .data$draft_class == .env$draft_class)
   train <- dplyr::filter(fold, .data$role == "train")
   test <- dplyr::filter(fold, .data$role == "test")
-  if (!nrow(train) || !nrow(test)) {
+  chosen <- candidates[
+    candidates$task == "exit" & candidates$variant %in% variants,
+    ,
+    drop = FALSE
+  ]
+  chosen <- chosen[match(variants, chosen$variant), , drop = FALSE]
+  if (!nrow(train) || !nrow(test) || anyNA(chosen$candidate)) {
+    return(tibble::tibble(
+      draft_class = integer(),
+      candidate = character(),
+      variant = character(),
+      fit = list()
+    ))
+  }
+  fits <- lapply(seq_len(nrow(chosen)), function(i) {
+    fit_candidate(
+      train,
+      chosen[i, ],
+      min_group = min_group,
+      min_fit_rows = min_fit_rows
+    )
+  })
+  tibble::tibble(
+    draft_class = as.integer(draft_class),
+    candidate = chosen$candidate,
+    variant = chosen$variant,
+    fit = fits
+  )
+}
+
+#' Predict a fold's test rows from its stored fits
+#'
+#' @param rows The stacked fold rows ([build_exit_state_rows()]).
+#' @param fits One fold's fits ([build_exit_fold_fit()]).
+#'
+#' @return A tibble with `draft_class`, `variant` and the list column `probs`
+#'   (state probabilities of the fold's test rows), one row per fit.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' rows <- build_exit_state_rows(forecast_folded_rows(
+#'   load_fixture("model_table"),
+#'   load_fixture("person_season"),
+#'   load_fixture("outcomes")
+#' ))
+#' predict_exit_fold(rows, build_exit_fold_fit(rows, 2024L, "additive"))
+#' }
+predict_exit_fold <- function(rows, fits) {
+  check_columns(rows, c("draft_class", "role"))
+  check_columns(fits, c("draft_class", "variant", "fit"))
+  if (!nrow(fits)) {
     return(tibble::tibble(
       draft_class = integer(),
       variant = character(),
       probs = list()
     ))
   }
-  probs <- lapply(variants, function(variant) {
-    fit <- fit_exit_workflow(
-      train,
-      exit_formula(variant),
-      interact = if (variant == "full") exit_interaction(),
-      min_group = min_group,
-      min_fit_rows = min_fit_rows
-    )
-    predict_exit_workflow(fit, test)
-  })
+  test <- dplyr::filter(
+    rows,
+    .data$draft_class == fits$draft_class[[1L]],
+    .data$role == "test"
+  )
   tibble::tibble(
-    draft_class = as.integer(draft_class),
-    variant = variants,
-    probs = probs
+    draft_class = fits$draft_class,
+    variant = fits$variant,
+    probs = lapply(fits$fit, predict_exit_workflow, new = test)
   )
 }
 

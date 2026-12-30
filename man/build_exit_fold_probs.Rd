@@ -9,7 +9,8 @@ build_exit_fold_probs(
   draft_class,
   variants = c("full", "additive"),
   min_group = 1000L,
-  min_fit_rows = 50L
+  min_fit_rows = 50L,
+  candidates = read_candidates()
 )
 }
 \arguments{
@@ -24,6 +25,9 @@ build_exit_fold_probs(
 
 \item{min_fit_rows}{A group below this many rows is predicted at its
 training share (\code{\link[=fit_exit_workflow]{fit_exit_workflow()}}).}
+
+\item{candidates}{The registry (\code{\link[=read_candidates]{read_candidates()}}) the variants are read
+from.}
 }
 \value{
 A tibble with one row per variant: \code{draft_class}, \code{variant} and the
@@ -49,6 +53,7 @@ build_exit_fold_probs(rows, 2022L, min_group = 1L, min_fit_rows = 5L)
 }
 \seealso{
 Other model stage:
+\code{\link[=build_exit_fold_fit]{build_exit_fold_fit()}},
 \code{\link[=build_exit_fold_grid]{build_exit_fold_grid()}},
 \code{\link[=build_exit_fold_scores]{build_exit_fold_scores()}},
 \code{\link[=build_exit_model_predictions]{build_exit_model_predictions()}},
@@ -56,6 +61,8 @@ Other model stage:
 \code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
+\code{\link[=candidate_formula]{candidate_formula()}},
+\code{\link[=check_candidates]{check_candidates()}},
 \code{\link[=check_exit_formula]{check_exit_formula()}},
 \code{\link[=exit_calibration]{exit_calibration()}},
 \code{\link[=exit_fold_probs_for]{exit_fold_probs_for()}},
@@ -70,11 +77,14 @@ Other model stage:
 \code{\link[=exit_recipe]{exit_recipe()}},
 \code{\link[=exit_states]{exit_states()}},
 \code{\link[=exit_workflow_frame]{exit_workflow_frame()}},
+\code{\link[=fit_candidate]{fit_candidate()}},
 \code{\link[=fit_draft_model]{fit_draft_model()}},
 \code{\link[=fit_exit_workflow]{fit_exit_workflow()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
 \code{\link[=forecast_folded_rows]{forecast_folded_rows()}},
+\code{\link[=predict_exit_fold]{predict_exit_fold()}},
 \code{\link[=predict_exit_workflow]{predict_exit_workflow()}},
+\code{\link[=read_candidates]{read_candidates()}},
 \code{\link[=score_exit_fold]{score_exit_fold()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},

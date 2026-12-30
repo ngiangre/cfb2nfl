@@ -88,3 +88,7 @@ synth_exit_rows <- function(n = 600, seed = 1) {
     ) |>
     build_exit_state_rows()
 }
+
+synth_model_table <- function(risk) {
+  dplyr::select(risk, -"draft_eligible", -"left_data", -"eligible_season_index")
+}

@@ -33,6 +33,7 @@ fit_odds_ratio(a = 30, b = 10, c = 10, d = 30)
 }
 \seealso{
 Other model stage:
+\code{\link[=build_exit_fold_fit]{build_exit_fold_fit()}},
 \code{\link[=build_exit_fold_grid]{build_exit_fold_grid()}},
 \code{\link[=build_exit_fold_probs]{build_exit_fold_probs()}},
 \code{\link[=build_exit_fold_scores]{build_exit_fold_scores()}},
@@ -41,6 +42,8 @@ Other model stage:
 \code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
+\code{\link[=candidate_formula]{candidate_formula()}},
+\code{\link[=check_candidates]{check_candidates()}},
 \code{\link[=check_exit_formula]{check_exit_formula()}},
 \code{\link[=exit_calibration]{exit_calibration()}},
 \code{\link[=exit_fold_probs_for]{exit_fold_probs_for()}},
@@ -55,10 +58,13 @@ Other model stage:
 \code{\link[=exit_recipe]{exit_recipe()}},
 \code{\link[=exit_states]{exit_states()}},
 \code{\link[=exit_workflow_frame]{exit_workflow_frame()}},
+\code{\link[=fit_candidate]{fit_candidate()}},
 \code{\link[=fit_draft_model]{fit_draft_model()}},
 \code{\link[=fit_exit_workflow]{fit_exit_workflow()}},
 \code{\link[=forecast_folded_rows]{forecast_folded_rows()}},
+\code{\link[=predict_exit_fold]{predict_exit_fold()}},
 \code{\link[=predict_exit_workflow]{predict_exit_workflow()}},
+\code{\link[=read_candidates]{read_candidates()}},
 \code{\link[=score_exit_fold]{score_exit_fold()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},

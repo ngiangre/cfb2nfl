@@ -41,6 +41,9 @@ refresh <- refresh_config()
 # One `ok_<id>` target per data contract (targets/contracts.R).
 source("targets/contracts.R", local = TRUE)
 
+# The draft classes the exit model is scored on (rolling origin, decision 0076).
+exit_classes <- 2022:2026
+
 list(
   # Plain published tables (raw_<name>, <name>_file, <name>) come from their
   # spec in inst/sources.yml (decision 0080); targets accepts the nested list.
@@ -720,23 +723,41 @@ list(
   # One fit per draft class and variant, shared by the scores and the
   # predictions (decision 0082): the fits dominate the cost, and each fold is
   # an independent branch.
-  tar_target(exit_classes, 2022:2026),
-  tar_target(exit_fold_grid, build_exit_fold_grid(exit_classes)),
+  # The models scored on the exit task: one registry row each (decision 0083).
+  tar_target(
+    forecast_candidates,
+    check_candidates(read_candidates(app_sys("models/candidates.yml")))
+  ),
+  tar_target(
+    exit_fold_grid,
+    build_exit_fold_grid(
+      exit_classes,
+      forecast_candidates$variant[forecast_candidates$task == "exit"]
+    )
+  ),
   tar_target(
     exit_state_rows,
     build_exit_state_rows(
       forecast_folded_rows(model_table, person_season, outcomes, exit_classes)
     )
   ),
-  # One branch per draft class and variant: the fits are the longest chain.
+  # One branch per draft class and candidate: the fits are the longest chain.
+  # They are stored slimmed (fit_candidate()), so they can be explained later
+  # without a refit, and the probabilities below are read from them.
   tar_target(
-    exit_fold_probs,
-    build_exit_fold_probs(
+    exit_fold_fits,
+    build_exit_fold_fit(
       exit_state_rows,
       exit_fold_grid$draft_class,
-      variants = exit_fold_grid$variant
+      variants = exit_fold_grid$variant,
+      candidates = forecast_candidates
     ),
     pattern = map(exit_fold_grid)
+  ),
+  tar_target(
+    exit_fold_probs,
+    predict_exit_fold(exit_state_rows, exit_fold_fits),
+    pattern = map(exit_fold_fits)
   ),
   # The bootstrap of each fold is its own branch, aligned with its fit.
   tar_target(
@@ -1186,7 +1207,6 @@ list(
     build_dimension_concept(play_types, play_stat_types, stat_taxonomy_tbl)
   ),
   # ---- season, organization and place dimensions (F26 slice 3a) -------------
-  tar_target(membership_seasons, min(tiers$season):current_season()),
   tar_target(
     dimension_organization,
     build_dimension_organization(
@@ -1301,7 +1321,7 @@ list(
   tar_target(
     dimension_season,
     build_dimension_season(
-      college_seasons = membership_seasons,
+      college_seasons = min(tiers$season):current_season(),
       national_football_league_seasons = nfl_season_values,
       games = fact_game,
       nfl_rosters_weekly = membership_nfl_roster_weekly(fact_membership_week) |>

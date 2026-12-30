@@ -127,10 +127,6 @@ test_that("build_forecast_folds leaves unobserved rows out of both sides", {
 
 # ---- the exit model (stage 1, F17, decision 0076) --------------------------
 
-synth_model_table <- function(risk) {
-  dplyr::select(risk, -"draft_eligible", -"left_data", -"eligible_season_index")
-}
-
 test_that("build_exit_state_rows drops censoring and labels the five states", {
   folded <- tibble::tibble(
     playerId = c("1", "1", "2", "3"),

@@ -524,7 +524,7 @@ contract_commands <- list(
       contract_dimension_season(
         dimension_season,
         required = list(
-          college = membership_seasons,
+          college = min(tiers$season):current_season(),
           national_football_league = min(nfl_season_values):max(
             nfl_season_values
           )
