@@ -49,6 +49,8 @@ fixture_names <- function() {
 #' Read it where an example or test needs a connection. Without the CFBD
 #' fixtures it holds only the nflverse ones.
 #'
+#' @param empty `TRUE` for the same tables and views with zero rows, the
+#'   connection a zero-row test of a reader passes (F30, #274).
 #' @return The path to the DuckDB file.
 #' @family shared helpers
 #' @export
@@ -58,8 +60,10 @@ fixture_names <- function() {
 #' DBI::dbListTables(con)
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
-fixture_duckdb <- function() {
-  path <- fixture_cache$duckdb
+fixture_duckdb <- function(empty = FALSE) {
+  stopifnot("`empty` must be TRUE or FALSE." = rlang::is_bool(empty))
+  key <- if (empty) "duckdb_empty" else "duckdb"
+  path <- fixture_cache[[key]]
   if (is.null(path) || !file.exists(path)) {
     path <- tempfile("cfb2nfl-fixture-", fileext = ".duckdb")
     have <- fixture_names()
@@ -109,12 +113,15 @@ fixture_duckdb <- function() {
           tables$statistic_player_season
         )
     }
+    if (empty) {
+      tables <- lapply(tables, \(x) dplyr::collect(x)[0, , drop = FALSE])
+    }
     suppressMessages(build_duckdb(
       tables,
       db_path = path,
       views = if (full) semantic_views() else list()
     ))
-    fixture_cache$duckdb <- path
+    fixture_cache[[key]] <- path
   }
   path
 }

@@ -4,7 +4,11 @@
 \alias{fixture_duckdb}
 \title{A DuckDB of the fixtures}
 \usage{
-fixture_duckdb()
+fixture_duckdb(empty = FALSE)
+}
+\arguments{
+\item{empty}{\code{TRUE} for the same tables and views with zero rows, the
+connection a zero-row test of a reader passes (F30, #274).}
 }
 \value{
 The path to the DuckDB file.

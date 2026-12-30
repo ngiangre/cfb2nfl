@@ -252,6 +252,9 @@ fns$first_required <- vapply(
 #          misread table stays in the backlog for review, a misread vector
 #          would hide a table.
 #   other  anything else: vectors, strings, specs, card code, models.
+#   non_table_return  a table argument, but @return documents a plot,
+#          widget, scale, R6 object, function or invisible value: there are
+#          no zero rows out to compare.
 table_pkgs <- c("dplyr", "tidyr", "dbplyr", "arrow", "tibble", "DBI", "ggplot2")
 table_helpers <- c(
   "check_columns",
@@ -333,6 +336,7 @@ uses_as_table <- function(i, tables) {
 }
 # The first argument's @param text, from the Rd files (shared @rdname pages
 # document several functions).
+rd_value <- character()
 rd_first <- local({
   out <- character()
   for (rd in list.files("man", "\\.Rd$", full.names = TRUE)) {
@@ -348,8 +352,14 @@ rd_first <- local({
       })
     )
     aliases <- unlist(lapply(db[tags == "\\alias"], unlist))
+    value <- gsub(
+      "\\s+",
+      " ",
+      paste(unlist(db[tags == "\\value"]), collapse = "")
+    )
     for (al in aliases) {
       out[al] <- paste(names(items), items, sep = "\r", collapse = "\n")
+      rd_value[al] <<- value
     }
   }
   out
@@ -387,6 +397,23 @@ repeat {
   }
   tables <- now
 }
+# What the function returns, from its @return: zero rows out has no meaning
+# for a plot, widget, scale, R6 object, function or a value returned
+# invisibly, unless the text also names a table.
+returns_table <- vapply(
+  fns$name,
+  \(n) {
+    v <- rd_value[n]
+    is.na(v) ||
+      grepl("tibble|data ?frame|table|rows", v, ignore.case = TRUE) ||
+      !grepl(
+        "ggplot|plotly|girafe|htmlwidget|scale|R6|QueryChat|^ *an? function|invisibly",
+        v,
+        ignore.case = TRUE
+      )
+  },
+  NA
+)
 fns$first_input <- dplyr::case_when(
   grepl("^(contract_|hook_)", fns$name) &
     vapply(
@@ -395,6 +422,7 @@ fns$first_input <- dplyr::case_when(
       NA
     ) ~
     "agent",
+  fns$name %in% tables & !returns_table ~ "non_table_return",
   fns$name %in% tables ~ "table",
   TRUE ~ "other"
 )
@@ -504,10 +532,11 @@ cat(sprintf(
 ))
 compute_req <- !fns$boundary & fns$first_required
 cat(sprintf(
-  "zero_rows applies to %d compute functions with a table first argument (%d agents and %d other inputs exempt by type)\n",
+  "zero_rows applies to %d compute functions with a table first argument (exempt by type: %d agents, %d other inputs, %d non-table returns)\n",
   sum(compute_req & fns$first_input == "table"),
   sum(compute_req & fns$first_input == "agent"),
-  sum(compute_req & fns$first_input == "other")
+  sum(compute_req & fns$first_input == "other"),
+  sum(compute_req & fns$first_input == "non_table_return")
 ))
 counts <- dplyr::count(violations, rule)
 for (rule in c("no_env", "no_file_io", "validates", "zero_rows")) {

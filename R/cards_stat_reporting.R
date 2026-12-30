@@ -132,14 +132,22 @@ stat_reporting_cells <- function(
     con,
     "SELECT DISTINCT position FROM player_stats WHERE position IS NOT NULL"
   )$position
-  pos_values <- paste0(
-    "(",
-    DBI::dbQuoteString(con, positions),
-    ", ",
-    DBI::dbQuoteString(con, position_group(positions)),
-    ")",
-    collapse = ", "
-  )
+  # An empty VALUES list is a syntax error: no positions, a typed empty CTE.
+  pos_values <- if (length(positions)) {
+    paste0(
+      "VALUES ",
+      paste0(
+        "(",
+        DBI::dbQuoteString(con, positions),
+        ", ",
+        DBI::dbQuoteString(con, position_group(positions)),
+        ")",
+        collapse = ", "
+      )
+    )
+  } else {
+    "SELECT CAST(NULL AS VARCHAR), CAST(NULL AS VARCHAR) WHERE FALSE"
+  }
   values_of <- function(x) {
     paste0(
       "(",
@@ -151,7 +159,7 @@ stat_reporting_cells <- function(
     )
   }
   sql <- paste0(
-    "WITH pos(position, grp) AS (VALUES ",
+    "WITH pos(position, grp) AS (",
     pos_values,
     "),
     cat_order(category, cat_rank) AS (VALUES ",
