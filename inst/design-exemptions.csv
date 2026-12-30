@@ -24,3 +24,4 @@
 "source_specs","no_file_io","legacy, to move to a read_*()/argument (#274): read_yaml, file.exists"
 "tar_source_table","no_file_io","legacy, to move to a read_*()/argument (#274): open_dataset, read_parquet"
 "stat_taxonomy","no_file_io","legacy, to move to a read_*()/argument (#274): read.csv"
+"build_player_season_stats","zero_rows","output columns are the stat names found in the data (pivot_wider), so zero rows cannot carry them"

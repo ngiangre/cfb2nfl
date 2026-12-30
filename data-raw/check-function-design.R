@@ -264,6 +264,15 @@ zero_tested <- unique(unlist(lapply(
   list.files("tests/testthat", pattern = "\\.R$", full.names = TRUE),
   test_calls
 )))
+# The registry (inst/design-contract.csv) is replayed by test-zero-rows.R.
+if (file.exists("inst/design-contract.csv")) {
+  zero_tested <- union(
+    zero_tested,
+    utils::read.csv("inst/design-contract.csv", check.names = FALSE)[[
+      "function"
+    ]]
+  )
+}
 
 # --- rules -------------------------------------------------------------------
 exempt <- function(fun, rule) {
