@@ -100,3 +100,20 @@ test_that("audit_step and schema_hash agree on a lazy table and its tibble", {
     drop_time(audit_step(input, "s", "clean", input = output, keys = "id"))
   )
 })
+
+test_that("update_schema_history keeps its columns on zero rows", {
+  run <- tibble::tibble(
+    step = c("a", "b"),
+    n_cols_out = c(5L, 6L),
+    schema_hash = c("h1", "h2"),
+    timestamp = rep(as.POSIXct("2026-10-16 10:00:00", tz = "UTC"), 2),
+    git_sha = rep("abc", 2)
+  )
+  full <- update_schema_history(run, withr::local_tempfile(fileext = ".csv"))
+  empty <- update_schema_history(
+    run[0, ],
+    withr::local_tempfile(fileext = ".csv")
+  )
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

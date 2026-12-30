@@ -382,3 +382,24 @@ test_that("mode_chr breaks ties alphabetically and ignores NA", {
   expect_equal(mode_chr(c("b", "a", "b", "a", NA)), "a")
   expect_equal(mode_chr(c(NA_character_, NA_character_)), NA_character_)
 })
+
+test_that("build_team_season keeps its columns on zero rows", {
+  f <- team_fixture()
+  # run_team_season builds the seven tables; capture them, then run the
+  # builder on the full and the emptied set.
+  args <- NULL
+  testthat::with_mocked_bindings(
+    run_team_season(f),
+    compute_derived = function(fn, ...) {
+      args <<- list(...)
+      tibble::tibble(season = integer(), team = character())
+    }
+  )
+  full <- do.call(compute_derived, c(list(build_team_season), args))
+  empty <- do.call(
+    compute_derived,
+    c(list(build_team_season), lapply(args, \(x) x[0, ]))
+  )
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

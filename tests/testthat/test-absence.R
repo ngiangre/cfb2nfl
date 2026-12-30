@@ -161,3 +161,14 @@ test_that("usage_decline drops positions with no usage stat", {
   )
   expect_equal(nrow(usage_decline(pg, positions)), 0L)
 })
+
+test_that("absence_runs keeps its columns on zero rows", {
+  s <- dplyr::bind_rows(
+    seq_fixture(c(TRUE, TRUE, TRUE, FALSE, FALSE, TRUE), "p1"),
+    seq_fixture(rep(TRUE, 6), "p2")
+  )
+  full <- absence_runs(s)
+  empty <- absence_runs(s[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

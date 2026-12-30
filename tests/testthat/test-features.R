@@ -570,3 +570,28 @@ test_that("add_career_previous equals the grouped cumsum and lag it replaced", {
     want[0, ]
   )
 })
+
+test_that("build_stat_percentiles keeps its columns on zero rows", {
+  stats <- tibble::tibble(
+    playerId = c("1", "2", "3"),
+    season = 2020L,
+    category = "passing",
+    statistic = "yds",
+    value = c(100, 300, 200)
+  )
+  positions <- tibble::tibble(
+    playerId = as.character(1:3),
+    season = 2020L,
+    position = "QB"
+  )
+  specs <- tibble::tibble(
+    group = "Quarterback",
+    category = "passing",
+    statistic = "yds",
+    label = "Passing yards"
+  )
+  full <- build_stat_percentiles(stats, positions, specs)
+  empty <- build_stat_percentiles(stats[0, ], positions[0, ], specs[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

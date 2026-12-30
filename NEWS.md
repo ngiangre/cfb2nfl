@@ -1,5 +1,16 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Every compute function with a table input has a zero-row test, and CI
+  gates it (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274),
+  feature F30): `lint.yaml` runs the design check with
+  `--strict=validates,zero_rows`, and `zero_rows` fails on any function,
+  exported or not. 63 card helpers and builders gain inline zero-row
+  assertions. Four returned the wrong shape on zero rows and are fixed:
+  `play_text_mentions()` (and so `build_play_text_players()`) dropped its
+  mention columns, `coach_change_rates()` and `ending_hazards()` errored,
+  and `build_dimension_organization()` could not bind its conference keys.
+  Results on non-empty input are unchanged.
+
 - Five functions keep their columns on zero rows (issue
   [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30):
   `add_season_stat_features()` and `add_play_level_features()` (the career

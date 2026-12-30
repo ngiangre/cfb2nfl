@@ -38,3 +38,11 @@ test_that("build_season_arcs has one row per player-season-stat", {
   )
   expect_equal(nrow(arcs), 4L)
 })
+
+test_that("season_arc keeps its columns on zero rows", {
+  x <- player_stats_fixture()
+  full <- season_arc(x, "passing", "YDS")
+  empty <- season_arc(x[0, ], "passing", "YDS")
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

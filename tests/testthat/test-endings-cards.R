@@ -180,3 +180,16 @@ test_that("population_leaves puts a split transfer on one leaf", {
   expect_equal(out$round, 1L)
   expect_equal(out$final_season, 2023L)
 })
+
+test_that("label_endings and route_incidence keep their columns on zero rows", {
+  e <- endings_cards_fixture()
+  full <- label_endings(e)
+  empty <- label_endings(e[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+  skip_if_not_installed("survival")
+  inc <- route_incidence(e, by = "group")
+  inc0 <- route_incidence(e[0, ], by = "group")
+  expect_identical(nrow(inc0), 0L)
+  expect_identical(names(inc0), names(inc))
+})

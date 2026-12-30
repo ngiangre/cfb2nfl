@@ -74,9 +74,9 @@ play_text_mentions <- function(plays) {
     id = rep(plays$id, n),
     txt = rep(txt, n),
     jersey = as.integer(unlist(lapply(hits, \(h) h[, 2]))),
-    text_name = unlist(lapply(hits, \(h) h[, 3])),
-    start = unlist(lapply(locs, \(l) l[, 1])),
-    end = unlist(lapply(locs, \(l) l[, 2]))
+    text_name = as.character(unlist(lapply(hits, \(h) h[, 3]))),
+    start = as.integer(unlist(lapply(locs, \(l) l[, 1]))),
+    end = as.integer(unlist(lapply(locs, \(l) l[, 2])))
   )
   out |>
     dplyr::mutate(

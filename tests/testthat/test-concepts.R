@@ -157,3 +157,31 @@ test_that("the contract passes the built table and catches a bad one", {
     contract_dimension_concept(broken, stop_on_fail = FALSE)
   ))
 })
+
+test_that("build_dimension_concept keeps its columns on zero rows", {
+  play_types <- tibble::tibble(
+    id = 1:2,
+    text = c("Rush", "Pass"),
+    abbreviation = c("RUSH", "PASS")
+  )
+  play_stat_types <- tibble::tibble(id = 1:2, name = c("Carry", "Reception"))
+  taxonomy <- stat_taxonomy()
+  full <- build_dimension_concept(play_types, play_stat_types, taxonomy)
+  empty <- build_dimension_concept(
+    play_types[0, ],
+    play_stat_types[0, ],
+    taxonomy[0, ]
+  )
+  # The static scheme helpers (membership roles, positions, ...) keep their
+  # rows by design; every vocabulary-derived scheme empties.
+  expect_identical(names(empty), names(full))
+  expect_false(any(
+    c(
+      "college_football_data_play_type",
+      "college_football_data_play_statistic_type",
+      "season_statistic"
+    ) %in%
+      empty$scheme
+  ))
+  expect_lt(nrow(empty), nrow(full))
+})

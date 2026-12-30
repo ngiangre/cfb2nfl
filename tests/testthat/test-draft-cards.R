@@ -285,3 +285,69 @@ test_that("the exit-model figures build on the fixture scores", {
     rep(1, nrow(predictions))
   )
 })
+
+test_that("outcome_ledger keeps its columns on zero rows", {
+  risk <- eligible_risk_set(outcomes_fixture())
+  full <- outcome_ledger(risk)
+  empty <- outcome_ledger(risk[0, ])
+  # By design one row per outcome, each with no seasons at risk.
+  expect_identical(nrow(empty), nrow(full))
+  expect_true(all(empty$at_risk == 0L))
+  expect_identical(names(empty), names(full))
+})
+
+test_that("add_position_group keeps its columns on zero rows", {
+  risk <- eligible_risk_set(outcomes_fixture())
+  roster <- tibble::tibble(
+    playerId = c("a", "a", "a", "b"),
+    season = c(2019L, 2020L, 2020L, 2020L),
+    position = c("QB", "QB", "QB", "OT")
+  )
+  full <- add_position_group(risk, roster)
+  empty <- add_position_group(risk[0, ], roster[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})
+
+test_that("population_endings keeps each table's columns on zero rows", {
+  outcomes <- tibble::tibble(
+    playerId = c("V", "V", "V", "W", "W", "X"),
+    person_identifier = c("V", "V", "V", "W", "W", "X"),
+    player = c("Vaughn", "Vaughn", "Vaughn", "Later", "Later", "Early"),
+    season = c(2016L, 2018L, 2019L, 2024L, 2025L, 2015L),
+    draft_eligible = c(rep(TRUE, 5), FALSE),
+    eligible_season_index = c(1L, 2L, 3L, 1L, 2L, NA),
+    high_school_graduation_year_imputed = FALSE,
+    status_end_of_season = c(
+      "left_data",
+      "continuing",
+      "drafted",
+      "continuing",
+      "censored",
+      NA
+    ),
+    outcome_observed_next_draft = c(TRUE, TRUE, TRUE, TRUE, FALSE, TRUE),
+    outcome_draft_round_next_draft = c(NA, NA, 3L, NA, NA, NA),
+    outcome_national_football_league_entry_next_draft = c(
+      FALSE,
+      FALSE,
+      TRUE,
+      FALSE,
+      FALSE,
+      TRUE
+    ),
+    outcome_drafted_next_draft = c(FALSE, FALSE, TRUE, FALSE, FALSE, TRUE)
+  )
+  roster_pos <- tibble::tibble(
+    playerId = c("V", "W", "X"),
+    season = c(2016L, 2024L, 2015L),
+    position = c("RB", "WR", "QB")
+  )
+  full <- population_endings(outcomes, roster_pos)
+  empty <- population_endings(outcomes[0, ], roster_pos[0, ])
+  expect_identical(names(empty), names(full))
+  for (nm in names(full)) {
+    expect_identical(nrow(empty[[nm]]), 0L)
+    expect_identical(names(empty[[nm]]), names(full[[nm]]))
+  }
+})

@@ -132,3 +132,12 @@ test_that("clean_roster coerces out-of-range jerseys to NA", {
   expect_equal(out$jersey[out$playerId == "2"], 99L)
   expect_true(is.na(out$jersey[out$playerId == "3"]))
 })
+
+test_that("with_cols keeps its columns on zero rows", {
+  x <- tibble::tibble(id = 1:2, name = c("a", "b"))
+  cols <- c("id", "wallclock")
+  full <- with_cols(x, cols)
+  empty <- with_cols(x[0, ], cols)
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

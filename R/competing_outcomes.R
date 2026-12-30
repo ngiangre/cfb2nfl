@@ -366,7 +366,7 @@ ending_incidence <- function(endings, by = "group") {
 ending_hazards <- function(endings, by = "group") {
   check_columns(endings, c("time", "ending", by))
   endings <- dplyr::filter(endings, .data$time > 0L)
-  times <- seq_len(max(endings$time))
+  times <- seq_len(max(endings$time, 0L))
   by_cols <- if (is.null(by)) character() else by
   at_risk <- purrr::map(times, \(t) {
     endings |>
@@ -375,6 +375,11 @@ ending_hazards <- function(endings, by = "group") {
       dplyr::mutate(time = t)
   }) |>
     purrr::list_rbind()
+  # No endings: keep the columns (list_rbind() of nothing has none).
+  if (length(times) == 0L) {
+    at_risk <- endings[0, by_cols] |>
+      dplyr::mutate(at_risk = integer(), time = integer())
+  }
   grid <- tidyr::expand_grid(at_risk, ending = names(ending_labels()))
   events <- endings |>
     dplyr::filter(.data$ending != "censored") |>

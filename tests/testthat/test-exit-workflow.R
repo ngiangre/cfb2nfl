@@ -226,3 +226,45 @@ test_that("the formula is an argument, validated against the data", {
   expect_equal(names(zero), names(p))
   expect_equal(nrow(zero), 0L)
 })
+
+test_that("the exit frames and metrics keep their columns on zero rows", {
+  rows <- synth_exit_rows()
+  for (f in list(exit_model_frame, exit_workflow_frame)) {
+    empty <- f(rows[0, ])
+    expect_identical(nrow(empty), 0L)
+    expect_identical(names(empty), names(f(rows)))
+  }
+})
+
+test_that("exit_metrics, exit_metrics_interval and build_exit_fold_scores keep their columns on zero rows", {
+  probs <- tibble::tibble(
+    continuing = c(0.6, 0.2, 0.1),
+    drafted = c(0.3, 0.1, 0.7),
+    signed_undrafted_free_agent = c(0.1, 0.1, 0.1),
+    final_roster_season_without_national_football_league_entry = c(0, 0.5, 0.1),
+    left_data = c(0, 0.1, 0)
+  )
+  observed <- c("drafted", "continuing", "drafted")
+  person <- c("a", "b", "c")
+  full <- exit_metrics(probs, observed)
+  empty <- suppressWarnings(exit_metrics(probs[0, ], observed[0]))
+  expect_identical(nrow(empty), nrow(full))
+  expect_identical(names(empty), names(full))
+
+  full_ci <- exit_metrics_interval(probs, observed, person, 9L)
+  empty_ci <- suppressWarnings(
+    exit_metrics_interval(probs[0, ], observed[0], person[0], 9L)
+  )
+  expect_identical(names(empty_ci), names(full_ci))
+
+  test <- tibble::tibble(
+    state = observed,
+    person_identifier = person,
+    position_group = c("QB", "QB", "WR")
+  )
+  full_scores <- build_exit_fold_scores(probs, test, test, 9L)
+  empty_scores <- suppressWarnings(
+    build_exit_fold_scores(probs[0, ], test[0, ], test[0, ], 9L)
+  )
+  expect_identical(names(empty_scores), names(full_scores))
+})

@@ -251,3 +251,199 @@ test_that("label_text_colour picks white on dark team colours and dark text on l
     c("white", "#111827")
   )
 })
+
+test_that("the career card helpers keep their columns on zero rows", {
+  same_names <- function(full, empty) {
+    expect_identical(nrow(empty), 0L)
+    expect_identical(names(empty), names(full))
+  }
+  sa <- tibble::tibble(
+    playerId = c("1", "1", "1", "3"),
+    season = c(2019L, 2020L, 2020L, 2019L),
+    season_index = c(1L, 2L, 2L, 1L),
+    team = c("T", "T", "T", "U"),
+    category = c("passing", "passing", "rushing", "rushing"),
+    statType = c("YDS", "YDS", "ATT", "YDS"),
+    value = c(200, 300, 5, 80)
+  )
+  pos <- tibble::tibble(
+    playerId = c("1", "3"),
+    pos = c("QB", "RB"),
+    group = c("Quarterback", "Running back")
+  )
+  same_names(
+    signature_season_values(sa, pos),
+    signature_season_values(sa[0, ], pos[0, ])
+  )
+
+  gp <- tibble::tibble(
+    playerId = c("1", "1", "5"),
+    gameId = c("g1", "g1", "g2"),
+    season = c(2019L, 2019L, 2019L),
+    week = c(1L, 1L, 2L),
+    team = c("T", "T", "U"),
+    opponent = c("O", "O", "P"),
+    opponent_elo_band = c("1400 to 1599", "1400 to 1599", "Unrated"),
+    stat = c("pass_yds", "rush_yds", "rec_yds"),
+    value = c(250, 40, 60),
+    baseline = c(200, 30, 50),
+    band_n = c(10L, 10L, 4L),
+    residual = c(50, 10, 10)
+  )
+  pos2 <- tibble::tibble(
+    playerId = c("1", "5"),
+    pos = c("QB", "WR"),
+    group = c("Quarterback", "Receiver")
+  )
+  same_names(
+    signature_game_values(gp, pos2),
+    signature_game_values(gp[0, ], pos2[0, ])
+  )
+
+  values <- tibble::tibble(
+    group = c(rep("A", 3), "A", rep("B", 3), rep("B", 3)),
+    season_index = c(1L, 1L, 1L, 2L, 1L, 1L, 1L, 2L, 2L, 2L),
+    value = c(100, 200, 300, 400, 50, 60, 70, 80, 90, 95)
+  )
+  same_names(
+    median_arcs(values, min_players = 2L),
+    suppressWarnings(median_arcs(values[0, ], min_players = 2L))
+  )
+
+  games <- tibble::tibble(
+    group = rep("A", 5),
+    band = factor(
+      c("Under 1400", "Under 1400", "1800 and up", "1800 and up", "Unrated"),
+      c("Under 1400", "1400 to 1599", "1600 to 1799", "1800 and up", "Unrated")
+    ),
+    value = c(120, 80, 60, 60, 10)
+  )
+  grad <- band_gradient(games)
+  same_names(grad, band_gradient(games[0, ]))
+  same_names(band_drop(grad), band_drop(grad[0, ]))
+
+  rgames <- tibble::tibble(
+    group = c("A", "A"),
+    residual = c(-1, 1),
+    value = c(10, 10)
+  )
+  same_names(residual_spread(rgames), residual_spread(rgames[0, ]))
+
+  usage <- tibble::tibble(
+    playerId = c("1", "2", "3", "4"),
+    season = c(2019L, 2019L, 2019L, 2018L),
+    team = c("T", "T", "T", "T"),
+    position_group = c(
+      "Offensive line",
+      "Offensive line",
+      "Quarterback",
+      "Quarterback"
+    ),
+    on_roster = TRUE,
+    team_games = c(4L, 4L, 4L, 4L),
+    games_appeared = c(2L, 0L, 4L, 4L),
+    appearance_rate = c(0.5, 0, 1, 1)
+  )
+  same_names(
+    rostered_one_team(usage, seasons = 2019L),
+    rostered_one_team(usage[0, ], seasons = 2019L)
+  )
+  same_names(
+    stat_line_share(usage, seasons = 2019:2025),
+    stat_line_share(usage[0, ], seasons = 2019:2025)
+  )
+
+  outcomes <- tibble::tibble(
+    playerId = c("1", "2"),
+    season = c(2019L, 2019L),
+    draft_eligible = c(TRUE, TRUE),
+    outcome_drafted_next_draft = c(TRUE, FALSE)
+  )
+  same_names(
+    drafted_stat_line(usage, outcomes, seasons = 2019:2025),
+    drafted_stat_line(usage[0, ], outcomes[0, ], seasons = 2019:2025)
+  )
+
+  statline <- tibble::tibble(
+    position_group = rep("Quarterback", 6),
+    career_end = c(
+      "early_stop",
+      "early_stop",
+      "early_stop",
+      "drafted",
+      "drafted",
+      "signed_undrafted_free_agent"
+    )
+  )
+  same_names(
+    early_stop_comparison(statline),
+    early_stop_comparison(statline[0, ])
+  )
+
+  absence <- tibble::tibble(
+    position_group = rep("Quarterback", 4),
+    observable = c(TRUE, TRUE, TRUE, FALSE),
+    absence_shape = c("returned", "season_ending", "none", "not_observable")
+  )
+  by_pos <- absence_summary(absence)
+  same_names(by_pos, absence_summary(absence[0, ]))
+
+  decline <- tibble::tibble(
+    position_group = c("Quarterback", "Quarterback"),
+    usage_label = c("pass attempts", "pass attempts"),
+    observable = c(TRUE, TRUE),
+    declined = c(TRUE, FALSE)
+  )
+  same_names(
+    decline_summary(decline, by_pos),
+    decline_summary(decline[0, ], by_pos[0, ])
+  )
+
+  sl <- tibble::tibble(
+    playerId = c("1", "2", "3", "4"),
+    last_season = 2020L,
+    career_end = c("early_stop", "early_stop", "early_stop", "drafted")
+  )
+  ab <- tibble::tibble(
+    playerId = c("1", "2", "4"),
+    season = 2020L,
+    observable = c(TRUE, TRUE, FALSE),
+    absence_shape = c("season_ending", "none", "not_observable")
+  )
+  same_names(
+    final_endings(sl, ab, 2016:2025, c("early_stop", "drafted")),
+    final_endings(sl[0, ], ab[0, ], 2016:2025, c("early_stop", "drafted"))
+  )
+
+  flags <- tibble::tibble(
+    playerId = c("1", "1", "1"),
+    season = c(2019L, 2020L, 2021L),
+    team = "T"
+  )
+  attempts <- tibble::tibble(playerId = "1", season = 2019L, attempts = 3)
+  player_games <- tibble::tibble(
+    playerId = c("1", "1"),
+    season = c(2019L, 2020L),
+    games_with_stat = c(1L, 3L)
+  )
+  covered <- tibble::tibble(
+    season = c(2019L, 2020L, 2021L),
+    team = "T",
+    games_covered = c(12L, 12L, 2L)
+  )
+  same_names(
+    redshirt_spine(flags, attempts, player_games, covered),
+    redshirt_spine(flags[0, ], attempts[0, ], player_games[0, ], covered[0, ])
+  )
+
+  stat_rate <- tibble::tibble(
+    pos = "QB",
+    season = c(2019L, 2019L, 2019L, 2019L, 2026L),
+    volume = c(10, 20, 30, 40, 40),
+    rate = c(0.1, 0.2, 0.3, 0.4, 0.9)
+  )
+  same_names(
+    observability_by_position(stat_rate, last_season = 2025L),
+    observability_by_position(stat_rate[0, ], last_season = 2025L)
+  )
+})

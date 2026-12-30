@@ -18,13 +18,15 @@
 # push compute code away from. They are found by name prefix and by file, and
 # any other exemption is a row of inst/design-exemptions.csv (function, rule,
 # reason). no_env and no_file_io fail the check (exit status 1). validates and
-# zero_rows are reported as a backlog. --strict also fails on `validates` for
-# exported functions (CI runs it); --strict=validates,zero_rows will gate
-# zero_rows once its backlog is cleared.
+# zero_rows are reported as a backlog unless gated: --strict fails on
+# `validates` for exported functions; --strict=validates,zero_rows (what CI
+# runs) also fails on any zero_rows violation, exported or not. `validates`
+# on non-exported functions stays a backlog.
 
 args <- commandArgs(trailingOnly = TRUE)
 # --strict gates `validates` on exported functions; --strict=a,b names the
-# rules to gate (validates, zero_rows). Everything else is reported only.
+# rules to gate (validates on exported functions, zero_rows on all).
+# Everything else is reported only.
 strict_arg <- grep("^--strict", args, value = TRUE)
 strict_rules <- if (!length(strict_arg)) {
   character()
@@ -400,19 +402,35 @@ repeat {
   tables <- now
 }
 # What the function returns, from its @return: zero rows out has no meaning
-# for a plot, widget, scale, R6 object, function, vector, list, scalar or a
-# value returned invisibly, unless the text also names a table.
+# for a plot, widget, scale, R6 object, function, vector, list, scalar,
+# formula, expression, recipe, rset, workflow or other object, or a value
+# returned invisibly, unless the text also names a table. A page shared by
+# several functions (`f(): ...; g(): ...`) is read at the function's own part.
+own_value <- function(n, v) {
+  marker <- paste0(n, "():")
+  at <- regexpr(marker, v, fixed = TRUE)
+  if (is.na(v) || at < 0) {
+    return(v)
+  }
+  rest <- substring(v, at + nchar(marker))
+  sub("[A-Za-z_.][A-Za-z0-9_.]*\\(\\):.*$", "", rest)
+}
 returns_table <- vapply(
   fns$name,
   \(n) {
-    v <- rd_value[n]
+    v <- own_value(n, rd_value[n])
     is.na(v) ||
-      grepl("tibble|data ?frame|table|rows", v, ignore.case = TRUE) ||
+      grepl(
+        "tibble|data ?frame|table|rows|\\brow per\\b",
+        v,
+        ignore.case = TRUE
+      ) ||
       !grepl(
         paste0(
           "ggplot|plotly|girafe|htmlwidget|scale|R6|QueryChat|invisibly|",
-          "\\bvector\\b|",
-          "^ *(an?|one|the) (single |named |scalar )?",
+          "\\bvector\\b|\\bformula\\b|\\bexpression\\b|recipe\\(\\)|",
+          "\\brset\\b|workflow\\b|\\bobject\\b|",
+          "^ *((an?|one|the) )?([A-Za-z_-]+ )?",
           "(function|logical|character|numeric|integer|double|list|",
           "number|string|count|proportion|share)\\b"
         ),
@@ -426,7 +444,7 @@ returns_table <- vapply(
 returns_one_row <- vapply(
   fns$name,
   \(n) {
-    v <- rd_value[n]
+    v <- own_value(n, rd_value[n])
     !is.na(v) && grepl("\\b(one|single)-row\\b", v, ignore.case = TRUE)
   },
   NA
@@ -586,9 +604,12 @@ if (nrow(stale)) {
 }
 backlog <- violations |> dplyr::filter(!rule %in% c("no_env", "no_file_io"))
 gated <- backlog |>
-  dplyr::filter(rule %in% strict_rules, .data$`function` %in% exports)
+  dplyr::filter(
+    rule %in% strict_rules,
+    rule == "zero_rows" | .data$`function` %in% exports
+  )
 if (nrow(gated)) {
-  cat("\nGated violations (exported, --strict):\n")
+  cat("\nGated violations (--strict):\n")
   print(gated, n = Inf, width = 120)
 }
 failed <- nrow(hard) > 0 || nrow(stale) > 0 || nrow(gated) > 0

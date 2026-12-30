@@ -169,6 +169,8 @@ coach_change_rates <- function(risk, by = character(), min_at_risk = 30L) {
     \(i) wilson(out$events[i], out$at_risk[i]),
     numeric(2)
   )
+  # vapply() over no cells returns a bare vector, not a 2-row matrix.
+  ci <- matrix(ci, nrow = 2, dimnames = list(c("lo", "hi"), NULL))
   out |>
     dplyr::mutate(
       share = .data$events / .data$at_risk,

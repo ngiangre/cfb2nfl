@@ -251,3 +251,11 @@ test_that("never_eligible_entrants counts a split transfer once", {
   expect_equal(n$playerId, "B")
   expect_equal(n$group, "Quarterback")
 })
+
+test_that("ending_hazards keeps their columns on zero rows", {
+  e <- endings_fixture()
+  h <- ending_hazards(e)
+  h0 <- ending_hazards(e[0, ])
+  expect_identical(nrow(h0), 0L)
+  expect_identical(names(h0), names(h))
+})

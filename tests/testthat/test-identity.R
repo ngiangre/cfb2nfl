@@ -889,3 +889,21 @@ test_that("identifier_edges and identifier_name_sources keep their columns on ze
     names(names_src)
   )
 })
+
+test_that("identifier_nodes and build_dimension_person keep their columns on zero rows", {
+  tables <- toy_tables()
+  empty_tables <- lapply(tables, \(x) x[0, ])
+  full_nodes <- identifier_nodes(tables)
+  empty_nodes <- identifier_nodes(empty_tables)
+  expect_identical(nrow(empty_nodes), 0L)
+  expect_identical(names(empty_nodes), names(full_nodes))
+
+  identifier <- build_dimension_identifier(
+    tables,
+    transfer_links = toy_transfers()
+  )
+  full <- build_dimension_person(identifier, tables)
+  empty <- build_dimension_person(identifier[0, ], empty_tables)
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})
