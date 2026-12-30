@@ -1,5 +1,22 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Contracts, candidates and stored fits (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30; decision
+  [0083](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0083-forecast-candidates-and-contract-table.md)).
+  The 75 contract targets come from one table (`targets/contracts.R`, expanded
+  by `tar_map()`), and eight single-consumer targets fold into their consumers:
+  `_targets.R` has 141 target calls (236 at baseline) and is about 900 lines
+  shorter. The exit model's designs are rows of `inst/models/candidates.yml`
+  (`read_candidates()`, `check_candidates()`, `fit_candidate()`); the fitted
+  workflows are kept per draft class and candidate in the new `exit_fold_fits`
+  targets, slimmed from about 177 MB to 34 MB each, and the fold probabilities
+  are read from them. Exit predictions and scores are unchanged. New
+  `build_exit_fold_fit()` and `predict_exit_fold()`; `build_exit_fold_probs()`
+  takes a `candidates` argument. `data-raw/count-codebase.R` and
+  `data-raw/dead-code.R` give one count of functions and targets, and a
+  zero-row registry (`inst/design-contract.csv`, `test-zero-rows.R`) covers 65
+  functions. New `tarchetypes` and `butcher` dependencies.
+
 - Formula-parameterized exit model and a mechanical design check (issue
   [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30).
   `fit_exit_workflow()` now takes the model `formula` (and an optional

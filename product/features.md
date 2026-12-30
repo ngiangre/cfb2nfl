@@ -1233,35 +1233,41 @@ acceptance criteria.
 - **Review:** feature-reviewer 2026-12-19: aligned after changes (4
   findings, all applied; G3 dropped, the order ahead of G2 is the
   maintainer's call)
-- **Progress (2026-12-28):** slices 0 to 5 are merged (#297), and so is
-  the formula and design-check PR (#298). The remaining criteria close in
-  one PR, planned in `plans/f30-close-out.md`. Met: the cold build, at
-  11 m 49 s against the 19 m 14 s ceiling (slice 0: 38 m 27 s), with
-  identical parquet, 0 CFBD calls and the gate passing (decision 0082); and
-  `R/examples.R`'s toy world is gone. Still open, counted on `main` at
-  `5a182836`:
-  - **Targets:** 223 `tar_target`-family calls in `_targets.R` against 236
-    at baseline (goal at most 141; 251 manifest rows).
-  - **Functions:** 637 top-level functions in `R/` by a parse count, up from
-    616 at slice 3 (#298 added validation helpers, #297 split the exit-model
-    builders; goal about 350).
+- **Progress (2026-12-30):** slices 0 to 5 are merged (#297) and so is the
+  formula and design-check PR (#298); the close-out PR
+  (`refactor/f30-close-out`, plan in `plans/f30-close-out.md`) is in
+  progress. Met: the cold build, at 11 m 49 s against the 19 m 14 s ceiling
+  (decision 0082); `R/examples.R`'s toy world is gone; and the target count,
+  at 141 `tar_target`-family calls against 236 at baseline (goal at most 141;
+  244 manifest rows), by one `tar_map()` table for the 75 contracts and eight
+  folded single-consumer targets (decision 0083, `tar_validate()` clean,
+  `tar_outdated()` empty after a clean run, 0 errors, gate passing). Still
+  open:
+  - **Functions:** 644 top-level functions in `R/` by `data-raw/count-codebase.R`
+    (637 at the start of the PR; the candidate functions added 7). The dead-code
+    sweep finds only 19 candidates, and about 147 functions have a single
+    caller and 172 builders serve a single card or target, so about 350 means
+    inlining those. That trades unit-testable boundaries (AGENTS.md: shared
+    logic lives in `R/` with tests) for a smaller count, so it is the
+    maintainer's call before it is done.
+  - **Design check:** strict in `lint.yaml`: no environment reads and no file
+    I/O in compute functions (25 exemptions, all legacy I/O), exported
+    functions validate their input. Non-exported validation (154) and zero-row
+    tests (329 functions without one; 65 covered by the new registry,
+    `inst/design-contract.csv`) are reported, not gated. One zero-row
+    exemption (`build_player_season_stats`).
+  - **Reader-facing outputs:** exit-model predictions and scores reproduce the
+    frozen oracle exactly through the candidate registry; the card, URL and
+    man-page diff is not done.
+  - **Models:** the exit designs are registry rows
+    (`inst/models/candidates.yml`) fitted by `fit_candidate()`, and the fits are
+    stored per fold (`exit_fold_fits`) for F31 and F32. Not built: the
+    `forecast_task()` object, generic `predict_candidate()`/`score_candidate()`
+    names, and deleting the stub `fit_draft_model()`.
   - **Examples:** `test-examples.R` about 72 s on 2026-12-27, not re-timed
-    after #298 (goal under 30 s).
+    (goal under 30 s).
   - **Site render:** 6.1 min warm on CI after #281, and about 27.9 min with a
     cold freeze cache, not re-measured since (goals under 3 and under 8).
-  - **Design check:** `data-raw/check-function-design.R --strict` runs in
-    `lint.yaml`. It fails CI on environment reads and file I/O in compute
-    functions (25 legacy cases in `inst/design-exemptions.csv`, a list that
-    only shrinks) and on exported functions that do not validate their
-    input (`check_columns()`, `check_connection()`). Validation of
-    non-exported functions and zero-row tests are reported, not gated.
-  - **Models:** `fit_exit_workflow()` takes the formula (`exit_formula()`)
-    and an optional interaction, validates both against the data, and
-    reproduces the frozen baseline probabilities. The close-out plan
-    generalises this into forecast tasks and candidates with stored fits,
-    which F31 and F32 build on. `fit_draft_model()` is still a stub that
-    fits nothing; the plan deletes it (decision 0083), since stage 2
-    (#234) becomes a second task through the same functions.
   - **Card architecture:** not started.
 - **Tasks:**
 <!-- tasks F30 -->
