@@ -14,6 +14,9 @@ test_that("clean_recruiting drops unlinkable recruits and dedupes to one per ath
   )
 
   out <- clean_recruiting(raw)
+  empty <- clean_recruiting(raw[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(out))
 
   # NA athleteId dropped; one row per athlete.
   expect_setequal(out$playerId, c("100", "200"))

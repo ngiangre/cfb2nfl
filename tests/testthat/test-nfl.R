@@ -27,6 +27,9 @@ test_that("clean_nfl_player_stats aggregates weekly REG to one row per player-se
   )
 
   out <- clean_nfl_player_stats(raw)
+  empty <- clean_nfl_player_stats(raw[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(out))
 
   # One row per player-season; POST week excluded.
   expect_equal(nrow(out), 2L)
@@ -59,6 +62,9 @@ test_that("clean_nfl_rosters drops idless rows and keys one row per player-seaso
   )
 
   out <- clean_nfl_rosters(raw)
+  empty <- clean_nfl_rosters(raw[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(out))
 
   expect_equal(nrow(out), 2L)
   expect_setequal(out$season, c(2019L, 2020L))
