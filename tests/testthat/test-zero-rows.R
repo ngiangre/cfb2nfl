@@ -2,7 +2,7 @@
 # row of inst/design-contract.csv, written by data-raw/discover-zero-rows.R:
 # the function, a real fixture, and the argument the fixture is passed as.
 registry <- utils::read.csv(
-  test_path("..", "..", "inst", "design-contract.csv"),
+  app_sys("design-contract.csv"),
   stringsAsFactors = FALSE,
   check.names = FALSE
 )
