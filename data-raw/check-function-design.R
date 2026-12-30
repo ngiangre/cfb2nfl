@@ -10,7 +10,8 @@
 #   validates   a compute function with a required data argument checks its
 #               input at the boundary (cli_abort, stopifnot, arg_match, a
 #               check_*/contract_* helper, ...).
-#   zero_rows   some test of the function passes zero rows.
+#   zero_rows   some test of the function passes zero rows; only for a first
+#               argument that is a table (see "what the first argument is").
 #
 # Boundary functions (the read/write/ingest layer, the Shiny app, the
 # refresh/release tooling) may do I/O by design: they are the I/O the rules
@@ -235,6 +236,169 @@ fns$first_required <- vapply(
   logical(1)
 )
 
+# --- what the first argument is ----------------------------------------------
+# zero_rows applies only to a function whose first argument is a table (or a
+# connection it reads tables from); the rest are exempt by type, not by a row
+# in the exemptions file:
+#   agent  a contract or contract hook (`contract_*`/`hook_*` calling
+#          pointblank): it returns a validation agent, not a table.
+#   table  the first argument is documented as a table (its man page @param
+#          says data frame, tibble, table, rows, dataset, connection or "output of"), or
+#          used as one: the first argument (bare or as `x %||% default`) of a
+#          dplyr/tidyr/dbplyr/arrow/DBI/ggplot2 call or a table helper
+#          (check_columns(), nrow(), ...), passed as `data = x`, indexed as
+#          x[i, j], or passed first to another function in R/ whose first
+#          argument is a table (to a fixed point). Either signal counts: a
+#          misread table stays in the backlog for review, a misread vector
+#          would hide a table.
+#   other  anything else: vectors, strings, specs, card code, models.
+table_pkgs <- c("dplyr", "tidyr", "dbplyr", "arrow", "tibble", "DBI", "ggplot2")
+table_helpers <- c(
+  "check_columns",
+  "check_connection",
+  "nrow",
+  "NROW",
+  "ncol",
+  "collect_cols",
+  "n_rows",
+  "distinct_values",
+  "is.data.frame",
+  "as.data.frame",
+  "merge",
+  "split",
+  "rbind",
+  "cbind",
+  "subset",
+  "transform"
+)
+# (head, package, first-argument symbol) for every call in a body; `x |> f()`
+# parses as f(x), so pipes are covered.
+call_firsts <- function(x) {
+  if (!is.call(x)) {
+    return(list())
+  }
+  head <- x[[1]]
+  pkg <- ""
+  name <- ""
+  if (is.name(head)) {
+    name <- as.character(head)
+  } else if (
+    is.call(head) &&
+      is.name(head[[1]]) &&
+      as.character(head[[1]]) %in% c("::", ":::")
+  ) {
+    pkg <- as.character(head[[2]])
+    name <- as.character(head[[3]])
+  }
+  a2 <- if (length(x) >= 2 && !identical(x[[2]], quote(expr = ))) x[[2]]
+  if (is.call(a2) && identical(a2[[1]], as.name("%||%"))) {
+    a2 <- a2[[2]]
+  }
+  first <- if (is.name(a2)) as.character(a2) else ""
+  # x[i, j] indexes a table; x[i] or x[[i]] may be a vector or list.
+  if (identical(name, "[") && length(x) >= 4) {
+    name <- "[,"
+  }
+  here <- list(c(name, pkg, first))
+  # `data = x` names the table whatever the call.
+  if ("data" %in% names(x) && is.name(x[["data"]])) {
+    here <- c(here, list(c("data=", "", as.character(x[["data"]]))))
+  }
+  rest <- unlist(
+    lapply(seq_along(x)[-1], \(i) {
+      if (identical(x[[i]], quote(expr = ))) list() else call_firsts(x[[i]])
+    }),
+    recursive = FALSE
+  )
+  c(here, rest)
+}
+fns$first_arg <- vapply(
+  fns$fn,
+  \(f) if (length(formals(f))) names(formals(f))[1] else "",
+  ""
+)
+fns$firsts <- lapply(fns$fn, \(f) {
+  m <- call_firsts(body(f))
+  if (!length(m)) {
+    return(matrix(character(), 0, 3))
+  }
+  do.call(rbind, m)
+})
+uses_as_table <- function(i, tables) {
+  m <- fns$firsts[[i]]
+  m <- m[m[, 3] == fns$first_arg[i], , drop = FALSE]
+  any(
+    m[, 2] %in% table_pkgs | m[, 1] %in% c(table_helpers, "[,", "data=", tables)
+  )
+}
+# The first argument's @param text, from the Rd files (shared @rdname pages
+# document several functions).
+rd_first <- local({
+  out <- character()
+  for (rd in list.files("man", "\\.Rd$", full.names = TRUE)) {
+    db <- tools::parse_Rd(rd)
+    tags <- vapply(db, \(e) attr(e, "Rd_tag"), "")
+    items <- unlist(
+      lapply(db[tags == "\\arguments"], \(a) {
+        a <- a[vapply(a, \(e) identical(attr(e, "Rd_tag"), "\\item"), NA)]
+        stats::setNames(
+          vapply(a, \(e) paste(unlist(e[[2]]), collapse = ""), ""),
+          vapply(a, \(e) paste(unlist(e[[1]]), collapse = ""), "")
+        )
+      })
+    )
+    aliases <- unlist(lapply(db[tags == "\\alias"], unlist))
+    for (al in aliases) {
+      out[al] <- paste(names(items), items, sep = "\r", collapse = "\n")
+    }
+  }
+  out
+})
+documented_table <- vapply(
+  seq_len(nrow(fns)),
+  \(i) {
+    doc <- rd_first[fns$name[i]]
+    if (is.na(doc) || !nzchar(fns$first_arg[i])) {
+      return(FALSE)
+    }
+    lines <- strsplit(doc, "\n", fixed = TRUE)[[1]]
+    hit <- lines[startsWith(lines, paste0(fns$first_arg[i], "\r"))]
+    length(hit) > 0 &&
+      grepl(
+        "data ?frame|tibble|table|rows|dataset|connection|output of",
+        hit[1],
+        ignore.case = TRUE
+      )
+  },
+  NA
+)
+tables <- fns$name[documented_table]
+repeat {
+  now <- fns$name[vapply(
+    seq_len(nrow(fns)),
+    \(i) {
+      documented_table[i] ||
+        (nzchar(fns$first_arg[i]) && uses_as_table(i, tables))
+    },
+    NA
+  )]
+  if (setequal(now, tables)) {
+    break
+  }
+  tables <- now
+}
+fns$first_input <- dplyr::case_when(
+  grepl("^(contract_|hook_)", fns$name) &
+    vapply(
+      fns$called,
+      \(cl) any(grepl("^(create_agent|col_|rows_|specially|interrogate)", cl)),
+      NA
+    ) ~
+    "agent",
+  fns$name %in% tables ~ "table",
+  TRUE ~ "other"
+)
+
 # --- zero-row tests ----------------------------------------------------------
 test_calls <- function(path) {
   exprs <- tryCatch(parse(path, keep.source = FALSE), error = \(e) NULL)
@@ -308,7 +472,11 @@ for (i in seq_len(nrow(fns))) {
   ) {
     add(i, "validates", names(formals(fns$fn[[i]]))[1])
   }
-  if (fns$first_required[i] && !fns$name[i] %in% zero_tested) {
+  if (
+    fns$first_required[i] &&
+      fns$first_input[i] == "table" &&
+      !fns$name[i] %in% zero_tested
+  ) {
     add(i, "zero_rows")
   }
 }
@@ -333,6 +501,13 @@ cat(sprintf(
   summary$functions,
   summary$compute,
   summary$boundary
+))
+compute_req <- !fns$boundary & fns$first_required
+cat(sprintf(
+  "zero_rows applies to %d compute functions with a table first argument (%d agents and %d other inputs exempt by type)\n",
+  sum(compute_req & fns$first_input == "table"),
+  sum(compute_req & fns$first_input == "agent"),
+  sum(compute_req & fns$first_input == "other")
 ))
 counts <- dplyr::count(violations, rule)
 for (rule in c("no_env", "no_file_io", "validates", "zero_rows")) {
