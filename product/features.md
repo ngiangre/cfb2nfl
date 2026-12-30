@@ -1252,10 +1252,14 @@ acceptance criteria.
     such helpers in card files, whose edit stales card thumbnails.
   - **Design check:** strict in `lint.yaml`: no environment reads and no file
     I/O in compute functions (25 exemptions, all legacy I/O), exported
-    functions validate their input. Non-exported validation (154) and zero-row
-    tests (329 functions without one; 65 covered by the new registry,
-    `inst/design-contract.csv`) are reported, not gated. One zero-row
-    exemption (`build_player_season_stats`).
+    functions validate their input. Non-exported validation (150) and zero-row
+    tests (297 functions without one) are reported, not gated. The registry
+    (`inst/design-contract.csv`) covers 75 functions, each with the fixtures
+    its callers pass and a check that it reads them; 7 more assert zero rows
+    in their own tests; 6 are exempt (5 take no table, one pivots its
+    columns from the data). Of the 297: 62 contracts and hooks, 24 plot and
+    card helpers, 11 that take a connection, 111 with a non-table first
+    argument, and 89 whose input or second table has no fixture.
   - **Reader-facing outputs:** exit-model predictions and scores reproduce the
     frozen oracle exactly through the candidate registry; the card, URL and
     man-page diff is not done.

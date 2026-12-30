@@ -14,6 +14,10 @@
 #      errors, warns or returns something different (`$` on a missing column
 #      is NULL, so without this an unread fixture passes).
 #
+# Other required arguments get the full fixture named like them (recorded in
+# `other_arguments` as `arg=fixture` pairs separated by `;`); only the first
+# argument is renamed; every table argument is sliced to zero rows.
+#
 # Functions are the existing registry rows plus any listed in a design-check
 # violations CSV given as the first argument. Run from the repo root:
 #   Rscript data-raw/discover-zero-rows.R [violations.csv]
@@ -94,15 +98,22 @@ run <- function(f, x, quiet = FALSE) {
     finally = setTimeLimit()
   )
 }
-qualifies <- function(f, x) {
+qualifies <- function(f, x, others = list()) {
+  g <- \(y) do.call(f, c(list(y), others))
   if (!is.data.frame(x) || !nrow(x)) {
     return(FALSE)
   }
-  some <- run(f, x)
+  some <- run(g, x)
   if (!is.data.frame(some)) {
     return(FALSE)
   }
-  empty <- run(f, x[0, , drop = FALSE], quiet = TRUE)
+  # Zero rows in means every table input is empty, not just the first.
+  none <- lapply(others, \(o) if (is.data.frame(o)) o[0, , drop = FALSE] else o)
+  empty <- run(
+    \(y) do.call(f, c(list(y), none)),
+    x[0, , drop = FALSE],
+    quiet = TRUE
+  )
   if (
     !is.data.frame(empty) ||
       nrow(empty) ||
@@ -112,7 +123,7 @@ qualifies <- function(f, x) {
   }
   blind <- x
   names(blind) <- paste0("zz_", names(x))
-  !identical(run(f, blind), some)
+  !identical(run(g, blind), some)
 }
 
 rows <- list()
@@ -125,7 +136,24 @@ for (fn in todo) {
   } else {
     intersect(c(arg, aliases[arg]), fx)[1]
   }
-  hit <- if (!is.na(nm) && qualifies(f, fixture(nm))) nm
+  # Every other required argument gets the full fixture named like it; a
+  # function with one that has no fixture is left to its own tests.
+  fm <- formals(f)
+  need <- setdiff(
+    names(fm)[vapply(fm, \(a) identical(a, quote(expr = )), NA)],
+    arg
+  )
+  other_fx <- vapply(
+    need,
+    \(a) intersect(c(a, aliases[a]), fx)[1],
+    character(1)
+  )
+  others <- if (!anyNA(other_fx)) lapply(other_fx, fixture)
+  hit <- if (
+    !is.na(nm) && !is.null(others) && qualifies(f, fixture(nm), others)
+  ) {
+    nm
+  }
   if (is.null(hit)) {
     missing <- c(missing, fn)
   } else {
@@ -133,6 +161,10 @@ for (fn in todo) {
       `function` = fn,
       fixture = hit,
       argument = arg,
+      other_arguments = paste(
+        paste0(need, "=", other_fx)[length(need) > 0],
+        collapse = ";"
+      ),
       check.names = FALSE
     )
   }
