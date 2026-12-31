@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
+- **Amended by:** 0086 (the app modules layer is gone; `paths.R` joins the
+  shared helpers)
 
 ## Context
 
@@ -42,8 +44,7 @@ to a target moves no code.
 | data assets | `duckdb.R`, `lazy.R` |
 | explorer assets | `explorer.R`, `explorer_*.R`, `semantic_map.R` |
 | card helpers | `card.R`, `card_style.R`, `cards_*.R`, `draft_cards.R`, `endings_cards.R` |
-| app modules | `app_*.R`, `mod_*.R`, `run_app.R`, `disable_autoreload.R`, `erd.R` |
-| shared helpers | `seasons.R`, `release.R`, `position.R`, `format.R`, `viz.R`, `examples.R` (toy inputs for man-page examples) |
+| shared helpers | `seasons.R`, `release.R`, `position.R`, `format.R`, `viz.R`, `examples.R` (toy inputs for man-page examples), `paths.R` (`app_sys()`) |
 | developer tools | `feature_tasks.R`, `verify_wikipedia_ratings.R` |
 
 `globals.R` (the `globalVariables()` call) has no layer.

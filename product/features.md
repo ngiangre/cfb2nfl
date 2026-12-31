@@ -672,9 +672,9 @@ acceptance criteria.
 
 ### F18 · querychat companion app
 
-- **Goals:** G3 · **Personas:** P1 · **Status:** deferred (2026-11-22, not
-  for now)
-- **Links:** goals.md G3 "Not this goal"
+- **Goals:** G3 · **Personas:** P1 · **Status:** retired (2026-12-31: the
+  Shiny app and its parked querychat module were deleted)
+- **Links:** goals.md G3 "Not this goal"; decision 0086
 - **Tasks:**
 <!-- tasks F18 -->
 <!-- /tasks -->
@@ -1076,8 +1076,7 @@ acceptance criteria.
   until F19 settles the attribution method); new data sources; a long
   feature store (feature values stay wide); fitting a model (F17); a
   fan-facing view of the model (F29: the map is P2's, and the Data page is a
-  P2 surface); the app's `mod_erd` module, which keeps its own ERD until a
-  later issue retires it.
+  P2 surface).
 - **Cost:** 0 CFBD calls for every slice (track-mode rebuilds); the season
   and game splices of the existing refresh scripts must keep working on the
   merged tables; new tables go on `data-latest` alongside the old files,

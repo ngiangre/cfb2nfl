@@ -305,7 +305,6 @@ export(reused_ids)
 export(roster_transfers)
 export(rostered_one_team)
 export(route_incidence)
-export(run_app)
 export(running_cast)
 export(scale_color_team)
 export(scale_colour_position)
@@ -366,10 +365,8 @@ export(write_explorer_team_games)
 export(write_ontology_ttl)
 export(write_release_stamp)
 export(write_schema_history)
-import(shiny)
 importFrom(rlang,
   "%||%",
   ":=",
   .data
 )
-importFrom(shiny,shinyApp)

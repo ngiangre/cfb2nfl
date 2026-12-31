@@ -12,4 +12,4 @@ linters: linters_with_defaults(
     undesirable_operator_linter(),
     cyclocomp_linter(complexity_limit = 25L)
   )
-exclusions: list("tests/testthat/_snaps", "docs", "_quarto", "_targets", "vignettes", "data-raw", "altdoc", "parity", "app.R", "inst/scripts", "tests/testthat.R")
+exclusions: list("tests/testthat/_snaps", "docs", "_quarto", "_targets", "vignettes", "data-raw", "altdoc", "parity", "inst/scripts", "tests/testthat.R")

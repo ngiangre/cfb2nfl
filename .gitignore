@@ -50,7 +50,6 @@ data/
 po/*~
 
 # RStudio Connect folder
-rsconnect/
 
 .DS_Store
 
@@ -69,10 +68,7 @@ altdoc/freeze.rds
 /_quarto/
 .Rprofile
 
-*_files/shiny_bookmarks/
-shiny_bookmarks/
 
-.posit/publish/
 .posit/assistant/settings.json
 
 *_files/

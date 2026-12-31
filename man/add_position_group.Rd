@@ -29,6 +29,7 @@ add_position_group(risk, load_fixture("roster"))
 \seealso{
 Other shared helpers:
 \code{\link[=and_join]{and_join()}},
+\code{\link[=app_sys]{app_sys()}},
 \code{\link[=bundle_cfbd_fixtures]{bundle_cfbd_fixtures()}},
 \code{\link[=card_caption]{card_caption()}},
 \code{\link[=check_columns]{check_columns()}},

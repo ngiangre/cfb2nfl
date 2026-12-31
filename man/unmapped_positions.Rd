@@ -28,6 +28,7 @@ unmapped_positions(c("QB", "WR", "WILDCAT", NA), "roster")
 Other shared helpers:
 \code{\link[=add_position_group]{add_position_group()}},
 \code{\link[=and_join]{and_join()}},
+\code{\link[=app_sys]{app_sys()}},
 \code{\link[=bundle_cfbd_fixtures]{bundle_cfbd_fixtures()}},
 \code{\link[=card_caption]{card_caption()}},
 \code{\link[=check_columns]{check_columns()}},
