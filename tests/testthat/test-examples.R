@@ -125,6 +125,70 @@ test_that("every man page is fully documented", {
   expect(length(problems) == 0, paste(problems, collapse = "\n"))
 })
 
+# One page's example, run in a worker: its own directory, so pages that
+# write files cannot collide, and interactive() FALSE, because examples guard
+# on it (app_server opens a blocking app). Its environment is the global one
+# so the worker receives only the page's code.
+run_example <- function(code) {
+  started <- proc.time()[["elapsed"]]
+  dir <- tempfile("example-")
+  dir.create(dir)
+  withr::local_dir(dir)
+  env <- new.env(parent = asNamespace("cfb2nfl"))
+  env$interactive <- function() FALSE
+  err <- tryCatch(
+    {
+      utils::capture.output(
+        utils::capture.output(
+          suppressWarnings(suppressMessages(
+            eval(parse(text = code), envir = env)
+          )),
+          type = "message"
+        )
+      )
+      NULL
+    },
+    error = function(e) conditionMessage(e)
+  )
+  list(err = err, secs = proc.time()[["elapsed"]] - started)
+}
+
+# Each worker loads the package the way this session did; the first also
+# builds the fixture DuckDB, which share_fixture() then hands to the rest.
+setup_worker <- function(i, root, dev, bundle) {
+  if (dev) {
+    pkgload::load_all(root, quiet = TRUE)
+  } else {
+    loadNamespace("cfb2nfl")
+  }
+  if (i == 1L && bundle) asNamespace("cfb2nfl")$fixture_duckdb()
+}
+
+share_fixture <- function(path) {
+  assign("duckdb", path, envir = asNamespace("cfb2nfl")$fixture_cache)
+  NULL
+}
+
+environment(run_example) <- environment(setup_worker) <-
+  environment(share_fixture) <- globalenv()
+
+# The error a page's result counts as, or NULL. Missing fixtures are not
+# failures: CFBD fixtures are built per machine, an installed copy has no
+# vignettes/ (cards), and fork PRs get only a partial bundle.
+example_failure <- function(r, has_cards, has_bundle) {
+  err <- if (is.list(r)) r$err else paste("the worker failed:", r)
+  if (is.null(err) || grepl("No fixture", err, fixed = TRUE)) {
+    return(NULL)
+  }
+  if (!has_cards && grepl("cannot open the connection", err, fixed = TRUE)) {
+    return(NULL)
+  }
+  if (!has_bundle && grepl("Catalog Error|No CFBD fixtures", err)) {
+    return(NULL)
+  }
+  err
+}
+
 test_that("every example runs without error, offline and without data", {
   # The card examples read the checkout's cards (card_root()); the working
   # directory below is a temporary one.
@@ -138,35 +202,6 @@ test_that("every example runs without error, offline and without data", {
   has_bundle <- all(
     c("outcomes", "dimension_organization") %in% fixture_names()
   )
-  # One page's example, run in a worker: its own directory, so pages that
-  # write files cannot collide, and interactive() FALSE, because examples
-  # guard on it (app_server opens a blocking app). It carries only the
-  # page's code, not this test's environment.
-  run_example <- function(code) {
-    started <- proc.time()[["elapsed"]]
-    dir <- tempfile("example-")
-    dir.create(dir)
-    owd <- setwd(dir)
-    on.exit(setwd(owd))
-    env <- new.env(parent = asNamespace("cfb2nfl"))
-    env$interactive <- function() FALSE
-    err <- tryCatch(
-      {
-        utils::capture.output(
-          utils::capture.output(
-            suppressWarnings(suppressMessages(
-              eval(parse(text = code), envir = env)
-            )),
-            type = "message"
-          )
-        )
-        NULL
-      },
-      error = function(e) conditionMessage(e)
-    )
-    list(err = err, secs = proc.time()[["elapsed"]] - started)
-  }
-  environment(run_example) <- globalenv()
   pages <- names(db)[lengths(example_code) > 0]
   # Four worker processes (a GitHub runner's cores) run the pages; each loads
   # the package the way this session did. Sockets rather than fork(): macOS
@@ -174,60 +209,33 @@ test_that("every example runs without error, offline and without data", {
   # workers inherit the environment set above. The first worker builds the
   # fixture DuckDB while the others load, and all of them share it: every
   # example opens it read-only. (No example reads the empty one.)
-  workers <- min(4L, parallel::detectCores())
+  # R CMD check --as-cran caps a test at two processes; CI lifts the cap
+  # (check.yaml), and the time budget is measured only on four workers.
+  limited <- !tolower(Sys.getenv("_R_CHECK_LIMIT_CORES_")) %in% c("", "false")
+  workers <- min(if (limited) 2L else 4L, parallel::detectCores())
   root <- normalizePath(test_path("..", ".."))
   cl <- parallel::makePSOCKcluster(workers)
   on.exit(parallel::stopCluster(cl), add = TRUE)
-  setup <- function(i, root, dev, bundle) {
-    if (dev) {
-      pkgload::load_all(root, quiet = TRUE)
-    } else {
-      loadNamespace("cfb2nfl")
-    }
-    if (i == 1L && bundle) asNamespace("cfb2nfl")$fixture_duckdb()
-  }
-  share <- function(path) {
-    assign("duckdb", path, envir = asNamespace("cfb2nfl")$fixture_cache)
-    NULL
-  }
-  environment(setup) <- environment(share) <- globalenv()
   built <- parallel::clusterApply(
     cl,
     seq_len(workers),
-    setup,
+    setup_worker,
     root = root,
     dev = dir.exists(file.path(root, "R")),
     bundle = has_bundle
   )
   if (has_bundle) {
-    parallel::clusterCall(cl, share, built[[1]])
+    parallel::clusterCall(cl, share_fixture, built[[1]])
   }
   pass_started <- proc.time()[["elapsed"]]
   results <- parallel::clusterApplyLB(cl, example_code[pages], run_example)
   pass_secs <- proc.time()[["elapsed"]] - pass_started
   names(results) <- pages
   timings <- vapply(results, \(r) if (is.list(r)) r$secs else NA_real_, 0)
-  failures <- c()
-  for (page in pages) {
-    r <- results[[page]]
-    err <- if (is.list(r)) r$err else paste("the worker failed:", r)
-    # CFBD fixtures are built per machine; without them (fork CI) their
-    # examples have nothing to read.
-    no_cards <- !has_cards &&
-      grepl("cannot open the connection", err, fixed = TRUE)
-    # Fork PRs get no CFBD fixtures, so fixture_duckdb() builds a partial
-    # bundle and examples fail on tables that exist only in the full one.
-    no_bundle <- !has_bundle &&
-      grepl("Catalog Error|No CFBD fixtures", err)
-    if (
-      !is.null(err) &&
-        !grepl("No fixture", err, fixed = TRUE) &&
-        !no_cards &&
-        !no_bundle
-    ) {
-      failures[page] <- err
-    }
-  }
+  failures <- Filter(
+    Negate(is.null),
+    lapply(results, example_failure, has_cards, has_bundle)
+  )
   slowest <- utils::head(sort(timings, decreasing = TRUE), 5)
   message(
     sprintf(
@@ -244,7 +252,7 @@ test_that("every example runs without error, offline and without data", {
     paste(sprintf("%s: %s", names(failures), failures), collapse = "\n")
   )
   # F30 budget: the file passes in under 30 s; this pass is most of it.
-  expect_lt(pass_secs, 30)
+  if (workers >= 4L) expect_lt(pass_secs, 30)
 })
 
 test_that("every function in R/ has a man page", {

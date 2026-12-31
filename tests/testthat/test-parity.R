@@ -10,7 +10,9 @@ make_project <- function(env = parent.frame()) {
     "_quarto",
     "_freeze",
     "vignettes",
-    "card-demo",
+    "cards",
+    "demo",
+    "index",
     "execute-results"
   )
   dir.create(frozen, recursive = TRUE)
@@ -55,7 +57,7 @@ test_that("parity_snapshot records every surface as section, id and value", {
   expect_true(any(
     s$section == "explorer" & s$id == "vignettes/explorer-data/meta.json"
   ))
-  expect_true(any(s$section == "card" & s$id == "card-demo"))
+  expect_true(any(s$section == "card" & s$id == "demo"))
 })
 
 test_that("an identical snapshot diffs to nothing", {
@@ -118,7 +120,9 @@ test_that("card text changes are reported as changed", {
       "_quarto",
       "_freeze",
       "vignettes",
-      "card-demo",
+      "cards",
+      "demo",
+      "index",
       "execute-results",
       "html.json"
     ),
