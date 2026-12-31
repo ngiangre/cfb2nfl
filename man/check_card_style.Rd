@@ -28,7 +28,7 @@ A tibble with one row per violation: \code{file}, \code{line} (\code{NA} for
 whole-file rules), \code{rule}, \code{severity} and \code{message}.
 }
 \description{
-Reads a \verb{vignettes/card-<id>.qmd} and reports every rule it breaks: the
+Reads a card's \verb{vignettes/cards/<id>/index.qmd} and reports every rule it breaks: the
 front matter (a question as the title, the thumbnail path for its id,
 searchable alt text, a status, \code{graduated_to} once graduated), approved
 and registered tags, glossary terms, follow-ups linked to a question or a feature, a
@@ -43,7 +43,7 @@ else is an \code{error}.
 \examples{
 \dontrun{
 root <- card_project_copy("naive-baseline")
-card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
+card <- card_path("naive-baseline", root = root)
 # Only the thumbnail is missing; the copy has no rendered figure.
 check_card_style(card, root = root)[c("rule", "message")]
 # A title that is not a question breaks a rule.
@@ -115,7 +115,6 @@ Other card helpers:
 \code{\link[=game_plays]{game_plays()}},
 \code{\link[=game_running]{game_running()}},
 \code{\link[=game_scrimmage]{game_scrimmage()}},
-\code{\link[=game_spot_at_snap]{game_spot_at_snap()}},
 \code{\link[=game_stat_bar]{game_stat_bar()}},
 \code{\link[=game_stat_bin_label]{game_stat_bin_label()}},
 \code{\link[=game_stat_bins]{game_stat_bins()}},
@@ -128,7 +127,6 @@ Other card helpers:
 \code{\link[=join_transfers]{join_transfers()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=label_text_colour]{label_text_colour()}},
-\code{\link[=last_known]{last_known()}},
 \code{\link[=leaf_palette]{leaf_palette()}},
 \code{\link[=median_arcs]{median_arcs()}},
 \code{\link[=n_kable_without]{n_kable_without()}},
@@ -150,7 +148,6 @@ Other card helpers:
 \code{\link[=r_function_index]{r_function_index()}},
 \code{\link[=realignment_moves]{realignment_moves()}},
 \code{\link[=redshirt_spine]{redshirt_spine()}},
-\code{\link[=reporting_hover]{reporting_hover()}},
 \code{\link[=reporting_outcome_labels]{reporting_outcome_labels()}},
 \code{\link[=reporting_outcome_palette]{reporting_outcome_palette()}},
 \code{\link[=reporting_z_colours]{reporting_z_colours()}},

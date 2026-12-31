@@ -6,8 +6,7 @@
 \usage{
 card_freshness(
   card,
-  id,
-  dir = card_thumb_dir(root),
+  dir = dirname(card),
   release = NULL,
   root = card_root(),
   index = r_function_index(root)
@@ -16,9 +15,7 @@ card_freshness(
 \arguments{
 \item{card}{Path to the card file.}
 
-\item{id}{The card id.}
-
-\item{dir}{Thumbnail directory.}
+\item{dir}{Thumbnail directory: the card's folder.}
 
 \item{release}{The current data release date, or \code{NULL} to skip that check.}
 
@@ -40,17 +37,10 @@ re-rendered; a newer data release only means it is out of date.
 \examples{
 \dontrun{
 root <- card_project_copy("naive-baseline")
-card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
-dir <- file.path(root, "vignettes", "card-thumbs")
-id <- "naive-baseline"
-card_freshness(card, id, dir = dir, root = root)$status # no thumbnail yet
-p <- ggplot2::ggplot() + theme_card()
-card_thumbnail(p, id, card = card, dir = dir, root = root)
-card_freshness(card, id, dir = dir, root = root)$status
-# Redefining a function the card calls stales the thumbnail.
-fn <- card_functions(card, root = root)[1]
-writeLines(paste(fn, "<- function(...) NULL"), file.path(root, "R", "zz-edit.R"))
-card_freshness(card, id, dir = dir, root = root)
+card <- card_path("naive-baseline", root = root)
+card_freshness(card, root = root)$status # no thumbnail yet
+card_thumbnail(ggplot2::ggplot(), "naive-baseline", card = card, root = root)
+card_freshness(card, root = root)$status
 }
 }
 \seealso{
@@ -115,7 +105,6 @@ Other card helpers:
 \code{\link[=game_plays]{game_plays()}},
 \code{\link[=game_running]{game_running()}},
 \code{\link[=game_scrimmage]{game_scrimmage()}},
-\code{\link[=game_spot_at_snap]{game_spot_at_snap()}},
 \code{\link[=game_stat_bar]{game_stat_bar()}},
 \code{\link[=game_stat_bin_label]{game_stat_bin_label()}},
 \code{\link[=game_stat_bins]{game_stat_bins()}},
@@ -128,7 +117,6 @@ Other card helpers:
 \code{\link[=join_transfers]{join_transfers()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=label_text_colour]{label_text_colour()}},
-\code{\link[=last_known]{last_known()}},
 \code{\link[=leaf_palette]{leaf_palette()}},
 \code{\link[=median_arcs]{median_arcs()}},
 \code{\link[=n_kable_without]{n_kable_without()}},
@@ -150,7 +138,6 @@ Other card helpers:
 \code{\link[=r_function_index]{r_function_index()}},
 \code{\link[=realignment_moves]{realignment_moves()}},
 \code{\link[=redshirt_spine]{redshirt_spine()}},
-\code{\link[=reporting_hover]{reporting_hover()}},
 \code{\link[=reporting_outcome_labels]{reporting_outcome_labels()}},
 \code{\link[=reporting_outcome_palette]{reporting_outcome_palette()}},
 \code{\link[=reporting_z_colours]{reporting_z_colours()}},

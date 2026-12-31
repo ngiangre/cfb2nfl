@@ -1,0 +1,263 @@
+---
+title: "Do early declares match the high school class clock and stay off college rosters?"
+aliases: [../../card-early-declares-class-clock.html]
+image: thumb.png
+image-alt: "Bar charts of the early draft declarations from 2011 to 2026, split by whether the player's high school class was matched to a recruiting record or estimated. The first counts declares by seasons between high school graduation and the declared draft, in green when drafted and purple when not; most fall at three or four seasons. Later charts count declares per draft year by how they ended and the undrafted ones back on a college roster."
+categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible players", "Figure: Bar chart"]
+status: investigation
+graduated_to: null
+terms: [declared-early, eligible-season, matched-recruiting-record]
+followups:
+  - text: "Give a declaration before the third season its own place in the draft-eligible risk set."
+    link: "F28"
+  - text: "Condition the exit forecast on who had already declared."
+    link: "Question: Exit forecast"
+---
+
+```{r}
+#| label: setup
+#| output: false
+#| message: false
+#| warning: false
+# Load the project's functions from the checkout (decision 0042) and read the
+# published data bundle, so this code reproduces the figure (decision 0040).
+root <- Sys.getenv("CFB2NFL_ROOT")
+if (!nzchar(root)) root <- pkgload::pkg_path()
+knitr::opts_knit$set(root.dir = root)
+pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
+library(ggplot2)
+library(ggiraph)
+
+con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  file.path(root, "data", "cfb2nfl.duckdb"),
+  read_only = TRUE
+)
+release <- data_release_date()
+```
+
+```{r}
+#| label: data
+# One row per matched early declaration (the declared_early label, decision
+# 0072) with the clock columns the risk set is built on.
+declares <- DBI::dbGetQuery(
+  con,
+  "SELECT playerId, player, gsis_id, person_identifier, season, draft_year, draft_eligible,
+          eligible_season_index, high_school_graduation_year AS hs_year,
+          high_school_graduation_year_imputed AS hs_imputed,
+          outcome_drafted_next_draft AS drafted,
+          outcome_signed_undrafted_free_agent_next_draft AS signed
+   FROM outcomes WHERE declared_early"
+) |>
+  mutate(
+    seasons_from_hs = draft_year - hs_year,
+    bucket = case_when(
+      seasons_from_hs <= 2 ~ "1-2",
+      seasons_from_hs == 3 ~ "3",
+      seasons_from_hs == 4 ~ "4",
+      TRUE ~ "5+"
+    ),
+    class_known = if_else(hs_imputed, "Class estimated", "Class matched"),
+    result = if_else(drafted, "Drafted", "Not drafted"),
+    ending = case_when(
+      drafted ~ "Drafted",
+      signed ~ "Signed undrafted",
+      TRUE ~ "Neither"
+    )
+  )
+stopifnot(!anyNA(declares$hs_year), !anyNA(declares$drafted))
+
+# Roster seasons from the draft year on: the declaration came after the
+# season before it, so any later college_player row is a return.
+rosters <- DBI::dbGetQuery(
+  con,
+  "SELECT identifier_value AS playerId, season, team_name
+   FROM fact_membership_season WHERE role = 'college_player'"
+)
+reused <- reused_ids(rosters |> select(playerId, season))
+back <- declares |>
+  inner_join(
+    rosters,
+    by = "playerId",
+    suffix = c("", "_roster"),
+    relationship = "many-to-many"
+  ) |>
+  filter(season_roster >= draft_year) |>
+  mutate(
+    kind = case_when(
+      playerId %in% reused ~ "id reuse",
+      person_identifier != playerId ~ "split transfer id",
+      TRUE ~ "same person"
+    )
+  )
+returned <- back |>
+  filter(kind == "same person") |>
+  group_by(playerId) |>
+  summarise(
+    team_note = paste(unique(paste0(team_name, " ", season_roster)), collapse = ", "),
+    .groups = "drop"
+  )
+
+undrafted <- declares |>
+  filter(!drafted) |>
+  left_join(returned, by = "playerId") |>
+  mutate(is_back = !is.na(team_note))
+# No silent loss: every declare lands in one clock bucket and in one result.
+stopifnot(
+  nrow(declares) == sum(table(declares$bucket)),
+  all(back$drafted == FALSE)
+)
+
+clock_n <- declares |>
+  count(class_known, bucket, result) |>
+  mutate(
+    bucket = factor(bucket, c("1-2", "3", "4", "5+")),
+    result = factor(result, c("Drafted", "Not drafted"))
+  )
+n_all <- nrow(declares)
+n_clock <- sum(declares$bucket %in% c("3", "4"))
+n_off <- sum(!declares$draft_eligible)
+n_off_est <- sum(!declares$draft_eligible & declares$hs_imputed)
+n_back <- n_distinct(returned$playerId)
+n_undrafted <- nrow(undrafted)
+n_excluded <- n_distinct(back$playerId[back$kind != "same person"])
+```
+
+```{r}
+#| label: figure-clock
+# First: does the class clock agree with when they declared?
+wrap <- function(x, width = 70) paste(strwrap(x, width), collapse = "\n")
+# The question is about the three- and four-season buckets; the rest is context.
+clock_n <- clock_n |> mutate(on_clock = bucket %in% c("3", "4"))
+p_clock <- ggplot(clock_n, aes(bucket, n, fill = result, alpha = on_clock)) +
+  geom_col_interactive(
+    aes(tooltip = paste0(
+      class_known, ", ", bucket, " seasons after high school, ",
+      tolower(result), ": ", fmt(n)
+    )),
+    width = 0.8
+  ) +
+  facet_wrap(~class_known) +
+  scale_alpha_manual(values = c(`TRUE` = 1, `FALSE` = 0.45), guide = "none") +
+  scale_fill_manual(values = c("Drafted" = "#1B9E77", "Not drafted" = "#7570B3")) +
+  labs(
+    title = "Seasons from high school to the declared draft",
+    subtitle = paste0(pct(n_clock / n_all), " declare at three or four seasons"),
+    x = "Seasons after high school graduation",
+    y = "Early declares",
+    fill = NULL,
+    caption = card_caption(release)
+  ) +
+  theme_card()
+card_thumbnail(p_clock, "early-declares-class-clock", release = release)
+card_interactive(p_clock)
+```
+
+```{r}
+#| label: figure
+# Then the count: every year's early declares and how each one ended.
+end_levels <- c("Drafted", "Signed undrafted", "Neither")
+end_cols <- c(
+  "Drafted" = "#1B9E77",
+  "Signed undrafted" = "#7570B3",
+  "Neither" = "#D1D5DB"
+)
+by_year <- declares |>
+  count(draft_year, ending) |>
+  mutate(ending = factor(ending, end_levels))
+p_year <- ggplot(by_year, aes(draft_year, n, fill = ending)) +
+  geom_col_interactive(
+    aes(tooltip = paste0(draft_year, ", ", tolower(ending), ": ", fmt(n))),
+    width = 0.8
+  ) +
+  scale_fill_manual(values = end_cols) +
+  scale_x_continuous(breaks = scales::breaks_width(2)) +
+  labs(
+    title = "Early declares each draft year, by how they ended",
+    subtitle = paste0(pct(mean(declares$drafted)), " of early declares were drafted"),
+    x = "Draft year",
+    y = "Early declares",
+    fill = NULL,
+    caption = card_caption(release)
+  ) +
+  theme_card()
+
+card_interactive(p_year)
+```
+
+```{r}
+#| label: figure-returns
+# Second: the undrafted declares who are on a college roster again.
+back_year <- undrafted |>
+  filter(is_back) |>
+  group_by(draft_year, ending) |>
+  summarise(n = n(), who = paste(sort(player), collapse = ", "), .groups = "drop") |>
+  mutate(ending = factor(ending, end_levels))
+p_back <- ggplot(back_year, aes(draft_year, n, fill = ending)) +
+  geom_col_interactive(
+    aes(tooltip = paste0(draft_year, ", ", tolower(ending), " (", n, "): ", who)),
+    width = 0.8
+  ) +
+  scale_fill_manual(values = end_cols, drop = FALSE) +
+  scale_x_continuous(breaks = \(x) seq(ceiling(x[1]), floor(x[2]))) +
+  scale_y_continuous(breaks = scales::breaks_pretty(), labels = \(x) as.integer(x)) +
+  labs(
+    title = "Early declares back on a college roster",
+    subtitle = "Some may be mislinked declarations, not returns",
+    x = "Draft year",
+    y = "Early declares back on a roster",
+    fill = NULL,
+    caption = card_caption(release)
+  ) +
+  theme_card()
+card_interactive(p_back)
+```
+
+```{r}
+#| label: returns
+# Who they are, and where each is observed after the declaration: a college
+# roster, an NFL roster, or both, so the count above can be checked row by row.
+nfl_seasons <- DBI::dbGetQuery(
+  con,
+  "SELECT identifier_value AS gsis_id, season AS season_nfl
+   FROM fact_membership_season
+   WHERE role = 'national_football_league_player'"
+)
+seen <- function(x) if (length(x) == 0) "none" else paste(sort(unique(x)), collapse = ", ")
+back |>
+  filter(kind == "same person") |>
+  group_by(playerId, Player = player, `Draft year` = draft_year, Ending = ending, gsis_id) |>
+  summarise(college = list(season_roster), .groups = "drop") |>
+  rowwise() |>
+  mutate(
+    nfl = list(nfl_seasons$season_nfl[
+      !is.na(gsis_id) & nfl_seasons$gsis_id == gsis_id &
+        nfl_seasons$season_nfl >= `Draft year`
+    ]),
+    Observed = case_when(
+      length(nfl) > 0 ~ "College and NFL",
+      TRUE ~ "College only"
+    ),
+    College = seen(college),
+    NFL = seen(nfl)
+  ) |>
+  ungroup() |>
+  arrange(`Draft year`, Player) |>
+  select(Player, `Draft year`, Ending, Observed, College, NFL) |>
+  knitr::kable(
+    caption = "Undrafted early declares on a college roster in or after the draft year, and the rosters they are observed on",
+    col.names = c(
+      "Player", "Draft year", "Ending", "Observed on",
+      "College roster seasons", "NFL roster seasons"
+    )
+  )
+```
+
+```{r}
+#| label: card-footer
+#| echo: false
+#| output: asis
+cat(card_footer())
+DBI::dbDisconnect(con, shutdown = TRUE)
+```

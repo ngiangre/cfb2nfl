@@ -9,7 +9,7 @@ card_thumbnail(
   id,
   card = card_source(root = root),
   release = NULL,
-  dir = card_thumb_dir(root),
+  dir = dirname(card),
   root = card_root(),
   width = 8,
   height = 5.5,
@@ -19,13 +19,13 @@ card_thumbnail(
 \arguments{
 \item{p}{A ggplot (styled with \code{\link[=theme_card]{theme_card()}}).}
 
-\item{id}{The card id (\verb{card-<id>.qmd}).}
+\item{id}{The card id (its folder's name).}
 
 \item{card}{Path to the card file.}
 
 \item{release}{The data release date, or \code{NULL}.}
 
-\item{dir}{Thumbnail directory.}
+\item{dir}{Thumbnail directory: the card's folder.}
 
 \item{root}{The checkout root (whose \verb{R/} functions are hashed).}
 
@@ -37,7 +37,7 @@ card_thumbnail(
 The PNG path, invisibly.
 }
 \description{
-Writes \verb{<dir>/<id>.png} and \verb{<dir>/<id>.json}; the sidecar records a hash
+Writes \code{thumb.png} and \code{thumb.json} beside the card; the sidecar records a hash
 of the card's R code, a hash of every package function it calls
 (\code{\link[=card_functions]{card_functions()}}) and the data release, for \code{\link[=card_freshness]{card_freshness()}}.
 Called inside the card while it renders, so \code{card} defaults to the file
@@ -46,7 +46,7 @@ being knit, resolved to its source under \verb{vignettes/} (\code{\link[=card_so
 \examples{
 \dontrun{
 root <- card_project_copy("naive-baseline")
-card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
+card <- card_path("naive-baseline", root = root)
 p <- ggplot2::ggplot(
   tibble::tibble(group = c("Running back", "Linebacker"), share = c(0.5, 0.25)),
   ggplot2::aes(group, share)
@@ -57,17 +57,15 @@ p <- ggplot2::ggplot(
     subtitle = "Draft-eligible seasons, 2010 to 2026"
   ) +
   theme_card()
-dir <- file.path(root, "vignettes", "card-thumbs")
 png <- card_thumbnail(
   p,
   "naive-baseline",
   card = card,
   release = as.Date("2026-11-29"),
-  dir = dir,
   root = root
 )
-basename(list.files(dir))
-card_freshness(card, "naive-baseline", dir = dir, root = root)$status
+list.files(dirname(card))
+card_freshness(card, root = root)$status
 }
 }
 \seealso{
@@ -132,7 +130,6 @@ Other card helpers:
 \code{\link[=game_plays]{game_plays()}},
 \code{\link[=game_running]{game_running()}},
 \code{\link[=game_scrimmage]{game_scrimmage()}},
-\code{\link[=game_spot_at_snap]{game_spot_at_snap()}},
 \code{\link[=game_stat_bar]{game_stat_bar()}},
 \code{\link[=game_stat_bin_label]{game_stat_bin_label()}},
 \code{\link[=game_stat_bins]{game_stat_bins()}},
@@ -145,7 +142,6 @@ Other card helpers:
 \code{\link[=join_transfers]{join_transfers()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=label_text_colour]{label_text_colour()}},
-\code{\link[=last_known]{last_known()}},
 \code{\link[=leaf_palette]{leaf_palette()}},
 \code{\link[=median_arcs]{median_arcs()}},
 \code{\link[=n_kable_without]{n_kable_without()}},
@@ -167,7 +163,6 @@ Other card helpers:
 \code{\link[=r_function_index]{r_function_index()}},
 \code{\link[=realignment_moves]{realignment_moves()}},
 \code{\link[=redshirt_spine]{redshirt_spine()}},
-\code{\link[=reporting_hover]{reporting_hover()}},
 \code{\link[=reporting_outcome_labels]{reporting_outcome_labels()}},
 \code{\link[=reporting_outcome_palette]{reporting_outcome_palette()}},
 \code{\link[=reporting_z_colours]{reporting_z_colours()}},

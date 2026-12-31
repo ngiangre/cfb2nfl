@@ -2,7 +2,7 @@
 title: "Investigations"
 listing:
   id: card-wall
-  contents: "card-*.qmd"
+  contents: "cards/*/index.qmd"
   template: card-wall.ejs
   categories: true
   filter-ui: true

@@ -430,10 +430,18 @@ roster_transfers <- function(roster, team_season, person = NULL) {
       .data$playerId
     ) |>
     dplyr::distinct(.data$person_identifier, .data$season, .keep_all = TRUE) |>
-    dplyr::group_by(.data$person_identifier) |>
+    # Rows are sorted by person, so the previous season is the previous row
+    # when it is the same person's (a grouped lag() over every person took
+    # about 15 s on the full roster).
     dplyr::mutate(
-      prev_season = dplyr::lag(.data$season),
-      prev_team = dplyr::lag(.data$team),
+      same_person = .data$person_identifier ==
+        dplyr::lag(.data$person_identifier, default = ""),
+      prev_season = dplyr::if_else(
+        .data$same_person,
+        dplyr::lag(.data$season),
+        NA
+      ),
+      prev_team = dplyr::if_else(.data$same_person, dplyr::lag(.data$team), NA),
       gap = dplyr::if_else(
         is.na(.data$prev_season),
         NA,
@@ -443,9 +451,9 @@ roster_transfers <- function(roster, team_season, person = NULL) {
         is.na(.data$prev_team),
         NA,
         .data$team != .data$prev_team
-      )
+      ),
+      same_person = NULL
     ) |>
-    dplyr::ungroup() |>
     dplyr::left_join(tiers, by = c("team", "season")) |>
     dplyr::left_join(prior_tiers, by = c("prev_team", "prev_season")) |>
     dplyr::mutate(

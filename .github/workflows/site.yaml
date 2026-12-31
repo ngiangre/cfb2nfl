@@ -20,8 +20,10 @@ permissions:
   pages: write
   id-token: write
 
+# One build per branch at a time; a manual run on a branch measures the build
+# without cancelling main's (or deploying: see the deploy job).
 concurrency:
-  group: pages
+  group: site-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -35,7 +37,7 @@ jobs:
       # its name and a fine-grained token (Contents: read).
       CFB2NFL_DATA_REPO: ${{ vars.CFB2NFL_DATA_REPO }}
       CFB2NFL_DATA_TOKEN: ${{ secrets.CFB2NFL_DATA_TOKEN }}
-      # Vignettes read the pipeline from the project root under altdoc's build.
+      # Vignettes read the pipeline from the project root, not the _quarto/ copy.
       CFB2NFL_ROOT: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v5
@@ -49,12 +51,11 @@ jobs:
 
       # Installs the dependencies in DESCRIPTION but never cfb2nfl itself
       # (decision 0042): vignettes load it from the checkout via pkgload, and
-      # man-page examples are \dontrun{} so altdoc never executes them.
+      # man pages are written from the Rd files and run no examples.
       # piggyback pulls data.
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: |
-            any::altdoc
             any::piggyback
             any::pkgload
             any::duckdb
@@ -102,9 +103,8 @@ jobs:
           path: _targets
           key: targets-${{ runner.os }}-r${{ steps.setup-r.outputs.installed-r-version }}-${{ github.run_id }}
 
-      # Keep Quarto's freeze cache between runs (F30, #274). The committed
-      # _quarto/_freeze/ is stale (CI discards what it writes), so most
-      # pages re-executed. Quarto hashes only a page's source, not the data
+      # Keep Quarto's freeze cache between runs (F30, #274); it is not in git
+      # (decision 0084). Quarto hashes only a page's source, not the data
       # it reads, so the key carries the data release date: a new release
       # starts cold, the same release reuses earlier runs' entries.
       - name: Read the data release date
@@ -120,19 +120,17 @@ jobs:
           restore-keys: |
             freeze-${{ runner.os }}-${{ steps.release.outputs.date }}-
 
-      # Pages whose code reads OTHER files at knit time (reference.qmd reads
-      # function metadata; pipeline.qmd reads the targets store built by the
-      # step above) have that dependency
-      # hidden from Quarto's per-document cache check, so their freeze entries
-      # go stale whenever those inputs change. Bust them so these pages always
-      # re-execute.
-      - name: Bust freeze cache for pages with hidden inputs
-        run: rm -rf _quarto/_freeze/vignettes/reference _quarto/_freeze/vignettes/pipeline
+      # data-raw/build-site.R (decision 0084) executes only the pages whose
+      # freeze entry is stale, four at a time (the runner's cores), always
+      # re-running reference.qmd and pipeline.qmd (their inputs are other
+      # files), then renders the project from the cache and writes the man
+      # pages from the Rd files.
+      - name: Render site (docs/)
+        run: Rscript data-raw/build-site.R --workers=4
 
-      # freeze = TRUE reuses the committed _quarto/_freeze/ cache so CI does not
-      # re-execute vignette code; renders are faster and deterministic (dec 0007).
-      - name: Render site (altdoc -> docs/)
-        run: Rscript -e 'altdoc::render_docs(verbose = TRUE, freeze = TRUE)'
+      # Every page, card and alias URL the site has published still resolves.
+      - name: Check published URLs
+        run: Rscript data-raw/check-urls.R
 
       - name: Save the freeze cache
         if: ${{ always() }}
@@ -149,6 +147,7 @@ jobs:
   # in the same job it ran before the fresh upload was listed ("No artifacts
   # named github-pages", 2026-11-24, three runs). A job boundary waits for it.
   deploy:
+    if: ${{ github.ref == 'refs/heads/main' }}
     needs: build
     runs-on: ubuntu-latest
     environment:

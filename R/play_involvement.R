@@ -431,14 +431,27 @@ build_play_involvement <- function(
       source = "Play text"
     ) |>
     dplyr::anti_join(from_log, by = c("id", "playerId"))
-  dplyr::bind_rows(from_log, from_text) |>
-    dplyr::filter(.data$role != "Touchdown") |>
-    dplyr::summarise(
-      team = dplyr::first(.data$team),
-      source = dplyr::first(.data$source),
-      roles = paste(unique(.data$role), collapse = ", "),
-      .by = c("id", "playerId")
-    ) |>
+  # One row per play and player, in first-appearance order, built by
+  # position: a per-group summarise() over a season's half million
+  # play-players took most of a card's render.
+  rows <- dplyr::bind_rows(from_log, from_text) |>
+    dplyr::filter(.data$role != "Touchdown")
+  key <- paste(rows$id, rows$playerId, sep = "\r")
+  first <- !duplicated(key)
+  group <- match(key, key[first])
+  # Each play-player's distinct roles, in the order they appear.
+  role_first <- !duplicated(paste(key, rows$role, sep = "\r"))
+  roles <- vapply(
+    split(rows$role[role_first], group[role_first]),
+    paste,
+    "",
+    collapse = ", "
+  )
+  # Subsetting `rows` keeps its class, as summarise() did.
+  out <- rows[first, c("id", "playerId", "team", "source")]
+  out$roles <- unname(roles)
+  rownames(out) <- NULL
+  out <- out |>
     dplyr::inner_join(
       dplyr::select(plays, "id", "offense", "ppa"),
       by = "id"
@@ -446,8 +459,12 @@ build_play_involvement <- function(
     dplyr::mutate(
       side = dplyr::if_else(.data$team == .data$offense, "Offense", "Defense"),
       epa_side = dplyr::if_else(.data$side == "Offense", .data$ppa, -.data$ppa)
-    ) |>
-    dplyr::mutate(n_side = dplyr::n(), .by = c("id", "side")) |>
+    )
+  # Players credited on each side of each play.
+  side_key <- paste(out$id, out$side, sep = "\r")
+  side_group <- match(side_key, unique(side_key))
+  out$n_side <- tabulate(side_group)[side_group]
+  out |>
     dplyr::mutate(share = .data$epa_side / .data$n_side) |>
     dplyr::select(-"offense", -"ppa")
 }

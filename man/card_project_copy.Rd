@@ -16,14 +16,15 @@ The temporary project's root directory.
 }
 \description{
 Copies what the card functions read (\verb{R/}, the card registries, the
-dictionaries, the feature list, the card template and one real card) into
+dictionaries, the feature list, the card template and one real card's
+folder) into
 a temporary directory, so an example or test can write thumbnails, start a
 card or edit a card without touching the checkout.
 }
 \examples{
 \dontrun{
 root <- card_project_copy("naive-baseline")
-list.files(file.path(root, "vignettes"))
+list.files(file.path(root, "vignettes"), recursive = TRUE)
 }
 }
 \seealso{
@@ -88,7 +89,6 @@ Other card helpers:
 \code{\link[=game_plays]{game_plays()}},
 \code{\link[=game_running]{game_running()}},
 \code{\link[=game_scrimmage]{game_scrimmage()}},
-\code{\link[=game_spot_at_snap]{game_spot_at_snap()}},
 \code{\link[=game_stat_bar]{game_stat_bar()}},
 \code{\link[=game_stat_bin_label]{game_stat_bin_label()}},
 \code{\link[=game_stat_bins]{game_stat_bins()}},
@@ -101,7 +101,6 @@ Other card helpers:
 \code{\link[=join_transfers]{join_transfers()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=label_text_colour]{label_text_colour()}},
-\code{\link[=last_known]{last_known()}},
 \code{\link[=leaf_palette]{leaf_palette()}},
 \code{\link[=median_arcs]{median_arcs()}},
 \code{\link[=n_kable_without]{n_kable_without()}},
@@ -123,7 +122,6 @@ Other card helpers:
 \code{\link[=r_function_index]{r_function_index()}},
 \code{\link[=realignment_moves]{realignment_moves()}},
 \code{\link[=redshirt_spine]{redshirt_spine()}},
-\code{\link[=reporting_hover]{reporting_hover()}},
 \code{\link[=reporting_outcome_labels]{reporting_outcome_labels()}},
 \code{\link[=reporting_outcome_palette]{reporting_outcome_palette()}},
 \code{\link[=reporting_z_colours]{reporting_z_colours()}},

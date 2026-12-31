@@ -78,9 +78,13 @@ rd_argument_names <- function(rd) {
   trimws(unlist(strsplit(items, ",")))
 }
 
+# Parsed once: the Rd database and each page's example code serve every test
+# below (parsing them per test cost about 10 s of the file's time).
+db <- rd_pages()
+example_code <- lapply(db, rd_example_code)
+
 test_that("every man page has an example", {
-  db <- rd_pages()
-  has_example <- vapply(db, \(rd) length(rd_example_code(rd)) > 0, TRUE)
+  has_example <- lengths(example_code) > 0
   missing <- names(db)[!has_example]
   expect(
     length(missing) == 0,
@@ -89,7 +93,6 @@ test_that("every man page has an example", {
 })
 
 test_that("every man page is fully documented", {
-  db <- rd_pages()
   problems <- character()
   for (page in names(db)) {
     rd <- db[[page]]
@@ -104,7 +107,7 @@ test_that("every man page is fully documented", {
     if (is_function && !has("value")) {
       problems <- c(problems, paste0(page, ": no @return"))
     }
-    wide <- sum(nchar(rd_example_code(rd)) > 100)
+    wide <- sum(nchar(example_code[[page]]) > 100)
     if (wide) {
       problems <- c(
         problems,
@@ -123,7 +126,6 @@ test_that("every man page is fully documented", {
 })
 
 test_that("every example runs without error, offline and without data", {
-  db <- rd_pages()
   # The card examples read the checkout's cards (card_root()); the working
   # directory below is a temporary one.
   withr::local_envvar(
@@ -136,19 +138,17 @@ test_that("every example runs without error, offline and without data", {
   has_bundle <- all(
     c("outcomes", "dimension_organization") %in% fixture_names()
   )
-  withr::local_dir(withr::local_tempdir())
-  ns <- asNamespace("cfb2nfl")
-  timings <- c()
-  failures <- c()
-  for (page in names(db)) {
-    code <- rd_example_code(db[[page]])
-    if (!length(code)) {
-      next
-    }
+  # One page's example, run in a worker: its own directory, so pages that
+  # write files cannot collide, and interactive() FALSE, because examples
+  # guard on it (app_server opens a blocking app). It carries only the
+  # page's code, not this test's environment.
+  run_example <- function(code) {
     started <- proc.time()[["elapsed"]]
-    # Examples guard on interactive() (e.g. app_server opens a blocking app);
-    # run them as CI does, whatever session runs the tests.
-    env <- new.env(parent = ns)
+    dir <- tempfile("example-")
+    dir.create(dir)
+    owd <- setwd(dir)
+    on.exit(setwd(owd))
+    env <- new.env(parent = asNamespace("cfb2nfl"))
     env$interactive <- function() FALSE
     err <- tryCatch(
       {
@@ -164,7 +164,53 @@ test_that("every example runs without error, offline and without data", {
       },
       error = function(e) conditionMessage(e)
     )
-    timings[page] <- proc.time()[["elapsed"]] - started
+    list(err = err, secs = proc.time()[["elapsed"]] - started)
+  }
+  environment(run_example) <- globalenv()
+  pages <- names(db)[lengths(example_code) > 0]
+  # Four worker processes (a GitHub runner's cores) run the pages; each loads
+  # the package the way this session did. Sockets rather than fork(): macOS
+  # cannot fork a process whose font libraries are already initialised. The
+  # workers inherit the environment set above. The first worker builds the
+  # fixture DuckDB while the others load, and all of them share it: every
+  # example opens it read-only. (No example reads the empty one.)
+  workers <- min(4L, parallel::detectCores())
+  root <- normalizePath(test_path("..", ".."))
+  cl <- parallel::makePSOCKcluster(workers)
+  on.exit(parallel::stopCluster(cl), add = TRUE)
+  setup <- function(i, root, dev, bundle) {
+    if (dev) {
+      pkgload::load_all(root, quiet = TRUE)
+    } else {
+      loadNamespace("cfb2nfl")
+    }
+    if (i == 1L && bundle) asNamespace("cfb2nfl")$fixture_duckdb()
+  }
+  share <- function(path) {
+    assign("duckdb", path, envir = asNamespace("cfb2nfl")$fixture_cache)
+    NULL
+  }
+  environment(setup) <- environment(share) <- globalenv()
+  built <- parallel::clusterApply(
+    cl,
+    seq_len(workers),
+    setup,
+    root = root,
+    dev = dir.exists(file.path(root, "R")),
+    bundle = has_bundle
+  )
+  if (has_bundle) {
+    parallel::clusterCall(cl, share, built[[1]])
+  }
+  pass_started <- proc.time()[["elapsed"]]
+  results <- parallel::clusterApplyLB(cl, example_code[pages], run_example)
+  pass_secs <- proc.time()[["elapsed"]] - pass_started
+  names(results) <- pages
+  timings <- vapply(results, \(r) if (is.list(r)) r$secs else NA_real_, 0)
+  failures <- c()
+  for (page in pages) {
+    r <- results[[page]]
+    err <- if (is.list(r)) r$err else paste("the worker failed:", r)
     # CFBD fixtures are built per machine; without them (fork CI) their
     # examples have nothing to read.
     no_cards <- !has_cards &&
@@ -185,9 +231,11 @@ test_that("every example runs without error, offline and without data", {
   slowest <- utils::head(sort(timings, decreasing = TRUE), 5)
   message(
     sprintf(
-      "Examples: %d pages in %.1f s; slowest: ",
+      "Examples: %d pages in %.1f s on %d workers (%.1f s of work); slowest: ",
       length(timings),
-      sum(timings)
+      pass_secs,
+      workers,
+      sum(timings, na.rm = TRUE)
     ),
     paste(sprintf("%s %.2f s", names(slowest), slowest), collapse = ", ")
   )
@@ -195,9 +243,8 @@ test_that("every example runs without error, offline and without data", {
     length(failures) == 0,
     paste(sprintf("%s: %s", names(failures), failures), collapse = "\n")
   )
-  # CI runners run the pass slower than a laptop; keep the budget but leave
-  # headroom (a run of 72 s on a GitHub runner still means nothing regressed).
-  expect_lt(sum(timings), 120)
+  # F30 budget: the file passes in under 30 s; this pass is most of it.
+  expect_lt(pass_secs, 30)
 })
 
 test_that("every function in R/ has a man page", {
@@ -227,7 +274,7 @@ test_that("every function in R/ has a man page", {
       vapply(exprs[is_fn], \(e) deparse(e[[2]]), "")
     }
   ))
-  aliases <- unlist(lapply(rd_pages(), rd_metadata, "alias"))
+  aliases <- unlist(lapply(db, rd_metadata, "alias"))
   missing <- setdiff(defined, aliases)
   expect(
     length(missing) == 0,

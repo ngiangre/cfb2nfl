@@ -64,6 +64,7 @@ boundary_prefixes <- c(
   "render_",
   "run_",
   "new_card",
+  "card_paths",
   "card_thumbnail",
   "card_interactive",
   "fixture_",

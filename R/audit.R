@@ -380,13 +380,13 @@ parity_snapshot <- function(
     full.names = TRUE
   )
   cards <- cards[grepl(
-    "^card-.*/execute-results/html\\.json$",
+    "^cards/[^/]+/index/execute-results/html\\.json$",
     sub(paste0("^", freeze, "/"), "", cards)
   )]
   if (length(cards)) {
     facts$card <- tibble::tibble(
       section = "card",
-      id = basename(dirname(dirname(cards))),
+      id = basename(dirname(dirname(dirname(cards)))),
       value = vapply(
         cards,
         \(f) rlang::hash(jsonlite::read_json(f)$result$markdown),

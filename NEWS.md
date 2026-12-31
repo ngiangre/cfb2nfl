@@ -1,5 +1,25 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Each figure card is a folder, and the site builds only what changed
+  (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30,
+  [decision 0084](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0084-card-folders-and-site-build.md)).
+  A card lives at `vignettes/cards/<id>/index.qmd` beside its `thumb.png` and
+  `thumb.json`; its page moves to `vignettes/cards/<id>/index.html`, and the
+  old `vignettes/card-<id>.html` URL redirects there. `card_path()` and
+  `card_paths()` find cards. altdoc is replaced by `data-raw/build-site.R`,
+  which runs only the pages whose freeze entry is stale, four at a time,
+  renders the rest from the cache, and writes the man pages straight from
+  the Rd files. `data-raw/check-urls.R` checks that every published URL in
+  `site/urls.txt` still resolves (548 URLs), and runs in `site.yaml`. The
+  stale `_quarto/_freeze/` leaves git. Seven builders that cards wait on are
+  vectorised with identical results (`career_endings()`,
+  `never_eligible_entrants()`, `population_leaves()`, `roster_transfers()`,
+  `build_play_involvement()`, `build_postseason_lines()`, `season_arc()`;
+  for example `population_leaves()` 29 s to 0.9 s). `recipes`, `parsnip`,
+  `workflows`, `rsample` and `butcher` move to Suggests, so loading the
+  package no longer loads them. `test-examples.R` runs the examples on four
+  worker processes and parses the man pages once (77 s to about 32 s).
+
 - One model interface: a forecast task says what is predicted, a candidate
   row says how (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274),
   feature F30,

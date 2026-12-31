@@ -41,7 +41,7 @@ layers <- c(
 )
 
 # Title from the \title{} section; internal functions are omitted because
-# altdoc renders no page for them.
+# the site writes no page for them (data-raw/build-site.R).
 fn_meta <- map_dfr(rd_files, function(f) {
   # The metadata reader needs the parsed Rd; on raw lines it returns nothing.
   rd <- tools::parse_Rd(f)

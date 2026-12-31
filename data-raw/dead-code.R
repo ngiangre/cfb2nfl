@@ -52,7 +52,7 @@ ext <- ext[
   file.exists(ext) &
     !dir.exists(ext) &
     grepl("\\.(R|r|qmd|Rmd|yml|yaml|md|ejs|scss|ojs)$", ext) &
-    !grepl("fixtures|_files/|_freeze|card-thumbs|explorer-data|\\.html$", ext)
+    !grepl("fixtures|_files/|_freeze|thumb[.]json|explorer-data|\\.html$", ext)
 ]
 # Data-ish text (csv, json) only if small enough to be a registry
 ext <- ext[file.size(ext) < 300e3]

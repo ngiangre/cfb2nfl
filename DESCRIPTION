@@ -17,7 +17,6 @@ Depends:
     R (>= 4.1)
 Imports: 
     bslib,
-    butcher,
     cli,
     dplyr (>= 1.2.0),
     DT,
@@ -30,12 +29,9 @@ Imports:
     htmlwidgets,
     jsonlite,
     nnet,
-    parsnip,
     purrr,
     querychat,
-    recipes,
     rlang,
-    rsample,
     shiny,
     stats,
     stringr,
@@ -44,11 +40,14 @@ Imports:
     tidyselect,
     utils,
     visNetwork,
-    workflows,
     yaml,
     ggbeeswarm
 Suggests: 
-    altdoc,
+    butcher,
+    parsnip,
+    recipes,
+    rsample,
+    workflows,
     yardstick,
     arrow,
     crew,

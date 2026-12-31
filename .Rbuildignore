@@ -14,11 +14,8 @@
 ^_targets\.R$
 ^_targets$
 ^_quarto\.yml$
-^data$
 ^site$
-^altdoc$
 ^vignettes$
-^docs$
 ^docs$
 ^_site$
 ^_freeze$
@@ -32,7 +29,6 @@
 ^the-beast-2026\.txt$
 ^parity$
 ^\.playwright-mcp$
-^parity$
 ^\$0$
 ^\.lintr$
 ^targets$

@@ -52,7 +52,7 @@ no_violations <- function() {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
+#' card <- card_path("naive-baseline")
 #' fm <- qmd_front_matter(readLines(card))
 #' fm$meta$title
 #' fm$body_start
@@ -163,11 +163,7 @@ check_forecast_specs <- function(
       message = message
     )
   }
-  cards <- list.files(
-    file.path(root, "vignettes"),
-    "^card-.*[.]qmd$",
-    full.names = TRUE
-  )
+  cards <- card_paths(root)
   card_tags <- unlist(lapply(cards, \(f) {
     fm <- qmd_front_matter(readLines(f, warn = FALSE))
     if (is.null(fm)) {
@@ -439,7 +435,7 @@ figure_text <- function(
 
 #' Check one figure card against the mechanical card rules
 #'
-#' Reads a `vignettes/card-<id>.qmd` and reports every rule it breaks: the
+#' Reads a card's `vignettes/cards/<id>/index.qmd` and reports every rule it breaks: the
 #' front matter (a question as the title, the thumbnail path for its id,
 #' searchable alt text, a status, `graduated_to` once graduated), approved
 #' and registered tags, glossary terms, follow-ups linked to a question or a feature, a
@@ -463,7 +459,7 @@ figure_text <- function(
 #' @examples
 #' \dontrun{
 #' root <- card_project_copy("naive-baseline")
-#' card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
+#' card <- card_path("naive-baseline", root = root)
 #' # Only the thumbnail is missing; the copy has no rendered figure.
 #' check_card_style(card, root = root)[c("rule", "message")]
 #' # A title that is not a question breaks a rule.
@@ -481,7 +477,7 @@ check_card_style <- function(
   index = r_function_index(root)
 ) {
   lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
-  id <- sub("^card-(.+)[.]qmd$", "\\1", basename(path))
+  id <- basename(dirname(path))
   fm <- qmd_front_matter(lines)
   if (is.null(fm)) {
     found <- card_violation(
@@ -500,7 +496,7 @@ check_card_style <- function(
     )
   }
   dplyr::bind_rows(no_violations(), found) |>
-    dplyr::mutate(file = basename(path))
+    dplyr::mutate(file = file.path("cards", id, "index.qmd"))
 }
 
 #' One card-rule violation
@@ -534,7 +530,7 @@ card_violation <- function(
 #' Front-matter, tag and follow-up violations of a card
 #'
 #' @param meta Parsed YAML front matter (from [qmd_front_matter()]).
-#' @param id The card id (its file name without `card-` and `.qmd`).
+#' @param id The card id (its folder's name).
 #' @param vocab Card registries ([card_vocabulary()]).
 #' @param features Registered feature ids ([feature_ids()]).
 #' @return Violations as from [card_violation()].
@@ -565,14 +561,10 @@ card_front_matter_violations <- function(meta, id, vocab, features) {
         "`title:` must be the card's question, ending in `?`."
       )
     },
-    if (!identical(meta$image, paste0("card-thumbs/", id, ".png"))) {
+    if (!identical(meta$image, "thumb.png")) {
       card_violation(
         "image",
-        paste0(
-          "`image:` must be `card-thumbs/",
-          id,
-          ".png` (the id is the file name)."
-        )
+        "`image:` must be `thumb.png`, the thumbnail beside the card."
       )
     },
     if (length(strsplit(trimws(alt), "\\s+")[[1]]) < 8L) {
@@ -654,7 +646,7 @@ card_front_matter_violations <- function(meta, id, vocab, features) {
 #' \dontrun{
 #' card_code_violations(
 #'   "x <- 1",
-#'   "card-x.qmd",
+#'   "cards/x/index.qmd",
 #'   "x",
 #'   card_root(),
 #'   NULL,
@@ -693,8 +685,6 @@ card_code_violations <- function(code, path, id, root, release, index) {
     if (has_thumb) {
       card_thumbnail_violation(card_freshness(
         path,
-        id,
-        dir = file.path(root, "vignettes", "card-thumbs"),
         release = release,
         index = index
       ))
@@ -902,7 +892,7 @@ card_has_footer <- function(lines, body) {
 
 #' Check every figure card
 #'
-#' Runs [check_card_style()] over `vignettes/card-*.qmd`, checks that no
+#' Runs [check_card_style()] over every card (`vignettes/cards/*/index.qmd`), checks that no
 #' card recorded in the migration ledger (`inst/cards/migration.yml`) was
 #' renamed or deleted without an `aliases:` entry pointing its old page at a
 #' card, and runs [check_forecast_specs()] over the forecast questions.
@@ -910,21 +900,18 @@ card_has_footer <- function(lines, body) {
 #' @param root The checkout root.
 #' @param release The current data release date, or `NULL`.
 #' @return A tibble, one row per violation across every
-#'   `vignettes/card-*.qmd` (plus any published card that has vanished without
+#'   card (plus any published card that has vanished without
 #'   an alias), with `file`, `line`, `rule`, `severity` and `message`; zero
 #'   rows when every card passes.
 #' @family card helpers
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' check_cards_style(card_root())[c("file", "rule", "severity")]
+#' # A copy holding one card: its only violation is the missing thumbnail.
+#' check_cards_style(card_project_copy("naive-baseline"))[c("file", "rule")]
 #' }
 check_cards_style <- function(root = card_root(), release = NULL) {
-  cards <- list.files(
-    file.path(root, "vignettes"),
-    "^card-.*[.]qmd$",
-    full.names = TRUE
-  )
+  cards <- card_paths(root)
   vocab <- card_vocabulary(root)
   features <- feature_ids(root)
   index <- r_function_index(root)
@@ -942,12 +929,12 @@ check_cards_style <- function(root = card_root(), release = NULL) {
     published <- unique(unlist(lapply(yaml::read_yaml(ledger_path), \(e) {
       e$card
     })))
-    ids <- sub("^card-(.+)[.]qmd$", "\\1", basename(cards))
+    ids <- basename(dirname(cards))
     aliases <- unlist(lapply(cards, \(f) {
       qmd_front_matter(readLines(f, warn = FALSE))$meta$aliases
     }))
     for (p in setdiff(published, ids)) {
-      if (!paste0("card-", p, ".html") %in% aliases) {
+      if (!paste0("../../card-", p, ".html") %in% aliases) {
         out[[length(out) + 1L]] <- tibble::tibble(
           file = "migration.yml",
           line = NA_integer_,
@@ -956,7 +943,7 @@ check_cards_style <- function(root = card_root(), release = NULL) {
           message = paste0(
             "Published card `",
             p,
-            "` is gone; add `aliases: [card-",
+            "` is gone; add `aliases: [../../card-",
             p,
             ".html]` to the card that replaced it."
           )
@@ -970,7 +957,7 @@ check_cards_style <- function(root = card_root(), release = NULL) {
 
 #' Start a new figure card
 #'
-#' Copies `vignettes/_card-template.qmd` to `vignettes/card-<id>.qmd` with the
+#' Copies `vignettes/_card-template.qmd` to `vignettes/cards/<id>/index.qmd` with the
 #' id filled in and `status: sketch`.
 #'
 #' @param id The card id: lowercase words joined by hyphens. It becomes the
@@ -1000,7 +987,7 @@ new_card <- function(
       "A card id is lowercase words joined by hyphens, not {.val {id}}."
     )
   }
-  path <- file.path(root, "vignettes", paste0("card-", id, ".qmd"))
+  path <- card_path(id, root = root)
   if (file.exists(path)) {
     cli::cli_abort("{.path {path}} already exists.")
   }
@@ -1010,6 +997,7 @@ new_card <- function(
   )
   template <- gsub("{{id}}", id, template, fixed = TRUE)
   template <- gsub("{{question}}", question, template, fixed = TRUE)
+  dir.create(dirname(path), recursive = TRUE)
   writeLines(template, path)
   cli::cli_alert_success("Created {.path {path}}.")
   invisible(path)
@@ -1031,7 +1019,7 @@ new_card <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
+#' card <- card_path("naive-baseline")
 #' # The footer dates the data release, so it needs the downloaded data/ stamp.
 #' if (file.exists(file.path(card_root(), "data", ".release-date"))) {
 #'   cat(card_footer(card))
@@ -1042,7 +1030,7 @@ card_footer <- function(card = card_source(root = root), root = card_root()) {
   vocab <- card_vocabulary(root)
   wall_link <- function(tag) {
     paste0(
-      "investigations.html#category=",
+      "../../investigations.html#category=",
       utils::URLencode(tag, reserved = TRUE)
     )
   }
@@ -1088,7 +1076,13 @@ card_footer <- function(card = card_source(root = root), root = card_root()) {
     out <- c(
       out,
       "",
-      paste0("Graduated to [", meta$graduated_to, "](", meta$graduated_to, ").")
+      paste0(
+        "Graduated to [",
+        meta$graduated_to,
+        "](../../",
+        meta$graduated_to,
+        ")."
+      )
     )
   }
   paste(out, collapse = "\n")

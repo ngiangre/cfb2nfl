@@ -573,25 +573,32 @@ build_postseason_lines <- function(
     dplyr::semi_join(covered, by = c("season", "gameId", "team")) |>
     dplyr::distinct(.data$playerId, .data$season, .data$team) |>
     dplyr::mutate(post_line = TRUE)
-  regular <- pg |>
+  reg <- pg |>
     dplyr::filter(
       .data$seasonType == "regular",
       .data$season >= defense_from |
         !is.na(.data$pass_att) |
         !is.na(.data$rush_car) |
         !is.na(.data$rec)
-    ) |>
-    dplyr::summarise(
-      regular_games = dplyr::n_distinct(.data$gameId),
-      conference = dplyr::first(.data$team_conference),
-      .by = c("playerId", "season", "team")
-    ) |>
-    dplyr::slice_max(
-      .data$regular_games,
-      n = 1,
-      with_ties = FALSE,
-      by = c("playerId", "season")
     )
+  # Each player-season-team's regular-season games, then the team he played
+  # most for (the first on a tie), by position rather than a per-group
+  # summarise() and slice_max() (about 15 s on the full table).
+  team_key <- paste(reg$playerId, reg$season, reg$team, sep = "\r")
+  first_row <- !duplicated(team_key)
+  team_group <- match(team_key, team_key[first_row])
+  # Subsetting `reg` keeps its class, as summarise() did.
+  per_team <- reg[first_row, c("playerId", "season", "team")]
+  per_team$regular_games <- tabulate(
+    team_group[!duplicated(paste(team_key, reg$gameId, sep = "\r"))],
+    nbins = sum(first_row)
+  )
+  per_team$conference <- reg$team_conference[first_row]
+  season_key <- paste(per_team$playerId, per_team$season, sep = "\r")
+  season_group <- match(season_key, unique(season_key))
+  top <- order(season_group, -per_team$regular_games, method = "radix")
+  regular <- per_team[top[!duplicated(season_group[top])], ]
+  rownames(regular) <- NULL
   finals <- outcomes |>
     dplyr::filter(
       .data$season == .data$last_season,

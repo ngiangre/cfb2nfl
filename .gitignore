@@ -24,6 +24,7 @@
 # produced vignettes
 vignettes/*.html
 vignettes/*.pdf
+vignettes/cards/*/*.html
 
 # OAuth2 token, see https://github.com/hadley/httr/releases/tag/v0.3
 .httr-oauth
@@ -63,13 +64,9 @@ rsconnect/
 /_site/
 _freeze/
 altdoc/freeze.rds
-# Ignore _quarto's contents, not the dir itself: git cannot re-include a path
-# under an ignored directory, so `_quarto/` + `!_quarto/_freeze/` silently
-# dropped every new freeze file (e.g. the visNetwork site_libs).
-/_quarto/*
-!/_quarto/_freeze/
-# Re-executed in CI every build (site.yaml busts it), so never commit it.
-/_quarto/_freeze/vignettes/investigations/
+# altdoc's render copy. Its freeze cache lives in the CI cache (site.yaml),
+# keyed on the data release, never in git (decision 0084).
+/_quarto/
 .Rprofile
 
 *_files/shiny_bookmarks/

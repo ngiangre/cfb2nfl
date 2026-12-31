@@ -398,26 +398,6 @@ game_bands <- function(epa, threshold = 1.5) {
     )
 }
 
-#' Last non-missing value
-#'
-#' The score a drive ends with is the last score its plays record; a play
-#' with no score recorded does not erase it.
-#'
-#' @param x A vector.
-#' @return A single value: the last non-missing element of `x`, or `NA` when
-#'   there is none.
-#' @family card helpers
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' last_known(c(0L, 7L, NA))
-#' last_known(c(NA, NA))
-#' }
-last_known <- function(x) {
-  x <- x[!is.na(x)]
-  if (length(x)) x[[length(x)]] else NA_real_
-}
-
 #' One row per drive, with its outcome and points
 #'
 #' The possession team is the offense of most of the drive's scrimmage plays
@@ -550,33 +530,6 @@ game_drives <- function(epa, plays, home_team, away_team) {
     )
 }
 
-#' Play types spotted at the line of scrimmage
-#'
-#' Punts, kicks, penalties and turnovers end a drive where the ball was
-#' snapped, not where it was carried, so [game_drive_arrows()] places their
-#' end at the snap.
-#' @return A character vector of `playType` values.
-#' @family card helpers
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' game_spot_at_snap()
-#' }
-game_spot_at_snap <- function() {
-  c(
-    "Punt",
-    "Punt Return",
-    "Field Goal Good",
-    "Field Goal Missed",
-    "Blocked Field Goal",
-    "Penalty",
-    "Pass Interception Return",
-    "Fumble Recovery (Opponent)",
-    "Interception Return Touchdown",
-    "Fumble Return Touchdown"
-  )
-}
-
 #' Where each drive starts and ends on the field
 #'
 #' Punts, kicks and turnovers end at the line of scrimmage (a turnover's yards
@@ -626,6 +579,20 @@ game_drive_arrows <- function(drives, plays, home_team) {
       "yardsGained"
     )
   )
+  # Punts, kicks, penalties and turnovers end a drive where the ball was
+  # snapped, not where it was carried.
+  spot_at_snap <- c(
+    "Punt",
+    "Punt Return",
+    "Field Goal Good",
+    "Field Goal Missed",
+    "Blocked Field Goal",
+    "Penalty",
+    "Pass Interception Return",
+    "Fumble Recovery (Opponent)",
+    "Interception Return Touchdown",
+    "Fumble Return Touchdown"
+  )
   geo <- plays |>
     dplyr::inner_join(
       dplyr::select(drives, "driveId", poss = "offense"),
@@ -642,14 +609,15 @@ game_drive_arrows <- function(drives, plays, home_team) {
       spot = dplyr::case_when(
         .data$yardsToGoal == 0 ~ NA_real_,
         .data$playType %in% game_off_td() ~ 0,
-        .data$playType %in% game_spot_at_snap() ~ .data$yardsToGoal,
+        .data$playType %in% spot_at_snap ~ .data$yardsToGoal,
         .default = pmax(.data$yardsToGoal - .data$yardsGained, 1)
       )
     ) |>
     dplyr::summarise(
       t0 = dplyr::first(.data$t),
       t1 = dplyr::last(.data$t),
-      end_ytg = last_known(.data$spot),
+      # The last spot recorded: a play with no spot does not erase it.
+      end_ytg = dplyr::last(.data$spot, na_rm = TRUE),
       .by = "driveId"
     )
   drives |>

@@ -13,19 +13,20 @@ check_cards_style(root = card_root(), release = NULL)
 }
 \value{
 A tibble, one row per violation across every
-\verb{vignettes/card-*.qmd} (plus any published card that has vanished without
+card (plus any published card that has vanished without
 an alias), with \code{file}, \code{line}, \code{rule}, \code{severity} and \code{message}; zero
 rows when every card passes.
 }
 \description{
-Runs \code{\link[=check_card_style]{check_card_style()}} over \verb{vignettes/card-*.qmd}, checks that no
+Runs \code{\link[=check_card_style]{check_card_style()}} over every card (\verb{vignettes/cards/*/index.qmd}), checks that no
 card recorded in the migration ledger (\code{inst/cards/migration.yml}) was
 renamed or deleted without an \verb{aliases:} entry pointing its old page at a
 card, and runs \code{\link[=check_forecast_specs]{check_forecast_specs()}} over the forecast questions.
 }
 \examples{
 \dontrun{
-check_cards_style(card_root())[c("file", "rule", "severity")]
+# A copy holding one card: its only violation is the missing thumbnail.
+check_cards_style(card_project_copy("naive-baseline"))[c("file", "rule")]
 }
 }
 \seealso{
@@ -90,7 +91,6 @@ Other card helpers:
 \code{\link[=game_plays]{game_plays()}},
 \code{\link[=game_running]{game_running()}},
 \code{\link[=game_scrimmage]{game_scrimmage()}},
-\code{\link[=game_spot_at_snap]{game_spot_at_snap()}},
 \code{\link[=game_stat_bar]{game_stat_bar()}},
 \code{\link[=game_stat_bin_label]{game_stat_bin_label()}},
 \code{\link[=game_stat_bins]{game_stat_bins()}},
@@ -103,7 +103,6 @@ Other card helpers:
 \code{\link[=join_transfers]{join_transfers()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=label_text_colour]{label_text_colour()}},
-\code{\link[=last_known]{last_known()}},
 \code{\link[=leaf_palette]{leaf_palette()}},
 \code{\link[=median_arcs]{median_arcs()}},
 \code{\link[=n_kable_without]{n_kable_without()}},
@@ -125,7 +124,6 @@ Other card helpers:
 \code{\link[=r_function_index]{r_function_index()}},
 \code{\link[=realignment_moves]{realignment_moves()}},
 \code{\link[=redshirt_spine]{redshirt_spine()}},
-\code{\link[=reporting_hover]{reporting_hover()}},
 \code{\link[=reporting_outcome_labels]{reporting_outcome_labels()}},
 \code{\link[=reporting_outcome_palette]{reporting_outcome_palette()}},
 \code{\link[=reporting_z_colours]{reporting_z_colours()}},
