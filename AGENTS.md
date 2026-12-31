@@ -434,10 +434,9 @@ all of it. Years 2010–2026.
   model stage (`model.R`, `candidates.R`, `rates.R`), contracts (`contracts.R`), audit
   (`audit.R`), data assets (`duckdb.R`, `lazy.R`, `semantic_views.R`), explorer assets
   (`explorer*.R`, `semantic_map.R`), card helpers (`card.R`, `card_style.R`, `cards_*.R`,
-  `draft_cards.R`, `endings_cards.R`), app modules (`app_*.R`, `mod_*.R`,
-  `run_app.R`, `disable_autoreload.R`, `erd.R`), shared helpers
+  `draft_cards.R`, `endings_cards.R`), shared helpers
   (`seasons.R`, `release.R`, `position.R`, `format.R`, `viz.R`,
-  `examples.R`), developer
+  `examples.R`, `paths.R`), developer
   tools (`feature_tasks.R`, `verify_wikipedia_ratings.R`). A
   function's layer is what it does, not who calls it: an on-the-fly builder
   a card calls lives in its stage's file. Names keep their **stage verb**
@@ -507,8 +506,10 @@ all of it. Years 2010–2026.
   `root <- Sys.getenv("CFB2NFL_ROOT")`, falling back to `pkgload::pkg_path()`,
   then `knitr::opts_knit$set(root.dir = root)` and
   `pkgload::load_all(root, quiet = TRUE)`. `tar_make()` sources `R/` via
-  `tar_source()`, and `app_sys()` reads `inst/` from the checkout first, so a
-  stale installed copy can never shadow the dictionaries. **Examples stay
+  `tar_source()`, and `app_sys()` (`R/paths.R`) reads `inst/` from the
+  checkout first, so a stale installed copy can never shadow the
+  dictionaries. There is no Shiny app (retired, decision 0086); the name
+  `app_sys` stays because card thumbnails hash its body. **Examples stay
   `\dontrun{}`-wrapped** (decision 0055) so R CMD check skips them; the man
   pages show them unexecuted. Don't use `@examplesIf`. Offline-impossible examples put an
   `if (<guard>)` with a one-line reason inside the `\dontrun{}`. Examples

@@ -69,7 +69,7 @@ GitHub issues carry one label per goal or constraint they serve:
   Explorer covers the season in progress; jargon does not leak onto fan
   pages.
 - **Not this goal:** rewriting the technical pages for fans (they serve P2);
-  the querychat app (deferred, 2026-11-22).
+  the querychat app (retired with the Shiny app, 2026-12-31, decision 0086).
 
 ## G4 · Follow players into the NFL
 

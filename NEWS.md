@@ -1,5 +1,13 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- The Shiny data browser is gone
+  ([decision 0086](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0086-retire-shiny-app.md)).
+  Its Posit Connect Cloud deployment was deleted, so `app.R`, `run_app()`,
+  the table browser, ERD and querychat modules and their helpers are
+  removed with no aliases. `bslib`, `DT`, `ellmer`, `golem`, `querychat`
+  and `shiny` are no longer dependencies; `htmltools` and `visNetwork` move
+  to Suggests. `app_sys()` stays, now in `R/paths.R`.
+
 - Compute functions no longer read files themselves (issue
   [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30,
   [decision 0085](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0085-function-count-criterion.md)).

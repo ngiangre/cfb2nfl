@@ -9,20 +9,13 @@ Description: Tools and data pipelines for studying what shapes a college
     the College Football Data (CFBD) API and pursues both explanatory and
     predictive modeling.
 License: MIT + file LICENSE
-Remotes:
-    posit-dev/querychat/pkg-r
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: 
     R (>= 4.1)
 Imports: 
-    bslib,
     cli,
     dplyr (>= 1.2.0),
-    DT,
-    ellmer,
-    htmltools,
-    golem,
     DBI,
     dbplyr,
     duckdb,
@@ -30,15 +23,12 @@ Imports:
     jsonlite,
     nnet,
     purrr,
-    querychat,
     rlang,
-    shiny,
     stats,
     stringr,
     tibble,
     tidyr,
     utils,
-    visNetwork,
     yaml,
     ggbeeswarm
 Suggests: 
@@ -56,6 +46,7 @@ Suggests:
     ggiraph,
     ggpath,
     ggplot2,
+    htmltools,
     ggtext,
     httr2,
     knitr,
@@ -74,6 +65,7 @@ Suggests:
     testthat (>= 3.0.0),
     thematic,
     tidyselect,
+    visNetwork,
     withr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1

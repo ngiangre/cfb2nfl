@@ -127,7 +127,7 @@ test_that("every man page is fully documented", {
 
 # One page's example, run in a worker: its own directory, so pages that
 # write files cannot collide, and interactive() FALSE, because examples guard
-# on it (app_server opens a blocking app). Its environment is the global one
+# on it (live CFBD calls, interactive viewers). Its environment is the global one
 # so the worker receives only the page's code.
 run_example <- function(code) {
   started <- proc.time()[["elapsed"]]

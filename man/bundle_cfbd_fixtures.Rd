@@ -49,6 +49,7 @@ if (nzchar(Sys.getenv("CFB2NFL_DATA_REPO"))) {
 Other shared helpers:
 \code{\link[=add_position_group]{add_position_group()}},
 \code{\link[=and_join]{and_join()}},
+\code{\link[=app_sys]{app_sys()}},
 \code{\link[=card_caption]{card_caption()}},
 \code{\link[=check_columns]{check_columns()}},
 \code{\link[=check_connection]{check_connection()}},

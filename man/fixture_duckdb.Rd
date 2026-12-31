@@ -15,8 +15,7 @@ The path to the DuckDB file.
 }
 \description{
 The published bundle's tables, built from the fixtures with
-\code{\link[=build_duckdb]{build_duckdb()}} (plus the wide \code{player_season_stats} the app opens first
-and the semantic views), in a temporary file written once per session.
+\code{\link[=build_duckdb]{build_duckdb()}} (plus the semantic views), in a temporary file written once per session.
 Read it where an example or test needs a connection. Without the CFBD
 fixtures it holds only the nflverse ones.
 }
@@ -31,6 +30,7 @@ DBI::dbDisconnect(con, shutdown = TRUE)
 Other shared helpers:
 \code{\link[=add_position_group]{add_position_group()}},
 \code{\link[=and_join]{and_join()}},
+\code{\link[=app_sys]{app_sys()}},
 \code{\link[=bundle_cfbd_fixtures]{bundle_cfbd_fixtures()}},
 \code{\link[=card_caption]{card_caption()}},
 \code{\link[=check_columns]{check_columns()}},

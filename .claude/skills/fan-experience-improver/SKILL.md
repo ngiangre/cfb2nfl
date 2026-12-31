@@ -38,7 +38,6 @@ through the plumbing.
 - `vignettes/about.qmd`, `vignettes/analysis.qmd`, `vignettes/explorer.qmd`
   (the interactive explorer)
 - Fan-facing copy in `altdoc/quarto_website.yml` (nav labels, ordering)
-- The `querychat` companion app copy/prompts (VISION §7), when it exists
 
 **Protect — do not dumb down or restructure internals:**
 
@@ -75,7 +74,7 @@ fan page and is yours.
    "what question does this help you answer?"
 3. **Findability: question → data → answer.** A fan should reach a chart or
    number from a curiosity in a click or two. Check nav paths and cross-links.
-4. **Posing new questions.** Explore (and later querychat) is the fan's sandbox —
+4. **Posing new questions.** Explore is the fan's sandbox —
    it should *invite interaction and self-service*, not just demo chart types.
 5. **Audience routing.** Fans start Home → About → Explore/Analysis; coders get
    Data → Pipeline → Reference. Don't cross the streams.

@@ -3,7 +3,7 @@
 # Run from the repo root:  Rscript data-raw/dead-code.R
 #
 # Roots: every word in the top-level non-function code of R/, and every word
-# in _targets.R, app.R, targets/, vignettes/, data-raw/, inst/ (not
+# in _targets.R, targets/, vignettes/, data-raw/, inst/ (not
 # fixtures), site/, .github/, .claude/ (the edit hook) and parity/. Edges: a function references every word in its body
 # (symbols and string constants). Candidate = unreachable from the roots.
 # Tests are not roots. Loose word matching errs toward keeping.
@@ -39,7 +39,6 @@ for (f in files) {
 
 ext <- c(
   "_targets.R",
-  "app.R",
   list.files(
     c(
       "targets",

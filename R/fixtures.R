@@ -44,8 +44,7 @@ fixture_names <- function() {
 #' A DuckDB of the fixtures
 #'
 #' The published bundle's tables, built from the fixtures with
-#' [build_duckdb()] (plus the wide `player_season_stats` the app opens first
-#' and the semantic views), in a temporary file written once per session.
+#' [build_duckdb()] (plus the semantic views), in a temporary file written once per session.
 #' Read it where an example or test needs a connection. Without the CFBD
 #' fixtures it holds only the nflverse ones.
 #'
@@ -99,9 +98,6 @@ fixture_duckdb <- function(empty = FALSE) {
       if (full) intersect(bundle, have) else have
     )
     if (full) {
-      tables$player_season_stats <- build_player_season_stats(
-        tables$statistic_player_season
-      )
       tables$fact_organization_membership <-
         build_fact_organization_membership(
           tables$dimension_organization,

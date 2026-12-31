@@ -296,7 +296,6 @@ man/reused_ids.html
 man/roster_transfers.html
 man/rostered_one_team.html
 man/route_incidence.html
-man/run_app.html
 man/running_cast.html
 man/scale_color_team.html
 man/scale_colour_position.html

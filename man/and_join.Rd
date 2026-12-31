@@ -24,6 +24,7 @@ and_join(c("Alabama", "LSU"))
 \seealso{
 Other shared helpers:
 \code{\link[=add_position_group]{add_position_group()}},
+\code{\link[=app_sys]{app_sys()}},
 \code{\link[=bundle_cfbd_fixtures]{bundle_cfbd_fixtures()}},
 \code{\link[=card_caption]{card_caption()}},
 \code{\link[=check_columns]{check_columns()}},

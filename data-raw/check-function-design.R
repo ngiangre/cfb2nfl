@@ -13,7 +13,7 @@
 #   zero_rows   some test of the function passes zero rows; only for a first
 #               argument that is a table (see "what the first argument is").
 #
-# Boundary functions (the read/write/ingest layer, the Shiny app, the
+# Boundary functions (the read/write/ingest layer, the path resolver, the
 # refresh/release tooling) may do I/O by design: they are the I/O the rules
 # push compute code away from. They are found by name prefix and by file, and
 # any other exemption is a row of inst/design-exemptions.csv (function, rule,
@@ -73,16 +73,10 @@ boundary_prefixes <- c(
   "data_repo",
   "data_token",
   "card_root",
-  "app_",
-  "mod_"
+  "app_sys"
 )
 boundary_files <- c(
-  "app_config.R",
-  "app_data.R",
-  "app_server.R",
-  "app_ui.R",
-  "run_app.R",
-  "disable_autoreload.R",
+  "paths.R",
   "ingest.R",
   "refresh.R",
   "release.R",
@@ -92,7 +86,7 @@ boundary_files <- c(
   "feature_tasks.R",
   "verify_wikipedia_ratings.R"
 ) |>
-  c(list.files("R", pattern = "^(mod_|explorer).*\\.R$"))
+  c(list.files("R", pattern = "^explorer.*\\.R$"))
 
 banned <- list(
   no_env = c("Sys.getenv", "Sys.setenv", "tar_read", "tar_load", "tar_target"),

@@ -1,14 +1,14 @@
-# App configuration helpers, following the golem convention (cf. golem's
-# shinyexample R/app_config.R). `app_sys()` resolves files under `inst/`.
+# Path helpers. `app_sys()` resolves files under `inst/` (the name predates
+# the retired Shiny app; it is kept because card thumbnails hash its body).
 
-#' Access files in the current app
+#' Access files under `inst/`
 #'
 #' @param ... character vectors, specifying subdirectory and file(s)
-#' within your package. The default, none, returns the root of the app.
+#' within `inst/`. The default, none, returns the root.
 #' @return A single path: `<working directory>/inst/...` when that exists
 #'   (running from the project root), otherwise `system.file(..., package =
 #'   "cfb2nfl")`; `""` when neither has the file.
-#' @family app modules
+#' @family shared helpers
 #' @keywords internal
 #' @examples
 #' \dontrun{
