@@ -11,8 +11,9 @@ read_card_vocabulary(root)
 }
 \value{
 A list: \code{tags} and \code{question_tags} (character vectors),
-\code{questions} (the parsed question entries) and \code{terms} (the parsed
-glossary, named by term).
+\code{questions} (the parsed question entries), \code{terms} (the parsed
+glossary, named by term) and \code{label_dicts} (each forecast question's
+label dict, parsed, named by its path; \code{NULL} when missing).
 }
 \description{
 The approved tags (\code{Facet: value} from \code{inst/cards/tags.yml}, plus

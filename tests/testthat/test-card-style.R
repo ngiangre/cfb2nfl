@@ -197,8 +197,28 @@ test_that("a forecast question needs all six parts, a dict column and a card", {
 
   root <- local_card_root()
   write_forecast_fixture(root)
+  file.remove(file.path(root, "inst", "dict", "outcomes.yml"))
+  msgs <- check_forecast_specs(root)$message
+  expect_true(any(grepl("is missing", msgs, fixed = TRUE)))
+
+  root <- local_card_root()
+  write_forecast_fixture(root)
   write_good_card(root)
   expect_true("forecast_card" %in% check_forecast_specs(root)$rule)
+})
+
+test_that("the style check runs from the three files post-style sources", {
+  skip_if_not_installed("ggplot2")
+  skip_without_checkout()
+  root <- local_card_root()
+  write_forecast_fixture(root)
+  # post-style.yaml sources only these files, with no package loaded.
+  env <- new.env(parent = baseenv())
+  for (f in c("format.R", "card.R", "card_style.R")) {
+    sys.source(test_path("..", "..", "R", f), envir = env)
+  }
+  bad <- env$check_cards_style(root = root)
+  expect_equal(sum(bad$severity == "error"), 0L, info = paste(bad$message))
 })
 
 test_that("function hashes ignore comments and layout but not code", {

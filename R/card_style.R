@@ -76,8 +76,9 @@ qmd_front_matter <- function(lines) {
 #'
 #' @param root The project root.
 #' @return A list: `tags` and `question_tags` (character vectors),
-#'   `questions` (the parsed question entries) and `terms` (the parsed
-#'   glossary, named by term).
+#'   `questions` (the parsed question entries), `terms` (the parsed
+#'   glossary, named by term) and `label_dicts` (each forecast question's
+#'   label dict, parsed, named by its path; `NULL` when missing).
 #' @family card helpers
 #' @keywords internal
 #' @examples
@@ -95,11 +96,24 @@ read_card_vocabulary <- function(root) {
     "questions.yml"
   ))
   terms_path <- file.path(root, "inst", "cards", "terms.yml")
+  # The dicts the forecast questions name for their outcome's label.
+  labels <- unique(unlist(lapply(questions, \(q) q$outcome$label)))
   list(
     tags = unlist(lapply(names(facets), \(f) paste0(f, ": ", facets[[f]]))),
     questions = questions,
     question_tags = paste0("Question: ", vapply(questions, \(q) q$tag, "")),
-    terms = if (file.exists(terms_path)) yaml::read_yaml(terms_path) else list()
+    terms = if (file.exists(terms_path)) {
+      yaml::read_yaml(terms_path)
+    } else {
+      list()
+    },
+    label_dicts = stats::setNames(
+      lapply(labels, \(l) {
+        path <- file.path(root, l)
+        if (file.exists(path)) yaml::read_yaml(path) else NULL
+      }),
+      labels
+    )
   )
 }
 
@@ -197,13 +211,7 @@ check_forecast_specs <- function(
         )
       )
     } else {
-      dict <- tryCatch(
-        read_dict(
-          sub("[.]yml$", "", basename(label)),
-          file.path(root, dirname(label))
-        ),
-        error = \(e) NULL
-      )
+      dict <- vocab$label_dicts[[label]]
       cols <- vapply(dict$columns %||% list(), \(c) c$name %||% "", "")
       if (is.null(dict)) {
         flag(
