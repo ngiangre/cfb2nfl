@@ -210,6 +210,7 @@ test_that("card_label_wrap breaks long figure titles to fit the thumbnail", {
 })
 
 test_that("a card project copy holds one real card and passes all but the thumbnail rule", {
+  local_checkout_root()
   root <- card_project_copy("naive-baseline")
   card <- card_path("naive-baseline", root = root)
   expect_true(file.exists(card))
