@@ -42,7 +42,7 @@ mk_play_types <- function() {
       text = c("Kickoff", "Rush", "Uncategorized"),
       abbreviation = c("K", "RUSH", NA)
     ),
-    source_specs()[["play_types"]]
+    read_source_specs()[["play_types"]]
   )
 }
 
@@ -52,7 +52,7 @@ mk_play_stat_types <- function() {
       id = c(7L, 6L),
       name = c("Rush", "Tackle")
     ),
-    source_specs()[["play_stat_types"]]
+    read_source_specs()[["play_stat_types"]]
   )
 }
 

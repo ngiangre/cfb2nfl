@@ -868,3 +868,42 @@ test_that("strong_bridge_flag needs several athlete ids on one strong root", {
     c(TRUE, TRUE, FALSE, FALSE, FALSE, FALSE)
   )
 })
+
+test_that("identifier_edges and identifier_name_sources keep their columns on zero rows", {
+  skip_if_not("outcomes" %in% fixture_names(), "CFBD fixtures not built")
+  tables <- list(
+    roster = load_fixture("roster"),
+    picks = load_fixture("picks"),
+    nfl_draft_picks = load_fixture("nfl_draft_picks")
+  )
+  none <- lapply(tables, \(x) x[0, ])
+  edges <- identifier_edges(tables)
+  expect_identical(
+    names(suppressWarnings(identifier_edges(none))),
+    names(edges)
+  )
+  expect_identical(nrow(suppressWarnings(identifier_edges(none))), 0L)
+  names_src <- identifier_name_sources(tables)
+  expect_identical(
+    names(suppressWarnings(identifier_name_sources(none))),
+    names(names_src)
+  )
+})
+
+test_that("identifier_nodes and build_dimension_person keep their columns on zero rows", {
+  tables <- toy_tables()
+  empty_tables <- lapply(tables, \(x) x[0, ])
+  full_nodes <- identifier_nodes(tables)
+  empty_nodes <- identifier_nodes(empty_tables)
+  expect_identical(nrow(empty_nodes), 0L)
+  expect_identical(names(empty_nodes), names(full_nodes))
+
+  identifier <- build_dimension_identifier(
+    tables,
+    transfer_links = toy_transfers()
+  )
+  full <- build_dimension_person(identifier, tables)
+  empty <- build_dimension_person(identifier[0, ], empty_tables)
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

@@ -6,7 +6,7 @@ good_card_lines <- function(id = "demo") {
   c(
     "---",
     'title: "Which positions are drafted most?"',
-    paste0("image: card-thumbs/", id, ".png"),
+    "image: thumb.png",
     'image-alt: "Bar chart of NFL draft picks by position since 2013, wide receivers first."',
     'categories: ["Topic: Draft outcomes", "Position: All positions", "Question: Draft chance by position"]',
     "status: sketch",
@@ -44,7 +44,7 @@ good_card_lines <- function(id = "demo") {
 
 local_card_root <- function(env = parent.frame()) {
   root <- withr::local_tempdir(.local_envir = env)
-  dir.create(file.path(root, "vignettes"))
+  dir.create(file.path(root, "vignettes", "cards"), recursive = TRUE)
   dir.create(file.path(root, "inst", "cards"), recursive = TRUE)
   dir.create(file.path(root, "product"))
   dir.create(file.path(root, "R"))
@@ -93,7 +93,8 @@ write_good_card <- function(
   id = "demo",
   thumb = TRUE
 ) {
-  path <- file.path(root, "vignettes", paste0("card-", id, ".qmd"))
+  path <- card_path(id, root = root)
+  dir.create(dirname(path), showWarnings = FALSE)
   writeLines(lines, path)
   if (thumb) {
     card_thumbnail(
@@ -101,7 +102,6 @@ write_good_card <- function(
       id,
       card = path,
       release = as.Date("2026-11-25"),
-      dir = file.path(root, "vignettes", "card-thumbs"),
       root = root
     )
   }
@@ -197,8 +197,29 @@ test_that("a forecast question needs all six parts, a dict column and a card", {
 
   root <- local_card_root()
   write_forecast_fixture(root)
+  file.remove(file.path(root, "inst", "dict", "outcomes.yml"))
+  msgs <- check_forecast_specs(root)$message
+  expect_true(any(grepl("is missing", msgs, fixed = TRUE)))
+
+  root <- local_card_root()
+  write_forecast_fixture(root)
   write_good_card(root)
   expect_true("forecast_card" %in% check_forecast_specs(root)$rule)
+})
+
+test_that("the style check runs from the three files post-style sources", {
+  skip_if_not_installed("ggplot2")
+  r_dir <- test_path("..", "..", "R")
+  skip_if_not(dir.exists(r_dir), "R/ sources not in this build")
+  root <- local_card_root()
+  write_forecast_fixture(root)
+  # post-style.yaml sources only these files, with no package loaded.
+  env <- new.env(parent = baseenv())
+  for (f in c("format.R", "card.R", "card_style.R")) {
+    sys.source(file.path(r_dir, f), envir = env)
+  }
+  bad <- env$check_cards_style(root = root)
+  expect_equal(sum(bad$severity == "error"), 0L, info = paste(bad$message))
 })
 
 test_that("function hashes ignore comments and layout but not code", {
@@ -244,7 +265,7 @@ test_that("front matter rules catch a missing question, image, alt text and stat
   expect_true("title" %in% card_rules(root, p))
   p <- write_good_card(
     root,
-    edit_lines(lines, "card-thumbs/demo", "card-thumbs/other")
+    edit_lines(lines, "image: thumb.png", "image: card-thumbs/demo.png")
   )
   expect_true("image" %in% card_rules(root, p))
   p <- write_good_card(root, edit_lines(lines, '"Bar chart.*"', '"A chart."'))
@@ -554,7 +575,11 @@ test_that("a published card cannot be renamed or deleted without an alias", {
   bad <- check_cards_style(root = root)
   expect_true("published_card" %in% bad$rule)
 
-  lines <- append(good_card_lines(), "aliases: [card-gone.html]", after = 1)
+  lines <- append(
+    good_card_lines(),
+    "aliases: [../../card-gone.html]",
+    after = 1
+  )
   write_good_card(root, lines)
   bad <- check_cards_style(root = root)
   expect_false("published_card" %in% bad$rule)
@@ -566,16 +591,17 @@ test_that("new_card scaffolds a sketch card from the template", {
     c(
       "---",
       'title: "{{question}}"',
-      "image: card-thumbs/{{id}}.png",
+      "image: thumb.png",
       "status: sketch",
-      "---"
+      "---",
+      'card_thumbnail(p, "{{id}}")'
     ),
     file.path(root, "vignettes", "_card-template.qmd")
   )
   path <- new_card("transfer-rate", root = root)
-  expect_equal(path, file.path(root, "vignettes", "card-transfer-rate.qmd"))
+  expect_equal(path, card_path("transfer-rate", root = root))
   expect_true(any(grepl(
-    "card-thumbs/transfer-rate.png",
+    "\"transfer-rate\"",
     readLines(path),
     fixed = TRUE
   )))
@@ -651,12 +677,7 @@ test_that("every package a card calls is declared in DESCRIPTION", {
     unlist(strsplit(paste(d, collapse = ","), ","))
   ))
   base_pkgs <- rownames(installed.packages(priority = "base"))
-  cards <- list.files(
-    file.path(root, "vignettes"),
-    "^card-.*[.]qmd$",
-    full.names = TRUE
-  )
-  code <- unlist(lapply(cards, card_code))
+  code <- unlist(lapply(card_paths(root), card_code))
   code <- sub("#.*$", "", code)
   used <- c(
     unlist(regmatches(

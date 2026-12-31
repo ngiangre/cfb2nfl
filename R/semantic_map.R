@@ -5,26 +5,6 @@
 
 # Read the semantic model YAML into flat tibbles, validating as it goes.
 
-#' Resolve a file under inst/ontology
-#'
-#' @param ... Path segments under `inst/ontology/`.
-#'
-#' @return A file path that exists, or the `system.file` result (possibly "")
-#'   when neither the checkout nor an installed package has it.
-#' @family explorer assets
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' ontology_file("model.yml")
-#' }
-ontology_file <- function(...) {
-  p <- file.path(getwd(), "inst", "ontology", ...)
-  if (!file.exists(p)) {
-    p <- system.file("ontology", ..., package = "cfb2nfl")
-  }
-  p
-}
-
 #' Read one declared foreign key
 #'
 #' A single-column key is `column` + `references_table` +
@@ -124,7 +104,7 @@ read_foreign_key <- function(k) {
 #' model$tables$name
 #' }
 
-read_semantic_model <- function(path = ontology_file("model.yml")) {
+read_semantic_model <- function(path = app_sys("ontology", "model.yml")) {
   if (!length(path) || !nzchar(path) || !file.exists(path)) {
     stop("no semantic model found; pass `path`", call. = FALSE)
   }
@@ -697,7 +677,7 @@ alignment_checks <- function(model) {
 #' any bundled table, or a join in a `data-model.md` example query that
 #' touches a declared table, must be covered by a declared foreign key.
 #'
-#' @param duckdb Path to the DuckDB bundle.
+#' @param con A connection to the DuckDB bundle.
 #' @param model A model from [read_semantic_model()].
 #' @param queries Optional character vector of SQL statements (the frozen
 #'   example queries) whose joins to declared tables must be declared.
@@ -712,25 +692,20 @@ alignment_checks <- function(model) {
 #' # Guarded: the contract reads the built DuckDB, which only exists after a
 #' # track-mode build at the project root.
 #' if (file.exists("data/cfb2nfl.duckdb")) {
+#'   con <- DBI::dbConnect(duckdb::duckdb(), "data/cfb2nfl.duckdb", read_only = TRUE)
 #'   pointblank::all_passed(
-#'     contract_foreign_keys(
-#'       "data/cfb2nfl.duckdb",
-#'       read_semantic_model(),
-#'       stop_on_fail = FALSE
-#'     )
+#'     contract_foreign_keys(con, read_semantic_model(), stop_on_fail = FALSE)
 #'   )
 #' }
 #' }
 contract_foreign_keys <- function(
-  duckdb,
+  con,
   model,
   queries = NULL,
   stop_on_fail = TRUE
 ) {
   rlang::check_installed("pointblank")
-  rlang::check_installed("DBI")
-  con <- DBI::dbConnect(duckdb::duckdb(), duckdb, read_only = TRUE)
-  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+  check_connection(con)
 
   # One rule per declared key; a composite key is one rule over its column
   # pairs (matched together, skipped when any of its columns is NULL).
@@ -1009,7 +984,7 @@ sql_line_join_pair <- function(line, aliases) {
 #' f$labels$epoch
 #' }
 read_features <- function() {
-  path <- ontology_file("features.yml")
+  path <- app_sys("ontology", "features.yml")
   if (!length(path) || !nzchar(path) || !file.exists(path)) {
     stop("no feature ledger found; pass `path`", call. = FALSE)
   }

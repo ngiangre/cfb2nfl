@@ -98,11 +98,13 @@ mod_erd_ui <- function(id) {
 #' @param tables Table names in the bundle.
 #' @param n_rows Named row counts, for the node tooltips.
 mod_erd_server <- function(id, dict, tables, n_rows) {
+  data_model <- readLines(app_sys("data-model.md"))
   shiny::moduleServer(id, function(input, output, session) {
     output$erd <- visNetwork::renderVisNetwork({
       erd_network(
         dict,
         tables,
+        data_model,
         click_input = session$ns("click"),
         n_rows = n_rows
       )

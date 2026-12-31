@@ -195,3 +195,21 @@ test_that("the plotly view has one frame per stat and season and fixed traces", 
   first <- fr[[1]]$data[[1]]
   expect_equal(sum(unlist(first$y)), 100)
 })
+
+test_that("game_stat_bins and bin_game_stats keep their columns on zero rows", {
+  v <- tibble::tibble(
+    stat = c("rushing YDS", "rushing YDS", "rushing CAR"),
+    value = c(-23, 50, 3),
+    group = "Running back"
+  )
+  full <- game_stat_bins(v)
+  empty <- suppressWarnings(game_stat_bins(v[0, ]))
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+
+  b <- tibble::tibble(stat = "rushing YDS", width = 10, lo = -30, top = 50)
+  full <- bin_game_stats(v, b, .by = "group")
+  empty <- bin_game_stats(v[0, ], b[0, ], .by = "group")
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

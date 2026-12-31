@@ -84,3 +84,41 @@ test_that("name_agrees accepts exact names and benign variants, not strangers", 
   expect_false(name_agrees(NA_character_, "Josh Allen"))
   expect_false(name_agrees("Josh Allen", NA_character_))
 })
+
+test_that("build_player_trajectory keeps its columns on zero rows", {
+  subjects <- tibble::tibble(
+    who = c("Drafted Player", "Undrafted Player"),
+    cfb_athlete_id = c("100", "200"),
+    gsis_id = c("00-d", "00-u")
+  )
+  roster <- tibble::tibble(
+    playerId = c("100", "200"),
+    season = c(2015L, 2016L),
+    team = c("Texas", "Texas A&M")
+  )
+  nfl_rosters <- tibble::tibble(
+    gsis_id = c("00-d", "00-u"),
+    season = c(2018L, 2021L),
+    nfl_team = c("KC", "BUF")
+  )
+  nfl_draft_picks <- tibble::tibble(
+    gsis_id = "00-d",
+    season = 2018L,
+    round = 3L,
+    pick = 90L
+  )
+  full <- build_player_trajectory(
+    subjects,
+    roster,
+    nfl_rosters,
+    nfl_draft_picks
+  )
+  empty <- build_player_trajectory(
+    subjects[0, ],
+    roster[0, ],
+    nfl_rosters[0, ],
+    nfl_draft_picks[0, ]
+  )
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

@@ -290,7 +290,7 @@ test_that("contract_schema passes a clean combine link and catches violations", 
   expect_true(passes(cmb, "combine"))
   bad <- cmb
   bad$forty[1] <- 9
-  expect_error(contract_schema(bad, source_specs()$combine), "combine")
+  expect_error(contract_schema(bad, read_source_specs()$combine), "combine")
   dup <- cmb
   dup$athlete_id[2] <- "1"
   expect_false(passes(dup, "combine"))

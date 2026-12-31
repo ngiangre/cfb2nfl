@@ -10,7 +10,9 @@ make_project <- function(env = parent.frame()) {
     "_quarto",
     "_freeze",
     "vignettes",
-    "card-demo",
+    "cards",
+    "demo",
+    "index",
     "execute-results"
   )
   dir.create(frozen, recursive = TRUE)
@@ -32,7 +34,7 @@ make_audit <- function(rows = 100L) {
 
 snap <- function(root, ok = TRUE, rows = 100L, outcomes_n = 7L) {
   parity_snapshot(
-    root = root,
+    surfaces = read_parity_surfaces(root),
     contracts = list(ok_roster = ok, ok_picks = TRUE),
     audit_log = make_audit(rows),
     outcomes = tibble::tibble(person_identifier = seq_len(outcomes_n))
@@ -55,7 +57,7 @@ test_that("parity_snapshot records every surface as section, id and value", {
   expect_true(any(
     s$section == "explorer" & s$id == "vignettes/explorer-data/meta.json"
   ))
-  expect_true(any(s$section == "card" & s$id == "card-demo"))
+  expect_true(any(s$section == "card" & s$id == "demo"))
 })
 
 test_that("an identical snapshot diffs to nothing", {
@@ -118,7 +120,9 @@ test_that("card text changes are reported as changed", {
       "_quarto",
       "_freeze",
       "vignettes",
-      "card-demo",
+      "cards",
+      "demo",
+      "index",
       "execute-results",
       "html.json"
     ),
@@ -130,6 +134,9 @@ test_that("card text changes are reported as changed", {
 
 test_that("a missing optional surface is skipped, not an error", {
   root <- withr::local_tempdir()
-  s <- parity_snapshot(root = root, contracts = list(ok_a = TRUE))
+  s <- parity_snapshot(
+    contracts = list(ok_a = TRUE),
+    surfaces = read_parity_surfaces(root)
+  )
   expect_equal(unique(s$section), "contract")
 })

@@ -46,7 +46,6 @@ pointblank::all_passed(contract_change_features(
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
-\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_coach_link]{contract_coach_link()}},
 \code{\link[=contract_coaches]{contract_coaches()}},
@@ -115,6 +114,7 @@ Other contracts:
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=read_file_sizes]{read_file_sizes()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

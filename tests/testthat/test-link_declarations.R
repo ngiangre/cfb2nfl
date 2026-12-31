@@ -11,6 +11,10 @@ test_that("link_declarations matches name + final-season school and leaves ambig
     school = c("Ohio State", "Ohio State")
   )
   out <- link_declarations(declarations, rosters)
+  expect_identical(
+    names(link_declarations(declarations[0, ], rosters)),
+    names(out)
+  )
   # Two same-name, same-school candidates near the draft: no link is guessed.
   expect_equal(out$playerId[out$name == "Caleb Downs"], NA_character_)
   expect_equal(out$link_method, c("unmatched", "unmatched"))

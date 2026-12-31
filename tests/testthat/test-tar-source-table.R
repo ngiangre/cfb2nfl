@@ -1,4 +1,4 @@
-specs <- source_specs()
+specs <- read_source_specs()
 cmd <- \(t) paste(deparse(t$command$expr), collapse = " ")
 
 test_that("a plain source gets raw, file and table targets with stable names", {

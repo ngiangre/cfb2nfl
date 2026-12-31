@@ -9,6 +9,7 @@ contract_explorer_shell(
   team_season,
   meta,
   games,
+  dicts = read_dict_names(),
   max_gzip_bytes = 250000L,
   stop_on_fail = TRUE
 )
@@ -21,6 +22,9 @@ contract_explorer_shell(
 \item{meta}{Output of \code{\link[=build_explorer_meta]{build_explorer_meta()}}.}
 
 \item{games}{Cleaned games.}
+
+\item{dicts}{The data dictionary names (\code{\link[=read_dict_names]{read_dict_names()}}), which every
+source the page cites must be.}
 
 \item{max_gzip_bytes}{First-view budget in gzipped bytes.}
 
@@ -72,7 +76,6 @@ steps$i[!steps$all_passed]
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
-\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
 \code{\link[=contract_coach_link]{contract_coach_link()}},
@@ -141,6 +144,7 @@ Other contracts:
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=read_file_sizes]{read_file_sizes()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

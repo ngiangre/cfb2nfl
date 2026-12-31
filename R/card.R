@@ -7,21 +7,28 @@
 
 #' Where a card lives in the checkout
 #'
-#' altdoc renders a copy of each vignette under `_quarto/`, which git
-#' ignores, so card paths resolve against the checkout (`CFB2NFL_ROOT`, else
-#' the package root) to keep thumbnails where they are committed.
+#' Each card is a folder, `vignettes/cards/<id>/`, holding its page
+#' (`index.qmd`) and its committed thumbnail (`thumb.png`, `thumb.json`;
+#' decision 0084). altdoc renders a copy of the vignettes under `_quarto/`,
+#' which git ignores, so card paths resolve against the checkout
+#' (`CFB2NFL_ROOT`, else the package root) to keep thumbnails where they are
+#' committed.
 #'
-#' @param input The file being rendered.
+#' @param input The file being rendered, with its directory (the card id is
+#'   the directory's name).
 #' @param root The checkout root.
+#' @param id A card id.
 #' @return `card_root()`: the checkout root. `card_source()`: the card's
-#'   path under `vignettes/`. `card_thumb_dir()`: the thumbnail directory.
+#'   `index.qmd` in the checkout. `card_path()`: the `index.qmd` of card
+#'   `id`. `card_paths()`: every card's `index.qmd`, sorted by id.
 #' @family card helpers
 #' @export
 #' @examples
 #' \dontrun{
 #' card_root()
-#' card_source("card-naive-baseline.rmarkdown")
-#' card_thumb_dir()
+#' card_source("_quarto/vignettes/cards/naive-baseline/index.rmarkdown")
+#' card_path("naive-baseline")
+#' head(basename(dirname(card_paths())))
 #' }
 card_root <- function() {
   root <- Sys.getenv("CFB2NFL_ROOT")
@@ -30,22 +37,34 @@ card_root <- function() {
 
 #' @rdname card_root
 #' @export
-card_source <- function(input = knitr::current_input(), root = card_root()) {
-  # Quarto knits an intermediate `.rmarkdown` copy, so take the stem.
-  stem <- tools::file_path_sans_ext(basename(input))
-  file.path(root, "vignettes", paste0(stem, ".qmd"))
+card_source <- function(
+  input = knitr::current_input(dir = TRUE),
+  root = card_root()
+) {
+  # Quarto knits an intermediate `index.rmarkdown` in the card's folder.
+  card_path(basename(dirname(input)), root = root)
 }
 
 #' @rdname card_root
 #' @export
-card_thumb_dir <- function(root = card_root()) {
-  file.path(root, "vignettes", "card-thumbs")
+card_path <- function(id, root = card_root()) {
+  stopifnot("`id` must be card ids (strings)." = is.character(id))
+  file.path(root, "vignettes", "cards", id, "index.qmd")
+}
+
+#' @rdname card_root
+#' @export
+card_paths <- function(root = card_root()) {
+  ids <- sort(list.files(file.path(root, "vignettes", "cards")))
+  paths <- card_path(ids, root = root)
+  paths[file.exists(paths)]
 }
 
 #' A throwaway copy of the checkout's card machinery inputs
 #'
 #' Copies what the card functions read (`R/`, the card registries, the
-#' dictionaries, the feature list, the card template and one real card) into
+#' dictionaries, the feature list, the card template and one real card's
+#' folder) into
 #' a temporary directory, so an example or test can write thumbnails, start a
 #' card or edit a card without touching the checkout.
 #'
@@ -56,26 +75,25 @@ card_thumb_dir <- function(root = card_root()) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' root <- card_project_copy("naive-baseline")
-#' list.files(file.path(root, "vignettes"))
+#' root <- write_card_project("naive-baseline")
+#' list.files(file.path(root, "vignettes"), recursive = TRUE)
 #' }
-card_project_copy <- function(card_id, root = card_root()) {
+write_card_project <- function(card_id, root = card_root()) {
   copy <- tempfile("cfb2nfl-cards-")
   from <- function(...) file.path(root, ...)
   to <- function(...) file.path(copy, ...)
-  for (d in c("R", "inst", "product", "vignettes", "data")) {
+  for (d in c("R", "inst", "product", "vignettes/cards", "data")) {
     dir.create(to(d), recursive = TRUE)
   }
   file.copy(from("R"), copy, recursive = TRUE)
   file.copy(from("inst", "cards"), to("inst"), recursive = TRUE)
   file.copy(from("inst", "dict"), to("inst"), recursive = TRUE)
   file.copy(from("product", "features.md"), to("product"))
+  file.copy(from("vignettes", "_card-template.qmd"), to("vignettes"))
+  dir.create(to("vignettes", "cards", card_id))
   file.copy(
-    from(
-      "vignettes",
-      c("_card-template.qmd", paste0("card-", card_id, ".qmd"))
-    ),
-    to("vignettes")
+    from("vignettes", "cards", card_id, "index.qmd"),
+    to("vignettes", "cards", card_id)
   )
   stamp <- from("data", ".release-date")
   if (file.exists(stamp)) {
@@ -86,23 +104,41 @@ card_project_copy <- function(card_id, root = card_root()) {
   copy
 }
 
+#' Read a card's lines
+#'
+#' The one place the card helpers read a card file.
+#'
+#' @param card Path to a card's `index.qmd`.
+#' @param encoding Passed to [readLines()]: the style check reads `"UTF-8"`,
+#'   the code hash the native encoding it was first recorded in.
+#' @return A character vector, one element per line.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' head(read_card_lines(card_path("naive-baseline")), 3)
+#' }
+read_card_lines <- function(card, encoding = "unknown") {
+  readLines(card, warn = FALSE, encoding = encoding)
+}
+
 #' The R code of a card
 #'
 #' The lines inside a card's ```` ```{r} ```` chunks. Front matter and text
 #' are left out, so editing a card's question or tags does not stale its
 #' thumbnail.
 #'
-#' @param card Path to a `card-<id>.qmd`.
+#' @param card Path to a card's `index.qmd`.
 #' @return A character vector of code lines.
 #' @family card helpers
 #' @export
 #' @examples
 #' \dontrun{
-#' card_code(file.path(card_root(), "vignettes", "card-naive-baseline.qmd"))
+#' card_code(card_path("naive-baseline"))
 #' }
 card_code <- function(card) {
   stopifnot(is.character(card), length(card) == 1L)
-  lines <- readLines(card, warn = FALSE)
+  lines <- read_card_lines(card)
   open <- grepl("^\\s*```+\\s*\\{r", lines)
   close <- grepl("^\\s*```+\\s*$", lines)
   inside <- FALSE
@@ -134,11 +170,11 @@ card_code <- function(card) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' index <- r_function_index(card_root())
+#' index <- read_function_index(card_root())
 #' head(names(index))
 #' index$theme_card$hash
 #' }
-r_function_index <- function(root = card_root()) {
+read_function_index <- function(root = card_root()) {
   files <- list.files(file.path(root, "R"), "[.][Rr]$", full.names = TRUE)
   index <- list()
   for (f in files) {
@@ -180,10 +216,13 @@ card_machinery <- c(
   "card_code",
   "card_root",
   "card_source",
-  "card_thumb_dir",
-  "card_vocabulary",
+  "card_path",
+  "card_paths",
+  "read_card_vocabulary",
+  "read_card_lines",
+  "read_thumb_sidecar",
   "qmd_front_matter",
-  "r_function_index",
+  "read_function_index",
   "data_release_date",
   "record_release_date",
   "write_release_stamp"
@@ -196,7 +235,7 @@ card_machinery <- c(
 #' the thumbnail. The card machinery (saving, showing and checking the
 #' figure) is left out: it does not change what the figure shows.
 #'
-#' @param card Path to a `card-<id>.qmd`.
+#' @param card Path to a card's `index.qmd`.
 #' @param root The checkout root.
 #' @param index The parsed `R/` functions (built from `root` if not given).
 #' @return A sorted character vector of function names.
@@ -204,14 +243,14 @@ card_machinery <- c(
 #' @export
 #' @examples
 #' \dontrun{
-#' card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
+#' card <- card_path("naive-baseline")
 #' # The card's helpers and what they call; the card plumbing is left out.
 #' card_functions(card)
 #' }
 card_functions <- function(
   card,
   root = card_root(),
-  index = r_function_index(root)
+  index = read_function_index(root)
 ) {
   stopifnot(is.character(card), length(card) == 1L)
   index <- index[setdiff(names(index), card_machinery)]
@@ -242,13 +281,13 @@ card_functions <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' card <- file.path(card_root(), "vignettes", "card-naive-baseline.qmd")
+#' card <- card_path("naive-baseline")
 #' str(card_hashes(card))
 #' }
 card_hashes <- function(
   card,
   root = card_root(),
-  index = r_function_index(root)
+  index = read_function_index(root)
 ) {
   fns <- card_functions(card, index = index)
   list(
@@ -299,17 +338,17 @@ card_label_wrap <- function(p, title_width = 40, subtitle_width = 55) {
 
 #' Save a card's thumbnail and its freshness sidecar
 #'
-#' Writes `<dir>/<id>.png` and `<dir>/<id>.json`; the sidecar records a hash
+#' Writes `thumb.png` and `thumb.json` beside the card; the sidecar records a hash
 #' of the card's R code, a hash of every package function it calls
 #' ([card_functions()]) and the data release, for [card_freshness()].
 #' Called inside the card while it renders, so `card` defaults to the file
 #' being knit, resolved to its source under `vignettes/` ([card_source()]).
 #'
 #' @param p A ggplot (styled with [theme_card()]).
-#' @param id The card id (`card-<id>.qmd`).
+#' @param id The card id (its folder's name).
 #' @param card Path to the card file.
 #' @param release The data release date, or `NULL`.
-#' @param dir Thumbnail directory.
+#' @param dir Thumbnail directory: the card's folder.
 #' @param root The checkout root (whose `R/` functions are hashed).
 #' @param width,height Size in inches.
 #' @param dpi Resolution.
@@ -318,8 +357,8 @@ card_label_wrap <- function(p, title_width = 40, subtitle_width = 55) {
 #' @export
 #' @examples
 #' \dontrun{
-#' root <- card_project_copy("naive-baseline")
-#' card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
+#' root <- write_card_project("naive-baseline")
+#' card <- card_path("naive-baseline", root = root)
 #' p <- ggplot2::ggplot(
 #'   tibble::tibble(group = c("Running back", "Linebacker"), share = c(0.5, 0.25)),
 #'   ggplot2::aes(group, share)
@@ -330,31 +369,29 @@ card_label_wrap <- function(p, title_width = 40, subtitle_width = 55) {
 #'     subtitle = "Draft-eligible seasons, 2010 to 2026"
 #'   ) +
 #'   theme_card()
-#' dir <- file.path(root, "vignettes", "card-thumbs")
 #' png <- card_thumbnail(
 #'   p,
 #'   "naive-baseline",
 #'   card = card,
 #'   release = as.Date("2026-11-29"),
-#'   dir = dir,
 #'   root = root
 #' )
-#' basename(list.files(dir))
-#' card_freshness(card, "naive-baseline", dir = dir, root = root)$status
+#' list.files(dirname(card))
+#' card_freshness(card, root = root)$status
 #' }
 card_thumbnail <- function(
   p,
   id,
   card = card_source(root = root),
   release = NULL,
-  dir = card_thumb_dir(root),
+  dir = dirname(card),
   root = card_root(),
   width = 8,
   height = 5.5,
   dpi = 120
 ) {
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-  png <- file.path(dir, paste0(id, ".png"))
+  png <- file.path(dir, "thumb.png")
   ggplot2::ggsave(
     png,
     card_label_wrap(p),
@@ -373,7 +410,7 @@ card_thumbnail <- function(
   )
   jsonlite::write_json(
     side,
-    file.path(dir, paste0(id, ".json")),
+    file.path(dir, "thumb.json"),
     auto_unbox = TRUE,
     pretty = TRUE,
     null = "null"
@@ -388,8 +425,7 @@ card_thumbnail <- function(
 #' re-rendered; a newer data release only means it is out of date.
 #'
 #' @param card Path to the card file.
-#' @param id The card id.
-#' @param dir Thumbnail directory.
+#' @param dir Thumbnail directory: the card's folder.
 #' @param release The current data release date, or `NULL` to skip that check.
 #' @param root The checkout root.
 #' @param index The parsed `R/` functions (reused across cards by the style
@@ -401,34 +437,24 @@ card_thumbnail <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' root <- card_project_copy("naive-baseline")
-#' card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
-#' dir <- file.path(root, "vignettes", "card-thumbs")
-#' id <- "naive-baseline"
-#' card_freshness(card, id, dir = dir, root = root)$status # no thumbnail yet
-#' p <- ggplot2::ggplot() + theme_card()
-#' card_thumbnail(p, id, card = card, dir = dir, root = root)
-#' card_freshness(card, id, dir = dir, root = root)$status
-#' # Redefining a function the card calls stales the thumbnail.
-#' fn <- card_functions(card, root = root)[1]
-#' writeLines(paste(fn, "<- function(...) NULL"), file.path(root, "R", "zz-edit.R"))
-#' card_freshness(card, id, dir = dir, root = root)
+#' root <- write_card_project("naive-baseline")
+#' card <- card_path("naive-baseline", root = root)
+#' card_freshness(card, root = root)$status # no thumbnail yet
+#' card_thumbnail(ggplot2::ggplot(), "naive-baseline", card = card, root = root)
+#' card_freshness(card, root = root)$status
 #' }
 card_freshness <- function(
   card,
-  id,
-  dir = card_thumb_dir(root),
+  dir = dirname(card),
   release = NULL,
   root = card_root(),
-  index = r_function_index(root)
+  index = read_function_index(root)
 ) {
-  stopifnot(is.character(card), length(card) == 1L, is.character(id))
-  png <- file.path(dir, paste0(id, ".png"))
-  json <- file.path(dir, paste0(id, ".json"))
-  if (!file.exists(png) || !file.exists(json)) {
+  stopifnot(is.character(card), length(card) == 1L)
+  side <- read_thumb_sidecar(dir)
+  if (is.null(side)) {
     return(list(status = "missing", changed = character()))
   }
-  side <- jsonlite::read_json(json)
   now <- card_hashes(card, index = index)
   if (!identical(side$code_hash, now$code_hash)) {
     return(list(status = "stale_code", changed = character()))
@@ -446,6 +472,27 @@ card_freshness <- function(
     return(list(status = "stale_data", changed = character()))
   }
   list(status = "fresh", changed = character())
+}
+
+#' Read a card's thumbnail sidecar
+#'
+#' @param dir The card's folder.
+#' @return The parsed `thumb.json` (the hashes [card_thumbnail()] recorded),
+#'   or `NULL` when the folder lacks `thumb.png` or `thumb.json`.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' side <- read_thumb_sidecar(dirname(card_path("naive-baseline")))
+#' side$release
+#' }
+read_thumb_sidecar <- function(dir) {
+  png <- file.path(dir, "thumb.png")
+  json <- file.path(dir, "thumb.json")
+  if (!file.exists(png) || !file.exists(json)) {
+    return(NULL)
+  }
+  jsonlite::read_json(json)
 }
 
 #' The interactive version of a card's figure

@@ -7,7 +7,7 @@
 tar_source_table(spec)
 }
 \arguments{
-\item{spec}{A \code{cfb2nfl_source} from \code{\link[=source_specs]{source_specs()}}, with a \code{path}.}
+\item{spec}{A \code{cfb2nfl_source} from \code{\link[=read_source_specs]{read_source_specs()}}, with a \code{path}.}
 }
 \value{
 A list of four targets.
@@ -35,7 +35,7 @@ membership sources, the \verb{/games} family) keep hand-written targets.
 }
 \examples{
 \dontrun{
-tar_source_table(source_specs()$picks)
+tar_source_table(read_source_specs()$picks)
 }
 }
 \seealso{
@@ -67,7 +67,6 @@ Other link stage:
 \code{\link[=name_agrees]{name_agrees()}},
 \code{\link[=name_variant]{name_variant()}},
 \code{\link[=new_source_spec]{new_source_spec()}},
-\code{\link[=nickname_of]{nickname_of()}},
 \code{\link[=normalize_name]{normalize_name()}},
 \code{\link[=normalize_name_expr]{normalize_name_expr()}},
 \code{\link[=pair_edges]{pair_edges()}},
@@ -75,9 +74,10 @@ Other link stage:
 \code{\link[=position_group_concepts]{position_group_concepts()}},
 \code{\link[=read_declarations]{read_declarations()}},
 \code{\link[=read_dict]{read_dict()}},
+\code{\link[=read_dict_names]{read_dict_names()}},
+\code{\link[=read_source_specs]{read_source_specs()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=roster_status_concepts]{roster_status_concepts()}},
-\code{\link[=source_specs]{source_specs()}},
 \code{\link[=strong_bridge_flag]{strong_bridge_flag()}},
 \code{\link[=surname_variant]{surname_variant()}},
 \code{\link[=token_variant]{token_variant()}},

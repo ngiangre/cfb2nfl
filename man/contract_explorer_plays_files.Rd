@@ -5,14 +5,15 @@
 \title{Data contract for the explorer plays shard files}
 \usage{
 contract_explorer_plays_files(
-  plays_dir,
+  files,
   explorer_plays,
   max_bytes = 4e+05,
   stop_on_fail = TRUE
 )
 }
 \arguments{
-\item{plays_dir}{The \verb{plays/} directory.}
+\item{files}{The \verb{plays/} directory's files: \code{path} (relative to it) and
+\code{size} in bytes, from \code{\link[=read_file_sizes]{read_file_sizes()}}.}
 
 \item{explorer_plays}{Output of \code{\link[=build_explorer_plays]{build_explorer_plays()}}.}
 
@@ -24,24 +25,24 @@ contract_explorer_plays_files(
 The interrogated pointblank agent, invisibly.
 }
 \description{
-Guards the directory \code{\link[=write_explorer_plays]{write_explorer_plays()}} writes: exactly one
-\verb{plays/<season>/<shard>.parquet} per (season, shard) in \code{explorer_plays},
-no other files, and no shard above \code{max_bytes} (each is fetched whole by
-the page). A missing shard would blank the timeline; a stray file would be
-served as if it were a shard.
+Guards the directory \code{\link[=write_explorer_plays]{write_explorer_plays()}} writes, as listed by
+\code{\link[=read_file_sizes]{read_file_sizes()}}: exactly one \verb{<season>/<shard>.parquet} per (season,
+shard) in \code{explorer_plays}, no other files, and no shard above \code{max_bytes}
+(each is fetched whole by the page). A missing shard would blank the
+timeline; a stray file would be served as if it were a shard.
 }
 \examples{
 \dontrun{
 ep <- load_fixture("explorer_plays")
-dir <- write_explorer_plays(ep, dir = tempfile())
+files <- read_file_sizes(write_explorer_plays(ep, dir = tempfile()))
 pointblank::all_passed(contract_explorer_plays_files(
-  dir,
+  files,
   ep,
   stop_on_fail = FALSE
 ))
 # A 10-byte cap stands in for a shard too large for the page.
 pointblank::all_passed(contract_explorer_plays_files(
-  dir,
+  files,
   ep,
   max_bytes = 10,
   stop_on_fail = FALSE
@@ -51,7 +52,6 @@ pointblank::all_passed(contract_explorer_plays_files(
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
-\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
 \code{\link[=contract_coach_link]{contract_coach_link()}},
@@ -120,6 +120,7 @@ Other contracts:
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=read_file_sizes]{read_file_sizes()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

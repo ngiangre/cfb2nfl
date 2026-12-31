@@ -36,4 +36,4 @@ jobs:
           LINTR_ERROR_ON_LINT: true
 
       - name: Function design check
-        run: Rscript data-raw/check-function-design.R --strict
+        run: Rscript data-raw/check-function-design.R --strict=validates,zero_rows

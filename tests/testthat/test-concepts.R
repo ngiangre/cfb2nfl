@@ -7,7 +7,7 @@ test_that("build_dimension_concept keys one row per scheme and code", {
   concepts <- build_dimension_concept(
     load_fixture("play_types"),
     load_fixture("play_stat_types"),
-    stat_taxonomy()
+    read_stat_taxonomy()
   )
   expect_equal(nrow(concepts), nrow(dplyr::distinct(concepts, scheme, code)))
   expect_setequal(
@@ -34,7 +34,7 @@ test_that("the play schemes carry the source ids and labels", {
   concepts <- build_dimension_concept(
     play_types,
     play_stat_types,
-    stat_taxonomy()
+    read_stat_taxonomy()
   )
   types <- dplyr::filter(
     concepts,
@@ -57,12 +57,12 @@ test_that("season statistics resolve their phase inside the table", {
   concepts <- build_dimension_concept(
     load_fixture("play_types"),
     load_fixture("play_stat_types"),
-    stat_taxonomy()
+    read_stat_taxonomy()
   )
   phases <- concepts$code[concepts$scheme == "statistic_phase"]
   stats <- dplyr::filter(concepts, scheme == "season_statistic")
   expect_true(all(stats$broader %in% phases))
-  expect_true(all(stats$label %in% stat_taxonomy()$label))
+  expect_true(all(stats$label %in% read_stat_taxonomy()$label))
 })
 
 test_that("the taxonomy label fixes reach the concepts", {
@@ -70,7 +70,7 @@ test_that("the taxonomy label fixes reach the concepts", {
   concepts <- build_dimension_concept(
     load_fixture("play_types"),
     load_fixture("play_stat_types"),
-    stat_taxonomy()
+    read_stat_taxonomy()
   )
   hurries <- dplyr::filter(concepts, grepl("hurries", label))
   expect_equal(nrow(hurries), 1L)
@@ -142,7 +142,7 @@ test_that("the contract passes the built table and catches a bad one", {
   concepts <- build_dimension_concept(
     load_fixture("play_types"),
     load_fixture("play_stat_types"),
-    stat_taxonomy()
+    read_stat_taxonomy()
   )
   expect_true(pointblank::all_passed(
     contract_dimension_concept(concepts, stop_on_fail = FALSE)
@@ -156,4 +156,32 @@ test_that("the contract passes the built table and catches a bad one", {
   expect_false(pointblank::all_passed(
     contract_dimension_concept(broken, stop_on_fail = FALSE)
   ))
+})
+
+test_that("build_dimension_concept keeps its columns on zero rows", {
+  play_types <- tibble::tibble(
+    id = 1:2,
+    text = c("Rush", "Pass"),
+    abbreviation = c("RUSH", "PASS")
+  )
+  play_stat_types <- tibble::tibble(id = 1:2, name = c("Carry", "Reception"))
+  taxonomy <- read_stat_taxonomy()
+  full <- build_dimension_concept(play_types, play_stat_types, taxonomy)
+  empty <- build_dimension_concept(
+    play_types[0, ],
+    play_stat_types[0, ],
+    taxonomy[0, ]
+  )
+  # The static scheme helpers (membership roles, positions, ...) keep their
+  # rows by design; every vocabulary-derived scheme empties.
+  expect_identical(names(empty), names(full))
+  expect_false(any(
+    c(
+      "college_football_data_play_type",
+      "college_football_data_play_statistic_type",
+      "season_statistic"
+    ) %in%
+      empty$scheme
+  ))
+  expect_lt(nrow(empty), nrow(full))
 })

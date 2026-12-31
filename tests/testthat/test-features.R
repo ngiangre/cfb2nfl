@@ -276,9 +276,11 @@ test_that("add_season_stat_features builds season, career-so-far and lagged colu
   expect_equal(out$previous_rushing_yds, c(NA, 100, NA))
   expect_equal(out$previous_passing_yds, c(NA_real_, NA_real_, NA_real_))
   expect_equal(out$stat_seasons, c(1L, 1L, 1L))
-  # Only statistics the fixture logs appear (2 of the 9 starters), each as
-  # season / career / previous, plus stat_seasons.
-  expect_equal(ncol(out), ncol(model_table) + 7L)
+  # Every starter statistic appears whether or not a row logged it (9 of
+  # them), each as season / career / previous, plus stat_seasons, so the
+  # shape does not depend on the rows.
+  expect_equal(ncol(out), ncol(model_table) + 28L)
+  expect_true(all(is.na(out$season_passing_tds)))
 })
 
 test_that("add_season_stat_features sums a mid-season transfer's stints", {
@@ -557,8 +559,39 @@ test_that("add_career_previous equals the grouped cumsum and lag it replaced", {
     )) |>
     dplyr::ungroup()
   expect_identical(got, want)
+  # Zero rows keep the views' columns.
   expect_identical(
-    add_career_previous(d[0, ], "season_x", names_career, names_prev),
-    dplyr::arrange(d[0, ], .data$playerId, .data$season)
+    add_career_previous(
+      d[0, ],
+      c("season_x", "season_n"),
+      names_career,
+      names_prev
+    ),
+    want[0, ]
   )
+})
+
+test_that("build_stat_percentiles keeps its columns on zero rows", {
+  stats <- tibble::tibble(
+    playerId = c("1", "2", "3"),
+    season = 2020L,
+    category = "passing",
+    statistic = "yds",
+    value = c(100, 300, 200)
+  )
+  positions <- tibble::tibble(
+    playerId = as.character(1:3),
+    season = 2020L,
+    position = "QB"
+  )
+  specs <- tibble::tibble(
+    group = "Quarterback",
+    category = "passing",
+    statistic = "yds",
+    label = "Passing yards"
+  )
+  full <- build_stat_percentiles(stats, positions, specs)
+  empty <- build_stat_percentiles(stats[0, ], positions[0, ], specs[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
 })

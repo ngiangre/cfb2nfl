@@ -299,3 +299,42 @@ build_meta <- function(as_of = Sys.Date()) {
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
 NULL
+
+#' Open a DuckDB connection that closes when the calling function exits
+#'
+#' By default a throwaway in-memory database, so a compute step can run SQL
+#' over registered data frames without touching a file; with `dbdir`, a
+#' bundle on disk, for the pipeline step that checks it. Either way no
+#' connection is left open.
+#'
+#' @param dbdir The database file, or `":memory:"`.
+#' @param read_only Open the file read-only.
+#' @param envir The frame whose exit closes the connection (the caller's).
+#' @return A DBI connection.
+#' @family data assets
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' n_tables <- function() {
+#'   con <- open_duckdb()
+#'   length(DBI::dbListTables(con))
+#' }
+#' n_tables()
+#' }
+open_duckdb <- function(
+  dbdir = ":memory:",
+  read_only = FALSE,
+  envir = parent.frame()
+) {
+  con <- DBI::dbConnect(duckdb::duckdb(), dbdir = dbdir, read_only = read_only)
+  # on.exit() registered in the caller's frame, as withr::defer() does.
+  do.call(
+    base::on.exit,
+    list(
+      substitute(DBI::dbDisconnect(con, shutdown = TRUE), list(con = con)),
+      add = TRUE
+    ),
+    envir = envir
+  )
+  con
+}

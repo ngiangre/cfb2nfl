@@ -31,13 +31,13 @@ test_that("clean_source rebuilds the published parquet from raw-shaped input", {
   )
   for (name in names(cases)) {
     pub <- published(name)
-    cleaned <- clean_source(cases[[name]](pub), source_specs()[[name]])
+    cleaned <- clean_source(cases[[name]](pub), read_source_specs()[[name]])
     expect_identical(cleaned, pub, label = name)
   }
 })
 
 test_that("clean_source keeps NA ids missing and aborts on a missing column", {
-  spec <- source_specs()[["picks"]]
+  spec <- read_source_specs()[["picks"]]
   raw <- raw_picks(dict_rows("picks"))
   raw$collegeAthleteId[1] <- NA
   out <- clean_source(raw, spec)
@@ -47,7 +47,7 @@ test_that("clean_source keeps NA ids missing and aborts on a missing column", {
 })
 
 test_that("a spec with a clean_hook is cleaned by the hook", {
-  spec <- source_specs()[["recruiting"]]
+  spec <- read_source_specs()[["recruiting"]]
   expect_false(is.null(spec$clean_hook))
 })
 
@@ -58,7 +58,7 @@ test_that("clean_source rebuilds the play dimensions, sorted, from shuffled raw"
     raw$id <- as.double(raw$id)
     raw$extra <- "dropped"
     expect_identical(
-      clean_source(raw, source_specs()[[name]]),
+      clean_source(raw, read_source_specs()[[name]]),
       pub,
       label = name
     )
@@ -66,7 +66,7 @@ test_that("clean_source rebuilds the play dimensions, sorted, from shuffled raw"
 })
 
 test_that("optional dictionary columns clean to NA and a NULL pull to an empty table", {
-  spec <- source_specs()[["play_types"]]
+  spec <- read_source_specs()[["play_types"]]
   out <- clean_source(tibble::tibble(id = 2L, text = "Rush"), spec)
   expect_identical(out$abbreviation, NA_character_)
   empty <- clean_source(NULL, spec)

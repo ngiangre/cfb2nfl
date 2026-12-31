@@ -177,3 +177,50 @@ test_that("join_transfers reads a split transfer on the second id's first season
     risk$playerId == "A1" & risk$season == 2019L
   ]))
 })
+
+test_that("join_transfers keeps its columns on zero rows", {
+  outcomes <- tibble::tibble(
+    playerId = c("A1", "A1", "A2", "A2"),
+    person_identifier = "P",
+    season = c(2019L, 2020L, 2021L, 2022L),
+    draft_eligible = TRUE,
+    outcome_observed_next_draft = TRUE,
+    outcome_drafted_next_draft = FALSE,
+    outcome_signed_undrafted_free_agent_next_draft = FALSE,
+    outcome_national_football_league_entry_next_draft = FALSE
+  )
+  roster <- tibble::tibble(
+    playerId = c("A1", "A1", "A2", "A2"),
+    season = c(2019L, 2020L, 2021L, 2022L),
+    team = c("Auburn", "Auburn", "Oregon", "Oregon")
+  )
+  team_season <- tidyr::expand_grid(
+    team = c("Auburn", "Oregon"),
+    season = 2019:2022
+  ) |>
+    dplyr::mutate(tier = 3L)
+  transfers <- roster_transfers(
+    roster,
+    team_season,
+    person = tibble::tibble(playerId = c("A1", "A2"), person_identifier = "P")
+  )
+  risk <- eligible_risk_set(outcomes)
+  full <- join_transfers(risk, transfers)
+  empty <- join_transfers(risk[0, ], transfers[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})
+
+test_that("transfer_draft_rates and transfer_expected_drafted keep their columns on zero rows", {
+  moves <- transfer_moves(transfer_risk_fixture())
+  rates <- transfer_draft_rates(moves)
+  rates0 <- transfer_draft_rates(moves[0, ])
+  # By design every move level keeps its row, with no seasons.
+  expect_identical(nrow(rates0), nrow(rates))
+  expect_true(all(rates0$seasons == 0L))
+  expect_identical(names(rates0), names(rates))
+  expected <- transfer_expected_drafted(moves)
+  expected0 <- transfer_expected_drafted(moves[0, ])
+  expect_identical(nrow(expected0), 0L)
+  expect_identical(names(expected0), names(expected))
+})

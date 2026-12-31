@@ -8,7 +8,7 @@
 #'
 #' One row per coded value, keyed `(scheme, code)`. The CFBD play types and
 #' play-stat types come from their cleaned dimensions, the season statistics
-#' from [stat_taxonomy()], and the conference-tier, position, membership-role
+#' from [read_stat_taxonomy()], and the conference-tier, position, membership-role
 #' and NFL roster-status codes from the static vocabularies in
 #' `conference_tier_levels()`, `position_code_map()`,
 #' `harmonized_position_levels()` and `roster_status_concepts()`.
@@ -20,7 +20,7 @@
 #'
 #' @param play_types Cleaned play types ([clean_source()]).
 #' @param play_stat_types Cleaned play-stat types ([clean_source()]).
-#' @param stat_taxonomy_tbl The stat taxonomy ([stat_taxonomy()]).
+#' @param stat_taxonomy_tbl The stat taxonomy ([read_stat_taxonomy()]).
 #' @return A tibble, one row per `(scheme, code)`, with `notation`, `label`,
 #'   `broader`, `definition` and `source`.
 #' @family link stage
@@ -30,7 +30,7 @@
 #' concepts <- build_dimension_concept(
 #'   load_fixture("play_types"),
 #'   load_fixture("play_stat_types"),
-#'   stat_taxonomy()
+#'   read_stat_taxonomy()
 #' )
 #' dplyr::count(concepts, scheme)
 #' }

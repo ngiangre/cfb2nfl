@@ -1,8 +1,8 @@
 # The stat-phase taxonomy makes the long player statistics interpretable. Guard its
 # shape, the phase-ambiguous fumbles split, and the coverage contract.
 
-test_that("stat_taxonomy() has valid, distinct, fully-populated rows", {
-  tax <- stat_taxonomy()
+test_that("read_stat_taxonomy() has valid, distinct, fully-populated rows", {
+  tax <- read_stat_taxonomy()
   expect_setequal(
     names(tax),
     c(
@@ -27,7 +27,7 @@ test_that("stat_taxonomy() has valid, distinct, fully-populated rows", {
 })
 
 test_that("fumbles are split by statType, not lumped into one phase", {
-  tax <- stat_taxonomy()
+  tax <- read_stat_taxonomy()
   fum <- tax[tax$category == "fumbles", ]
   expect_equal(fum$phase[fum$statType == "FUM"], "offense")
   expect_equal(fum$phase[fum$statType == "LOST"], "offense")

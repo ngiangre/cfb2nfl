@@ -1,0 +1,73 @@
+# The site's Quarto project (decision 0084). data-raw/build-site.R copies
+# this file, the vignettes and the top-level markdown into _quarto/, renders
+# it to docs/ and writes the man pages beside it.
+project:
+  type: website
+  output-dir: ../docs/
+
+website:
+  title: "cfb2nfl"
+  code-links: true
+  navbar:
+    search: true
+    left:
+      # Icons are Bootstrap Icons names (https://icons.getbootstrap.com).
+      - text: Home
+        icon: house
+        href: index.html
+      - text: About
+        icon: info-circle
+        href: vignettes/about.html
+      - text: Analysis
+        icon: graph-up
+        href: vignettes/analysis.html
+      - text: Data
+        icon: database
+        href: vignettes/data.html
+      - text: Explorer
+        icon: compass
+        href: vignettes/explorer.html
+      - text: Pipeline
+        icon: diagram-3
+        href: vignettes/pipeline.html
+      - text: Investigations
+        icon: grid-3x3-gap
+        href: vignettes/investigations.html
+      - text: Reference
+        icon: book
+        href: vignettes/reference.html
+    right:
+      - text: News
+        icon: newspaper
+        href: NEWS.md
+      - text: License
+        icon: file-earmark-text
+        href: LICENSE.md
+      - text: Citation
+        icon: quote
+        href: CITATION.md
+      - icon: github
+        href: https://github.com/ngiangre/cfb2nfl
+        aria-label: cfb2nfl GitHub
+
+format:
+  html:
+    # Off: Quarto starts a fresh R session per page to run downlit (about 1.2 s
+    # x 459 pages, 9 of 11.5 render minutes on a warm freeze cache), and CI has
+    # neither downlit nor xml2, so it only printed a warning and linked nothing.
+    code-link: false
+    code-tools: true
+    theme: [cosmo, custom.scss]
+    toc: true
+    code-fold: true
+    # Widen the body column (default 800px) to reduce empty gutter space while
+    # keeping the right-hand TOC margin.
+    grid:
+      body-width: 1150px
+      margin-width: 250px
+      sidebar-width: 250px
+
+execute:
+  freeze: auto
+  warning: false
+  message: false

@@ -17,7 +17,8 @@
 #' }
 load_fixture <- function(name) {
   stopifnot(is.character(name), length(name) == 1L)
-  path <- fixture_path(name)
+  files <- fixture_files()
+  path <- files[tools::file_path_sans_ext(basename(files)) == name]
   if (!length(path)) {
     cli::cli_abort(c(
       "No fixture {.val {name}}.",
@@ -25,7 +26,13 @@ load_fixture <- function(name) {
       "i" = "CFBD fixtures are built from {.path data/}: run {.code Rscript data-raw/make-fixtures.R}."
     ))
   }
-  tibble::as_tibble(arrow::read_parquet(path))
+  # Read each fixture once per session: examples and tests ask for the same
+  # few tables hundreds of times, and a tibble is copied on modification.
+  key <- paste0("fixture:", name)
+  if (is.null(fixture_cache[[key]])) {
+    fixture_cache[[key]] <- tibble::as_tibble(arrow::read_parquet(path))
+  }
+  fixture_cache[[key]]
 }
 
 #' @rdname load_fixture
@@ -42,6 +49,8 @@ fixture_names <- function() {
 #' Read it where an example or test needs a connection. Without the CFBD
 #' fixtures it holds only the nflverse ones.
 #'
+#' @param empty `TRUE` for the same tables and views with zero rows, the
+#'   connection a zero-row test of a reader passes (F30, #274).
 #' @return The path to the DuckDB file.
 #' @family shared helpers
 #' @export
@@ -51,8 +60,10 @@ fixture_names <- function() {
 #' DBI::dbListTables(con)
 #' DBI::dbDisconnect(con, shutdown = TRUE)
 #' }
-fixture_duckdb <- function() {
-  path <- fixture_cache$duckdb
+fixture_duckdb <- function(empty = FALSE) {
+  stopifnot("`empty` must be TRUE or FALSE." = rlang::is_bool(empty))
+  key <- if (empty) "duckdb_empty" else "duckdb"
+  path <- fixture_cache[[key]]
   if (is.null(path) || !file.exists(path)) {
     path <- tempfile("cfb2nfl-fixture-", fileext = ".duckdb")
     have <- fixture_names()
@@ -102,12 +113,15 @@ fixture_duckdb <- function() {
           tables$statistic_player_season
         )
     }
+    if (empty) {
+      tables <- lapply(tables, \(x) dplyr::collect(x)[0, , drop = FALSE])
+    }
     suppressMessages(build_duckdb(
       tables,
       db_path = path,
       views = if (full) semantic_views() else list()
     ))
-    fixture_cache$duckdb <- path
+    fixture_cache[[key]] <- path
   }
   path
 }
@@ -116,26 +130,16 @@ fixture_cache <- new.env(parent = emptyenv())
 
 #' The fixture files on disk
 #'
-#' @return `fixture_files()`: the paths of every fixture parquet, nflverse and
-#'   CFBD. `fixture_path(name)`: the path of the one named `name`, or
-#'   `character(0)` when it is not built here.
-#' @param name A fixture name.
+#' @return The paths of every fixture parquet, nflverse and CFBD.
 #' @family shared helpers
 #' @keywords internal
 #' @examples
 #' \dontrun{
 #' basename(fixture_files())
-#' fixture_path("nfl_draft_picks")
 #' }
 fixture_files <- function() {
   dir <- app_sys("extdata", "fixtures")
   list.files(dir, pattern = "\\.parquet$", recursive = TRUE, full.names = TRUE)
-}
-
-#' @rdname fixture_files
-fixture_path <- function(name) {
-  files <- fixture_files()
-  files[tools::file_path_sans_ext(basename(files)) == name]
 }
 
 #' The CFBD fixtures as one release asset

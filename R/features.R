@@ -430,10 +430,18 @@ roster_transfers <- function(roster, team_season, person = NULL) {
       .data$playerId
     ) |>
     dplyr::distinct(.data$person_identifier, .data$season, .keep_all = TRUE) |>
-    dplyr::group_by(.data$person_identifier) |>
+    # Rows are sorted by person, so the previous season is the previous row
+    # when it is the same person's (a grouped lag() over every person took
+    # about 15 s on the full roster).
     dplyr::mutate(
-      prev_season = dplyr::lag(.data$season),
-      prev_team = dplyr::lag(.data$team),
+      same_person = .data$person_identifier ==
+        dplyr::lag(.data$person_identifier, default = ""),
+      prev_season = dplyr::if_else(
+        .data$same_person,
+        dplyr::lag(.data$season),
+        NA
+      ),
+      prev_team = dplyr::if_else(.data$same_person, dplyr::lag(.data$team), NA),
       gap = dplyr::if_else(
         is.na(.data$prev_season),
         NA,
@@ -443,9 +451,9 @@ roster_transfers <- function(roster, team_season, person = NULL) {
         is.na(.data$prev_team),
         NA,
         .data$team != .data$prev_team
-      )
+      ),
+      same_person = NULL
     ) |>
-    dplyr::ungroup() |>
     dplyr::left_join(tiers, by = c("team", "season")) |>
     dplyr::left_join(prior_tiers, by = c("prev_team", "prev_season")) |>
     dplyr::mutate(
@@ -848,8 +856,17 @@ season_stat_features <- function() {
 add_season_stat_features <- function(model_table, statistic_player_season) {
   check_columns(model_table, c("playerId", "season", "has_stat_line"))
   stats <- season_stat_features()
+  # The statistic tables name touchdowns `<category>_td` (decision 0067);
+  # the features keep their declared `_tds` names (features.yml).
+  source <- sub("_tds$", "_td", stats)
   wide <- build_player_season_stats(statistic_player_season)
-  present <- intersect(stats, names(wide))
+  # Every statistic gets its columns whether or not any row logged it, so
+  # the table's shape does not depend on the rows (zero rows included).
+  for (s in setdiff(source, names(wide))) {
+    wide[[s]] <- rep(NA_real_, nrow(wide))
+  }
+  wide <- dplyr::rename(wide, dplyr::all_of(stats::setNames(source, stats)))
+  present <- stats
   # The wide table is at (playerId, season, team) grain, so a mid-season
   # transfer carries two rows. The model grain is the player-season: sum the
   # stints, and a statistic neither stint logged stays NA (a season the
@@ -858,12 +875,15 @@ add_season_stat_features <- function(model_table, statistic_player_season) {
     dplyr::group_by(.data$playerId, .data$season) |>
     dplyr::summarise(
       dplyr::across(
-        dplyr::all_of(intersect(stats, names(wide))),
+        dplyr::all_of(present),
         \(x) if (all(is.na(x))) NA_real_ else sum(x, na.rm = TRUE)
       ),
       .groups = "drop"
     ) |>
-    dplyr::rename_with(\(x) paste0("season_", x), dplyr::all_of(present))
+    dplyr::rename_with(
+      \(x) paste0("season_", x, recycle0 = TRUE),
+      dplyr::all_of(present)
+    )
   # The cumulative and lagged views are derived on the model grain, ordered by
   # season within the player: a season without a stat line contributes 0 to
   # the career-so-far total and still stands, knowable at s.
@@ -924,6 +944,12 @@ add_career_previous <- function(data, cols, career, previous) {
   data <- dplyr::arrange(data, .data$playerId, .data$season)
   n <- nrow(data)
   if (!n) {
+    # Same columns on zero rows: the views take their source column's type
+    # (the running total is numeric, as coalesce(x, 0) makes it).
+    for (col in cols) {
+      data[[career(col)]] <- numeric()
+      data[[previous(col)]] <- data[[col]]
+    }
     return(data)
   }
   runs <- player_runs(data$playerId)

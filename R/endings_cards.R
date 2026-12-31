@@ -187,12 +187,16 @@ leaf_palette <- function() {
 population_leaves <- function(outcomes, roster_pos) {
   # The final season is on the person's own id, so the roster position
   # there joins on it.
-  final <- with_person_id(outcomes) |>
-    dplyr::summarise(
-      final_season = max(.data$season),
-      .by = "person_identifier"
-    ) |>
-    dplyr::rename(playerId = "person_identifier")
+  outcomes <- with_person_id(outcomes)
+  id <- outcomes$person_identifier
+  final <- tibble::tibble(
+    playerId = unique(id),
+    final_season = unname(vapply(
+      split(outcomes$season, factor(id, unique(id))),
+      max,
+      outcomes$season[NA_integer_][1]
+    ))
+  )
   endings <- career_endings(outcomes, roster_pos) |>
     dplyr::transmute(
       .data$playerId,

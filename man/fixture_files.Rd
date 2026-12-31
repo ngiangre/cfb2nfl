@@ -2,20 +2,12 @@
 % Please edit documentation in R/fixtures.R
 \name{fixture_files}
 \alias{fixture_files}
-\alias{fixture_path}
 \title{The fixture files on disk}
 \usage{
 fixture_files()
-
-fixture_path(name)
-}
-\arguments{
-\item{name}{A fixture name.}
 }
 \value{
-\code{fixture_files()}: the paths of every fixture parquet, nflverse and
-CFBD. \code{fixture_path(name)}: the path of the one named \code{name}, or
-\code{character(0)} when it is not built here.
+The paths of every fixture parquet, nflverse and CFBD.
 }
 \description{
 The fixture files on disk
@@ -23,7 +15,6 @@ The fixture files on disk
 \examples{
 \dontrun{
 basename(fixture_files())
-fixture_path("nfl_draft_picks")
 }
 }
 \seealso{

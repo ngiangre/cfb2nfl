@@ -8,10 +8,11 @@ build_exit_state_rows(folded)
 }
 \arguments{
 \item{folded}{The folded rows (\code{\link[=forecast_folded_rows]{forecast_folded_rows()}}), carrying
-\code{status_end_of_season}.}
+\code{status_end_of_season} and the risk-set feature columns.}
 }
 \value{
-The folded rows without the censored ones, plus the \code{state} factor.
+The folded rows without the censored ones, with the encoded
+feature columns, \code{season_index}, \code{season_factor} and the \code{state} factor.
 }
 \description{
 Turns the folded rows into the stage-1 response (decision 0076): a \code{state}
@@ -19,6 +20,15 @@ factor over \code{\link[=exit_states]{exit_states()}}, with the \code{censored} 
 next draft has not happened cannot train or be scored, so it leaves rather
 than entering as a class. Any value outside the five states plus
 \code{censored} aborts instead of silently becoming \code{NA}.
+}
+\details{
+The design columns are encoded here, once, from the naive baseline's
+feature set (decision 0074): team, conference tier, position group and
+recruiting status with each missing value an explicit level (\code{(unknown)},
+or \code{absent} for recruiting) rather than a dropped row, a missing star
+rating as 0, and the eligible-season clock in two forms. \code{season_factor}
+pools level 5 and above (six has a handful of rows) and enters a model as
+a categorical term; \code{season_index} is the same clock as a capped number.
 }
 \examples{
 \dontrun{
@@ -32,36 +42,33 @@ table(build_exit_state_rows(folded)$state)
 }
 \seealso{
 Other model stage:
-\code{\link[=build_exit_fold_grid]{build_exit_fold_grid()}},
-\code{\link[=build_exit_fold_probs]{build_exit_fold_probs()}},
-\code{\link[=build_exit_fold_scores]{build_exit_fold_scores()}},
 \code{\link[=build_exit_model_predictions]{build_exit_model_predictions()}},
-\code{\link[=build_exit_model_scores]{build_exit_model_scores()}},
+\code{\link[=build_forecast_fold_grid]{build_forecast_fold_grid()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
-\code{\link[=check_exit_formula]{check_exit_formula()}},
-\code{\link[=exit_calibration]{exit_calibration()}},
-\code{\link[=exit_fold_probs_for]{exit_fold_probs_for()}},
-\code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
-\code{\link[=exit_formula]{exit_formula()}},
-\code{\link[=exit_interaction]{exit_interaction()}},
-\code{\link[=exit_logit_fit]{exit_logit_fit()}},
+\code{\link[=candidate_formula]{candidate_formula()}},
+\code{\link[=candidate_spec]{candidate_spec()}},
+\code{\link[=check_candidates]{check_candidates()}},
+\code{\link[=check_task]{check_task()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
-\code{\link[=exit_metrics_interval]{exit_metrics_interval()}},
-\code{\link[=exit_model_frame]{exit_model_frame()}},
-\code{\link[=exit_model_spec]{exit_model_spec()}},
-\code{\link[=exit_recipe]{exit_recipe()}},
 \code{\link[=exit_states]{exit_states()}},
-\code{\link[=exit_workflow_frame]{exit_workflow_frame()}},
-\code{\link[=fit_draft_model]{fit_draft_model()}},
-\code{\link[=fit_exit_workflow]{fit_exit_workflow()}},
+\code{\link[=exit_task]{exit_task()}},
+\code{\link[=fit_candidate]{fit_candidate()}},
+\code{\link[=fit_forecast_fold]{fit_forecast_fold()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
+\code{\link[=fold_rows]{fold_rows()}},
 \code{\link[=forecast_folded_rows]{forecast_folded_rows()}},
-\code{\link[=predict_exit_workflow]{predict_exit_workflow()}},
-\code{\link[=score_exit_fold]{score_exit_fold()}},
+\code{\link[=forecast_rset]{forecast_rset()}},
+\code{\link[=forecast_task]{forecast_task()}},
+\code{\link[=logit_calibration]{logit_calibration()}},
+\code{\link[=predict_candidate]{predict_candidate()}},
+\code{\link[=read_candidate_fit]{read_candidate_fit()}},
+\code{\link[=read_candidates]{read_candidates()}},
+\code{\link[=score_candidate]{score_candidate()}},
+\code{\link[=score_forecast_fold]{score_forecast_fold()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}},
-\code{\link[=summarise_exit_scores]{summarise_exit_scores()}}
+\code{\link[=summarise_candidate_scores]{summarise_candidate_scores()}}
 }
 \concept{model stage}

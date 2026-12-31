@@ -127,17 +127,43 @@ test_that("build_forecast_folds leaves unobserved rows out of both sides", {
 
 # ---- the exit model (stage 1, F17, decision 0076) --------------------------
 
-synth_model_table <- function(risk) {
-  dplyr::select(risk, -"draft_eligible", -"left_data", -"eligible_season_index")
-}
+test_that("forecast_folded_rows keeps its columns on zero rows", {
+  world <- synth_exit_world(300)
+  mt <- synth_model_table(world$risk)
+  full <- forecast_folded_rows(mt, world$risk, world$outcomes, 2025:2026)
+  empty <- forecast_folded_rows(mt[0, ], world$risk, world$outcomes, 2025:2026)
+  expect_gt(nrow(full), 0L)
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})
 
 test_that("build_exit_state_rows drops censoring and labels the five states", {
   folded <- tibble::tibble(
     playerId = c("1", "1", "2", "3"),
     season = 2024L,
-    status_end_of_season = c("continuing", "censored", "drafted", "left_data")
+    status_end_of_season = c("continuing", "censored", "drafted", "left_data"),
+    position_group = c("Quarterback", "Quarterback", NA, "Line"),
+    recruiting_status = c("rated", "rated", NA, "absent"),
+    hs_stars = c(3, 3, NA, 2),
+    tier = c(1L, 1L, NA, 2L),
+    eligible_season_index = c(1L, 2L, 7L, 3L),
+    team = c("Alpha", "Alpha", NA, "Bravo")
   )
   rows <- build_exit_state_rows(folded)
+  # Missing values become explicit levels; the clock caps at 5.
+  expect_identical(rows$team, c("Alpha", "(unknown)", "Bravo"))
+  expect_identical(rows$recruiting_status, c("rated", "absent", "absent"))
+  expect_identical(rows$hs_stars, c(3, 0, 2))
+  expect_identical(rows$season_factor, c("1", "5", "3"))
+  expect_identical(rows$season_index, c(1, 5, 3))
+  expect_error(
+    build_exit_state_rows(dplyr::select(folded, -"team")),
+    "team"
+  )
+  empty <- build_exit_state_rows(folded[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(rows))
+  expect_identical(levels(empty$state), levels(rows$state))
   expect_equal(nrow(rows), 3L)
   expect_s3_class(rows$state, "factor")
   expect_equal(levels(rows$state), exit_states())
@@ -188,16 +214,9 @@ test_that("exit_metrics reads the joint loss, the exits and the ranking", {
   expect_equal(entry$true_positives, 2)
 })
 
-test_that("build_exit_model_scores covers folds, variants, scopes and events", {
-  world <- synth_exit_world(900)
-  scores <- build_exit_model_scores(
-    synth_model_table(world$risk),
-    world$risk,
-    world$outcomes,
-    classes = 2025:2026,
-    min_fit_rows = 20L,
-    draws = 9L
-  )
+test_that("the fold chain covers folds, variants, scopes and events", {
+  run <- synth_forecast()
+  scores <- run$scores
   expect_setequal(unique(scores$variant), c("full", "additive"))
   expect_setequal(
     unique(scores$event),
@@ -221,17 +240,20 @@ test_that("build_exit_model_scores covers folds, variants, scopes and events", {
     scores$log_loss_ci_low[ok] <= scores$log_loss[ok] &
       scores$log_loss[ok] <= scores$log_loss_ci_high[ok]
   ))
+  # Scoring is seeded per fold: a rerun stores the same intervals.
+  again <- purrr::map_dfr(
+    seq_len(nrow(run$fits)),
+    \(i) score_forecast_fold(run$task, run$fits[i, ], draws = 9L)
+  )
+  expect_identical(again, run$fold_scores)
+  empty <- summarise_candidate_scores(run$fold_scores[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(scores))
 })
 
 test_that("build_exit_model_predictions keys the scored rows", {
-  world <- synth_exit_world(600)
-  preds <- build_exit_model_predictions(
-    synth_model_table(world$risk),
-    world$risk,
-    world$outcomes,
-    classes = 2025:2026,
-    min_fit_rows = 20L
-  )
+  run <- synth_forecast(600)
+  preds <- run$predictions
   expect_equal(
     anyDuplicated(preds[c("playerId", "season", "draft_class")]),
     0L
@@ -241,45 +263,48 @@ test_that("build_exit_model_predictions keys the scored rows", {
   expect_true(all(abs(rowSums(preds[state_cols]) - 1) < 1e-6))
   expect_true(all(preds$status_end_of_season %in% exit_states()))
   expect_true("probability_national_football_league_entry" %in% names(preds))
+  # The published probabilities are the shipped candidate's fold probabilities.
+  full <- run$fits[run$fits$candidate == "exit_full", ]
+  expect_equal(
+    preds$probability_drafted,
+    unlist(lapply(full$probs, \(p) p$drafted))
+  )
+  none <- build_exit_model_predictions(
+    exit_task(run$task$rows[0, ], classes = 2025:2026),
+    run$fits[0, ]
+  )
+  expect_identical(nrow(none), 0L)
+  expect_identical(names(none), names(preds))
+  expect_error(
+    build_exit_model_predictions(run$task, run$fits, candidate = "nope"),
+    "No single fold fit"
+  )
 })
 
 test_that("the exit contracts gate coverage, intervals and distributions", {
   skip_if_not_installed("pointblank")
-  world <- synth_exit_world(600)
-  scores <- build_exit_model_scores(
-    synth_model_table(world$risk),
-    world$risk,
-    world$outcomes,
-    classes = 2025:2026,
-    min_fit_rows = 20L,
-    draws = 5L
-  )
-  run <- function(x) {
+  run <- synth_forecast(600, draws = 5L)
+  scores <- run$scores
+  check <- function(x) {
     pointblank::all_passed(
       contract_exit_scores(x, classes = 2025:2026, stop_on_fail = FALSE)
     )
   }
-  expect_true(run(scores))
-  expect_false(run(dplyr::filter(scores, .data$variant == "full")))
+  expect_true(check(scores))
+  expect_false(check(dplyr::filter(scores, .data$variant == "full")))
   bad <- scores
   bad$predicted_exits_ci_low[1] <- bad$predicted_exits[1] + 10
-  expect_false(run(bad))
-  preds <- build_exit_model_predictions(
-    synth_model_table(world$risk),
-    world$risk,
-    world$outcomes,
-    classes = 2025:2026,
-    min_fit_rows = 20L
-  )
-  run_preds <- function(x) {
+  expect_false(check(bad))
+  preds <- run$predictions
+  check_preds <- function(x) {
     pointblank::all_passed(
       contract_exit_predictions(x, classes = 2025:2026, stop_on_fail = FALSE)
     )
   }
-  expect_true(run_preds(preds))
+  expect_true(check_preds(preds))
   broken <- preds
   broken$probability_drafted[1] <- 0.9
-  expect_false(run_preds(broken))
+  expect_false(check_preds(broken))
 })
 
 test_that("contract_timing gates model terms on labels and accepts features", {
@@ -320,42 +345,7 @@ test_that("contract_timing gates model terms on labels and accepts features", {
   expect_false(run(typo))
 })
 
-test_that("shared fold fits give the same scores and predictions as fitting inline", {
-  world <- synth_exit_world(900)
-  mt <- synth_model_table(world$risk)
-  classes <- 2025:2026
-  rows <- build_exit_state_rows(forecast_folded_rows(
-    mt,
-    world$risk,
-    world$outcomes,
-    classes
-  ))
-  fold_probs <- purrr::map_dfr(
-    classes,
-    \(k) build_exit_fold_probs(rows, k, min_fit_rows = 20L)
-  )
-  expect_setequal(fold_probs$variant, c("full", "additive"))
-  args <- list(mt, world$risk, world$outcomes, classes = classes)
-  expect_identical(
-    do.call(
-      build_exit_model_scores,
-      c(args, list(min_fit_rows = 20L, draws = 9L, fold_probs = fold_probs))
-    ),
-    do.call(
-      build_exit_model_scores,
-      c(args, list(min_fit_rows = 20L, draws = 9L))
-    )
-  )
-  expect_identical(
-    do.call(
-      build_exit_model_predictions,
-      c(args, list(min_fit_rows = 20L, fold_probs = fold_probs))
-    ),
-    do.call(build_exit_model_predictions, c(args, list(min_fit_rows = 20L)))
-  )
-})
-
-test_that("exit_logit_fit matches glm.fit, including where it falls back", {
+test_that("logit_fit matches glm.fit, including where it falls back", {
   glm_coef <- function(x, y) {
     unname(suppressWarnings(
       stats::glm.fit(cbind(1, x), y, family = stats::binomial())$coefficients
@@ -365,50 +355,16 @@ test_that("exit_logit_fit matches glm.fit, including where it falls back", {
   for (n in c(30, 500, 5000)) {
     x <- stats::rnorm(n, -2, 1.5)
     y <- stats::rbinom(n, 1, stats::plogis(0.3 + 0.8 * x))
-    expect_equal(exit_logit_fit(x, y), glm_coef(x, y), tolerance = 1e-8)
+    expect_equal(logit_fit(x, y), glm_coef(x, y), tolerance = 1e-8)
   }
   # Separable data and a fitted probability at the boundary use glm.fit.
   x <- c(-3, -2, -1, 1, 2, 3)
   y <- c(0, 0, 0, 1, 1, 1)
-  expect_equal(exit_logit_fit(x, y), glm_coef(x, y), tolerance = 1e-8)
+  expect_equal(logit_fit(x, y), glm_coef(x, y), tolerance = 1e-8)
   expect_equal(
-    exit_logit_fit(c(-18, -18, 18, 18, 0), c(0, 1, 0, 1, 1)),
+    logit_fit(c(-18, -18, 18, 18, 0), c(0, 1, 0, 1, 1)),
     glm_coef(c(-18, -18, 18, 18, 0), c(0, 1, 0, 1, 1)),
     tolerance = 1e-8
   )
-  expect_equal(exit_calibration(c(0.1, 0.2), c(0, 0)), c(NA_real_, NA_real_))
-})
-
-test_that("per-fold scoring targets reproduce the inline scores", {
-  world <- synth_exit_world(900)
-  mt <- synth_model_table(world$risk)
-  classes <- 2025:2026
-  rows <- build_exit_state_rows(forecast_folded_rows(
-    mt,
-    world$risk,
-    world$outcomes,
-    classes
-  ))
-  grid <- build_exit_fold_grid(classes)
-  expect_equal(nrow(grid), 4L)
-  probs <- purrr::map2(
-    grid$draft_class,
-    grid$variant,
-    \(k, v) build_exit_fold_probs(rows, k, v, min_fit_rows = 20L)
-  )
-  fold_scores <- purrr::pmap_dfr(
-    list(grid$draft_class, grid$variant, probs),
-    \(k, v, p) score_exit_fold(rows, k, v, p$probs[[1L]], draws = 9L)
-  )
-  args <- list(mt, world$risk, world$outcomes, classes = classes)
-  expect_identical(
-    do.call(
-      build_exit_model_scores,
-      c(args, list(fold_scores = fold_scores))
-    ),
-    do.call(
-      build_exit_model_scores,
-      c(args, list(min_fit_rows = 20L, draws = 9L))
-    )
-  )
+  expect_equal(logit_calibration(c(0.1, 0.2), c(0, 0)), c(NA_real_, NA_real_))
 })

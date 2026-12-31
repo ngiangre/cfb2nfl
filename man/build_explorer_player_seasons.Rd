@@ -96,7 +96,6 @@ Other explorer assets:
 \code{\link[=explorer_turnover_types]{explorer_turnover_types()}},
 \code{\link[=explorer_udfa_signings]{explorer_udfa_signings()}},
 \code{\link[=json_rows]{json_rows()}},
-\code{\link[=ontology_file]{ontology_file()}},
 \code{\link[=parse_query_joins]{parse_query_joins()}},
 \code{\link[=read_features]{read_features()}},
 \code{\link[=read_foreign_key]{read_foreign_key()}},

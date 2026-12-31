@@ -9,7 +9,7 @@ clean_source(data, spec, dict_dir = app_sys("dict"))
 \arguments{
 \item{data}{The raw source tibble.}
 
-\item{spec}{A source spec from \code{\link[=source_specs]{source_specs()}}.}
+\item{spec}{A source spec from \code{\link[=read_source_specs]{read_source_specs()}}.}
 
 \item{dict_dir}{The dictionary directory. Defaults to \code{inst/dict}.}
 }
@@ -44,7 +44,7 @@ raw <- tibble::tibble(
   stat = "88",
   extra = "dropped"
 )
-clean_source(raw, source_specs()[["player_stats"]])
+clean_source(raw, read_source_specs()[["player_stats"]])
 }
 }
 \seealso{
@@ -70,7 +70,7 @@ Other clean stage:
 \code{\link{combine_ranges}},
 \code{\link[=conference_tier_levels]{conference_tier_levels()}},
 \code{\link[=conform_to_dict]{conform_to_dict()}},
-\code{\link[=stat_taxonomy]{stat_taxonomy()}},
+\code{\link[=read_stat_taxonomy]{read_stat_taxonomy()}},
 \code{\link[=with_cols]{with_cols()}}
 }
 \concept{clean stage}

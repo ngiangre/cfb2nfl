@@ -36,7 +36,7 @@ to a target moves no code.
 | link stage | `link.R`, `combine.R`, `identity.R`, `organizations.R`, `memberships.R`, `game_facts.R`, `sources.R` |
 | features stage | `features.R`, `teams.R`, `position_path.R`, `usage.R`, `player_game.R`, `play_involvement.R`, `absence.R`, `season_arc.R`, `game_production.R`, `combine_funnel.R` |
 | outcomes stage | `outcomes.R`, `career_end.R`, `competing_outcomes.R` |
-| model stage | `model.R`, `rates.R` |
+| model stage | `model.R`, `candidates.R`, `rates.R` |
 | contracts | `contracts.R` |
 | audit | `audit.R` |
 | data assets | `duckdb.R`, `lazy.R` |

@@ -183,8 +183,7 @@ compute_derived <- function(.fn, ...) {
   if (length(args) && !rlang::is_named(args)) {
     cli::cli_abort("Every argument in {.arg ...} must be named.")
   }
-  con <- DBI::dbConnect(duckdb::duckdb())
-  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+  con <- open_duckdb()
   lazy <- Map(
     \(name, x) {
       if (is.data.frame(x)) {

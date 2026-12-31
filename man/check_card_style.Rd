@@ -8,9 +8,9 @@ check_card_style(
   path,
   root = card_root(),
   release = NULL,
-  vocab = card_vocabulary(root),
-  features = feature_ids(root),
-  index = r_function_index(root)
+  vocab = read_card_vocabulary(root),
+  features = read_feature_ids(root),
+  index = read_function_index(root)
 )
 }
 \arguments{
@@ -28,7 +28,7 @@ A tibble with one row per violation: \code{file}, \code{line} (\code{NA} for
 whole-file rules), \code{rule}, \code{severity} and \code{message}.
 }
 \description{
-Reads a \verb{vignettes/card-<id>.qmd} and reports every rule it breaks: the
+Reads a card's \verb{vignettes/cards/<id>/index.qmd} and reports every rule it breaks: the
 front matter (a question as the title, the thumbnail path for its id,
 searchable alt text, a status, \code{graduated_to} once graduated), approved
 and registered tags, glossary terms, follow-ups linked to a question or a feature, a
@@ -42,8 +42,8 @@ else is an \code{error}.
 }
 \examples{
 \dontrun{
-root <- card_project_copy("naive-baseline")
-card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
+root <- write_card_project("naive-baseline")
+card <- card_path("naive-baseline", root = root)
 # Only the thumbnail is missing; the copy has no rendered figure.
 check_card_style(card, root = root)[c("rule", "message")]
 # A title that is not a question breaks a rule.
@@ -73,12 +73,10 @@ Other card helpers:
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
 \code{\link[=card_layout_violations]{card_layout_violations()}},
-\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_thumbnail_violation]{card_thumbnail_violation()}},
 \code{\link[=card_violation]{card_violation()}},
-\code{\link[=card_vocabulary]{card_vocabulary()}},
 \code{\link[=check_cards_style]{check_cards_style()}},
 \code{\link[=check_forecast_specs]{check_forecast_specs()}},
 \code{\link[=chunk_lines]{chunk_lines()}},
@@ -96,7 +94,6 @@ Other card helpers:
 \code{\link[=exit_state_labels]{exit_state_labels()}},
 \code{\link[=exit_state_palette]{exit_state_palette()}},
 \code{\link[=expected_draftees]{expected_draftees()}},
-\code{\link[=feature_ids]{feature_ids()}},
 \code{\link[=figure_text]{figure_text()}},
 \code{\link[=final_endings]{final_endings()}},
 \code{\link[=fit_tier_curves]{fit_tier_curves()}},
@@ -115,7 +112,6 @@ Other card helpers:
 \code{\link[=game_plays]{game_plays()}},
 \code{\link[=game_running]{game_running()}},
 \code{\link[=game_scrimmage]{game_scrimmage()}},
-\code{\link[=game_spot_at_snap]{game_spot_at_snap()}},
 \code{\link[=game_stat_bar]{game_stat_bar()}},
 \code{\link[=game_stat_bin_label]{game_stat_bin_label()}},
 \code{\link[=game_stat_bins]{game_stat_bins()}},
@@ -128,7 +124,6 @@ Other card helpers:
 \code{\link[=join_transfers]{join_transfers()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=label_text_colour]{label_text_colour()}},
-\code{\link[=last_known]{last_known()}},
 \code{\link[=leaf_palette]{leaf_palette()}},
 \code{\link[=median_arcs]{median_arcs()}},
 \code{\link[=n_kable_without]{n_kable_without()}},
@@ -147,10 +142,14 @@ Other card helpers:
 \code{\link[=population_endings]{population_endings()}},
 \code{\link[=population_leaves]{population_leaves()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},
-\code{\link[=r_function_index]{r_function_index()}},
+\code{\link[=read_card_ledger]{read_card_ledger()}},
+\code{\link[=read_card_lines]{read_card_lines()}},
+\code{\link[=read_card_vocabulary]{read_card_vocabulary()}},
+\code{\link[=read_feature_ids]{read_feature_ids()}},
+\code{\link[=read_function_index]{read_function_index()}},
+\code{\link[=read_thumb_sidecar]{read_thumb_sidecar()}},
 \code{\link[=realignment_moves]{realignment_moves()}},
 \code{\link[=redshirt_spine]{redshirt_spine()}},
-\code{\link[=reporting_hover]{reporting_hover()}},
 \code{\link[=reporting_outcome_labels]{reporting_outcome_labels()}},
 \code{\link[=reporting_outcome_palette]{reporting_outcome_palette()}},
 \code{\link[=reporting_z_colours]{reporting_z_colours()}},
@@ -181,7 +180,8 @@ Other card helpers:
 \code{\link[=transfer_expected_drafted]{transfer_expected_drafted()}},
 \code{\link[=transfer_moves]{transfer_moves()}},
 \code{\link[=transfer_share_by_season]{transfer_share_by_season()}},
-\code{\link[=transfer_tier_levels]{transfer_tier_levels()}}
+\code{\link[=transfer_tier_levels]{transfer_tier_levels()}},
+\code{\link[=write_card_project]{write_card_project()}}
 }
 \concept{card helpers}
 \keyword{internal}

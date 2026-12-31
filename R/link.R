@@ -292,7 +292,10 @@ normalize_name_expr <- function(column) {
 #' name_variant("Mo Hurst", "Maurice Hurst", initials = FALSE)
 #' }
 name_variant <- function(a, b, initials = TRUE) {
-  mapply(
+  # map2_lgl, not mapply: mapply returns list() on zero-length input.
+  purrr::map2_lgl(
+    a,
+    b,
     function(a, b) {
       if (is.na(a) || is.na(b)) {
         return(NA)
@@ -303,10 +306,7 @@ name_variant <- function(a, b, initials = TRUE) {
         return(FALSE)
       }
       surname_variant(ta, tb) && given_name_variant(ta, tb, initials)
-    },
-    a,
-    b,
-    USE.NAMES = FALSE
+    }
   )
 }
 
@@ -366,7 +366,8 @@ surname_variant <- function(ta, tb) {
 given_name_variant <- function(ta, tb, initials) {
   token_variant(ta[1], tb[1], 2L) ||
     (initials && substr(ta[1], 1, 1) == substr(tb[1], 1, 1)) ||
-    nickname_of(ta[1], tb[1]) ||
+    # one given name is a nickname of the other ("bob" / "robert")
+    any(nickname_pairs[ta[1]] %in% tb[1], nickname_pairs[tb[1]] %in% ta[1]) ||
     any(utils::head(ta, -1) %in% tb) ||
     any(utils::head(tb, -1) %in% ta)
 }
@@ -411,25 +412,6 @@ nickname_pairs <- c(
   jack = "john",
   hank = "henry"
 )
-#' Is one first name a common nickname of the other?
-#'
-#' Looks both ways up `nickname_pairs`, the nicknames that are neither a
-#' prefix nor a small edit of the given name ("Mo" / "Maurice", "Bob" /
-#' "Robert"). Used by [name_variant()].
-#'
-#' @param x,y Single normalized first names ([normalize_name()]).
-#' @return A single logical.
-#' @family link stage
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' nickname_of("bob", "robert")
-#' nickname_of("robert", "bob")
-#' nickname_of("rob", "robert")
-#' }
-nickname_of <- function(x, y) {
-  any(nickname_pairs[x] %in% y, nickname_pairs[y] %in% x)
-}
 
 #' How a recruit record is linked to a college athlete id
 #'
@@ -482,11 +464,11 @@ recruit_link_method <- function(
   first_season,
   early_teams
 ) {
-  school_year <- mapply(
-    function(c, t) !is.na(c) && c %in% t,
+  # map2_lgl, not mapply: mapply returns list() on zero rows.
+  school_year <- purrr::map2_lgl(
     committed_to,
     early_teams,
-    USE.NAMES = FALSE
+    \(c, t) !is.na(c) && c %in% t
   ) &
     dplyr::coalesce((first_season - hs_class) %in% 0:2, FALSE)
   has_name <- !is.na(player)

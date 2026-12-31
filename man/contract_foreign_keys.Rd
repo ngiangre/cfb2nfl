@@ -4,10 +4,10 @@
 \alias{contract_foreign_keys}
 \title{Contract for foreign keys}
 \usage{
-contract_foreign_keys(duckdb, model, queries = NULL, stop_on_fail = TRUE)
+contract_foreign_keys(con, model, queries = NULL, stop_on_fail = TRUE)
 }
 \arguments{
-\item{duckdb}{Path to the DuckDB bundle.}
+\item{con}{A connection to the DuckDB bundle.}
 
 \item{model}{A model from \code{\link[=read_semantic_model]{read_semantic_model()}}.}
 
@@ -32,12 +32,9 @@ touches a declared table, must be covered by a declared foreign key.
 # Guarded: the contract reads the built DuckDB, which only exists after a
 # track-mode build at the project root.
 if (file.exists("data/cfb2nfl.duckdb")) {
+  con <- DBI::dbConnect(duckdb::duckdb(), "data/cfb2nfl.duckdb", read_only = TRUE)
   pointblank::all_passed(
-    contract_foreign_keys(
-      "data/cfb2nfl.duckdb",
-      read_semantic_model(),
-      stop_on_fail = FALSE
-    )
+    contract_foreign_keys(con, read_semantic_model(), stop_on_fail = FALSE)
   )
 }
 }
@@ -45,7 +42,6 @@ if (file.exists("data/cfb2nfl.duckdb")) {
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
-\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
 \code{\link[=contract_coach_link]{contract_coach_link()}},
@@ -114,6 +110,7 @@ Other contracts:
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=read_file_sizes]{read_file_sizes()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

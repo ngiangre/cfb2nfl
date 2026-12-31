@@ -8,6 +8,7 @@
 # ingest_*() functions in R/ingest.R.
 
 library(targets)
+library(tarchetypes)
 
 # Local worker processes: with more than one worker every target is deployed
 # to a worker, so independent branches of the graph build at the same time
@@ -37,11 +38,17 @@ targets::tar_source()
 # below takes them as arguments (decision 0034).
 refresh <- refresh_config()
 
+# One `ok_<id>` target per data contract (targets/contracts.R).
+source("targets/contracts.R", local = TRUE)
+
+# The draft classes the exit model is scored on (rolling origin, decision 0076).
+exit_classes <- 2022:2026
+
 list(
   # Plain published tables (raw_<name>, <name>_file, <name>) come from their
   # spec in inst/sources.yml (decision 0080); targets accepts the nested list.
   lapply(
-    source_specs()[c(
+    read_source_specs()[c(
       "picks",
       "teams",
       "player_stats",
@@ -678,10 +685,10 @@ list(
   ),
   tar_target(tiers, build_conference_tiers(college_conference_evidence)),
   # Stat-phase taxonomy: hand-authored package data (inst/extdata), read via
-  # stat_taxonomy(); makes the long player_stats interpretable (phase + labels).
-  # Target is suffixed _tbl to avoid colliding with the stat_taxonomy()
+  # read_stat_taxonomy(); makes the long player_stats interpretable (phase + labels).
+  # Target is suffixed _tbl to avoid colliding with the read_stat_taxonomy()
   # function from tar_source() (targets warns on the name clash).
-  tar_target(stat_taxonomy_tbl, stat_taxonomy()),
+  tar_target(stat_taxonomy_tbl, read_stat_taxonomy()),
 
   # ---- contracts (decision 0005): pass/fail feeds the audit log -------------
   # Source specs and the dictionaries the generic contract reads (decision
@@ -694,890 +701,66 @@ list(
   ),
   tar_target(source_spec_list, {
     dict_files
-    source_specs(sources_file)
+    read_source_specs(sources_file)
   }),
-  tar_target(
-    ok_picks,
-    {
-      dict_files
-      pointblank::all_passed(
-        contract_schema(picks, source_spec_list$picks, stop_on_fail = FALSE)
-      )
-    }
-  ),
-  tar_target(
-    ok_player_stats,
-    {
-      dict_files
-      pointblank::all_passed(
-        contract_schema(
-          player_stats,
-          source_spec_list$player_stats,
-          stop_on_fail = FALSE
-        )
-      )
-    }
-  ),
-  tar_target(
-    ok_player_season,
-    pointblank::all_passed(
-      contract_player_season(player_season, stop_on_fail = FALSE)
-    )
-  ),
-  tar_target(
-    ok_coaches,
-    pointblank::all_passed(
-      contract_coaches(
-        membership_coaches(fact_membership_season, dimension_organization),
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_roster,
-    pointblank::all_passed(
-      contract_roster(
-        membership_roster(fact_membership_season, dimension_organization),
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_recruiting,
-    {
-      dict_files
-      pointblank::all_passed(
-        contract_schema(
-          recruiting,
-          source_spec_list$recruiting,
-          stop_on_fail = FALSE
-        )
-      )
-    }
-  ),
   # Season-scoped refreshes rewrite only some seasons (decision 0034); no
   # season may go missing from a season-keyed table.
-  tar_target(
-    ok_season_coverage,
-    pointblank::all_passed(
-      contract_season_coverage(
-        list(
-          player_stats = player_stats$season,
-          roster = membership_roster(
-            fact_membership_season,
-            dimension_organization
-          )$season,
-          recruiting = recruiting$hs_class,
-          games = fact_game$season,
-          game_team_stats = game_team_stats$season,
-          game_player_stats = distinct_values(game_player_stats, "season"),
-          plays = distinct_values(fact_play, "season"),
-          nfl_pbp = distinct_values(nfl_pbp, "season"),
-          nfl_snap_counts = nfl_snap_counts$season,
-          nfl_rosters_weekly = membership_nfl_roster_weekly(
-            fact_membership_week
-          )$season,
-          nfl_participation = distinct_values(nfl_participation, "season"),
-          statistic_player_play = distinct_values(
-            statistic_player_play,
-            "season"
-          ),
-          statistic_team_game = statistic_team_game$season,
-          statistic_player_game = distinct_values(
-            statistic_player_game,
-            "season"
-          ),
-          statistic_player_season = statistic_player_season$season,
-          statistic_team_season = statistic_team_season$season
-        ),
-        required = c(
-          required_seasons(c(
-            "player_stats",
-            "roster",
-            "recruiting",
-            "games",
-            "game_team_stats",
-            "game_player_stats",
-            "plays"
-          )),
-          required_seasons(
-            c("nfl_pbp", "nfl_snap_counts", "nfl_rosters_weekly"),
-            min_season = nfl_play_min_season
-          ),
-          # nflverse publishes participation some time after a season ends,
-          # so the last completed season may not be there yet.
-          list(
-            nfl_participation = seq.int(
-              nfl_play_min_season,
-              refresh_season_for("nfl_participation") - 2L
-            )
-          )
-        ),
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_teams,
-    {
-      dict_files
-      pointblank::all_passed(contract_schema(
-        teams,
-        source_spec_list$teams,
-        stop_on_fail = FALSE
-      )) &&
-        pointblank::all_passed(
-          contract_team_coverage(teams, player_season, stop_on_fail = FALSE)
-        )
-    }
-  ),
-  tar_target(
-    ok_game_team_stats,
-    pointblank::all_passed(
-      contract_game_team_stats(game_team_stats, stop_on_fail = FALSE)
-    )
-  ),
-  tar_target(
-    ok_game_player_stats,
-    pointblank::all_passed(
-      contract_game_player_stats(game_player_stats, stop_on_fail = FALSE)
-    )
-  ),
-  tar_target(
-    ok_play_types,
-    {
-      dict_files
-      pointblank::all_passed(
-        contract_schema(
-          play_types,
-          source_spec_list$play_types,
-          stop_on_fail = FALSE
-        )
-      )
-    }
-  ),
-  tar_target(
-    ok_play_stat_types,
-    {
-      dict_files
-      pointblank::all_passed(
-        contract_schema(
-          play_stat_types,
-          source_spec_list$play_stat_types,
-          stop_on_fail = FALSE
-        )
-      )
-    }
-  ),
-  tar_target(
-    ok_fact_game,
-    pointblank::all_passed(
-      contract_fact_game(
-        fact_game,
-        fact_team_game,
-        dimension_season,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_fact_team_game,
-    pointblank::all_passed(
-      contract_fact_team_game(
-        fact_team_game,
-        fact_game,
-        dimension_organization,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_fact_play,
-    pointblank::all_passed(
-      contract_fact_play(
-        fact_play,
-        fact_game,
-        fact_team_game,
-        cover_weeks = TRUE,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_play_stats,
-    pointblank::all_passed(
-      contract_play_stats(
-        play_stats,
-        fact_play,
-        membership_roster(fact_membership_season, dimension_organization),
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_statistic_player_play,
-    pointblank::all_passed(contract_statistic_player_play(
-      statistic_player_play,
-      fact_play,
-      play_stat_types,
-      membership_roster(fact_membership_season, dimension_organization),
-      stop_on_fail = FALSE
-    ))
-  ),
-  tar_target(
-    ok_statistic_player_game,
-    pointblank::all_passed(contract_statistic_player_game(
-      statistic_player_game,
-      fact_game,
-      membership_roster(fact_membership_season, dimension_organization),
-      stop_on_fail = FALSE
-    ))
-  ),
-  tar_target(
-    ok_statistic_team_game,
-    pointblank::all_passed(contract_statistic_team_game(
-      statistic_team_game,
-      fact_game,
-      stop_on_fail = FALSE
-    ))
-  ),
-  tar_target(
-    ok_statistic_player_season,
-    pointblank::all_passed(contract_statistic_player_season(
-      statistic_player_season,
-      membership_roster(fact_membership_season, dimension_organization),
-      stop_on_fail = FALSE
-    ))
-  ),
-  tar_target(
-    ok_statistic_team_season,
-    pointblank::all_passed(contract_statistic_team_season(
-      statistic_team_season,
-      dimension_organization,
-      stop_on_fail = FALSE
-    ))
-  ),
-  tar_target(
-    ok_statistic_player_career,
-    pointblank::all_passed(contract_statistic_player_career(
-      statistic_player_career,
-      stop_on_fail = FALSE
-    ))
-  ),
-  tar_target(
-    ok_fact_assessment,
-    pointblank::all_passed(contract_fact_assessment(
-      fact_assessment,
-      recruiting,
-      combine,
-      picks,
-      stop_on_fail = FALSE
-    ))
-  ),
-  tar_target(
-    ok_player_game,
-    pointblank::all_passed(
-      contract_player_game(
-        player_game,
-        statistic_player_game,
-        games_joined,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_player_usage,
-    pointblank::all_passed(
-      contract_player_usage(
-        player_usage,
-        player_game,
-        games_joined,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_tiers,
-    pointblank::all_passed(
-      contract_conference_tiers(
-        tiers,
-        statistic_player_season,
-        stop_on_fail = FALSE
-      )$coverage
-    )
-  ),
-  tar_target(
-    ok_nfl_draft_picks,
-    {
-      dict_files
-      pointblank::all_passed(
-        contract_schema(
-          nfl_draft_picks,
-          source_spec_list$nfl_draft_picks,
-          stop_on_fail = FALSE
-        )
-      )
-    }
-  ),
-  tar_target(
-    ok_nfl_rosters,
-    pointblank::all_passed(
-      contract_nfl_rosters(
-        membership_nfl_roster(fact_membership_season),
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_nfl_player_stats,
-    {
-      dict_files
-      pointblank::all_passed(
-        contract_schema(
-          nfl_player_stats,
-          source_spec_list$nfl_player_stats,
-          stop_on_fail = FALSE
-        )
-      )
-    }
-  ),
-  tar_target(
-    ok_nfl_pbp,
-    {
-      dict_files
-      pointblank::all_passed(
-        contract_schema(
-          nfl_pbp,
-          source_spec_list$nfl_pbp,
-          stop_on_fail = FALSE
-        )
-      )
-    }
-  ),
-  tar_target(
-    ok_nfl_participation,
-    {
-      dict_files
-      pointblank::all_passed(
-        contract_schema(
-          nfl_participation,
-          source_spec_list$nfl_participation,
-          stop_on_fail = FALSE
-        )
-      )
-    }
-  ),
-  tar_target(
-    ok_nfl_snap_counts,
-    {
-      dict_files
-      pointblank::all_passed(
-        contract_schema(
-          nfl_snap_counts,
-          source_spec_list$nfl_snap_counts,
-          stop_on_fail = FALSE
-        )
-      )
-    }
-  ),
-  tar_target(
-    ok_nfl_rosters_weekly,
-    {
-      dict_files
-      pointblank::all_passed(
-        contract_schema(
-          membership_nfl_roster_weekly(fact_membership_week),
-          source_spec_list$nfl_rosters_weekly,
-          stop_on_fail = FALSE
-        )
-      )
-    }
-  ),
-  tar_target(
-    ok_nfl_bridge,
-    pointblank::all_passed(
-      contract_nfl_bridge(
-        outcomes,
-        membership_nfl_roster_weekly(fact_membership_week),
-        nfl_snap_counts,
-        nfl_players,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_combine,
-    {
-      dict_files
-      # A refresh must keep every ingested invitee (no row lost in the link).
-      pointblank::all_passed(
-        contract_schema(combine, source_spec_list$combine, stop_on_fail = FALSE)
-      ) &&
-        (!refresh$enabled || nrow(combine) == nrow(raw_combine))
-    }
-  ),
-  tar_target(
-    ok_nfl_link,
-    pointblank::all_passed(
-      contract_nfl_link(picks_nfl, picks, stop_on_fail = FALSE)
-    )
-  ),
-  tar_target(
-    ok_career,
-    pointblank::all_passed(
-      contract_career_summary(career, stop_on_fail = FALSE)
-    )
-  ),
-  tar_target(
-    ok_position_path,
-    pointblank::all_passed(
-      contract_position_path(
-        position_path,
-        n_universe = position_counts$n_universe,
-        n_picks_universe = position_counts$n_picks_universe,
-        n_recruits_universe = position_counts$n_recruits_universe,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_position_mapping,
-    pointblank::all_passed(
-      contract_position_mapping(
-        list(
-          recruiting = recruiting$recruit_position,
-          roster = membership_roster(
-            fact_membership_season,
-            dimension_organization
-          )$position,
-          picks = picks$position,
-          nfl_draft = nfl_draft_picks$position,
-          nfl_roster = membership_nfl_roster(fact_membership_season)$position
-        ),
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_stat_taxonomy,
-    pointblank::all_passed(
-      contract_stat_taxonomy(
-        statistic_player_season,
-        stat_taxonomy_tbl,
-        stop_on_fail = FALSE
-      )$coverage
-    )
-  ),
-  tar_target(
-    ok_outcomes,
-    pointblank::all_passed(
-      contract_outcomes(
-        outcomes,
-        ps_pop,
-        picks_nfl,
-        nfl_draft_picks,
-        roster = roster_enrolled,
-        career = career,
-        declarations = declarations_linked,
-        id_links = transfer_links,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_transfer_links,
-    pointblank::all_passed(
-      contract_transfer_links(
-        transfer_links,
-        outcomes_unlinked,
-        picks = picks,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_dimension_identifier,
-    pointblank::all_passed(
-      contract_dimension_identifier(
-        dimension_identifier,
-        transfer_links = transfer_links,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_dimension_person,
-    pointblank::all_passed(
-      contract_dimension_person(
-        dimension_person,
-        dimension_identifier,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_dimension_concept,
-    pointblank::all_passed(
-      contract_dimension_concept(
-        dimension_concept,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_fact_draft_selection,
-    pointblank::all_passed(
-      contract_fact_draft_selection(
-        fact_draft_selection,
-        picks,
-        dimension_person,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_dimension_place,
-    pointblank::all_passed(
-      contract_dimension_place(dimension_place, stop_on_fail = FALSE)
-    )
-  ),
-  tar_target(
-    ok_dimension_organization,
-    pointblank::all_passed(
-      contract_dimension_organization(
-        dimension_organization,
-        dimension_place,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_dimension_season,
-    pointblank::all_passed(
-      contract_dimension_season(
-        dimension_season,
-        required = list(
-          college = membership_seasons,
-          national_football_league = min(nfl_season_values):max(
-            nfl_season_values
-          )
-        ),
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_fact_organization_membership,
-    pointblank::all_passed(
-      contract_fact_organization_membership(
-        fact_organization_membership,
-        dimension_organization,
-        last_season = last_complete_cfb_season(),
-        first_season = min(tiers$season),
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_fact_membership_season,
-    pointblank::all_passed(
-      contract_fact_membership_season(
-        fact_membership_season,
-        dimension_organization,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_fact_membership_week,
-    pointblank::all_passed(
-      contract_fact_membership_week(
-        fact_membership_week,
-        dimension_organization,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_semantic_model,
-    pointblank::all_passed(
-      contract_semantic_model(read_semantic_model(), stop_on_fail = FALSE)
-    )
-  ),
   # Foreign keys are checked against the built DuckDB, so this target sits
   # downstream of duckdb_file.
-  tar_target(
-    ok_foreign_keys,
-    pointblank::all_passed(
-      contract_foreign_keys(
-        duckdb_file,
-        read_semantic_model(),
-        queries = readLines(file.path(
-          "tests",
-          "testthat",
-          "fixtures",
-          "data-model-queries-2026-12-03.sql"
-        )),
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_team_season,
-    pointblank::all_passed(
-      contract_team_season(team_season, stop_on_fail = FALSE)
-    )
-  ),
-  tar_target(
-    ok_team_draft,
-    pointblank::all_passed(
-      contract_team_draft(
-        team_draft,
-        exits,
-        picks,
-        reused,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
   # Contract gate (decision 0023): a FALSE anywhere stops tar_make() (the
   # default error = "stop" aborts the run, so CI never publishes a failing
   # build). NA (steps without a contract yet) is not a failure.
-  tar_target(
+  contract_targets,
+  tar_combine(
     contract_gate,
-    assert_contracts_pass(list(
-      picks = ok_picks,
-      player_stats = ok_player_stats,
-      player_season = ok_player_season,
-      coaches = ok_coaches,
-      roster = ok_roster,
-      recruiting = ok_recruiting,
-      teams = ok_teams,
-      season_coverage = ok_season_coverage,
-      game_team_stats = ok_game_team_stats,
-      game_player_stats = ok_game_player_stats,
-      explorer_plays_files = ok_explorer_plays_files,
-      play_types = ok_play_types,
-      play_stat_types = ok_play_stat_types,
-      fact_game = ok_fact_game,
-      fact_team_game = ok_fact_team_game,
-      fact_play = ok_fact_play,
-      play_stats = ok_play_stats,
-      statistic_player_play = ok_statistic_player_play,
-      statistic_player_game = ok_statistic_player_game,
-      statistic_team_game = ok_statistic_team_game,
-      statistic_player_season = ok_statistic_player_season,
-      statistic_team_season = ok_statistic_team_season,
-      statistic_player_career = ok_statistic_player_career,
-      fact_assessment = ok_fact_assessment,
-      tiers = ok_tiers,
-      coach_link = ok_coach_link,
-      tier_link = ok_tier_link,
-      reused_filter = ok_reused_filter,
-      change_features = ok_change,
-      roster_weight = ok_weight,
-      recruit_link = ok_recruit_link,
-      nfl_draft_picks = ok_nfl_draft_picks,
-      nfl_rosters = ok_nfl_rosters,
-      nfl_player_stats = ok_nfl_player_stats,
-      nfl_link = ok_nfl_link,
-      nfl_pbp = ok_nfl_pbp,
-      nfl_participation = ok_nfl_participation,
-      nfl_snap_counts = ok_nfl_snap_counts,
-      nfl_rosters_weekly = ok_nfl_rosters_weekly,
-      exit_model_scores = ok_exit_scores,
-      exit_model_predictions = ok_exit_predictions,
-      nfl_bridge = ok_nfl_bridge,
-      combine = ok_combine,
-      career_summary = ok_career,
-      position_mapping = ok_position_mapping,
-      position_path = ok_position_path,
-      player_game = ok_player_game,
-      player_usage = ok_player_usage,
-      stat_taxonomy = ok_stat_taxonomy,
-      outcomes = ok_outcomes,
-      person_season = ok_person_season,
-      transfer_links = ok_transfer_links,
-      dimension_identifier = ok_dimension_identifier,
-      dimension_person = ok_dimension_person,
-      dimension_concept = ok_dimension_concept,
-      fact_draft_selection = ok_fact_draft_selection,
-      dimension_place = ok_dimension_place,
-      dimension_organization = ok_dimension_organization,
-      dimension_season = ok_dimension_season,
-      fact_organization_membership = ok_fact_organization_membership,
-      fact_membership_season = ok_fact_membership_season,
-      fact_membership_week = ok_fact_membership_week,
-      semantic_model = ok_semantic_model,
-      foreign_keys = ok_foreign_keys,
-      team_season = ok_team_season,
-      team_draft = ok_team_draft,
-      explorer = ok_explorer,
-      explorer_team_games = ok_explorer_team_games,
-      explorer_plays = ok_explorer_plays,
-      explorer_text_players = ok_explorer_text_players,
-      explorer_players = ok_explorer_players,
-      explorer_combine = ok_explorer_combine,
-      explorer_careers = ok_explorer_careers,
-      timing = ok_timing,
-      risk_set = ok_risk_set
-    ))
+    contract_targets,
+    command = assert_contracts_pass(list(!!!.x))
   ),
   # ---- link-step contracts (audit-hygiene workstream C) ----------------------
-  tar_target(
-    ok_coach_link,
-    pointblank::all_passed(
-      contract_coach_link(
-        ps_coach,
-        player_season,
-        membership_coaches(fact_membership_season, dimension_organization),
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_tier_link,
-    pointblank::all_passed(
-      contract_tier_link(ps_tier, ps_coach, stop_on_fail = FALSE)
-    )
-  ),
-  tar_target(
-    ok_reused_filter,
-    pointblank::all_passed(
-      contract_reused_filter(ps_pop, ps_tier, reused, stop_on_fail = FALSE)
-    )
-  ),
-  tar_target(
-    ok_person_season,
-    pointblank::all_passed(
-      contract_person_season(
-        person_season,
-        outcomes,
-        dimension_identifier,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_change,
-    pointblank::all_passed(
-      contract_change_features(
-        player_season_changes,
-        ps_pop,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_weight,
-    pointblank::all_passed(
-      contract_model_table(
-        model_table,
-        outcomes_backbone(ps_pop, roster_enrolled, career),
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_timing,
-    pointblank::all_passed(
-      contract_timing(
-        model_table,
-        read_features(),
-        outcomes,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
-  tar_target(
-    ok_recruit_link,
-    pointblank::all_passed(
-      contract_recruit_link(ps_recruit, player_season, stop_on_fail = FALSE)
-    )
-  ),
-  tar_target(
-    forecast_risk_set,
-    build_forecast_risk_set(model_table, person_season, outcomes)
-  ),
-  tar_target(
-    ok_risk_set,
-    pointblank::all_passed(
-      contract_forecast_risk_set(
-        forecast_risk_set,
-        model_table,
-        person_season,
-        outcomes,
-        stop_on_fail = FALSE
-      )
-    )
-  ),
   # The stage-1 exit model (decision 0076): one multinomial fit per position
   # group over the five mutually exclusive end-of-season states, scored out of
   # time with bootstrap intervals and published row-level probabilities.
-  # One fit per draft class and variant, shared by the scores and the
-  # predictions (decision 0082): the fits dominate the cost, and each fold is
-  # an independent branch.
-  tar_target(exit_classes, 2022:2026),
-  tar_target(exit_fold_grid, build_exit_fold_grid(exit_classes)),
+  # What is predicted is a task, how is a candidate row (decision 0083): the
+  # registry, the exit task, then one branch per draft class and candidate.
   tar_target(
-    exit_state_rows,
-    build_exit_state_rows(
-      forecast_folded_rows(model_table, person_season, outcomes, exit_classes)
+    forecast_candidates,
+    check_candidates(read_candidates(app_sys("models/candidates.yml")))
+  ),
+  tar_target(
+    exit_forecast_task,
+    exit_task(
+      build_exit_state_rows(
+        forecast_folded_rows(model_table, person_season, outcomes, exit_classes)
+      ),
+      classes = exit_classes
     )
   ),
-  # One branch per draft class and variant: the fits are the longest chain.
   tar_target(
-    exit_fold_probs,
-    build_exit_fold_probs(
-      exit_state_rows,
-      exit_fold_grid$draft_class,
-      variants = exit_fold_grid$variant
-    ),
-    pattern = map(exit_fold_grid)
+    forecast_fold_grid,
+    build_forecast_fold_grid(exit_forecast_task, forecast_candidates)
+  ),
+  # The fits are the longest chain (decision 0082), one fit per fold and
+  # candidate shared by the scores and the predictions. A fit is stored
+  # slimmed only where the registry says keep_fit, so it can be explained
+  # later (F32) without a refit; every branch keeps its probabilities.
+  tar_target(
+    forecast_fold_fits,
+    fit_forecast_fold(exit_forecast_task, forecast_fold_grid),
+    pattern = map(forecast_fold_grid)
   ),
   # The bootstrap of each fold is its own branch, aligned with its fit.
   tar_target(
-    exit_fold_scores,
-    score_exit_fold(
-      exit_state_rows,
-      exit_fold_grid$draft_class,
-      exit_fold_grid$variant,
-      exit_fold_probs$probs[[1L]]
-    ),
-    pattern = map(exit_fold_grid, exit_fold_probs)
+    forecast_fold_scores,
+    score_forecast_fold(exit_forecast_task, forecast_fold_fits),
+    pattern = map(forecast_fold_fits)
   ),
   tar_target(
     exit_model_scores,
-    build_exit_model_scores(
-      model_table,
-      person_season,
-      outcomes,
-      classes = exit_classes,
-      fold_probs = exit_fold_probs,
-      fold_scores = exit_fold_scores
-    )
-  ),
-  tar_target(
-    ok_exit_scores,
-    pointblank::all_passed(
-      contract_exit_scores(exit_model_scores, stop_on_fail = FALSE)
-    )
+    summarise_candidate_scores(forecast_fold_scores)
   ),
   tar_target(
     exit_model_predictions,
-    build_exit_model_predictions(
-      model_table,
-      person_season,
-      outcomes,
-      classes = exit_classes,
-      fold_probs = exit_fold_probs
-    )
-  ),
-  tar_target(
-    ok_exit_predictions,
-    pointblank::all_passed(
-      contract_exit_predictions(exit_model_predictions, stop_on_fail = FALSE)
-    )
+    build_exit_model_predictions(exit_forecast_task, forecast_fold_fits)
   ),
 
   # ---- link -----------------------------------------------------------------
@@ -1628,11 +811,10 @@ list(
   # per-draft-year lists (no API calls), linked to CFBD ids by the guarded
   # name + school rule. A label source only (declared_early on outcomes);
   # matched rows feed the label, unmatched rows stay off the table.
-  tar_target(declarations, read_declarations()),
   tar_target(
     declarations_linked,
     link_declarations(
-      declarations,
+      read_declarations(),
       dplyr::mutate(
         roster_enrolled,
         player = paste(.data$first_name, .data$last_name)
@@ -1656,15 +838,6 @@ list(
       picks_nfl,
       nfl_draft_picks,
       reused = reused
-    )
-  ),
-  tar_target(
-    position_counts,
-    build_position_universe_counts(
-      membership_roster(fact_membership_season, dimension_organization),
-      picks_nfl,
-      reused,
-      recruiting
     )
   ),
 
@@ -1756,16 +929,6 @@ list(
   tar_target(explorer_teams, build_explorer_teams(teams, explorer_team_season)),
   tar_target(explorer_meta, build_explorer_meta(games_joined)),
   tar_target(
-    ok_explorer,
-    pointblank::all_passed(contract_explorer_shell(
-      explorer_teams,
-      explorer_team_season,
-      explorer_meta,
-      games_joined,
-      stop_on_fail = FALSE
-    ))
-  ),
-  tar_target(
     explorer_shell_files,
     write_explorer_assets(list(
       meta = explorer_meta,
@@ -1808,22 +971,6 @@ list(
     )
   ),
   tar_target(
-    athlete_names,
-    dplyr::inner_join(
-      dplyr::filter(
-        collect_cols(
-          dimension_identifier,
-          c("namespace", "identifier_value", "person_key")
-        ),
-        .data$namespace == "college_football_data_athlete"
-      ),
-      collect_cols(dimension_person, c("person_key", "full_name")),
-      by = "person_key"
-    ) |>
-      dplyr::select("identifier_value", "full_name") |>
-      dplyr::distinct()
-  ),
-  tar_target(
     explorer_plays,
     build_explorer_plays(
       fact_play,
@@ -1832,43 +979,21 @@ list(
       statistic_player_play,
       explorer_player_seasons,
       explorer_text_players,
-      athlete_names
+      dplyr::inner_join(
+        dplyr::filter(
+          collect_cols(
+            dimension_identifier,
+            c("namespace", "identifier_value", "person_key")
+          ),
+          .data$namespace == "college_football_data_athlete"
+        ),
+        collect_cols(dimension_person, c("person_key", "full_name")),
+        by = "person_key"
+      ) |>
+        dplyr::select("identifier_value", "full_name") |>
+        dplyr::distinct()
     ),
     format = format_arrow_lazy()
-  ),
-  tar_target(
-    ok_explorer_team_games,
-    pointblank::all_passed(contract_explorer_team_games(
-      explorer_team_games,
-      explorer_team_season,
-      stop_on_fail = FALSE
-    ))
-  ),
-  tar_target(
-    ok_explorer_text_players,
-    pointblank::all_passed(contract_explorer_text_players(
-      explorer_text_players,
-      fact_play,
-      statistic_player_play,
-      stop_on_fail = FALSE
-    ))
-  ),
-  tar_target(
-    ok_explorer_plays,
-    pointblank::all_passed(contract_explorer_plays(
-      explorer_plays,
-      fact_play,
-      games_joined,
-      stop_on_fail = FALSE
-    ))
-  ),
-  tar_target(
-    ok_explorer_plays_files,
-    pointblank::all_passed(contract_explorer_plays_files(
-      explorer_game_files[!endsWith(explorer_game_files, ".json")],
-      explorer_plays,
-      stop_on_fail = FALSE
-    ))
   ),
   tar_target(
     explorer_game_files,
@@ -1882,28 +1007,24 @@ list(
   # every player-season's headline stats and percentiles, one parquet file
   # per position group.
   tar_target(
-    explorer_player_outcomes,
-    {
-      explorer_nfl_rosters <- membership_nfl_roster(fact_membership_season)
-      build_explorer_player_outcomes(
-        career_end_status(career, outcomes, picks_nfl),
-        picks_nfl,
-        explorer_meta$default_season,
-        udfa_signings = explorer_udfa_signings(
-          outcomes,
-          explorer_nfl_rosters,
-          explorer_nfl_team_cities(picks_nfl, explorer_nfl_rosters)
-        )
-      )
-    }
-  ),
-  tar_target(
     explorer_player_seasons,
     build_explorer_player_seasons(
       statistic_player_season,
       tiers,
       explorer_teams,
-      explorer_player_outcomes,
+      local({
+        explorer_nfl_rosters <- membership_nfl_roster(fact_membership_season)
+        build_explorer_player_outcomes(
+          career_end_status(career, outcomes, picks_nfl),
+          picks_nfl,
+          explorer_meta$default_season,
+          udfa_signings = explorer_udfa_signings(
+            outcomes,
+            explorer_nfl_rosters,
+            explorer_nfl_team_cities(picks_nfl, explorer_nfl_rosters)
+          )
+        )
+      }),
       membership_roster(fact_membership_season, dimension_organization),
       explorer_meta$default_season
     )
@@ -1930,15 +1051,6 @@ list(
     write_explorer_combine(explorer_combine),
     format = "file"
   ),
-  tar_target(
-    ok_explorer_combine,
-    pointblank::all_passed(contract_explorer_combine(
-      explorer_combine,
-      combine,
-      explorer_combine_file,
-      stop_on_fail = FALSE
-    ))
-  ),
   # Draft & careers tab (plans/explorer.md step 6): every pick since 2010
   # with its NFL roster seasons, and transfer arrivals by team and season.
   tar_target(
@@ -1963,27 +1075,6 @@ list(
     explorer_careers_file,
     write_explorer_careers(explorer_careers),
     format = "file"
-  ),
-  tar_target(
-    ok_explorer_careers,
-    pointblank::all_passed(contract_explorer_careers(
-      explorer_careers,
-      picks_nfl,
-      player_season_changes,
-      min(tiers$season),
-      explorer_careers_file,
-      stop_on_fail = FALSE
-    ))
-  ),
-  tar_target(
-    ok_explorer_players,
-    pointblank::all_passed(contract_explorer_players(
-      explorer_player_seasons,
-      statistic_player_season,
-      membership_roster(fact_membership_season, dimension_organization),
-      explorer_player_files,
-      stop_on_fail = FALSE
-    ))
   ),
   # Person-period outcome table (decision 0032): the modeling dependent
   # variables. Derived from cleaned tables (no new API calls), but PUBLISHED
@@ -2087,25 +1178,21 @@ list(
     build_dimension_concept(play_types, play_stat_types, stat_taxonomy_tbl)
   ),
   # ---- season, organization and place dimensions (F26 slice 3a) -------------
-  tar_target(membership_seasons, min(tiers$season):current_season()),
-  # Organization keys must precede the membership facts. Venue and home-place
-  # keys do not depend on roster hometowns, so this base place table breaks the
-  # otherwise circular fact -> roster -> place -> organization dependency.
-  tar_target(
-    dimension_place_base,
-    build_dimension_place(
-      teams,
-      tibble::tibble(home_city = character(), home_state = character()),
-      picks,
-      nfl_club_crosswalk()
-    )
-  ),
   tar_target(
     dimension_organization,
     build_dimension_organization(
       teams,
       tiers,
-      dimension_place_base,
+      # Organization keys must precede the membership facts. Venue and
+      # home-place keys do not depend on roster hometowns, so this base place
+      # table breaks the otherwise circular fact -> roster -> place ->
+      # organization dependency.
+      build_dimension_place(
+        teams,
+        tibble::tibble(home_city = character(), home_state = character()),
+        picks,
+        nfl_club_crosswalk()
+      ),
       fact_team_game = fact_team_game
     )
   ),
@@ -2205,7 +1292,7 @@ list(
   tar_target(
     dimension_season,
     build_dimension_season(
-      college_seasons = membership_seasons,
+      college_seasons = min(tiers$season):current_season(),
       national_football_league_seasons = nfl_season_values,
       games = fact_game,
       nfl_rosters_weekly = membership_nfl_roster_weekly(fact_membership_week) |>
@@ -2276,9 +1363,6 @@ list(
     build_person_season(outcomes, dimension_identifier)
   ),
 
-  # ---- model + report (placeholders) ----------------------------------------
-  tar_target(model_fit, fit_draft_model(model_table, outcomes)),
-
   # ---- package: bundle cleaned tables into a queryable DuckDB asset ----------
   # One SQL-queryable file carrying the cleaned, contract-checked tables (the
   # schemas in inst/dict/*.yml), published alongside the parquet on the
@@ -2320,7 +1404,9 @@ list(
         fact_organization_membership = fact_organization_membership,
         fact_membership_season = fact_membership_season,
         fact_membership_week = fact_membership_week,
-        audit_log = db_audit_log
+        # Slimmed lineage log (decision 0027): drops the nested na_by_col
+        # list column so it is flat SQL.
+        audit_log = slim_audit_log(audit_log)
       ),
       "data/cfb2nfl.duckdb",
       views = semantic_views(),
@@ -2809,9 +1895,6 @@ list(
       )
     )
   ),
-  # Slimmed lineage log bundled into the DuckDB asset (decision 0027): drops
-  # the nested na_by_col list column so it is flat SQL.
-  tar_target(db_audit_log, slim_audit_log(audit_log)),
 
   # ---- schema history: schema_hash across refreshes (audit-hygiene D) -------
   # Refresh mode appends this run's hashes to data/audit_history.csv (seeded
@@ -2822,7 +1905,7 @@ list(
     {
       path <- "data/audit_history.csv"
       if (refresh$enabled) {
-        update_schema_history(audit_log, path)
+        write_schema_history(audit_log, path)
       } else if (file.exists(path)) {
         tibble::as_tibble(utils::read.csv(path))
       }

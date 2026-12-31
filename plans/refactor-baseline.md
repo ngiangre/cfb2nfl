@@ -586,3 +586,36 @@ Slowest targets now (s): `exit_fold_probs` branches 69 to 105 (653 summed),
 `exit_fold_scores` branches 15 to 20 (190 summed), `ok_statistic_player_game`
 76. Not done in this slice: contract and explorer stragglers (each under a
 minute), which no longer sit on the critical path.
+
+## F30 close-out Step 5: stored fits (2026-12-30)
+
+`forecast_fold_fits` (10 branches, draft classes 2022-2026 by `exit_full` and
+`exit_additive`) stores the slimmed fit only for registry rows with
+`keep_fit: true` (`exit_full`), plus every branch's probabilities:
+104.7 MB in `_targets/objects` (five `exit_full` branches 17.0 to 24.9 MB,
+five `exit_additive` branches 0.3 MB each), from about 310 MB when every fit
+was kept. Fit branches summed 18 m 24 s, scores 3 m 1 s; the exit chain
+alone (`tar_make(names = ...)`, 8 workers) took 10 m 13 s wall including the
+upstream `model_table`/outcomes rebuild. `exit_model_scores` and
+`exit_model_predictions` are `identical()` to `parity/f30-exit-oracle.rds`;
+0 CFBD calls.
+
+## F30 close-out: site build and examples (2026-12-31)
+
+`site.yaml` "Render site" step on `refactor/f30-close-out` (4-core runner,
+`data-raw/build-site.R --workers=4`):
+
+| Run | Render step | Breakdown |
+|---|---|---|
+| Cold (run 52970995825, `fresh_store=true`) | 9 m 54 s | 82 pages, 1,845 s of work in 472 s wall; project render about 110 s; man pages 11 s |
+| Warm (run 52983920002) | 1 m 57 s | `reference` and `pipeline` only; whole job 4 m 36 s |
+
+Slowest cold pages on CI (s): `game-stat-distributions` 137,
+`analysis` 108, `season-player-epa-by-position-group` 69,
+`benching-vs-injury-shape` 53, `covered-game-observability` 52,
+`final-season-absence-by-ending` 49, `absence-readable-by-position` 41; the
+median card about 17. Locally a page that only loads the package renders in
+about 3.5 s.
+
+`test-examples.R` executed pass: 30.3 s on CI (591 pages, 101.8 s of work on
+4 workers), 21.8 s locally; the file took 77 s on 2026-12-30.

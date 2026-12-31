@@ -68,3 +68,16 @@ test_that("coach_draftee_links keeps the last-school coach and harmonizes positi
   expect_equal(links$group[links$playerId == "p1"], "Receiver")
   expect_equal(links$group[links$playerId == "p2"], "Quarterback")
 })
+
+test_that("coach_tenure keeps its columns on zero rows", {
+  coaches <- coach_fixture()
+  full <- coach_tenure(coaches, producer_ids = "c1", from = 2013L, to = 2015L)
+  empty <- coach_tenure(
+    coaches[0, ],
+    producer_ids = "c1",
+    from = 2013L,
+    to = 2015L
+  )
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

@@ -2,6 +2,14 @@
 # holds in the actual DuckDB, and no *_key/_identifier column or example-query
 # join escapes declaration.
 
+# A read-only connection to a toy bundle, closed when the test ends.
+open_test_db <- function(db, env = parent.frame()) {
+  withr::local_db_connection(
+    DBI::dbConnect(duckdb::duckdb(), db, read_only = TRUE),
+    .local_envir = env
+  )
+}
+
 toy_fk_yml <- '
 classes:
   - code: person
@@ -70,7 +78,7 @@ test_that("a declared foreign key with no orphans passes", {
   db <- toy_duckdb()
   on.exit(unlink(db), add = TRUE)
   expect_true(pointblank::all_passed(contract_foreign_keys(
-    db,
+    open_test_db(db),
     read_toy_model(),
     stop_on_fail = FALSE
   )))
@@ -79,7 +87,7 @@ test_that("a declared foreign key with no orphans passes", {
 test_that("an orphan key fails the contract", {
   db <- toy_duckdb(identifier_key = c("p1", "p2", "p3"))
   expect_false(pointblank::all_passed(contract_foreign_keys(
-    db,
+    open_test_db(db),
     read_toy_model(),
     stop_on_fail = FALSE
   )))
@@ -95,7 +103,7 @@ test_that("a *_key column outside the model fails the scan", {
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
   expect_false(pointblank::all_passed(contract_foreign_keys(
-    db,
+    open_test_db(db),
     read_toy_model(),
     stop_on_fail = FALSE
   )))
@@ -106,14 +114,14 @@ test_that("a join in an example query needs a declared foreign key", {
   on.exit(unlink(db), add = TRUE)
   # No declared query touches the model's tables: pass.
   expect_true(pointblank::all_passed(contract_foreign_keys(
-    db,
+    open_test_db(db),
     read_toy_model(),
     queries = "SELECT s.playerId FROM player_stats s JOIN picks p ON s.playerId = p.playerId",
     stop_on_fail = FALSE
   )))
   # A join to a declared table without a declared foreign key: fail.
   expect_false(pointblank::all_passed(contract_foreign_keys(
-    db,
+    open_test_db(db),
     read_toy_model(),
     queries = paste(
       "SELECT i.identifier_value FROM dimension_identifier i",
@@ -123,7 +131,7 @@ test_that("a join in an example query needs a declared foreign key", {
   )))
   # The declared foreign key itself: pass.
   expect_true(pointblank::all_passed(contract_foreign_keys(
-    db,
+    open_test_db(db),
     read_toy_model(),
     queries = paste(
       "SELECT i.identifier_value FROM dimension_identifier i",
@@ -145,7 +153,7 @@ test_that("the shipped model holds on the real DuckDB", {
   DBI::dbDisconnect(con, shutdown = TRUE)
   skip_if_not(has_facts, "real DuckDB predates the game facts (slice 4)")
   expect_true(pointblank::all_passed(contract_foreign_keys(
-    db,
+    open_test_db(db),
     read_semantic_model(),
     stop_on_fail = FALSE
   )))
@@ -215,7 +223,7 @@ test_that("a composite key matches its columns together, not one by one", {
   skip_if_not_installed("duckdb")
   ok <- function(db, model) {
     pointblank::all_passed(contract_foreign_keys(
-      db,
+      open_test_db(db),
       model,
       stop_on_fail = FALSE
     ))
@@ -239,7 +247,7 @@ test_that("columns pair by position, not by name order", {
   model <- composite_model(c("q", "p"), c("b", "a"))
   db <- composite_duckdb(data.frame(p = c(1L, 2L), q = c(2L, 3L)))
   expect_true(pointblank::all_passed(contract_foreign_keys(
-    db,
+    open_test_db(db),
     model,
     stop_on_fail = FALSE
   )))
@@ -247,7 +255,7 @@ test_that("columns pair by position, not by name order", {
   # need a parent row (a=2, b=1), which does not exist.
   crossed <- composite_model(c("p", "q"), c("b", "a"))
   expect_false(pointblank::all_passed(contract_foreign_keys(
-    db,
+    open_test_db(db),
     crossed,
     stop_on_fail = FALSE
   )))
@@ -311,7 +319,11 @@ test_that("the shipped game-fact keys hold on the fixture bundle", {
   model$foreign_keys <- model$foreign_keys[
     model$foreign_keys$table %in% facts,
   ]
-  report <- contract_foreign_keys(fixture_duckdb(), model, stop_on_fail = FALSE)
+  report <- contract_foreign_keys(
+    open_test_db(fixture_duckdb()),
+    model,
+    stop_on_fail = FALSE
+  )
   # The scan rules for tables outside this subset are not under test.
   checked <- report$tbl
   fk_checks <- checked[startsWith(checked$check, "foreign_key:"), ]

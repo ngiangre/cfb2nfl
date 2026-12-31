@@ -440,7 +440,9 @@ build_dimension_organization <- function(
     x
   }
   conference_key <- \(x) {
-    ifelse(is.na(blank(x)), NA_character_, paste0("conference|", blank(x)))
+    key <- paste0("conference|", blank(x), recycle0 = TRUE)
+    key[is.na(blank(x))] <- NA_character_
+    key
   }
   place_lookup <- function(type, name, city, state) {
     hit <- place |>

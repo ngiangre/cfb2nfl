@@ -227,3 +227,43 @@ test_that("coach_change_rates counts seasons and flags thin cells", {
     44
   )
 })
+
+test_that("coach_change_rates keeps its columns on zero rows", {
+  risk <- tibble::tibble(
+    route = c(rep("stayed, same coach", 40), rep("stayed, coach changed", 5)),
+    tier = 3L,
+    outcome_drafted_next_draft = c(rep(TRUE, 4), rep(FALSE, 41)),
+    outcome_national_football_league_entry_next_draft = c(
+      rep(TRUE, 6),
+      rep(FALSE, 39)
+    ),
+    outcome_signed_undrafted_free_agent_next_draft = FALSE
+  )
+  full <- coach_change_rates(risk, by = "tier")
+  empty <- coach_change_rates(risk[0, ], by = "tier")
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})
+
+test_that("coach_change_reading keeps its columns on zero rows", {
+  roster <- tibble::tibble(
+    playerId = c("p", "p"),
+    season = c(2021L, 2022L),
+    team = c("Gamma", "Gamma")
+  )
+  team_season <- roster |>
+    dplyr::distinct(.data$team, .data$season) |>
+    dplyr::mutate(tier = 3L)
+  transfers <- roster_transfers(roster, team_season)
+  co <- tibble::tibble(
+    coach_id = c(5L, 5L),
+    coach_name = "E",
+    school = "Gamma",
+    season = c(2021L, 2022L),
+    games = 12L
+  )
+  full <- coach_change_reading(transfers, co)
+  empty <- coach_change_reading(transfers[0, ], co[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

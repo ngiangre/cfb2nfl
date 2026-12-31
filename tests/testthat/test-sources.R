@@ -45,8 +45,8 @@ test_that("validate_source_spec returns its input invisibly", {
   expect_invisible(validate_source_spec(spec))
 })
 
-test_that("source_specs reads the shipped sources.yml", {
-  specs <- source_specs()
+test_that("read_source_specs reads the shipped sources.yml", {
+  specs <- read_source_specs()
   expect_true(all(vapply(specs, inherits, logical(1), "cfb2nfl_source")))
   expect_equal(names(specs), unname(vapply(specs, \(s) s$name, character(1))))
   expect_true(all(c("picks", "nfl_pbp", "roster") %in% names(specs)))
@@ -54,7 +54,7 @@ test_that("source_specs reads the shipped sources.yml", {
   expect_null(specs$roster$path)
 })
 
-test_that("source_specs rejects duplicates, unknown keys and missing dicts", {
+test_that("read_source_specs rejects duplicates, unknown keys and missing dicts", {
   write_yml <- function(x) {
     f <- withr::local_tempfile(fileext = ".yml", .local_envir = parent.frame())
     yaml::write_yaml(x, f)
@@ -63,18 +63,18 @@ test_that("source_specs rejects duplicates, unknown keys and missing dicts", {
   pick <- list(name = "picks", provider = "cfbd", endpoint = "/draft/picks")
 
   expect_error(
-    source_specs(write_yml(list(pick, pick))),
+    read_source_specs(write_yml(list(pick, pick))),
     "Duplicate",
     class = "cfb2nfl_error_spec"
   )
   expect_error(
-    source_specs(write_yml(list(c(pick, list(endpont = "/x"))))),
+    read_source_specs(write_yml(list(c(pick, list(endpont = "/x"))))),
     "endpont",
     class = "cfb2nfl_error_spec"
   )
   withdict <- c(pick, list(path = "data/p.parquet", dict = "no_such_dict"))
   expect_error(
-    source_specs(write_yml(list(withdict))),
+    read_source_specs(write_yml(list(withdict))),
     "not found",
     class = "cfb2nfl_error_spec"
   )

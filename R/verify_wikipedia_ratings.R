@@ -113,24 +113,6 @@ wiki_parse_star <- function(text, surname = NULL) {
   as.integer(names(sort(table(vals), decreasing = TRUE))[1])
 }
 
-#' Extract candidate class years mentioned in article text
-#'
-#' @param text Article plain text.
-#'
-#' @return A sorted integer vector of distinct 2000s/2010s/2020s years.
-#' @family developer tools
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' wiki_parse_years(
-#'   "He signed in 2015, redshirted in 2016 and was drafted in 2020 (born 1996)."
-#' )
-#' }
-wiki_parse_years <- function(text) {
-  y <- regmatches(text, gregexpr("\\b20[0-2][0-9]\\b", text))[[1]]
-  sort(unique(as.integer(y)))
-}
-
 #' Cross-check DB recruiting star ratings against Wikipedia
 #'
 #' Draws a reproducible random sample of drafted players (fixed `seed`) and,
@@ -226,7 +208,12 @@ verify_wikipedia_ratings <- function(
     rec_rows <- dplyr::filter(rec, .data$key == !!key)
     confirmed <- dplyr::filter(
       rec_rows,
-      .data$hs_class %in% wiki_parse_years(pg$text)
+      # the class years (2000-2029) the article mentions
+      .data$hs_class %in%
+        as.integer(regmatches(
+          pg$text,
+          gregexpr("\\b20[0-2][0-9]\\b", pg$text)
+        )[[1]])
     )
     years_confirmed <- sort(unique(confirmed$hs_class))
     if (length(years_confirmed) != 1L) {

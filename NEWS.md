@@ -1,5 +1,125 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Compute functions no longer read files themselves (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30,
+  [decision 0085](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0085-function-count-criterion.md)).
+  Variable data arrives as an argument: `contract_foreign_keys()` takes a
+  connection, `contract_explorer_plays_files()` a `read_file_sizes()`
+  listing and `parity_snapshot()` the `read_parity_surfaces()` rows. Package
+  assets are read by named readers. These renames have no aliases:
+  `stat_taxonomy()` becomes `read_stat_taxonomy()`, `source_specs()`
+  becomes `read_source_specs()`, and `update_schema_history()` becomes
+  `write_schema_history()`. `ontology_file()` is gone (use `app_sys()`).
+  `erd_network()` takes the data-model lines. The design check has no I/O
+  exemptions left. `tidyselect` moves to Suggests. The examples test
+  reports its time rather than failing on it.
+
+- Each figure card is a folder, and the site builds only what changed
+  (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30,
+  [decision 0084](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0084-card-folders-and-site-build.md)).
+  A card lives at `vignettes/cards/<id>/index.qmd` beside its `thumb.png` and
+  `thumb.json`; its page moves to `vignettes/cards/<id>/index.html`, and the
+  old `vignettes/card-<id>.html` URL redirects there. `card_path()` and
+  `card_paths()` find cards. altdoc is replaced by `data-raw/build-site.R`,
+  which runs only the pages whose freeze entry is stale, four at a time,
+  renders the rest from the cache, and writes the man pages straight from
+  the Rd files. `data-raw/check-urls.R` checks that every published URL in
+  `site/urls.txt` still resolves (551 URLs), and runs in `site.yaml`. The
+  stale `_quarto/_freeze/` leaves git. Seven builders that cards wait on are
+  vectorised with identical results (`career_endings()`,
+  `never_eligible_entrants()`, `population_leaves()`, `roster_transfers()`,
+  `build_play_involvement()`, `build_postseason_lines()`, `season_arc()`;
+  for example `population_leaves()` 29 s to 0.9 s). `recipes`, `parsnip`,
+  `workflows`, `rsample` and `butcher` move to Suggests, so loading the
+  package no longer loads them. `test-examples.R` runs the examples on four
+  worker processes and parses the man pages once (77 s to about 22 s locally, 30 s on CI).
+
+- One model interface: a forecast task says what is predicted, a candidate
+  row says how (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274),
+  feature F30,
+  [decision 0083](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0083-forecast-candidates-and-contract-table.md)).
+  `forecast_task()`/`exit_task()` carry the rows, response levels, folds,
+  metric set and group rules; `fit_candidate()`, `predict_candidate()`,
+  `score_candidate()` and `summarise_candidate_scores()` take any task and any
+  registry row (`candidate_spec()` builds the engine, a `pooled` grouping
+  fits one model). The exit encoding moves into `build_exit_state_rows()`.
+  Deleted with no shims: the stub `fit_draft_model()` and its `model_fit`
+  target, `fit_exit_workflow()`, `predict_exit_workflow()`,
+  `exit_model_frame()`, `exit_workflow_frame()`, `exit_formula()`,
+  `exit_interaction()`, `exit_recipe()`, `exit_model_spec()` and the
+  exit-named fold, metric and score helpers (23 functions deleted, 15 added:
+  629 top-level functions, from 637). The
+  pipeline fits each fold and candidate once (`forecast_fold_fits`) and
+  stores the fit only where the registry says `keep_fit` (now `exit_full`
+  only); `read_candidate_fit()` reads one back. `exit_model_scores` and
+  `exit_model_predictions` are identical to the frozen oracle.
+
+- Every compute function with a table input has a zero-row test, and CI
+  gates it (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274),
+  feature F30): `lint.yaml` runs the design check with
+  `--strict=validates,zero_rows`, and `zero_rows` fails on any function,
+  exported or not. 63 card helpers and builders gain inline zero-row
+  assertions. Four returned the wrong shape on zero rows and are fixed:
+  `play_text_mentions()` (and so `build_play_text_players()`) dropped its
+  mention columns, `coach_change_rates()` and `ending_hazards()` errored,
+  and `build_dimension_organization()` could not bind its conference keys.
+  Results on non-empty input are unchanged.
+
+- Five functions keep their columns on zero rows (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30):
+  `add_season_stat_features()` and `add_play_level_features()` (the career
+  and previous-season views are now added on zero rows, and every season
+  statistic gets its columns even when no row logged it),
+  `build_position_path()` (`name_variant()` and the recruit link guard used
+  `mapply()`, which returns a list on zero rows), `build_exit_model_predictions()`
+  and, run through `compute_derived()` as its callers run it,
+  `build_exit_cohort()`. The design check exempts functions whose `@return`
+  is a vector, list or scalar, or a one-row summary; the zero-row registry
+  takes scalars and derived tables as R expressions and now covers 100
+  functions (79 left without a zero-row test).
+  The model table gains the touchdown features `features.yml` declared
+  (`season_`, `career_` and `previous_` `passing_tds`, `rushing_tds`,
+  `receiving_tds`): since the statistic tables named them `<category>_td`
+  (decision 0067) `add_season_stat_features()` had silently dropped them. The
+  exit model's formulas do not use them, so its predictions are unchanged.
+
+- The zero-row registry (`inst/design-contract.csv`) pairs each function with
+  the table its callers pass it (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30). The old
+  discovery kept the first fixture that did not error, so 45 of 65 rows tested
+  an unrelated table whose columns came back `NULL`. `test-zero-rows.R` now
+  also requires the function to run on the full fixture without a warning and
+  to read it: renaming every column must change the answer. 51 functions keep
+  a registry row; 7 get a zero-row assertion in their own tests; 5 whose
+  input is not a table are exempt. `ending_incidence()` now returns its
+  columns on zero rows instead of an empty, column-less table.
+
+- Function-count criterion replaced (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30; decision
+  [0085](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0085-function-count-criterion.md)).
+  F30 no longer targets about 350 functions; it requires no dead code and no
+  private single-caller helper that would read better inlined. Seven such
+  helpers (`na_counts`, `box_scores_list_many_players`, `erd_asset`,
+  `fixture_path`, `cfbd_base_url`, `nickname_of`, `wiki_parse_years`) are
+  inlined into their callers.
+
+- Contracts, candidates and stored fits (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30; decision
+  [0083](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0083-forecast-candidates-and-contract-table.md)).
+  The 75 contract targets come from one table (`targets/contracts.R`, expanded
+  by `tar_map()`), and eight single-consumer targets fold into their consumers:
+  `_targets.R` has 141 target calls (236 at baseline) and is about 900 lines
+  shorter. The exit model's designs are rows of `inst/models/candidates.yml`
+  (`read_candidates()`, `check_candidates()`, `fit_candidate()`); the fitted
+  workflows are kept per draft class and candidate in the new `exit_fold_fits`
+  targets, slimmed from about 177 MB to 34 MB each, and the fold probabilities
+  are read from them. Exit predictions and scores are unchanged. New
+  `build_exit_fold_fit()` and `predict_exit_fold()`; `build_exit_fold_probs()`
+  takes a `candidates` argument. `data-raw/count-codebase.R` and
+  `data-raw/dead-code.R` give one count of functions and targets, and a
+  zero-row registry (`inst/design-contract.csv`, `test-zero-rows.R`) covers 65
+  functions. New `tarchetypes` and `butcher` dependencies.
+
 - Formula-parameterized exit model and a mechanical design check (issue
   [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30).
   `fit_exit_workflow()` now takes the model `formula` (and an optional

@@ -132,14 +132,22 @@ stat_reporting_cells <- function(
     con,
     "SELECT DISTINCT position FROM player_stats WHERE position IS NOT NULL"
   )$position
-  pos_values <- paste0(
-    "(",
-    DBI::dbQuoteString(con, positions),
-    ", ",
-    DBI::dbQuoteString(con, position_group(positions)),
-    ")",
-    collapse = ", "
-  )
+  # An empty VALUES list is a syntax error: no positions, a typed empty CTE.
+  pos_values <- if (length(positions)) {
+    paste0(
+      "VALUES ",
+      paste0(
+        "(",
+        DBI::dbQuoteString(con, positions),
+        ", ",
+        DBI::dbQuoteString(con, position_group(positions)),
+        ")",
+        collapse = ", "
+      )
+    )
+  } else {
+    "SELECT CAST(NULL AS VARCHAR), CAST(NULL AS VARCHAR) WHERE FALSE"
+  }
   values_of <- function(x) {
     paste0(
       "(",
@@ -151,7 +159,7 @@ stat_reporting_cells <- function(
     )
   }
   sql <- paste0(
-    "WITH pos(position, grp) AS (VALUES ",
+    "WITH pos(position, grp) AS (",
     pos_values,
     "),
     cat_order(category, cat_rank) AS (VALUES ",
@@ -248,37 +256,6 @@ stat_reporting_cells <- function(
 #' reporting_z_colours()
 #' }
 reporting_z_colours <- function() c("#2166AC", "#F2E6B1", "#67001F")
-
-#' Hover text for one cell of the stat-reporting heatmap
-#'
-#' Who the player is, the stat, its value and its standard score within
-#' the position group.
-#'
-#' @param player,team The player's name and team.
-#' @param label The stat's reader-facing label.
-#' @param value The stat's value (`NA` when not recorded).
-#' @param z Its standard score.
-#' @return A character vector of HTML hover strings, one per element.
-#' @family card helpers
-#' @keywords internal
-#' @examples
-#' \dontrun{
-#' reporting_hover("Avery Brooks", "Alabama", "Rushing yards", 1204, 1.8)
-#' }
-reporting_hover <- function(player, team, label, value, z) {
-  ifelse(
-    is.na(value),
-    "",
-    sprintf(
-      "%s, %s<br>%s: %s<br>Standard score %+.1f",
-      player,
-      team,
-      label,
-      prettyNum(round(value, 1), big.mark = ","),
-      z
-    )
-  )
-}
 
 #' Order the stats and position groups so the recorded data runs diagonally
 #'
@@ -455,7 +432,19 @@ stat_reporting_plotly <- function(
       txt <- matrix("", n_row, length(cols))
       at <- cbind(g$rank, match(g$col, cols))
       z[at] <- as.integer(round(10 * pmax(pmin(g$z, z_cap), -z_cap)))
-      txt[at] <- reporting_hover(g$player, g$team, g$label, g$value, g$z)
+      # Who the player is, the stat, its value and its standard score.
+      txt[at] <- ifelse(
+        is.na(g$value),
+        "",
+        sprintf(
+          "%s, %s<br>%s: %s<br>Standard score %+.1f",
+          g$player,
+          g$team,
+          g$label,
+          prettyNum(round(g$value, 1), big.mark = ","),
+          g$z
+        )
+      )
       who <- g[!duplicated(g$col), ]
       who <- who[match(cols, who$col), ]
       ax <- if (i == 1L) "" else i

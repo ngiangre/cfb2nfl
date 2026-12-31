@@ -565,6 +565,7 @@ acceptance criteria.
 - [ ] [#300](https://github.com/ngiangre/cfb2nfl/issues/300) feat(model): register and score the first exit-model candidates on paired folds (F31)
 - [ ] [#301](https://github.com/ngiangre/cfb2nfl/issues/301) feat(model): build the leaderboard table and apply the selection rule (F31)
 - [ ] [#302](https://github.com/ngiangre/cfb2nfl/issues/302) docs(cards): which model forecasts best, and did any beat the published one? (F31)
+- [x] [PR #307](https://github.com/ngiangre/cfb2nfl/pull/307) docs(product): F30 close-out plan, F31 leaderboard and F32 SHAP cards
 <!-- /tasks -->
 
 ### F32 · Why the forecast says what it says: SHAP explanations from the stored fits
@@ -624,6 +625,7 @@ acceptance criteria.
 - [ ] [#304](https://github.com/ngiangre/cfb2nfl/issues/304) feat(model): cache SHAP explanations behind an additivity contract (F32)
 - [ ] [#305](https://github.com/ngiangre/cfb2nfl/issues/305) docs(cards): which player traits move each career ending most, by position group? (F32)
 - [ ] [#306](https://github.com/ngiangre/cfb2nfl/issues/306) feat(explorer): show the features behind a named player's drafted probability (F32)
+- [x] [PR #307](https://github.com/ngiangre/cfb2nfl/pull/307) docs(product): F30 close-out plan, F31 leaderboard and F32 SHAP cards
 <!-- /tasks -->
 
 ## G3 · Let fans go from a question to an answer to the next question
@@ -1155,12 +1157,14 @@ acceptance criteria.
 
 ### F30 · A lean codebase: a faster pipeline, half the functions, a fast site build
 
-- **Goals:** C1 · **Personas:** P2 · **Status:** in progress
+- **Goals:** C1 · **Personas:** P2 · **Status:** shipped (8 of 9 criteria
+  met; the examples time, 30.3 s on CI against 30 s, is reported, not gated,
+  by the maintainer's call)
 - **Links:** issue #274; decisions 0004, 0017, 0018, 0023, 0040, 0041,
-  0042, 0053, 0054, 0056, 0071, 0077, 0079, 0080, 0081, 0082 (private data release; amends 0054/0040 for the card
-  architecture, 0056 for the file layout, 0071 for one implementation of
-  each semantic view, and sits beside 0042 for fixtures in a
-  never-installed package)
+  0042, 0053, 0054, 0056, 0071, 0077, 0079, 0080, 0081, 0082, 0083, 0084,
+  0085 (private data release; amends 0054/0040 for the card architecture,
+  0056 for the file layout, 0071 for one implementation of each semantic
+  view, and sits beside 0042 for fixtures in a never-installed package)
 - **Why:** the codebase grew to 661 functions in 71 `R/` files (about 42k
   lines, `contracts.R` alone 6,755), a 2,751-line `_targets.R` with 236 live
   targets, a 2,077-line hand-built toy world for examples, and a site
@@ -1173,46 +1177,68 @@ acceptance criteria.
   code under it; the maintainer cannot yet trust it without this work.
   P1 benefits as a side effect: fixes and new cards reach the site sooner.
 - **Acceptance criteria:**
-  - [ ] A track-mode `tar_make()` from a clean store finishes in at most
+  - [x] A track-mode `tar_make()` from a clean store finishes in at most
     half the slice 0 baseline time (recorded in
     `plans/refactor-baseline.md`), with the same published parquet
     (or reviewed diffs), the contract gate passing and 0 CFBD calls.
-  - [ ] `_targets.R` reads as a table of contents: published tables come
+    *11 m 49 s against 38 m 27 s (decision 0082); parquet identical, 0
+    calls.*
+  - [x] `_targets.R` reads as a table of contents: published tables come
     from one source spec through a target factory / `tar_map()`, the target
     count is down at least 40%, `tar_validate()` is clean and
-    `tar_outdated()` is empty after a clean run.
-  - [ ] `R/` holds about half the functions (at most ~350), with dead and
-    replaced code deleted outright, no deprecation shims, aliases or
-    compatibility wrappers (no one depends on the codebase yet).
-  - [ ] A committed design check (`data-raw/check-function-design.R` or a
+    `tar_outdated()` is empty after a clean run. *141 `tar_target`-family
+    calls against 236 (decision 0083).*
+  - [x] `R/` holds no dead code and no private single-caller helper that
+    reads better inlined; each remaining function is reachable from a target,
+    a card, a page, a test or documented tooling (decision 0085, which
+    replaced "about half the functions (at most ~350)"). Dead and replaced
+    code is deleted outright, with no deprecation shims, aliases or
+    compatibility wrappers (no one depends on the codebase yet). *633
+    top-level functions on 2026-12-31 (661 at the slice 0 baseline);
+    `data-raw/dead-code.R` that day lists 13 candidates, all
+    reached by S3 dispatch, a test or documented tooling, except the
+    querychat module, disabled in `app_server()`.*
+  - [x] A committed design check (`data-raw/check-function-design.R` or a
     lintr config, run in CI) reports 0 violations of the mechanical rules:
     no `Sys.getenv()`, `tar_read()` or file I/O inside compute functions;
     input validated at the boundary; a zero-rows-in, zero-rows-out test
     with the same columns. The judgement rules of the #274 checklist (one
     job, primary data first so it pipes with `|>`, column names and
     thresholds as arguments, new sources, contracts or cards added by a
-    spec row) are ticked per function in review.
-  - [ ] Reader-facing outputs survive the refactor: every card URL (and
+    spec row) are ticked per function in review. *0 violations, gated in
+    `lint.yaml`; 0 I/O exemptions (24 cleared); 6 `zero_rows` exemptions
+    with a type reason; the boundary for validation is the exported
+    functions (144 non-exported reported).*
+  - [x] Reader-facing outputs survive the refactor: every card URL (and
     alias) resolves, each card's computed numbers and figure match the
     pre-refactor render or the diff is reviewed, every man page keeps its
-    example, and `fit_draft_model()` and `fit_exit_workflow()` reproduce the
-    pre-refactor out-of-time metrics on the same split.
-  - [ ] Modeling functions take the **formula** (and the model spec, e.g.
+    example, and the exit model, fitted through the task and candidate
+    interface (`exit_task()`, `fit_candidate()`, decision 0083), reproduces
+    the pre-refactor out-of-time metrics on the same split. *551 URLs
+    resolve; 75 of 78 cards identical, 3 differ only in random widget ids
+    (`plans/f30-card-diff.md`); scores and predictions `identical()` to the
+    oracle.*
+  - [x] Modeling functions take the **formula** (and the model spec, e.g.
     family, engine, weights, the time split) as arguments, so one function
     returns the same type for any data frame that carries the formula's
     columns: the same function piped the same data with a different
     formula, or different data with the same formula, gives comparable
-    fits (`fit_draft_model()` and `fit_exit_workflow()` stop building their
-    formulas internally). It validates that the formula's variables exist
-    in the data and the out-of-time guard still holds.
+    fits (`fit_candidate()` takes the formula and spec from a registry
+    row, `inst/models/candidates.yml`). It validates that the formula's
+    variables exist in the data and the out-of-time guard still holds.
   - [ ] Every example and test runs on real data, a fixture slice of the
     pipeline outputs (`load_fixture()`) or a small `fixture_duckdb()`,
     regenerated by one script; `R/examples.R`'s toy world is gone and
-    `test-examples.R` passes in under 30 s.
-  - [ ] A cold `site.yaml` render finishes in under 8 minutes, and under 3
+    `test-examples.R` passes in under 30 s. *Not met on time: the examples
+    pass takes 30.3 s on a 4-core runner and 22 s locally (77 s before);
+    the test reports it rather than gating, by the maintainer's call
+    (decision 0085 addendum). The rest is met.*
+  - [x] A cold `site.yaml` render finishes in under 10 minutes, and under 3
     when no card changed; adding an investigation touches only its own
     folder and the card registry, and `check_card_style()`, thumbnail
-    hashing and the `vignette-reviewer` still pass.
+    hashing and the `vignette-reviewer` still pass. *Cold 9 m 54 s (about
+    28 to 32 min before), warm 1 m 57 s (6.4 min before); target reworded
+    from 8 minutes by the maintainer (decision 0084).*
 - **Out of scope:** new analyses, cards or data tables; changes to model
   results beyond what reparameterization makes reproducible; the Explorer's
   content (only how it is built).
@@ -1232,37 +1258,18 @@ acceptance criteria.
   consolidated file layout (amends 0056).
 - **Review:** feature-reviewer 2026-12-19: aligned after changes (4
   findings, all applied; G3 dropped, the order ahead of G2 is the
-  maintainer's call)
-- **Progress (2026-12-28):** slices 0 to 5 are merged (#297), and so is
-  the formula and design-check PR (#298). The remaining criteria close in
-  one PR, planned in `plans/f30-close-out.md`. Met: the cold build, at
-  11 m 49 s against the 19 m 14 s ceiling (slice 0: 38 m 27 s), with
-  identical parquet, 0 CFBD calls and the gate passing (decision 0082); and
-  `R/examples.R`'s toy world is gone. Still open, counted on `main` at
-  `5a182836`:
-  - **Targets:** 223 `tar_target`-family calls in `_targets.R` against 236
-    at baseline (goal at most 141; 251 manifest rows).
-  - **Functions:** 637 top-level functions in `R/` by a parse count, up from
-    616 at slice 3 (#298 added validation helpers, #297 split the exit-model
-    builders; goal about 350).
-  - **Examples:** `test-examples.R` about 72 s on 2026-12-27, not re-timed
-    after #298 (goal under 30 s).
-  - **Site render:** 6.1 min warm on CI after #281, and about 27.9 min with a
-    cold freeze cache, not re-measured since (goals under 3 and under 8).
-  - **Design check:** `data-raw/check-function-design.R --strict` runs in
-    `lint.yaml`. It fails CI on environment reads and file I/O in compute
-    functions (25 legacy cases in `inst/design-exemptions.csv`, a list that
-    only shrinks) and on exported functions that do not validate their
-    input (`check_columns()`, `check_connection()`). Validation of
-    non-exported functions and zero-row tests are reported, not gated.
-  - **Models:** `fit_exit_workflow()` takes the formula (`exit_formula()`)
-    and an optional interaction, validates both against the data, and
-    reproduces the frozen baseline probabilities. The close-out plan
-    generalises this into forecast tasks and candidates with stored fits,
-    which F31 and F32 build on. `fit_draft_model()` is still a stub that
-    fits nothing; the plan deletes it (decision 0083), since stage 2
-    (#234) becomes a second task through the same functions.
-  - **Card architecture:** not started.
+  maintainer's call); re-reviewed 2026-12-31 after the criterion rewordings
+  (status wording, counts and the examples-time record applied)
+- **Progress (2026-12-31):** shipped in the close-out PR (#310) after
+  slices 0 to 5 (#297) and the formula and design-check PR (#298). All
+  criteria are met except the examples time (30.3 s on CI against 30 s),
+  which the test now reports instead of gating. Cards are folders built
+  only when stale (decision 0084); the model is one task and candidate
+  interface (decision 0083); the function rule replaced the count
+  (decision 0085); compute functions read files only through named
+  `read_*()` boundary readers (24 I/O exemptions cleared). Left as
+  follow-ups: the disabled querychat module, the 144 non-exported functions
+  without input checks, and the long schema for published scores (F31).
 - **Tasks:**
 <!-- tasks F30 -->
 - [ ] [#274](https://github.com/ngiangre/cfb2nfl/issues/274) refactor: streamline pipeline, halve R/ functions, and speed up site render
@@ -1281,6 +1288,8 @@ acceptance criteria.
 - [x] [PR #291](https://github.com/ngiangre/cfb2nfl/pull/291) refactor(sources): spec-driven sources (F30 slice 3, #274)
 - [x] [PR #297](https://github.com/ngiangre/cfb2nfl/pull/297) perf(pipeline): parallel targets and a split exit model (F30 slice 5)
 - [x] [PR #298](https://github.com/ngiangre/cfb2nfl/pull/298) refactor(model): formula-parameterized exit model, design check, boundary validation (F30)
+- [x] [PR #307](https://github.com/ngiangre/cfb2nfl/pull/307) docs(product): F30 close-out plan, F31 leaderboard and F32 SHAP cards
+- [ ] [PR #310](https://github.com/ngiangre/cfb2nfl/pull/310) refactor: close out F30, contract table, model candidates and stored fits (#274)
 <!-- /tasks -->
 
 ## C2 · Stay current within the API budget

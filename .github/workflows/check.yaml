@@ -15,6 +15,9 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
+      # --as-cran caps a test at two processes; the examples test runs its
+      # pages on the runner's four cores (it is not a CRAN package).
+      _R_CHECK_LIMIT_CORES_: "false"
     steps:
       - uses: actions/checkout@v5
 

@@ -166,3 +166,25 @@ test_that("the lazy name normalizer agrees with normalize_name()", {
   )$key
   expect_equal(got, normalize_name(nm))
 })
+
+test_that("open_duckdb closes its connection when the caller exits", {
+  skip_if_not_installed("duckdb")
+  held <- new.env()
+  f <- function() {
+    held$con <- open_duckdb()
+    DBI::dbIsValid(held$con)
+  }
+  expect_true(f())
+  expect_false(DBI::dbIsValid(held$con))
+  db <- withr::local_tempfile(fileext = ".duckdb")
+  g <- function() {
+    con <- open_duckdb(db)
+    DBI::dbWriteTable(con, "t", data.frame(x = 1:2))
+  }
+  g()
+  h <- function() {
+    con <- open_duckdb(db, read_only = TRUE)
+    DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM t")$n
+  }
+  expect_equal(h(), 2)
+})

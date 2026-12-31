@@ -842,3 +842,37 @@ test_that("team_display rebuilds the legacy teams shape from the dimensions", {
   expect_equal(joined$conference.x, joined$conference.y)
   expect_equal(joined$latitude.x, joined$latitude.y)
 })
+
+test_that("build_dimension_organization keeps its columns on zero rows", {
+  e <- raw_membership_edge()
+  place <- edge_place(e = e)
+  full <- build_dimension_organization(e$teams, e$conference_tiers, place)
+  empty <- build_dimension_organization(
+    e$teams[0, ],
+    e$conference_tiers[0, ],
+    place[0, ],
+    nfl_clubs = nfl_club_crosswalk()[0, ]
+  )
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})
+
+test_that("organization_coverage keeps its columns on zero rows", {
+  org <- edge_organization()
+  sources <- list(
+    nfl_rosters = list(
+      strings = c("LV", "OAK", "XXX"),
+      type = "national_football_league_club"
+    )
+  )
+  empty_sources <- list(
+    nfl_rosters = list(
+      strings = character(),
+      type = "national_football_league_club"
+    )
+  )
+  full <- organization_coverage(org, sources)
+  empty <- organization_coverage(org[0, ], empty_sources)
+  expect_identical(names(empty), names(full))
+  expect_true(all(empty$distinct_strings == 0L))
+})

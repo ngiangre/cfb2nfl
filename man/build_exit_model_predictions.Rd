@@ -4,40 +4,22 @@
 \alias{build_exit_model_predictions}
 \title{The exit model's row-level predictions}
 \usage{
-build_exit_model_predictions(
-  model_table,
-  person_season,
-  outcomes,
-  classes = 2022:2026,
-  min_group = 1000L,
-  min_fit_rows = 50L,
-  fold_probs = NULL
-)
+build_exit_model_predictions(task, fold_fits, candidate = "exit_full")
 }
 \arguments{
-\item{model_table}{The feature table (\code{\link[=build_model_table]{build_model_table()}}).}
+\item{task}{The exit task (\code{\link[=exit_task]{exit_task()}}).}
 
-\item{person_season}{The model backbone (\code{person_season}).}
+\item{fold_fits}{The stacked fold fits (\code{\link[=fit_forecast_fold]{fit_forecast_fold()}}), carrying
+the probabilities.}
 
-\item{outcomes}{The outcome table (\code{\link[=build_outcomes]{build_outcomes()}}).}
-
-\item{classes}{Draft classes to score (default 2022-2026).}
-
-\item{min_group}{Position groups below this many training rows merge into
-\code{Other} (\code{\link[=fit_exit_workflow]{fit_exit_workflow()}}).}
-
-\item{min_fit_rows}{A group below this many rows is predicted at its
-training share (\code{\link[=fit_exit_workflow]{fit_exit_workflow()}}).}
-
-\item{fold_probs}{The fold fits (\code{\link[=build_exit_fold_probs]{build_exit_fold_probs()}}, stacked over the
-classes), so scores and predictions share one fit; \code{NULL} fits them here.}
+\item{candidate}{The candidate whose probabilities are published.}
 }
 \value{
 A tibble, one row per \verb{(playerId, season, draft_class)}.
 }
 \description{
-The scored test-fold rows of the shipped (\code{full}) exit model, one row per
-player-season and draft class, carrying the observed state and the
+The scored test-fold rows of the shipped candidate (\code{exit_full}), one row
+per player-season and draft class, carrying the observed state and the
 probability of every state plus the combined NFL-entry probability. The
 page derives its threshold curves and finer-grain views from these rows
 rather than from a stored curve table (decision 0076); the censored rows of
@@ -45,46 +27,46 @@ an unfinished class are not published.
 }
 \examples{
 \dontrun{
-preds <- build_exit_model_predictions(
+rows <- build_exit_state_rows(forecast_folded_rows(
   load_fixture("model_table"),
   load_fixture("person_season"),
   load_fixture("outcomes")
-)
-preds[1, c("playerId", "draft_class", "probability_drafted")]
+))
+task <- exit_task(rows, classes = 2024L, min_group = 1L, min_fit_rows = 5L)
+grid <- build_forecast_fold_grid(task, read_candidates())
+fits <- fit_forecast_fold(task, grid[1, ])
+build_exit_model_predictions(task, fits)[1, c("playerId", "probability_drafted")]
 }
 }
 \seealso{
 Other model stage:
-\code{\link[=build_exit_fold_grid]{build_exit_fold_grid()}},
-\code{\link[=build_exit_fold_probs]{build_exit_fold_probs()}},
-\code{\link[=build_exit_fold_scores]{build_exit_fold_scores()}},
-\code{\link[=build_exit_model_scores]{build_exit_model_scores()}},
 \code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
+\code{\link[=build_forecast_fold_grid]{build_forecast_fold_grid()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
-\code{\link[=check_exit_formula]{check_exit_formula()}},
-\code{\link[=exit_calibration]{exit_calibration()}},
-\code{\link[=exit_fold_probs_for]{exit_fold_probs_for()}},
-\code{\link[=exit_forecast_rset]{exit_forecast_rset()}},
-\code{\link[=exit_formula]{exit_formula()}},
-\code{\link[=exit_interaction]{exit_interaction()}},
-\code{\link[=exit_logit_fit]{exit_logit_fit()}},
+\code{\link[=candidate_formula]{candidate_formula()}},
+\code{\link[=candidate_spec]{candidate_spec()}},
+\code{\link[=check_candidates]{check_candidates()}},
+\code{\link[=check_task]{check_task()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
-\code{\link[=exit_metrics_interval]{exit_metrics_interval()}},
-\code{\link[=exit_model_frame]{exit_model_frame()}},
-\code{\link[=exit_model_spec]{exit_model_spec()}},
-\code{\link[=exit_recipe]{exit_recipe()}},
 \code{\link[=exit_states]{exit_states()}},
-\code{\link[=exit_workflow_frame]{exit_workflow_frame()}},
-\code{\link[=fit_draft_model]{fit_draft_model()}},
-\code{\link[=fit_exit_workflow]{fit_exit_workflow()}},
+\code{\link[=exit_task]{exit_task()}},
+\code{\link[=fit_candidate]{fit_candidate()}},
+\code{\link[=fit_forecast_fold]{fit_forecast_fold()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
+\code{\link[=fold_rows]{fold_rows()}},
 \code{\link[=forecast_folded_rows]{forecast_folded_rows()}},
-\code{\link[=predict_exit_workflow]{predict_exit_workflow()}},
-\code{\link[=score_exit_fold]{score_exit_fold()}},
+\code{\link[=forecast_rset]{forecast_rset()}},
+\code{\link[=forecast_task]{forecast_task()}},
+\code{\link[=logit_calibration]{logit_calibration()}},
+\code{\link[=predict_candidate]{predict_candidate()}},
+\code{\link[=read_candidate_fit]{read_candidate_fit()}},
+\code{\link[=read_candidates]{read_candidates()}},
+\code{\link[=score_candidate]{score_candidate()}},
+\code{\link[=score_forecast_fold]{score_forecast_fold()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}},
-\code{\link[=summarise_exit_scores]{summarise_exit_scores()}}
+\code{\link[=summarise_candidate_scores]{summarise_candidate_scores()}}
 }
 \concept{model stage}

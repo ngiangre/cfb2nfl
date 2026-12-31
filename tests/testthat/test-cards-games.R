@@ -285,3 +285,102 @@ test_that("the fixture season fits an expected-points curve that rises to the go
   ep <- game_ep_at(fit, c(95, 50, 5), down = 1, distance = 10)
   expect_true(all(diff(ep) > 0))
 })
+
+test_that("game_running, game_bands keep their columns on zero rows", {
+  epa <- tibble::tibble(
+    seq = 1:3,
+    offense = c("A", "B", "A"),
+    period = 1L,
+    clock_minutes = 5L,
+    clock_seconds = 0L,
+    ppa = c(1, -2, 3)
+  )
+  for (empty in list(game_running(epa[0, ]), game_bands(epa[0, ]))) {
+    expect_identical(nrow(empty), 0L)
+  }
+  expect_identical(names(game_running(epa[0, ])), names(game_running(epa)))
+  expect_identical(names(game_bands(epa[0, ])), names(game_bands(epa)))
+})
+
+zero_row_game <- function() {
+  plays <- tibble::tibble(
+    driveId = c("d1", "d1", "d2", "d2"),
+    driveNumber = c(1L, 1L, 2L, 2L),
+    playNumber = c(1L, 2L, 1L, 2L),
+    offense = c("Alpha", "Alpha", "Beta", "Beta"),
+    home = "Alpha",
+    offenseScore = c(0L, 7L, 0L, 0L),
+    defenseScore = 0L,
+    playType = c("Rush", "Rushing Touchdown", "Rush", "Punt"),
+    period = 1L,
+    clock_minutes = c(14L, 13L, 12L, 11L),
+    clock_seconds = 0L,
+    yardsToGoal = c(75L, 20L, 70L, 60L),
+    yardsGained = c(5L, 20L, 3L, 0L)
+  )
+  epa <- tibble::tibble(
+    driveId = plays$driveId,
+    driveNumber = plays$driveNumber,
+    offense = plays$offense,
+    turnover = FALSE,
+    seq = 1:4,
+    ppa = c(0.1, 2, -0.2, -0.5),
+    yardsToGoal = plays$yardsToGoal
+  )
+  list(epa = epa, plays = plays)
+}
+
+test_that("game_drives and game_drive_arrows keep their columns on zero rows", {
+  g <- zero_row_game()
+  full <- game_drives(g$epa, g$plays, "Alpha", "Beta")
+  empty <- suppressWarnings(
+    game_drives(g$epa[0, ], g$plays[0, ], "Alpha", "Beta")
+  )
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+
+  full_arrows <- game_drive_arrows(full, g$plays, "Alpha")
+  empty_arrows <- game_drive_arrows(full[0, ], g$plays[0, ], "Alpha")
+  expect_identical(nrow(empty_arrows), 0L)
+  expect_identical(names(empty_arrows), names(full_arrows))
+})
+
+test_that("game_players and game_group_typical keep their columns on zero rows", {
+  inv <- tibble::tibble(
+    playerId = c("a", "a", "b"),
+    player = c("a", "a", "b"),
+    label = c("a", "a", "b"),
+    team = "T",
+    group = factor(
+      c("Receiver", "Receiver", "Linebacker"),
+      harmonized_position_levels()
+    ),
+    share = c(0.5, -0.2, 1),
+    epa_side = c(0.5, -0.2, 1),
+    period = c(1L, 2L, 1L)
+  )
+  full <- game_players(inv)
+  empty <- game_players(inv[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+
+  full <- game_group_typical(inv)
+  empty <- game_group_typical(inv[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})
+
+test_that("top_group_players keeps its columns on zero rows", {
+  inv <- tibble::tibble(
+    playerId = c(rep("a", 10), rep("b", 10)),
+    player = playerId,
+    team = "T",
+    label = playerId,
+    group = "Receiver",
+    epa_side = c(rep(0.5, 10), rep(1, 10))
+  )
+  full <- top_group_players(inv, regular = 0.5)
+  empty <- suppressWarnings(top_group_players(inv[0, ], regular = 0.5))
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

@@ -59,6 +59,7 @@ Other data assets:
 \code{\link[=compute_derived]{compute_derived()}},
 \code{\link[=create_semantic_view]{create_semantic_view()}},
 \code{\link{lazy_arrow}},
+\code{\link[=open_duckdb]{open_duckdb()}},
 \code{\link[=schema_manifest]{schema_manifest()}},
 \code{\link{semantic_tables}},
 \code{\link[=semantic_views]{semantic_views()}},

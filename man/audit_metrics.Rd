@@ -4,14 +4,11 @@
 \alias{audit_metrics}
 \alias{key_coverage}
 \alias{na_profile}
-\alias{na_counts}
 \title{Key-combo survival and NA profile for one step}
 \usage{
 key_coverage(input, output, keys)
 
 na_profile(data)
-
-na_counts(data)
 }
 \arguments{
 \item{input, output}{Data frames; \code{keys} must exist in both for coverage.}
@@ -25,8 +22,8 @@ na_counts(data)
 input's distinct key combinations still in the output, \code{NA} for an empty
 input) and \code{keys_dropped} (how many are gone). \code{na_profile()}: a tibble,
 one row per column with any \code{NA}, with \code{col}, \code{n_na} and \code{na_rate}, most
-missing first. \code{na_counts()}: an integer vector of \code{NA} counts, one per
-column (a lazy table is read one column at a time, counting \code{NaN} too).
+missing first (a lazy table is read one column at a time, counting \code{NaN}
+too).
 }
 \description{
 Helpers behind \code{\link[=audit_step]{audit_step()}}: how many input key combinations survive into
@@ -40,7 +37,6 @@ roster <- load_fixture("roster")
 kept <- roster[roster$team != "Troy", ]
 key_coverage(roster, kept, c("playerId", "season", "team"))
 na_profile(roster)
-na_counts(roster[c("playerId", "weight")])
 }
 }
 \seealso{
@@ -49,9 +45,10 @@ Other audit:
 \code{\link[=current_git_sha]{current_git_sha()}},
 \code{\link[=parity_diff]{parity_diff()}},
 \code{\link[=parity_snapshot]{parity_snapshot()}},
+\code{\link[=read_parity_surfaces]{read_parity_surfaces()}},
 \code{\link[=schema_hash]{schema_hash()}},
 \code{\link[=slim_audit_log]{slim_audit_log()}},
-\code{\link[=update_schema_history]{update_schema_history()}}
+\code{\link[=write_schema_history]{write_schema_history()}}
 }
 \concept{audit}
 \keyword{internal}

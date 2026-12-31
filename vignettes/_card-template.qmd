@@ -1,6 +1,6 @@
 ---
 title: "{{question}}"
-image: card-thumbs/{{id}}.png
+image: thumb.png
 image-alt: "Describe what the figure shows in words: the chart type, what is measured, over whom and when, and what stands out."
 categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Bar chart"]
 status: sketch

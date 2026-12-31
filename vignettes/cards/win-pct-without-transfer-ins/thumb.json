@@ -1,0 +1,26 @@
+{
+  "id": "win-pct-without-transfer-ins",
+  "release": "2026-12-20",
+  "code_hash": "0db45ea89b377e3861aa65cf6e149629",
+  "functions": {
+    "build_exit_cohort": "b4ef740a15f000b7829f6c7f2de11977",
+    "card_caption": "b17052cb09c6dc7642ce8bc3feb7b775",
+    "check_columns": "3cc6e4f5dbf51d30257bb64bdd324b86",
+    "compute_derived": "bab3fd2af1faed8f5acb4e6b84d55da0",
+    "expected_draftees": "5d2bbe4d3582e3f1b3712337e7ffdfa2",
+    "fit_tier_curves": "f2a70e8f12e264c703c09b3c73568568",
+    "membership_coaches": "024d8d72e6bfe6735f3f24ef8210b3fd",
+    "membership_nfl_roster": "35adedefd633cfe303548634c061f1ef",
+    "membership_roster": "ba5cef644e3088184b75b002cce653d8",
+    "membership_school": "9ad29e4a3e636b00917b840ad6f0b210",
+    "open_duckdb": "a10e0e7a30b0094502073b8c6c13a3a3",
+    "position_group_case": "4c809848508484a27cfa9aad947c663b",
+    "register_membership_readers": "4bf162f944e9e9d2a2df736e1a12a10e",
+    "reused_players": "6702e42e696edc126b0c0de9bc036cc5",
+    "school_record": "6dcf7dac7337bf80648f9440a521ab41",
+    "team_display": "80cb02296c8b4095a36debea3038d6de",
+    "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
+    "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b",
+    "tier_palette": "25fa7703b3f0ed7d4b5f339a3f0f073c"
+  }
+}

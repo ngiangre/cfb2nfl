@@ -1,0 +1,37 @@
+# Model candidates (F30 Step 5, F31): one row per model scored on a task's
+# out-of-time folds. A new candidate is a new row; no function body changes.
+#
+#   candidate   unique id
+#   task        the forecast task it predicts (`exit`: decision 0076)
+#   variant     the label the published scores carry in their `variant` column
+#   formula     the design, response on the left
+#   interaction optional one-sided formula for the recipe's step_interact()
+#   engine      the parsnip engine (`nnet`, a multinomial logit, is the only one)
+#   penalty     nnet weight decay (the multinomial's `penalty`)
+#   maxit       optimiser iteration cap
+#   grouping    a column of the task rows (one fit per value) or `pooled`
+#   keep_fit    store the fitted workflows (needed to explain them, F32); a
+#               fit is about 34 MB per fold, so only the shipped model keeps it
+candidates:
+  - candidate: exit_full
+    task: exit
+    variant: full
+    formula: state ~ team + tier + recruiting_status + hs_stars + season_factor
+    interaction: ~ hs_stars:tidyselect::starts_with("season_factor_")
+    engine: nnet
+    penalty: 1
+    maxit: 200
+    grouping: position_group
+    keep_fit: true
+    description: The F17 baseline (decision 0076) with the star-by-season-clock interaction.
+  - candidate: exit_additive
+    task: exit
+    variant: additive
+    formula: state ~ team + tier + recruiting_status + hs_stars + season_index
+    interaction: ~
+    engine: nnet
+    penalty: 1
+    maxit: 200
+    grouping: position_group
+    keep_fit: false
+    description: The season-terms ablation reported as a diagnostic.

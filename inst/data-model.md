@@ -115,7 +115,7 @@ DuckDB bundle in slice 10 (decision 0071); the `play_types` and
 `play_stat_types` parquet files stay published (pipeline inputs, and
 `dimension_concept` is built from them). `stat_taxonomy` itself is **package
 data**, not a published parquet: it is hand-authored in
-`inst/extdata/stat_taxonomy.csv` and read via `stat_taxonomy()`. It maps each
+`inst/extdata/stat_taxonomy.csv` and read via `read_stat_taxonomy()`. It maps each
 `(category, statType)` in the long `player_stats` to a game **phase**
 (offense / defense / special_teams) and a plain-language `label`, making the
 stats interpretable — a bare `TD` becomes "Passing touchdowns" vs "Defensive

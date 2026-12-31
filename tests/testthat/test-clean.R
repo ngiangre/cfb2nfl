@@ -15,6 +15,9 @@ test_that("clean_coaches builds a tidy head-coach-season schema", {
     seasons_spDefense = 5
   )
   out <- clean_coaches(raw)
+  empty <- clean_coaches(raw[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(out))
   expect_equal(out$coach_name, "Nick Saban")
   expect_equal(out$school, "Alabama")
   expect_type(out$season, "integer")
@@ -42,6 +45,9 @@ test_that("clean_teams dedupes duplicate school names, keeping the real program"
     longitude = c(NA, -85.95)
   )
   out <- clean_teams(raw)
+  empty <- clean_teams(raw[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(out))
   expect_equal(nrow(out), 1L)
   expect_equal(out$team, "Troy")
   expect_equal(out$classification, "fbs")
@@ -66,6 +72,7 @@ test_that("clean_roster keys on a string playerId", {
     homeState = "CA"
   )
   out <- clean_roster(raw)
+  expect_identical(names(clean_roster(raw[0, ])), names(out))
   expect_equal(out$playerId, "55")
   expect_type(out$season, "integer")
   expect_equal(out$season, 2018L)
@@ -124,4 +131,13 @@ test_that("clean_roster coerces out-of-range jerseys to NA", {
   expect_equal(out$jersey[out$playerId == "1"], 7L)
   expect_equal(out$jersey[out$playerId == "2"], 99L)
   expect_true(is.na(out$jersey[out$playerId == "3"]))
+})
+
+test_that("with_cols keeps its columns on zero rows", {
+  x <- tibble::tibble(id = 1:2, name = c("a", "b"))
+  cols <- c("id", "wallclock")
+  full <- with_cols(x, cols)
+  empty <- with_cols(x[0, ], cols)
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
 })

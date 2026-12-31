@@ -3,34 +3,45 @@
 \name{card_root}
 \alias{card_root}
 \alias{card_source}
-\alias{card_thumb_dir}
+\alias{card_path}
+\alias{card_paths}
 \title{Where a card lives in the checkout}
 \usage{
 card_root()
 
-card_source(input = knitr::current_input(), root = card_root())
+card_source(input = knitr::current_input(dir = TRUE), root = card_root())
 
-card_thumb_dir(root = card_root())
+card_path(id, root = card_root())
+
+card_paths(root = card_root())
 }
 \arguments{
-\item{input}{The file being rendered.}
+\item{input}{The file being rendered, with its directory (the card id is
+the directory's name).}
 
 \item{root}{The checkout root.}
+
+\item{id}{A card id.}
 }
 \value{
 \code{card_root()}: the checkout root. \code{card_source()}: the card's
-path under \verb{vignettes/}. \code{card_thumb_dir()}: the thumbnail directory.
+\code{index.qmd} in the checkout. \code{card_path()}: the \code{index.qmd} of card
+\code{id}. \code{card_paths()}: every card's \code{index.qmd}, sorted by id.
 }
 \description{
-altdoc renders a copy of each vignette under \verb{_quarto/}, which git
-ignores, so card paths resolve against the checkout (\code{CFB2NFL_ROOT}, else
-the package root) to keep thumbnails where they are committed.
+Each card is a folder, \verb{vignettes/cards/<id>/}, holding its page
+(\code{index.qmd}) and its committed thumbnail (\code{thumb.png}, \code{thumb.json};
+decision 0084). altdoc renders a copy of the vignettes under \verb{_quarto/},
+which git ignores, so card paths resolve against the checkout
+(\code{CFB2NFL_ROOT}, else the package root) to keep thumbnails where they are
+committed.
 }
 \examples{
 \dontrun{
 card_root()
-card_source("card-naive-baseline.rmarkdown")
-card_thumb_dir()
+card_source("_quarto/vignettes/cards/naive-baseline/index.rmarkdown")
+card_path("naive-baseline")
+head(basename(dirname(card_paths())))
 }
 }
 \seealso{
@@ -53,11 +64,9 @@ Other card helpers:
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
 \code{\link[=card_layout_violations]{card_layout_violations()}},
-\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_thumbnail_violation]{card_thumbnail_violation()}},
 \code{\link[=card_violation]{card_violation()}},
-\code{\link[=card_vocabulary]{card_vocabulary()}},
 \code{\link[=check_card_style]{check_card_style()}},
 \code{\link[=check_cards_style]{check_cards_style()}},
 \code{\link[=check_forecast_specs]{check_forecast_specs()}},
@@ -76,7 +85,6 @@ Other card helpers:
 \code{\link[=exit_state_labels]{exit_state_labels()}},
 \code{\link[=exit_state_palette]{exit_state_palette()}},
 \code{\link[=expected_draftees]{expected_draftees()}},
-\code{\link[=feature_ids]{feature_ids()}},
 \code{\link[=figure_text]{figure_text()}},
 \code{\link[=final_endings]{final_endings()}},
 \code{\link[=fit_tier_curves]{fit_tier_curves()}},
@@ -95,7 +103,6 @@ Other card helpers:
 \code{\link[=game_plays]{game_plays()}},
 \code{\link[=game_running]{game_running()}},
 \code{\link[=game_scrimmage]{game_scrimmage()}},
-\code{\link[=game_spot_at_snap]{game_spot_at_snap()}},
 \code{\link[=game_stat_bar]{game_stat_bar()}},
 \code{\link[=game_stat_bin_label]{game_stat_bin_label()}},
 \code{\link[=game_stat_bins]{game_stat_bins()}},
@@ -108,7 +115,6 @@ Other card helpers:
 \code{\link[=join_transfers]{join_transfers()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=label_text_colour]{label_text_colour()}},
-\code{\link[=last_known]{last_known()}},
 \code{\link[=leaf_palette]{leaf_palette()}},
 \code{\link[=median_arcs]{median_arcs()}},
 \code{\link[=n_kable_without]{n_kable_without()}},
@@ -127,10 +133,14 @@ Other card helpers:
 \code{\link[=population_endings]{population_endings()}},
 \code{\link[=population_leaves]{population_leaves()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},
-\code{\link[=r_function_index]{r_function_index()}},
+\code{\link[=read_card_ledger]{read_card_ledger()}},
+\code{\link[=read_card_lines]{read_card_lines()}},
+\code{\link[=read_card_vocabulary]{read_card_vocabulary()}},
+\code{\link[=read_feature_ids]{read_feature_ids()}},
+\code{\link[=read_function_index]{read_function_index()}},
+\code{\link[=read_thumb_sidecar]{read_thumb_sidecar()}},
 \code{\link[=realignment_moves]{realignment_moves()}},
 \code{\link[=redshirt_spine]{redshirt_spine()}},
-\code{\link[=reporting_hover]{reporting_hover()}},
 \code{\link[=reporting_outcome_labels]{reporting_outcome_labels()}},
 \code{\link[=reporting_outcome_palette]{reporting_outcome_palette()}},
 \code{\link[=reporting_z_colours]{reporting_z_colours()}},
@@ -161,6 +171,7 @@ Other card helpers:
 \code{\link[=transfer_expected_drafted]{transfer_expected_drafted()}},
 \code{\link[=transfer_moves]{transfer_moves()}},
 \code{\link[=transfer_share_by_season]{transfer_share_by_season()}},
-\code{\link[=transfer_tier_levels]{transfer_tier_levels()}}
+\code{\link[=transfer_tier_levels]{transfer_tier_levels()}},
+\code{\link[=write_card_project]{write_card_project()}}
 }
 \concept{card helpers}

@@ -175,3 +175,11 @@ test_that("a figure for some panels keeps the shared stat order", {
   expect_equal(lay$title$text, "")
   expect_error(stat_reporting_plotly(cells, panels = "Kicker"))
 })
+
+test_that("seriate_reported_stats keeps its columns on zero rows", {
+  cells <- stat_reporting_cells(stat_reporting_db())
+  full <- seriate_reported_stats(cells)
+  empty <- seriate_reported_stats(cells[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

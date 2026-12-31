@@ -10,7 +10,7 @@ command -v Rscript >/dev/null 2>&1 || exit 0
 
 file=$(jq -r '.tool_input.file_path // empty')
 case "$file" in
-  */vignettes/card-*.qmd) ;;
+  */vignettes/cards/*/index.qmd) ;;
   *) exit 0 ;;
 esac
 

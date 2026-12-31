@@ -38,10 +38,10 @@ contracts <- stats::setNames(
 )
 
 snapshot <- parity_snapshot(
-  root = ".",
   contracts = contracts,
   audit_log = targets::tar_read(audit_log),
-  outcomes = targets::tar_read(outcomes)
+  outcomes = targets::tar_read(outcomes),
+  surfaces = read_parity_surfaces(".")
 )
 
 dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)

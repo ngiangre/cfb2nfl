@@ -34,7 +34,7 @@ how a pull is built and which column names the game.
 \examples{
 \dontrun{
 play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
-types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
+types <- clean_source(play_stat_types_raw, read_source_specs()[["play_stat_types"]])
 build <- \(x) clean_play_stats(x, types)
 path <- tempfile(fileext = ".parquet")
 # Nothing published or pulled yet: the empty typed table.

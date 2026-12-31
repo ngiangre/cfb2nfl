@@ -229,3 +229,48 @@ test_that("gap_beeswarm builds one row per position group", {
   expect_equal(nrow(built$data[[2]]), 2L)
   expect_equal(levels(p$data$position_group)[1], "Special teams")
 })
+
+test_that("draft_rates keeps its columns on zero rows", {
+  d <- tibble::tibble(
+    team = c("A", "A", "B"),
+    n_eligible = c(10L, 5L, 5L),
+    n_drafted = c(2L, 1L, 0L),
+    n_udfa = c(1L, 0L, 2L)
+  )
+  full <- draft_rates(dplyr::group_by(d, .data$team))
+  empty <- draft_rates(dplyr::group_by(d[0, ], .data$team))
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})
+
+test_that("expected_draftees keeps its columns on zero rows", {
+  d <- win_fixture()
+  full <- expected_draftees(d, "win_pct")
+  empty <- expected_draftees(d[0, ], "win_pct")
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})
+
+test_that("school_record keeps its columns on zero rows", {
+  set.seed(2)
+  schools <- paste0("S", 1:12)
+  tiers <- rep(c("Power", "Group of 5"), each = 6)
+  seasons <- tidyr::expand_grid(team = schools, season = 2010:2011) |>
+    dplyr::mutate(
+      tier_label = tiers[match(team, schools)],
+      classification = "fbs",
+      games_played = 12L,
+      wins = sample(3:10, dplyr::n(), replace = TRUE),
+      losses = 12L - wins,
+      sp_overall = runif(dplyr::n(), -5, 20)
+    )
+  credited <- tibble::tibble(
+    team = schools,
+    n_eligible = sample(5:30, 12, replace = TRUE)
+  )
+  credited$n_drafted <- rbinom(12, credited$n_eligible, 0.2)
+  full <- school_record(seasons, credited)
+  empty <- school_record(seasons[0, ], credited[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

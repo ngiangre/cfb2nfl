@@ -7,7 +7,7 @@
 contract_exit_scores(scores, classes = 2022:2026, stop_on_fail = TRUE)
 }
 \arguments{
-\item{scores}{The scores (\code{\link[=build_exit_model_scores]{build_exit_model_scores()}}).}
+\item{scores}{The scores (\code{\link[=summarise_candidate_scores]{summarise_candidate_scores()}}).}
 
 \item{classes}{The draft classes the folds cover.}
 
@@ -34,7 +34,6 @@ pointblank::all_passed(contract_exit_scores(
 \seealso{
 Other contracts:
 \code{\link[=assert_contracts_pass]{assert_contracts_pass()}},
-\code{\link[=box_scores_list_many_players]{box_scores_list_many_players()}},
 \code{\link[=contract_career_summary]{contract_career_summary()}},
 \code{\link[=contract_change_features]{contract_change_features()}},
 \code{\link[=contract_coach_link]{contract_coach_link()}},
@@ -103,6 +102,7 @@ Other contracts:
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=read_file_sizes]{read_file_sizes()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

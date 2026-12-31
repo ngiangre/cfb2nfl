@@ -97,3 +97,18 @@ test_that("a stat line before the class means the class is wrong, not the roster
   out <- enroll(roster_fx(), recruiting_fx(), stat_rows("1", 2015L))
   expect_false(any(out$playerId == "1" & out$season == 2014L))
 })
+
+test_that("build_roster_enrolled keeps its columns on zero rows", {
+  roster <- roster_fx()
+  recruiting <- recruiting_fx()
+  stats <- stat_rows("1", 2015L)
+  full <- enroll(roster, recruiting, stats)
+  empty <- compute_derived(
+    build_roster_enrolled,
+    roster = roster[0, ],
+    recruiting = recruiting[0, ],
+    college_stat_lines = stats[0, ]
+  )
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

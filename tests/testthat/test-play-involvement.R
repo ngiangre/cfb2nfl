@@ -234,3 +234,37 @@ test_that("play_text_mentions names the kicking roles and undotted suffixes", {
   expect_equal(m$role[m$id == "3"], c("Ball carrier or passer", "Tackle"))
   expect_equal(name_surname("R.Moore Jr"), "moore")
 })
+
+test_that("play_text_mentions and match_play_mentions keep their columns on zero rows", {
+  plays <- involvement_plays()
+  full <- play_text_mentions(plays)
+  empty <- play_text_mentions(plays[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+
+  dir <- involvement_directory()
+  full_m <- match_play_mentions(full, dir)
+  empty_m <- match_play_mentions(full[0, ], dir[0, ])
+  expect_identical(nrow(empty_m), 0L)
+  expect_identical(names(empty_m), names(full_m))
+})
+
+test_that("build_play_text_players and build_play_involvement keep their columns on zero rows", {
+  plays <- involvement_plays() |> dplyr::mutate(gameId = 1L)
+  dir <- involvement_directory() |> dplyr::mutate(gameId = 1L)
+  log <- tibble::tibble(
+    play_identifier = c("1", "2", "2", "2", "2"),
+    identifier_value = c("p3", "p14", "p14", "p81", "p81"),
+    statistic = c("Rush", "Completion", "Touchdown", "Reception", "Target")
+  )
+  full <- build_play_text_players(plays, log, dir)
+  empty <- build_play_text_players(plays[0, ], log[0, ], dir[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+
+  m <- play_text_mentions(plays) |> match_play_mentions(involvement_directory())
+  full <- build_play_involvement(plays, log, m, dir)
+  empty <- build_play_involvement(plays[0, ], log[0, ], m[0, ], dir[0, ])
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(full))
+})

@@ -351,7 +351,10 @@ all of it. Years 2010–2026.
   `decisions/` is for ratified choices only.
 - **Figure cards (decision 0054; supersedes the dated-post rules of 0015
   and 0025):** Investigations are cards, one question answered by one
-  figure, one file `vignettes/card-<id>.qmd`. Every dated post has been
+  figure, one folder `vignettes/cards/<id>/` holding the page `index.qmd`
+  and its committed `thumb.png`/`thumb.json` (decision 0084; the old flat
+  `vignettes/card-<id>.html` URL redirects through `aliases:`). Adding a
+  card touches only its folder and the registries in `inst/cards/`. Every dated post has been
   migrated (`inst/cards/migration.yml` records where each section went);
   no new ones are written.
   - **Start** with `new_card("<id>", "<question>?")` from
@@ -387,8 +390,9 @@ all of it. Years 2010–2026.
     a new tag is added there in the PR that uses it. "Position: All
     positions" for pooled cards, "Position: By position group" for split
     ones; a question tag only on cards that answer it.
-  - **Render locally and commit the thumbnail** (`vignettes/card-thumbs/<id>.png`
-    and `.json`): the sidecar hashes the card's code and the `R/` functions
+  - **Render locally and commit the thumbnail** (`thumb.png` and
+    `thumb.json` in the card's folder; `quarto render
+    vignettes/cards/<id>/index.qmd`): the sidecar hashes the card's code and the `R/` functions
     that shape the figure, and a stale one fails the check. The site build
     copies `vignettes/` before rendering, so a first render in CI would show
     no tile.
@@ -427,7 +431,7 @@ all of it. Years 2010–2026.
   `position_path.R`, `usage.R`, `player_game.R`, `play_involvement.R`,
   `absence.R`, `season_arc.R`, `game_production.R`, `combine_funnel.R`),
   outcomes stage (`outcomes.R`, `career_end.R`, `competing_outcomes.R`),
-  model stage (`model.R`, `rates.R`), contracts (`contracts.R`), audit
+  model stage (`model.R`, `candidates.R`, `rates.R`), contracts (`contracts.R`), audit
   (`audit.R`), data assets (`duckdb.R`, `lazy.R`, `semantic_views.R`), explorer assets
   (`explorer*.R`, `semantic_map.R`), card helpers (`card.R`, `card_style.R`, `cards_*.R`,
   `draft_cards.R`, `endings_cards.R`), app modules (`app_*.R`, `mod_*.R`,
@@ -474,21 +478,27 @@ all of it. Years 2010–2026.
   `build_team_season` collapses roster player-seasons to team-seasons and
   `build_team_draft` collapses player exits to team × season × position group
   (decision 0033), so both report large "rows dropped".
-- **Site** (decision 0006): **`altdoc` owns the site** (`quarto_website`),
-  configured in `altdoc/quarto_website.yml`, built to `docs/` via
-  `altdoc::render_docs()`. Navigation lives entirely in the top **navbar**
+- **Site** (decisions 0006, 0084): a plain Quarto website built by
+  **`data-raw/build-site.R`** (altdoc is gone): it assembles `_quarto/` from
+  `site/_quarto.yml`, `site/custom.scss`, README/NEWS/LICENSE and the
+  vignette sources, executes only the pages whose freeze entry is stale
+  (four at a time in CI, each in a throwaway one-page project; `reference`
+  and `pipeline` always run because they read other files), renders the
+  project from the freeze cache to `docs/`, and writes the man pages straight
+  from the Rd files with `tools::Rd2HTML()` (`site/man.css`; no Quarto, no
+  site search entry). `data-raw/check-urls.R` then asserts every URL in
+  `site/urls.txt` (pages, cards, aliases, public man pages) resolves; a URL
+  leaves the ledger only in the PR that removes it on purpose. Navigation lives entirely in the top **navbar**
   (no sidebar), each tab with a Bootstrap icon: Home, About, Analysis, Data,
   Explorer, Pipeline, Investigations, Reference on the left; News/License/
-  Citation + GitHub on the right (`$ALTDOC_*` placeholders substitute fine in
-  navbar, but `$ALTDOC_VIGNETTE_BLOCK`/`$ALTDOC_MAN_BLOCK` only expand in the
-  sidebar in altdoc 0.7.3, so the pages are hand-wired instead). Content pages
+  Citation + GitHub on the right. Content pages
   are vignettes: `about`, `analysis`, `data`, `explorer` (the Quarto OJS
   explorer, decision 0046, which replaced the old `visualizations` page; that
   URL redirects via `aliases:`) and `pipeline` each have their own tab
   (the old `explore.qmd` tile hub is gone; its URL redirects to `about` via
   `aliases:`); `investigations.qmd` is the
   figure-card wall (see "Investigations page" below); `reference.qmd` builds a searchable, unpaginated reactable of every
-  non-internal man page (altdoc renders no page for `@keywords internal`), grouped by
+  non-internal man page (the build writes no page for `@keywords internal`), grouped by
   `@family` layer in data-flow order and linking to `../man/<fn>.html`.
   **The repo is never installed as a package** (decision 0042):
   `DESCRIPTION`/`NAMESPACE` exist so `pkgload`, roxygen and
@@ -498,16 +508,15 @@ all of it. Years 2010–2026.
   then `knitr::opts_knit$set(root.dir = root)` and
   `pkgload::load_all(root, quiet = TRUE)`. `tar_make()` sources `R/` via
   `tar_source()`, and `app_sys()` reads `inst/` from the checkout first, so a
-  stale installed copy can never shadow the dictionaries. altdoc injects
-  `library("cfb2nfl")` into man-page `@examples`, so **examples stay
-  `\dontrun{}`-wrapped** and render unexecuted (decision 0055). Don't use
-  `@examplesIf`: altdoc evaluates it when the guard is true at site build
-  (e.g. the DuckDB exists there). Offline-impossible examples put an
+  stale installed copy can never shadow the dictionaries. **Examples stay
+  `\dontrun{}`-wrapped** (decision 0055) so R CMD check skips them; the man
+  pages show them unexecuted. Don't use `@examplesIf`. Offline-impossible examples put an
   `if (<guard>)` with a one-line reason inside the `\dontrun{}`. Examples
   are still run, by `tests/testthat/test-examples.R`: it fails when a
   function has no man page, a page has no example or no `@family`/`@return`/
   `@param` for an argument, an example line passes 100 characters, an
-  example errors, or the whole pass takes over 60 s (never run
+  example errors (it reports the executed pass's time, about 22 s locally
+  and 30 s on a 4-core runner, without failing on it; never run
   `devtools::run_examples(run_dontrun = TRUE)` in your own session: with
   `CFBD_API_KEY` set the guarded live examples spend quota). Keep each example to a
   real fixture, one call, one print, formatted with air. **Examples read
@@ -515,8 +524,7 @@ all of it. Years 2010–2026.
   by `data-raw/make-fixtures.R`, CFBD ones locally and gitignored, so
   `test-examples.R` skips an example that errors with "No fixture"). Where a
   function needs a raw-shaped input, the example carries a few inline rows;
-  tests keep theirs in `tests/testthat/helper-raw-rows.R`. altdoc may not re-copy edited vignettes into
-  `_quarto/` — clear stale copies if a render keeps old code. **Quarto finds
+  tests keep theirs in `tests/testthat/helper-raw-rows.R`. **Quarto finds
   no input files in a project under a hidden directory** (e.g.
   `.claude/worktrees/`): render the site from a copy at a plain path.
   Viz is hybrid: R htmlwidgets default (`plotly`/`ggiraph`/`reactable`),
@@ -531,12 +539,11 @@ all of it. Years 2010–2026.
   `scale_fill_team()`/`scale_color_team()`, and for card thumbnails
   `theme_card()` with `card_caption()` (feature F25).
 - **Investigations page** (decision 0054): a Quarto listing over
-  `vignettes/card-*.qmd` with the tile template `vignettes/card-wall.ejs`
-  (tile styles in `altdoc/custom.scss`), search and tag filter
+  `vignettes/cards/*/index.qmd` with the tile template `vignettes/card-wall.ejs`
+  (tile styles in `site/custom.scss`), search and tag filter
   (`#category=<tag>` URLs open it filtered); it runs no R code. Pages use
-  `freeze: auto` + committed `_freeze/`; the `reference` and `pipeline`
-  freeze caches are deleted in `site.yaml` because their knit-time reads of
-  other files are invisible to Quarto's cache check.
+  `freeze: auto`; the freeze cache lives in the CI cache keyed on the data
+  release, not in git (decision 0084).
   A retired post's URL redirects with `aliases:` on its main card.
 - **CI** (`.github/workflows/`): `check.yaml` (R CMD check + testthat + contract
   fixtures), `post-style.yaml` (`check_cards_style()` over the figure cards), `site.yaml` (pull data release asset → `tar_make()` → render →
@@ -577,6 +584,11 @@ all of it. Years 2010–2026.
 
 - R + tidyverse; base pipe `|>` (not `%>%`); `arrow` for parquet I/O and
   lazy/`collect()` pipelines. Comments brief and about *why*. Match scope.
+- **Compute functions never touch files, databases or the environment**
+  (`data-raw/check-function-design.R`, gated in `lint.yaml`, no I/O
+  exemptions; decision 0085 addendum). Variable data (a project's files, a
+  DuckDB bundle) arrives as an argument; package assets are read by a named
+  `read_*()` boundary function, which compute code may call.
 - Developed as an R package (`devtools`: `load_all`/`document`/`test`/`check`);
   reusable logic in `R/` with roxygen. `check()` is a conventions gate, not CRAN
   prep — non-package material is `.Rbuildignore`d (decision 0002). `check()` is

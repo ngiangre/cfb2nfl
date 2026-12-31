@@ -52,67 +52,55 @@ ending_labels <- function() {
 #' endings
 #' }
 career_endings <- function(outcomes, roster_pos) {
+  check_columns(roster_pos, c("playerId", "season", "position"))
   elig <- with_person_id(outcomes) |>
     eligible_rows() |>
     dplyr::arrange(.data$person_identifier, .data$season)
+  # Rows are sorted by person and season, so each career's first and last
+  # rows are found by position; a per-group summarise() over about 100k
+  # careers took most of a card's render.
+  id <- elig$person_identifier
+  first <- !duplicated(id)
+  last <- !duplicated(id, fromLast = TRUE)
   # The first eligible season can be on a split transfer's earlier id.
-  first_pos <- elig |>
-    dplyr::slice_min(.data$season, n = 1, by = "person_identifier") |>
-    dplyr::select("person_identifier", "playerId", "season") |>
+  first_pos <- elig[first, c("person_identifier", "playerId", "season")] |>
     dplyr::left_join(roster_pos, by = c("playerId", "season")) |>
-    dplyr::distinct(.data$person_identifier, .keep_all = TRUE) |>
-    dplyr::transmute(
-      playerId = .data$person_identifier,
-      group = position_group(.data$position)
-    )
-  elig$playerId <- elig$person_identifier
-  out <- elig |>
-    dplyr::summarise(
-      player = dplyr::first(.data$player),
-      high_school_graduation_year_imputed = dplyr::first(
-        .data$high_school_graduation_year_imputed
-      ),
-      final_status = dplyr::last(.data$status_end_of_season),
-      final_index = dplyr::last(.data$eligible_season_index),
-      observed_index = suppressWarnings(max(
-        .data$eligible_season_index[.data$outcome_observed_next_draft],
-        0L
-      )),
-      round = dplyr::last(.data$outcome_draft_round_next_draft),
-      missed_season = any(
-        .data$status_end_of_season[-dplyr::n()] == "left_data"
-      ),
-      final_season = dplyr::last(.data$season),
-      .by = "playerId"
-    ) |>
-    dplyr::mutate(
-      censored = .data$final_status %in% c("continuing", "censored"),
-      ending = dplyr::if_else(.data$censored, "censored", .data$final_status),
-      time = as.integer(dplyr::if_else(
-        .data$censored,
-        .data$observed_index,
-        .data$final_index
-      )),
-      round = dplyr::if_else(
-        .data$ending == "drafted",
-        .data$round,
-        NA_integer_
-      )
-    ) |>
-    dplyr::left_join(first_pos, by = "playerId") |>
-    dplyr::select(
-      "playerId",
-      "player",
-      "group",
-      "high_school_graduation_year_imputed",
-      "time",
-      "ending",
-      "round",
-      "final_season",
-      "missed_season"
-    )
+    dplyr::distinct(.data$person_identifier, .keep_all = TRUE)
+  observed <- ifelse(
+    elig$outcome_observed_next_draft %in% TRUE,
+    elig$eligible_season_index,
+    0L
+  )
+  observed_index <- vapply(split(observed, factor(id, unique(id))), max, 0L)
+  missed <- id[elig$status_end_of_season == "left_data" & !last]
+  final_status <- elig$status_end_of_season[last]
+  censored <- final_status %in% c("continuing", "censored")
+  ending <- dplyr::if_else(censored, "censored", final_status)
+  out <- tibble::tibble(
+    playerId = id[last],
+    player = elig$player[first],
+    group = position_group(
+      first_pos$position[match(id[last], first_pos$person_identifier)]
+    ),
+    high_school_graduation_year_imputed = elig$high_school_graduation_year_imputed[
+      first
+    ],
+    time = as.integer(dplyr::if_else(
+      censored,
+      unname(observed_index),
+      elig$eligible_season_index[last]
+    )),
+    ending = ending,
+    round = dplyr::if_else(
+      ending == "drafted",
+      elig$outcome_draft_round_next_draft[last],
+      NA_integer_
+    ),
+    final_season = elig$season[last],
+    missed_season = id[last] %in% missed
+  )
   stopifnot(
-    nrow(out) == dplyr::n_distinct(elig$playerId),
+    nrow(out) == dplyr::n_distinct(id),
     all(out$ending %in% c(names(ending_labels()), "censored"))
   )
   out
@@ -205,23 +193,22 @@ never_eligible_entrants <- function(outcomes, roster_pos) {
   # joins on it.
   outcomes <- with_person_id(outcomes)
   outcomes$playerId <- outcomes$person_identifier
-  outcomes$eligible_row <- declared_or_clock_eligible(outcomes)
-  never <- outcomes |>
-    dplyr::summarise(
-      eligible = any(.data$eligible_row),
-      entry_season = dplyr::first(
-        .data$season[
-          .data$outcome_national_football_league_entry_next_draft %in% TRUE
-        ]
-      ),
-      route = dplyr::if_else(
-        any(.data$outcome_drafted_next_draft %in% TRUE),
-        "drafted",
-        "signed_undrafted_free_agent"
-      ),
-      player = dplyr::first(.data$player),
-      .by = "playerId"
-    ) |>
+  # One row per person in first-appearance order, found by matching on the
+  # person's id rather than a per-group summarise() (about 10 s on outcomes).
+  id <- outcomes$playerId
+  people <- unique(id)
+  entry <- outcomes$outcome_national_football_league_entry_next_draft %in% TRUE
+  never <- tibble::tibble(
+    playerId = people,
+    eligible = people %in% id[declared_or_clock_eligible(outcomes)],
+    entry_season = outcomes$season[entry][match(people, id[entry])],
+    route = dplyr::if_else(
+      people %in% id[outcomes$outcome_drafted_next_draft %in% TRUE],
+      "drafted",
+      "signed_undrafted_free_agent"
+    ),
+    player = outcomes$player[match(people, id)]
+  ) |>
     dplyr::filter(!.data$eligible, !is.na(.data$entry_season))
   never |>
     dplyr::left_join(
@@ -271,6 +258,21 @@ ending_incidence <- function(endings, by = "group") {
   )
   states <- names(ending_labels())
   endings <- dplyr::filter(endings, .data$time > 0L)
+  if (!nrow(endings)) {
+    # No careers, no curve: the same columns, zero rows.
+    empty <- tibble::tibble(
+      time = integer(),
+      state = character(),
+      estimate = double(),
+      lower = double(),
+      upper = double(),
+      n_risk = integer()
+    )
+    if (!is.null(by)) {
+      empty <- tibble::add_column(empty, !!by := endings[[by]], .before = 1)
+    }
+    return(empty)
+  }
   groups <- if (is.null(by)) list(endings) else split(endings, endings[[by]])
   purrr::imap(groups, function(d, g) {
     present <- intersect(states, unique(d$ending))
@@ -351,7 +353,7 @@ ending_incidence <- function(endings, by = "group") {
 ending_hazards <- function(endings, by = "group") {
   check_columns(endings, c("time", "ending", by))
   endings <- dplyr::filter(endings, .data$time > 0L)
-  times <- seq_len(max(endings$time))
+  times <- seq_len(max(endings$time, 0L))
   by_cols <- if (is.null(by)) character() else by
   at_risk <- purrr::map(times, \(t) {
     endings |>
@@ -360,6 +362,11 @@ ending_hazards <- function(endings, by = "group") {
       dplyr::mutate(time = t)
   }) |>
     purrr::list_rbind()
+  # No endings: keep the columns (list_rbind() of nothing has none).
+  if (length(times) == 0L) {
+    at_risk <- endings[0, by_cols] |>
+      dplyr::mutate(at_risk = integer(), time = integer())
+  }
   grid <- tidyr::expand_grid(at_risk, ending = names(ending_labels()))
   events <- endings |>
     dplyr::filter(.data$ending != "censored") |>

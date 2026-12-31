@@ -62,11 +62,12 @@ season_arc <- function(statistic_player_season, category, stat_type) {
       playerId = .data$identifier_value,
       team = .data$recorded_team_name
     )
+  # Distinct seasons sorted within each player, so a season's index is its
+  # position in the player's run (a grouped dense_rank() per stat was slow).
   career_index <- stats |>
     dplyr::distinct(.data$playerId, .data$season) |>
-    dplyr::group_by(.data$playerId) |>
-    dplyr::mutate(season_index = as.integer(dplyr::dense_rank(.data$season))) |>
-    dplyr::ungroup()
+    dplyr::arrange(.data$playerId, .data$season)
+  career_index$season_index <- sequence(rle(career_index$playerId)$lengths)
 
   # Callers name the stat as CFBD spells it ("YDS"); the table spells it out.
   per_team <- stats |>
@@ -80,13 +81,18 @@ season_arc <- function(statistic_player_season, category, stat_type) {
       .by = c("playerId", "season", "team")
     )
 
-  per_team |>
-    dplyr::group_by(.data$playerId, .data$season) |>
-    dplyr::summarise(
-      team = .data$team[which.max(.data$value)],
-      value = sum(.data$value),
-      .groups = "drop"
-    ) |>
+  # One row per player-season: the team with the most of the stat (the first
+  # such team on a tie, as which.max() takes) and the total over teams.
+  key <- paste(per_team$playerId, per_team$season, sep = "\r")
+  group <- match(key, unique(key))
+  top <- order(group, -per_team$value, method = "radix")
+  top <- top[!duplicated(group[top])]
+  tibble::tibble(
+    playerId = per_team$playerId[top],
+    season = per_team$season[top],
+    team = per_team$team[top],
+    value = unname(vapply(split(per_team$value, group), sum, 0))
+  ) |>
     dplyr::left_join(career_index, by = c("playerId", "season")) |>
     dplyr::mutate(
       category = .env$category,

@@ -6,7 +6,7 @@ write_card <- function(
   code = "p <- ggplot2::ggplot()",
   front = "title: \"Q?\""
 ) {
-  path <- file.path(dir, "card-test.qmd")
+  path <- file.path(dir, "index.qmd")
   writeLines(
     c("---", front, "---", "", "```{r}", code, "```", "", "Some text."),
     path
@@ -33,19 +33,26 @@ test_that("data_release_date errors with a pointer when no release was downloade
   expect_error(data_release_date(dir), "pull-data")
 })
 
-test_that("card paths resolve to vignettes/ in the checkout, not the render copy", {
+test_that("card paths resolve to the card's folder in the checkout, not the render copy", {
   withr::local_envvar(CFB2NFL_ROOT = "/repo")
   expect_equal(card_root(), "/repo")
-  expect_equal(
-    card_source("/repo/_quarto/vignettes/card-x.qmd"),
-    file.path("/repo", "vignettes", "card-x.qmd")
-  )
+  card <- file.path("/repo", "vignettes", "cards", "x", "index.qmd")
+  expect_equal(card_source("/repo/_quarto/vignettes/cards/x/index.qmd"), card)
   # Quarto knits an intermediate .rmarkdown copy of the .qmd.
-  expect_equal(
-    card_source("card-x.rmarkdown"),
-    file.path("/repo", "vignettes", "card-x.qmd")
-  )
-  expect_equal(card_thumb_dir(), file.path("/repo", "vignettes", "card-thumbs"))
+  expect_equal(card_source("_quarto/vignettes/cards/x/index.rmarkdown"), card)
+  expect_equal(card_path("x"), card)
+})
+
+test_that("card_paths lists every card folder with a page, sorted by id", {
+  root <- withr::local_tempdir()
+  for (id in c("b-card", "a-card", "no-page")) {
+    dir.create(file.path(root, "vignettes", "cards", id), recursive = TRUE)
+  }
+  for (id in c("b-card", "a-card")) {
+    writeLines("---", card_path(id, root = root))
+  }
+  expect_equal(basename(dirname(card_paths(root))), c("a-card", "b-card"))
+  expect_length(card_paths(withr::local_tempdir()), 0)
 })
 
 test_that("card_caption names the source and the release date", {
@@ -122,11 +129,12 @@ test_that("card_thumbnail saves the PNG and a sidecar of hashes", {
     p,
     "test",
     card = card,
-    release = as.Date("2026-11-25"),
-    dir = file.path(dir, "card-thumbs")
+    release = as.Date("2026-11-25")
   )
+  # The thumbnail and its sidecar sit beside the card.
+  expect_equal(out, file.path(dir, "thumb.png"))
   expect_true(file.exists(out))
-  side <- jsonlite::read_json(sub("[.]png$", ".json", out))
+  side <- jsonlite::read_json(file.path(dir, "thumb.json"))
   expect_equal(side$release, "2026-11-25")
   expect_true(nzchar(side$code_hash))
   expect_true("pct" %in% names(side$functions))
@@ -137,27 +145,26 @@ test_that("card_freshness reports fresh, then stale code, R and data changes", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("ragg")
   dir <- withr::local_tempdir()
-  thumbs <- file.path(dir, "card-thumbs")
   card <- write_card(dir, code = "z <- pct(0.5)")
   p <- ggplot2::ggplot()
   rel <- as.Date("2026-11-25")
-  card_thumbnail(p, "test", card = card, release = rel, dir = thumbs)
+  card_thumbnail(p, "test", card = card, release = rel)
 
-  expect_equal(card_freshness(card, "test", dir = thumbs)$status, "fresh")
+  expect_equal(card_freshness(card)$status, "fresh")
   expect_equal(
-    card_freshness(card, "test", dir = thumbs, release = rel)$status,
+    card_freshness(card, release = rel)$status,
     "fresh"
   )
   expect_equal(
-    card_freshness(card, "test", dir = thumbs, release = rel + 7)$status,
+    card_freshness(card, release = rel + 7)$status,
     "stale_data"
   )
 
   # Front matter and prose edits do not stale the thumbnail; code edits do.
   write_card(dir, code = "z <- pct(0.5)", front = "title: \"New question?\"")
-  expect_equal(card_freshness(card, "test", dir = thumbs)$status, "fresh")
+  expect_equal(card_freshness(card)$status, "fresh")
   write_card(dir, code = "z <- pct(0.25)")
-  expect_equal(card_freshness(card, "test", dir = thumbs)$status, "stale_code")
+  expect_equal(card_freshness(card)$status, "stale_code")
 })
 
 test_that("card_freshness flags a changed R function and a missing thumbnail", {
@@ -165,16 +172,15 @@ test_that("card_freshness flags a changed R function and a missing thumbnail", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("ragg")
   dir <- withr::local_tempdir()
-  thumbs <- file.path(dir, "card-thumbs")
   card <- write_card(dir, code = "z <- pct(0.5)")
-  expect_equal(card_freshness(card, "test", dir = thumbs)$status, "missing")
+  expect_equal(card_freshness(card)$status, "missing")
 
-  card_thumbnail(ggplot2::ggplot(), "test", card = card, dir = thumbs)
-  side_path <- file.path(thumbs, "test.json")
+  card_thumbnail(ggplot2::ggplot(), "test", card = card)
+  side_path <- file.path(dir, "thumb.json")
   side <- jsonlite::read_json(side_path)
   side$functions$pct <- "an-older-hash"
   jsonlite::write_json(side, side_path, auto_unbox = TRUE)
-  res <- card_freshness(card, "test", dir = thumbs)
+  res <- card_freshness(card)
   expect_equal(res$status, "stale_r")
   expect_equal(res$changed, "pct")
 })
@@ -204,9 +210,33 @@ test_that("card_label_wrap breaks long figure titles to fit the thumbnail", {
 })
 
 test_that("a card project copy holds one real card and passes all but the thumbnail rule", {
-  root <- card_project_copy("naive-baseline")
-  card <- file.path(root, "vignettes", "card-naive-baseline.qmd")
+  local_checkout_root()
+  root <- write_card_project("naive-baseline")
+  card <- card_path("naive-baseline", root = root)
   expect_true(file.exists(card))
   expect_equal(check_card_style(card, root = root)$rule, "thumbnail")
   expect_true(length(card_functions(card, root = root)) > 0L)
+})
+
+test_that("read_thumb_sidecar is NULL until both thumbnail files exist", {
+  dir <- withr::local_tempdir()
+  expect_null(read_thumb_sidecar(dir))
+  jsonlite::write_json(
+    list(release = "2026-12-01"),
+    file.path(dir, "thumb.json")
+  )
+  expect_null(read_thumb_sidecar(dir))
+  file.create(file.path(dir, "thumb.png"))
+  expect_equal(read_thumb_sidecar(dir)$release[[1]], "2026-12-01")
+})
+
+test_that("read_card_ledger lists published ids, or none without a ledger", {
+  root <- withr::local_tempdir()
+  expect_identical(read_card_ledger(root), character())
+  dir.create(file.path(root, "inst", "cards"), recursive = TRUE)
+  yaml::write_yaml(
+    list(list(card = "a"), list(card = "b"), list(card = "a")),
+    file.path(root, "inst", "cards", "migration.yml")
+  )
+  expect_identical(read_card_ledger(root), c("a", "b"))
 })
