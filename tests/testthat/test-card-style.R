@@ -209,13 +209,14 @@ test_that("a forecast question needs all six parts, a dict column and a card", {
 
 test_that("the style check runs from the three files post-style sources", {
   skip_if_not_installed("ggplot2")
-  skip_without_checkout()
+  r_dir <- test_path("..", "..", "R")
+  skip_if_not(dir.exists(r_dir), "R/ sources not in this build")
   root <- local_card_root()
   write_forecast_fixture(root)
   # post-style.yaml sources only these files, with no package loaded.
   env <- new.env(parent = baseenv())
   for (f in c("format.R", "card.R", "card_style.R")) {
-    sys.source(test_path("..", "..", "R", f), envir = env)
+    sys.source(file.path(r_dir, f), envir = env)
   }
   bad <- env$check_cards_style(root = root)
   expect_equal(sum(bad$severity == "error"), 0L, info = paste(bad$message))
