@@ -82,11 +82,11 @@ qmd_front_matter <- function(lines) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' vocab <- card_vocabulary(card_root())
+#' vocab <- read_card_vocabulary(card_root())
 #' head(vocab$tags)
 #' head(names(vocab$terms))
 #' }
-card_vocabulary <- function(root) {
+read_card_vocabulary <- function(root) {
   facets <- yaml::read_yaml(file.path(root, "inst", "cards", "tags.yml"))
   questions <- yaml::read_yaml(file.path(
     root,
@@ -113,9 +113,9 @@ card_vocabulary <- function(root) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' feature_ids(card_root())
+#' read_feature_ids(card_root())
 #' }
-feature_ids <- function(root) {
+read_feature_ids <- function(root) {
   lines <- readLines(file.path(root, "product", "features.md"), warn = FALSE)
   sub("^### (F[0-9]+) .*", "\\1", grep("^### F[0-9]+ ", lines, value = TRUE))
 }
@@ -141,7 +141,7 @@ feature_ids <- function(root) {
 #' }
 check_forecast_specs <- function(
   root = card_root(),
-  vocab = card_vocabulary(root)
+  vocab = read_card_vocabulary(root)
 ) {
   forecast_spec_parts <- c(
     "unit",
@@ -165,7 +165,7 @@ check_forecast_specs <- function(
   }
   cards <- card_paths(root)
   card_tags <- unlist(lapply(cards, \(f) {
-    fm <- qmd_front_matter(readLines(f, warn = FALSE))
+    fm <- qmd_front_matter(read_card_lines(f))
     if (is.null(fm)) {
       character()
     } else {
@@ -198,7 +198,10 @@ check_forecast_specs <- function(
       )
     } else {
       dict <- tryCatch(
-        yaml::read_yaml(file.path(root, label)),
+        read_dict(
+          sub("[.]yml$", "", basename(label)),
+          file.path(root, dirname(label))
+        ),
         error = \(e) NULL
       )
       cols <- vapply(dict$columns %||% list(), \(c) c$name %||% "", "")
@@ -458,7 +461,7 @@ figure_text <- function(
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' root <- card_project_copy("naive-baseline")
+#' root <- write_card_project("naive-baseline")
 #' card <- card_path("naive-baseline", root = root)
 #' # Only the thumbnail is missing; the copy has no rendered figure.
 #' check_card_style(card, root = root)[c("rule", "message")]
@@ -472,11 +475,11 @@ check_card_style <- function(
   path,
   root = card_root(),
   release = NULL,
-  vocab = card_vocabulary(root),
-  features = feature_ids(root),
-  index = r_function_index(root)
+  vocab = read_card_vocabulary(root),
+  features = read_feature_ids(root),
+  index = read_function_index(root)
 ) {
-  lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
+  lines <- read_card_lines(path, encoding = "UTF-8")
   id <- basename(dirname(path))
   fm <- qmd_front_matter(lines)
   if (is.null(fm)) {
@@ -531,8 +534,8 @@ card_violation <- function(
 #'
 #' @param meta Parsed YAML front matter (from [qmd_front_matter()]).
 #' @param id The card id (its folder's name).
-#' @param vocab Card registries ([card_vocabulary()]).
-#' @param features Registered feature ids ([feature_ids()]).
+#' @param vocab Card registries ([read_card_vocabulary()]).
+#' @param features Registered feature ids ([read_feature_ids()]).
 #' @return Violations as from [card_violation()].
 #' @family card helpers
 #' @keywords internal
@@ -542,8 +545,8 @@ card_violation <- function(
 #' card_front_matter_violations(
 #'   meta,
 #'   "naive-baseline",
-#'   card_vocabulary(card_root()),
-#'   feature_ids(card_root())
+#'   read_card_vocabulary(card_root()),
+#'   read_feature_ids(card_root())
 #' )
 #' }
 card_front_matter_violations <- function(meta, id, vocab, features) {
@@ -638,7 +641,7 @@ card_front_matter_violations <- function(meta, id, vocab, features) {
 #' @param id The card id.
 #' @param root The checkout root.
 #' @param release The current data release date, or `NULL`.
-#' @param index Parsed `R/` functions ([r_function_index()]).
+#' @param index Parsed `R/` functions ([read_function_index()]).
 #' @return Violations as from [card_violation()].
 #' @family card helpers
 #' @keywords internal
@@ -908,13 +911,13 @@ card_has_footer <- function(lines, body) {
 #' @examples
 #' \dontrun{
 #' # A copy holding one card: its only violation is the missing thumbnail.
-#' check_cards_style(card_project_copy("naive-baseline"))[c("file", "rule")]
+#' check_cards_style(write_card_project("naive-baseline"))[c("file", "rule")]
 #' }
 check_cards_style <- function(root = card_root(), release = NULL) {
   cards <- card_paths(root)
-  vocab <- card_vocabulary(root)
-  features <- feature_ids(root)
-  index <- r_function_index(root)
+  vocab <- read_card_vocabulary(root)
+  features <- read_feature_ids(root)
+  index <- read_function_index(root)
   out <- lapply(
     cards,
     check_card_style,
@@ -924,14 +927,11 @@ check_cards_style <- function(root = card_root(), release = NULL) {
     features = features,
     index = index
   )
-  ledger_path <- file.path(root, "inst", "cards", "migration.yml")
-  if (file.exists(ledger_path)) {
-    published <- unique(unlist(lapply(yaml::read_yaml(ledger_path), \(e) {
-      e$card
-    })))
+  published <- read_card_ledger(root)
+  if (length(published)) {
     ids <- basename(dirname(cards))
     aliases <- unlist(lapply(cards, \(f) {
-      qmd_front_matter(readLines(f, warn = FALSE))$meta$aliases
+      qmd_front_matter(read_card_lines(f))$meta$aliases
     }))
     for (p in setdiff(published, ids)) {
       if (!paste0("../../card-", p, ".html") %in% aliases) {
@@ -955,6 +955,25 @@ check_cards_style <- function(root = card_root(), release = NULL) {
   dplyr::bind_rows(no_violations(), out)
 }
 
+#' Read the published card ids from the migration ledger
+#'
+#' @param root The checkout root.
+#' @return The card ids `inst/cards/migration.yml` records as published
+#'   (each must still resolve), or an empty vector when there is no ledger.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' head(read_card_ledger(card_root()))
+#' }
+read_card_ledger <- function(root = card_root()) {
+  path <- file.path(root, "inst", "cards", "migration.yml")
+  if (!file.exists(path)) {
+    return(character())
+  }
+  unique(unlist(lapply(yaml::read_yaml(path), \(e) e$card)))
+}
+
 #' Start a new figure card
 #'
 #' Copies `vignettes/_card-template.qmd` to `vignettes/cards/<id>/index.qmd` with the
@@ -969,7 +988,7 @@ check_cards_style <- function(root = card_root(), release = NULL) {
 #' @export
 #' @examples
 #' \dontrun{
-#' root <- card_project_copy("naive-baseline")
+#' root <- write_card_project("naive-baseline")
 #' path <- new_card(
 #'   "rated-recruits",
 #'   "How many recruits were rated?",
@@ -1026,8 +1045,8 @@ new_card <- function(
 #' }
 #' }
 card_footer <- function(card = card_source(root = root), root = card_root()) {
-  meta <- qmd_front_matter(readLines(card, warn = FALSE))$meta
-  vocab <- card_vocabulary(root)
+  meta <- qmd_front_matter(read_card_lines(card))$meta
+  vocab <- read_card_vocabulary(root)
   wall_link <- function(tag) {
     paste0(
       "../../investigations.html#category=",

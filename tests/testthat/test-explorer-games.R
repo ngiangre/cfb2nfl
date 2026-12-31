@@ -396,7 +396,7 @@ test_that("contract_explorer_plays_files passes on one file per season and shard
   dir <- withr::local_tempdir()
   root <- write_explorer_plays(f$explorer_plays, dir)
   expect_true(pointblank::all_passed(contract_explorer_plays_files(
-    root,
+    read_file_sizes(root),
     f$explorer_plays,
     stop_on_fail = FALSE
   )))
@@ -408,7 +408,7 @@ test_that("contract_explorer_plays_files catches missing, extra and oversized sh
   root <- write_explorer_plays(f$explorer_plays, dir)
   ok <- function() {
     pointblank::all_passed(contract_explorer_plays_files(
-      root,
+      read_file_sizes(root),
       f$explorer_plays,
       stop_on_fail = FALSE
     ))
@@ -416,7 +416,7 @@ test_that("contract_explorer_plays_files catches missing, extra and oversized sh
   file.remove(file.path(root, "2026", "4.parquet"))
   expect_false(ok())
   expect_error(
-    contract_explorer_plays_files(root, f$explorer_plays),
+    contract_explorer_plays_files(read_file_sizes(root), f$explorer_plays),
     "explorer_plays_files"
   )
   write_explorer_plays(f$explorer_plays, dir)
@@ -424,7 +424,7 @@ test_that("contract_explorer_plays_files catches missing, extra and oversized sh
   expect_false(ok())
   write_explorer_plays(f$explorer_plays, dir)
   expect_false(pointblank::all_passed(contract_explorer_plays_files(
-    root,
+    read_file_sizes(root),
     f$explorer_plays,
     max_bytes = 10,
     stop_on_fail = FALSE
@@ -477,7 +477,7 @@ test_that("explorer plays build, write and contracts take lazy tables", {
     )
   }
   expect_true(pointblank::all_passed(contract_explorer_plays_files(
-    lazy,
+    read_file_sizes(lazy),
     as_lazy(p),
     stop_on_fail = FALSE
   )))

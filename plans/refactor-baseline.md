@@ -599,3 +599,23 @@ alone (`tar_make(names = ...)`, 8 workers) took 10 m 13 s wall including the
 upstream `model_table`/outcomes rebuild. `exit_model_scores` and
 `exit_model_predictions` are `identical()` to `parity/f30-exit-oracle.rds`;
 0 CFBD calls.
+
+## F30 close-out: site build and examples (2026-12-31)
+
+`site.yaml` "Render site" step on `refactor/f30-close-out` (4-core runner,
+`data-raw/build-site.R --workers=4`):
+
+| Run | Render step | Breakdown |
+|---|---|---|
+| Cold (run 52970995825, `fresh_store=true`) | 9 m 54 s | 82 pages, 1,845 s of work in 472 s wall; project render about 110 s; man pages 11 s |
+| Warm (run 52983920002) | 1 m 57 s | `reference` and `pipeline` only; whole job 4 m 36 s |
+
+Slowest cold pages on CI (s): `game-stat-distributions` 137,
+`analysis` 108, `season-player-epa-by-position-group` 69,
+`benching-vs-injury-shape` 53, `covered-game-observability` 52,
+`final-season-absence-by-ending` 49, `absence-readable-by-position` 41; the
+median card about 17. Locally a page that only loads the package renders in
+about 3.5 s.
+
+`test-examples.R` executed pass: 30.3 s on CI (591 pages, 101.8 s of work on
+4 workers), 21.8 s locally; the file took 77 s on 2026-12-30.

@@ -13,7 +13,7 @@ ingest_source(spec, seasons = 2010:2026)
 \method{ingest_source}{cfb2nfl_source_nflverse}(spec, seasons = 2010:2026)
 }
 \arguments{
-\item{spec}{A \code{cfb2nfl_source} from \code{\link[=source_specs]{source_specs()}}.}
+\item{spec}{A \code{cfb2nfl_source} from \code{\link[=read_source_specs]{read_source_specs()}}.}
 
 \item{seasons}{Integer seasons to pull; ignored by a source with no season
 parameter.}
@@ -37,7 +37,7 @@ with an \code{ingest_hook} is pulled by that function instead.
 \dontrun{
 # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
 if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
-  ingest_source(source_specs()$picks)
+  ingest_source(read_source_specs()$picks)
 }
 }
 }

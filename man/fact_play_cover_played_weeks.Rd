@@ -104,6 +104,7 @@ Other contracts:
 \code{\link[=contract_transfer_links]{contract_transfer_links()}},
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=read_file_sizes]{read_file_sizes()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

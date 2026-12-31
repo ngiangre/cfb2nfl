@@ -5,20 +5,20 @@
 \title{Snapshot every published surface for a parity check}
 \usage{
 parity_snapshot(
-  root = ".",
   contracts = NULL,
   audit_log = NULL,
-  outcomes = NULL
+  outcomes = NULL,
+  surfaces = NULL
 )
 }
 \arguments{
-\item{root}{Project root holding \verb{vignettes/} and \verb{_quarto/}.}
-
 \item{contracts}{Named list or logical vector of \verb{ok_*} contract results.}
 
 \item{audit_log}{The \code{audit_log} target, or \code{NULL}.}
 
 \item{outcomes}{The \code{outcomes} table, or \code{NULL}.}
+
+\item{surfaces}{The file surfaces from \code{\link[=read_parity_surfaces]{read_parity_surfaces()}}, or \code{NULL}.}
 }
 \value{
 A tibble with character columns \code{section}, \code{id} and \code{value}.
@@ -27,10 +27,9 @@ A tibble with character columns \code{section}, \code{id} and \code{value}.
 Records one fact per item as a \verb{(section, id, value)} row, so two builds can
 be compared row by row (F26 slice 1, Task 1). Sections: \code{contract} (each
 \verb{ok_*} result), \code{audit} (per audited step: rows out, schema hash, NA cells,
-contract outcome), \code{explorer} (hash of each file under
-\code{vignettes/explorer-data}), \code{outcomes} (row count) and \code{card} (hash of each
-frozen card's rendered markdown, so figure text and tables both count).
-A missing surface is skipped.
+contract outcome), \code{outcomes} (row count), and the file surfaces read by
+\code{\link[=read_parity_surfaces]{read_parity_surfaces()}}: \code{explorer} and \code{card}. A missing surface is
+skipped.
 }
 \examples{
 \dontrun{
@@ -46,8 +45,9 @@ Other audit:
 \code{\link[=audit_step]{audit_step()}},
 \code{\link[=current_git_sha]{current_git_sha()}},
 \code{\link[=parity_diff]{parity_diff()}},
+\code{\link[=read_parity_surfaces]{read_parity_surfaces()}},
 \code{\link[=schema_hash]{schema_hash()}},
 \code{\link[=slim_audit_log]{slim_audit_log()}},
-\code{\link[=update_schema_history]{update_schema_history()}}
+\code{\link[=write_schema_history]{write_schema_history()}}
 }
 \concept{audit}

@@ -8,7 +8,7 @@ description: >
   special_teams), a plain-language label, and a kind (scoring / volume / rate).
   Keyed at (category, statType) because a category alone can be phase-ambiguous
   (fumbles/FUM and fumbles/LOST are offense; fumbles/REC is defense). Read via
-  stat_taxonomy(); coverage of every pair in player_stats is enforced by
+  read_stat_taxonomy(); coverage of every pair in player_stats is enforced by
   contract_stat_taxonomy(). Materialized into the DuckDB bundle, not published
   as a parquet asset.
 columns:

@@ -31,12 +31,12 @@
 #'
 #' @examples
 #' \dontrun{
-#' tax <- stat_taxonomy()
+#' tax <- read_stat_taxonomy()
 #' dplyr::count(tax, phase)
 #' # The same statType means different things in different categories.
 #' dplyr::filter(tax, statType == "TD")[c("category", "label")]
 #' }
-stat_taxonomy <- function() {
+read_stat_taxonomy <- function() {
   rlang::check_installed("tibble")
   path <- app_sys("extdata", "stat_taxonomy.csv")
   if (!nzchar(path)) {

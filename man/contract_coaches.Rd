@@ -102,6 +102,7 @@ Other contracts:
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=read_file_sizes]{read_file_sizes()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

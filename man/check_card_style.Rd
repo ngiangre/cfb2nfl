@@ -8,9 +8,9 @@ check_card_style(
   path,
   root = card_root(),
   release = NULL,
-  vocab = card_vocabulary(root),
-  features = feature_ids(root),
-  index = r_function_index(root)
+  vocab = read_card_vocabulary(root),
+  features = read_feature_ids(root),
+  index = read_function_index(root)
 )
 }
 \arguments{
@@ -42,7 +42,7 @@ else is an \code{error}.
 }
 \examples{
 \dontrun{
-root <- card_project_copy("naive-baseline")
+root <- write_card_project("naive-baseline")
 card <- card_path("naive-baseline", root = root)
 # Only the thumbnail is missing; the copy has no rendered figure.
 check_card_style(card, root = root)[c("rule", "message")]
@@ -73,12 +73,10 @@ Other card helpers:
 \code{\link[=card_interactive]{card_interactive()}},
 \code{\link[=card_label_wrap]{card_label_wrap()}},
 \code{\link[=card_layout_violations]{card_layout_violations()}},
-\code{\link[=card_project_copy]{card_project_copy()}},
 \code{\link[=card_root]{card_root()}},
 \code{\link[=card_thumbnail]{card_thumbnail()}},
 \code{\link[=card_thumbnail_violation]{card_thumbnail_violation()}},
 \code{\link[=card_violation]{card_violation()}},
-\code{\link[=card_vocabulary]{card_vocabulary()}},
 \code{\link[=check_cards_style]{check_cards_style()}},
 \code{\link[=check_forecast_specs]{check_forecast_specs()}},
 \code{\link[=chunk_lines]{chunk_lines()}},
@@ -96,7 +94,6 @@ Other card helpers:
 \code{\link[=exit_state_labels]{exit_state_labels()}},
 \code{\link[=exit_state_palette]{exit_state_palette()}},
 \code{\link[=expected_draftees]{expected_draftees()}},
-\code{\link[=feature_ids]{feature_ids()}},
 \code{\link[=figure_text]{figure_text()}},
 \code{\link[=final_endings]{final_endings()}},
 \code{\link[=fit_tier_curves]{fit_tier_curves()}},
@@ -145,7 +142,12 @@ Other card helpers:
 \code{\link[=population_endings]{population_endings()}},
 \code{\link[=population_leaves]{population_leaves()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},
-\code{\link[=r_function_index]{r_function_index()}},
+\code{\link[=read_card_ledger]{read_card_ledger()}},
+\code{\link[=read_card_lines]{read_card_lines()}},
+\code{\link[=read_card_vocabulary]{read_card_vocabulary()}},
+\code{\link[=read_feature_ids]{read_feature_ids()}},
+\code{\link[=read_function_index]{read_function_index()}},
+\code{\link[=read_thumb_sidecar]{read_thumb_sidecar()}},
 \code{\link[=realignment_moves]{realignment_moves()}},
 \code{\link[=redshirt_spine]{redshirt_spine()}},
 \code{\link[=reporting_outcome_labels]{reporting_outcome_labels()}},
@@ -178,7 +180,8 @@ Other card helpers:
 \code{\link[=transfer_expected_drafted]{transfer_expected_drafted()}},
 \code{\link[=transfer_moves]{transfer_moves()}},
 \code{\link[=transfer_share_by_season]{transfer_share_by_season()}},
-\code{\link[=transfer_tier_levels]{transfer_tier_levels()}}
+\code{\link[=transfer_tier_levels]{transfer_tier_levels()}},
+\code{\link[=write_card_project]{write_card_project()}}
 }
 \concept{card helpers}
 \keyword{internal}

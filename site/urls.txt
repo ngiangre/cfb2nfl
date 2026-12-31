@@ -278,9 +278,14 @@ man/position_sources.html
 man/predict_candidate.html
 man/read_candidate_fit.html
 man/read_candidates.html
+man/read_dict_names.html
 man/read_dict.html
 man/read_features.html
+man/read_file_sizes.html
+man/read_parity_surfaces.html
 man/read_semantic_model.html
+man/read_source_specs.html
+man/read_stat_taxonomy.html
 man/realignment_moves.html
 man/record_release_date.html
 man/redshirt_spine.html
@@ -315,13 +320,11 @@ man/signature_game_values.html
 man/signature_positions.html
 man/signature_season_values.html
 man/slim_audit_log.html
-man/source_specs.html
 man/stat_category_order.html
 man/stat_coverage.html
 man/stat_line_share.html
 man/stat_reporting_cells.html
 man/stat_reporting_plotly.html
-man/stat_taxonomy.html
 man/summarise_candidate_scores.html
 man/tar_source_table.html
 man/team_color_values.html
@@ -341,7 +344,6 @@ man/transfer_moves.html
 man/transfer_rate.html
 man/transfer_share_by_season.html
 man/unmapped_positions.html
-man/update_schema_history.html
 man/usage_decline.html
 man/usage_signal_map.html
 man/validate_source_spec.html
@@ -354,6 +356,7 @@ man/write_explorer_players.html
 man/write_explorer_plays.html
 man/write_explorer_team_games.html
 man/write_ontology_ttl.html
+man/write_schema_history.html
 NEWS.html
 vignettes/2026-08-27-buechele-allen.html
 vignettes/2026-10-16-expectation-checks.html

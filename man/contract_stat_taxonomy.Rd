@@ -6,7 +6,7 @@
 \usage{
 contract_stat_taxonomy(
   statistic_player_season,
-  taxonomy = stat_taxonomy(),
+  taxonomy = read_stat_taxonomy(),
   stop_on_fail = TRUE
 )
 }
@@ -15,7 +15,7 @@ contract_stat_taxonomy(
 0067); coverage is over its college rows' (category, statistic) pairs;
 the coverage universe the taxonomy must fully cover.}
 
-\item{taxonomy}{The taxonomy lookup; defaults to \code{\link[=stat_taxonomy]{stat_taxonomy()}}.}
+\item{taxonomy}{The taxonomy lookup; defaults to \code{\link[=read_stat_taxonomy]{read_stat_taxonomy()}}.}
 
 \item{stop_on_fail}{If \code{TRUE} (default), raise an error when any check fails.}
 }
@@ -120,6 +120,7 @@ Other contracts:
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=read_file_sizes]{read_file_sizes()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

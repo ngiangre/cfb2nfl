@@ -89,4 +89,23 @@ not spread across cards.
 
 ## Outcome / what we learned
 
-_Filled in after the CI timings (see `plans/refactor-baseline.md`)._
+CI timings on the branch (`site.yaml` "Render site" step, 4-core runner):
+
+| Run | Before (altdoc) | After |
+|---|---|---|
+| Cold (no freeze cache) | about 28 to 32 min | 9 m 54 s |
+| Warm (no card changed) | 6.4 min | 1 m 57 s |
+
+- The warm target (under 3 minutes) is met: `reference` and `pipeline`
+  execute, everything else renders from the cache, and the man pages take
+  11 s instead of 3.9 min.
+- The cold build missed the 8-minute guess. 82 pages took 1,845 s of work
+  on 4 workers (472 s wall, load-balanced), then about 110 s for the
+  project render and 11 s for the man pages. The fixed cost per page is
+  small (about 3.5 s locally); the time is the cards' own data work, led by
+  `game-stat-distributions` (137 s), `analysis` (108 s) and
+  `season-player-epa-by-position-group` (69 s). The maintainer reworded the
+  F30 target to under 10 minutes rather than spend more on card builders.
+- Lesson: a page's cost is its data work, so a slow card is fixed in the
+  `R/` builder it waits on (seven were vectorised here with identical
+  output), not in the build.

@@ -18,7 +18,7 @@
 #' cleaned by that function instead.
 #'
 #' @param data The raw source tibble.
-#' @param spec A source spec from [source_specs()].
+#' @param spec A source spec from [read_source_specs()].
 #' @param dict_dir The dictionary directory. Defaults to `inst/dict`.
 #'
 #' @return A tibble with the dictionary's columns, same rows as `data`.
@@ -39,7 +39,7 @@
 #'   stat = "88",
 #'   extra = "dropped"
 #' )
-#' clean_source(raw, source_specs()[["player_stats"]])
+#' clean_source(raw, read_source_specs()[["player_stats"]])
 #' }
 clean_source <- function(data, spec, dict_dir = app_sys("dict")) {
   if (!is.null(spec$clean_hook)) {
@@ -734,7 +734,7 @@ clean_nfl_rosters <- function(nfl_rosters) {
 #' out[c("game_id", "pfr_player_id", "offense_snaps", "defense_snaps")]
 #' }
 conform_to_dict <- function(x, dataset) {
-  dict <- yaml::read_yaml(app_sys("dict", paste0(dataset, ".yml")))
+  dict <- read_dict(dataset)
   cols <- vapply(dict$columns, \(col) col$name, character(1))
   types <- vapply(dict$columns, \(col) col$type, character(1))
   x <- tibble::as_tibble(x %||% tibble::tibble())
@@ -1379,7 +1379,7 @@ with_cols <- function(x, cols) {
 #'   text = c("Pass Incompletion", "Rush"),
 #'   abbreviation = c(NA, "RUSH")
 #' )
-#' plays <- clean_plays(raw, clean_source(play_types_raw, source_specs()[["play_types"]]))
+#' plays <- clean_plays(raw, clean_source(play_types_raw, read_source_specs()[["play_types"]]))
 #' plays[c("id", "gameId", "down", "playType", "playTypeId", "ppa")]
 #' }
 clean_plays <- function(plays, play_types) {
@@ -1492,7 +1492,7 @@ clean_plays <- function(plays, play_types) {
 #' )
 #' raw <- unnest_clock(play_stats_raw)
 #' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
-#' types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
+#' types <- clean_source(play_stat_types_raw, read_source_specs()[["play_stat_types"]])
 #' clean_play_stats(raw, types)[c(
 #'   "playId",
 #'   "athleteId",

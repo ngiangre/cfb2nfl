@@ -515,7 +515,8 @@ all of it. Years 2010–2026.
   are still run, by `tests/testthat/test-examples.R`: it fails when a
   function has no man page, a page has no example or no `@family`/`@return`/
   `@param` for an argument, an example line passes 100 characters, an
-  example errors, or the executed pass takes over 30 s (never run
+  example errors (it reports the executed pass's time, about 22 s locally
+  and 30 s on a 4-core runner, without failing on it; never run
   `devtools::run_examples(run_dontrun = TRUE)` in your own session: with
   `CFBD_API_KEY` set the guarded live examples spend quota). Keep each example to a
   real fixture, one call, one print, formatted with air. **Examples read
@@ -583,6 +584,11 @@ all of it. Years 2010–2026.
 
 - R + tidyverse; base pipe `|>` (not `%>%`); `arrow` for parquet I/O and
   lazy/`collect()` pipelines. Comments brief and about *why*. Match scope.
+- **Compute functions never touch files, databases or the environment**
+  (`data-raw/check-function-design.R`, gated in `lint.yaml`, no I/O
+  exemptions; decision 0085 addendum). Variable data (a project's files, a
+  DuckDB bundle) arrives as an argument; package assets are read by a named
+  `read_*()` boundary function, which compute code may call.
 - Developed as an R package (`devtools`: `load_all`/`document`/`test`/`check`);
   reusable logic in `R/` with roxygen. `check()` is a conventions gate, not CRAN
   prep — non-package material is `.Rbuildignore`d (decision 0002). `check()` is

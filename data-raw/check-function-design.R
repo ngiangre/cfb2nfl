@@ -69,8 +69,10 @@ boundary_prefixes <- c(
   "card_interactive",
   "fixture_",
   "make_fixture",
+  # Environment resolvers: they read where the data or the checkout lives.
   "data_repo",
   "data_token",
+  "card_root",
   "app_",
   "mod_"
 )
@@ -90,7 +92,7 @@ boundary_files <- c(
   "feature_tasks.R",
   "verify_wikipedia_ratings.R"
 ) |>
-  c(list.files("R", pattern = "^(mod_|explorer.*)\\.R$"))
+  c(list.files("R", pattern = "^(mod_|explorer).*\\.R$"))
 
 banned <- list(
   no_env = c("Sys.getenv", "Sys.setenv", "tar_read", "tar_load", "tar_target"),
@@ -224,8 +226,40 @@ call_heads <- function(x) {
   }
   c(here, rest)
 }
+# Quoted code (quote(), rlang::expr(), bquote()) is not run by the function
+# that builds it: a target factory names arrow::read_parquet() in the command
+# it returns, and the pipeline, not the factory, runs it.
+quoting <- c("quote", "bquote", "expr", "exprs", "quo", "quos")
+strip_quoted <- function(x) {
+  if (!is.call(x)) {
+    return(x)
+  }
+  head <- x[[1]]
+  name <- if (is.name(head)) {
+    as.character(head)
+  } else if (
+    is.call(head) &&
+      length(head) == 3L &&
+      is.name(head[[1]]) &&
+      as.character(head[[1]]) %in% c("::", ":::")
+  ) {
+    as.character(head[[3]])
+  } else {
+    ""
+  }
+  if (name %in% quoting) {
+    return(quote(.quoted))
+  }
+  for (i in seq_along(x)[-1]) {
+    if (is.call(x[[i]])) {
+      x[[i]] <- strip_quoted(x[[i]])
+    }
+  }
+  x
+}
 fns$called <- lapply(fns$fn, \(f) {
-  unique(c(call_heads(body(f)), intersect(all.names(body(f)), unambiguous)))
+  b <- strip_quoted(body(f))
+  unique(c(call_heads(b), intersect(all.names(b), unambiguous)))
 })
 fns$boundary <- fns$file %in%
   boundary_files |

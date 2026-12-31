@@ -39,7 +39,7 @@ test_that("audit_step coverage is NA without keys or input", {
   expect_true(is.na(rec2$pct_keys_matched))
 })
 
-test_that("update_schema_history appends across runs without duplicating", {
+test_that("write_schema_history appends across runs without duplicating", {
   path <- file.path(withr::local_tempdir(), "history.csv")
   run1 <- tibble::tibble(
     step = c("a", "b"),
@@ -48,17 +48,17 @@ test_that("update_schema_history appends across runs without duplicating", {
     timestamp = rep(as.POSIXct("2026-10-16 10:00:00", tz = "UTC"), 2),
     git_sha = rep("abc", 2)
   )
-  h1 <- update_schema_history(run1, path)
+  h1 <- write_schema_history(run1, path)
   expect_equal(nrow(h1), 2L)
 
   # re-running the same rows appends nothing
-  expect_equal(nrow(update_schema_history(run1, path)), 2L)
+  expect_equal(nrow(write_schema_history(run1, path)), 2L)
 
   # a later run appends and shows the drift when a hash changes
   run2 <- run1
   run2$schema_hash[1] <- "h1b"
   run2$timestamp <- as.POSIXct("2026-10-23 10:00:00", tz = "UTC")
-  h2 <- update_schema_history(run2, path)
+  h2 <- write_schema_history(run2, path)
   expect_equal(nrow(h2), 4L)
   expect_equal(h2$schema_hash[h2$step == "a"], c("h1", "h1b"))
   # survives a fresh read from disk
@@ -101,7 +101,7 @@ test_that("audit_step and schema_hash agree on a lazy table and its tibble", {
   )
 })
 
-test_that("update_schema_history keeps its columns on zero rows", {
+test_that("write_schema_history keeps its columns on zero rows", {
   run <- tibble::tibble(
     step = c("a", "b"),
     n_cols_out = c(5L, 6L),
@@ -109,8 +109,8 @@ test_that("update_schema_history keeps its columns on zero rows", {
     timestamp = rep(as.POSIXct("2026-10-16 10:00:00", tz = "UTC"), 2),
     git_sha = rep("abc", 2)
   )
-  full <- update_schema_history(run, withr::local_tempfile(fileext = ".csv"))
-  empty <- update_schema_history(
+  full <- write_schema_history(run, withr::local_tempfile(fileext = ".csv"))
+  empty <- write_schema_history(
     run[0, ],
     withr::local_tempfile(fileext = ".csv")
   )

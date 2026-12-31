@@ -22,6 +22,6 @@ dict_rows <- function(name, n = 3L) {
 
 passes <- \(data, name) {
   pointblank::all_passed(
-    contract_schema(data, source_specs()[[name]], stop_on_fail = FALSE)
+    contract_schema(data, read_source_specs()[[name]], stop_on_fail = FALSE)
   )
 }

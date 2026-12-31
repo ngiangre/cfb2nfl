@@ -39,7 +39,7 @@ teams_fixture <- function() {
 teams_contract <- function(teams, stop_on_fail = FALSE) {
   contract_schema(
     suppressMessages(conform_to_dict(teams, "teams")),
-    source_specs()$teams,
+    read_source_specs()$teams,
     stop_on_fail = stop_on_fail
   )
 }
@@ -595,13 +595,13 @@ test_that("contract_schema passes dictionary-shaped data and names failures", {
 test_that("contract_schema aborts, and runs spec hooks on the agent", {
   skip_if_not_installed("pointblank")
   picks <- dict_rows("picks") |> dplyr::mutate(year = 1900L)
-  expect_error(contract_schema(picks, source_specs()$picks), "picks")
+  expect_error(contract_schema(picks, read_source_specs()$picks), "picks")
   expect_error(
-    contract_schema(picks, source_specs()$coaches),
+    contract_schema(picks, read_source_specs()$coaches),
     class = "cfb2nfl_error_spec"
   )
 
-  hooked <- source_specs()$picks
+  hooked <- read_source_specs()$picks
   hook_overall_positive <- \(agent) {
     pointblank::col_vals_gt(agent, "overall", 100)
   }
@@ -647,7 +647,7 @@ test_that("contract_schema passes the published teams and nflverse tables", {
   expect_true(passes(weekly, "nfl_rosters_weekly"))
   # The play-level tables are lazy: read only the columns the contract needs.
   for (name in c("nfl_pbp", "nfl_participation")) {
-    file <- source_specs()[[name]]$path
+    file <- read_source_specs()[[name]]$path
     lazy <- arrow::open_dataset(checkout_path(file))
     expect_true(passes(lazy, name))
   }

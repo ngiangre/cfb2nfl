@@ -568,9 +568,10 @@ contract_commands <- list(
     )
   ),
   foreign_keys = quote(
-    pointblank::all_passed(
-      contract_foreign_keys(
-        duckdb_file,
+    (\() {
+      con <- open_duckdb(duckdb_file, read_only = TRUE)
+      pointblank::all_passed(contract_foreign_keys(
+        con,
         read_semantic_model(),
         queries = readLines(file.path(
           "tests",
@@ -579,8 +580,8 @@ contract_commands <- list(
           "data-model-queries-2026-12-03.sql"
         )),
         stop_on_fail = FALSE
-      )
-    )
+      ))
+    })()
   ),
   team_season = quote(
     pointblank::all_passed(
@@ -716,7 +717,9 @@ contract_commands <- list(
   ),
   explorer_plays_files = quote(
     pointblank::all_passed(contract_explorer_plays_files(
-      explorer_game_files[!endsWith(explorer_game_files, ".json")],
+      read_file_sizes(
+        explorer_game_files[!endsWith(explorer_game_files, ".json")]
+      ),
       explorer_plays,
       stop_on_fail = FALSE
     ))

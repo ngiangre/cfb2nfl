@@ -32,7 +32,8 @@ Other audit:
 \code{\link[=current_git_sha]{current_git_sha()}},
 \code{\link[=parity_diff]{parity_diff()}},
 \code{\link[=parity_snapshot]{parity_snapshot()}},
+\code{\link[=read_parity_surfaces]{read_parity_surfaces()}},
 \code{\link[=schema_hash]{schema_hash()}},
-\code{\link[=update_schema_history]{update_schema_history()}}
+\code{\link[=write_schema_history]{write_schema_history()}}
 }
 \concept{audit}

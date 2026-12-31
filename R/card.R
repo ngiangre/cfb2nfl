@@ -75,10 +75,10 @@ card_paths <- function(root = card_root()) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' root <- card_project_copy("naive-baseline")
+#' root <- write_card_project("naive-baseline")
 #' list.files(file.path(root, "vignettes"), recursive = TRUE)
 #' }
-card_project_copy <- function(card_id, root = card_root()) {
+write_card_project <- function(card_id, root = card_root()) {
   copy <- tempfile("cfb2nfl-cards-")
   from <- function(...) file.path(root, ...)
   to <- function(...) file.path(copy, ...)
@@ -104,6 +104,24 @@ card_project_copy <- function(card_id, root = card_root()) {
   copy
 }
 
+#' Read a card's lines
+#'
+#' The one place the card helpers read a card file.
+#'
+#' @param card Path to a card's `index.qmd`.
+#' @param encoding Passed to [readLines()]: the style check reads `"UTF-8"`,
+#'   the code hash the native encoding it was first recorded in.
+#' @return A character vector, one element per line.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' head(read_card_lines(card_path("naive-baseline")), 3)
+#' }
+read_card_lines <- function(card, encoding = "unknown") {
+  readLines(card, warn = FALSE, encoding = encoding)
+}
+
 #' The R code of a card
 #'
 #' The lines inside a card's ```` ```{r} ```` chunks. Front matter and text
@@ -120,7 +138,7 @@ card_project_copy <- function(card_id, root = card_root()) {
 #' }
 card_code <- function(card) {
   stopifnot(is.character(card), length(card) == 1L)
-  lines <- readLines(card, warn = FALSE)
+  lines <- read_card_lines(card)
   open <- grepl("^\\s*```+\\s*\\{r", lines)
   close <- grepl("^\\s*```+\\s*$", lines)
   inside <- FALSE
@@ -152,11 +170,11 @@ card_code <- function(card) {
 #' @keywords internal
 #' @examples
 #' \dontrun{
-#' index <- r_function_index(card_root())
+#' index <- read_function_index(card_root())
 #' head(names(index))
 #' index$theme_card$hash
 #' }
-r_function_index <- function(root = card_root()) {
+read_function_index <- function(root = card_root()) {
   files <- list.files(file.path(root, "R"), "[.][Rr]$", full.names = TRUE)
   index <- list()
   for (f in files) {
@@ -200,9 +218,11 @@ card_machinery <- c(
   "card_source",
   "card_path",
   "card_paths",
-  "card_vocabulary",
+  "read_card_vocabulary",
+  "read_card_lines",
+  "read_thumb_sidecar",
   "qmd_front_matter",
-  "r_function_index",
+  "read_function_index",
   "data_release_date",
   "record_release_date",
   "write_release_stamp"
@@ -230,7 +250,7 @@ card_machinery <- c(
 card_functions <- function(
   card,
   root = card_root(),
-  index = r_function_index(root)
+  index = read_function_index(root)
 ) {
   stopifnot(is.character(card), length(card) == 1L)
   index <- index[setdiff(names(index), card_machinery)]
@@ -267,7 +287,7 @@ card_functions <- function(
 card_hashes <- function(
   card,
   root = card_root(),
-  index = r_function_index(root)
+  index = read_function_index(root)
 ) {
   fns <- card_functions(card, index = index)
   list(
@@ -337,7 +357,7 @@ card_label_wrap <- function(p, title_width = 40, subtitle_width = 55) {
 #' @export
 #' @examples
 #' \dontrun{
-#' root <- card_project_copy("naive-baseline")
+#' root <- write_card_project("naive-baseline")
 #' card <- card_path("naive-baseline", root = root)
 #' p <- ggplot2::ggplot(
 #'   tibble::tibble(group = c("Running back", "Linebacker"), share = c(0.5, 0.25)),
@@ -417,7 +437,7 @@ card_thumbnail <- function(
 #' @export
 #' @examples
 #' \dontrun{
-#' root <- card_project_copy("naive-baseline")
+#' root <- write_card_project("naive-baseline")
 #' card <- card_path("naive-baseline", root = root)
 #' card_freshness(card, root = root)$status # no thumbnail yet
 #' card_thumbnail(ggplot2::ggplot(), "naive-baseline", card = card, root = root)
@@ -428,15 +448,13 @@ card_freshness <- function(
   dir = dirname(card),
   release = NULL,
   root = card_root(),
-  index = r_function_index(root)
+  index = read_function_index(root)
 ) {
   stopifnot(is.character(card), length(card) == 1L)
-  png <- file.path(dir, "thumb.png")
-  json <- file.path(dir, "thumb.json")
-  if (!file.exists(png) || !file.exists(json)) {
+  side <- read_thumb_sidecar(dir)
+  if (is.null(side)) {
     return(list(status = "missing", changed = character()))
   }
-  side <- jsonlite::read_json(json)
   now <- card_hashes(card, index = index)
   if (!identical(side$code_hash, now$code_hash)) {
     return(list(status = "stale_code", changed = character()))
@@ -454,6 +472,27 @@ card_freshness <- function(
     return(list(status = "stale_data", changed = character()))
   }
   list(status = "fresh", changed = character())
+}
+
+#' Read a card's thumbnail sidecar
+#'
+#' @param dir The card's folder.
+#' @return The parsed `thumb.json` (the hashes [card_thumbnail()] recorded),
+#'   or `NULL` when the folder lacks `thumb.png` or `thumb.json`.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' side <- read_thumb_sidecar(dirname(card_path("naive-baseline")))
+#' side$release
+#' }
+read_thumb_sidecar <- function(dir) {
+  png <- file.path(dir, "thumb.png")
+  json <- file.path(dir, "thumb.json")
+  if (!file.exists(png) || !file.exists(json)) {
+    return(NULL)
+  }
+  jsonlite::read_json(json)
 }
 
 #' The interactive version of a card's figure

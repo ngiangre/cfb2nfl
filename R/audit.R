@@ -229,7 +229,7 @@ audit_step <- function(
   )
 }
 
-#' Append the current audit log to a schema-history CSV
+#' Append the current audit log to a schema-history CSV on disk
 #'
 #' Keeps one row per (step, run) across refreshes so `schema_hash` drift is
 #' detectable between runs (audit-hygiene workstream D). The CSV lives in
@@ -246,13 +246,13 @@ audit_step <- function(
 #' \dontrun{
 #' log <- audit_step(load_fixture("roster"), "clean_roster", "clean")
 #' path <- tempfile(fileext = ".csv")
-#' update_schema_history(log, path)
+#' write_schema_history(log, path)
 #' # Writing the same run again adds nothing; the next day's run appends.
-#' nrow(update_schema_history(log, path))
+#' nrow(write_schema_history(log, path))
 #' tomorrow <- dplyr::mutate(log, timestamp = timestamp + 86400)
-#' update_schema_history(tomorrow, path)[c("step", "schema_hash", "timestamp")]
+#' write_schema_history(tomorrow, path)[c("step", "schema_hash", "timestamp")]
 #' }
-update_schema_history <- function(audit_log, path) {
+write_schema_history <- function(audit_log, path) {
   check_columns(
     audit_log,
     c("step", "n_cols_out", "schema_hash", "timestamp", "git_sha")
@@ -309,15 +309,14 @@ slim_audit_log <- function(audit_log) {
 #' Records one fact per item as a `(section, id, value)` row, so two builds can
 #' be compared row by row (F26 slice 1, Task 1). Sections: `contract` (each
 #' `ok_*` result), `audit` (per audited step: rows out, schema hash, NA cells,
-#' contract outcome), `explorer` (hash of each file under
-#' `vignettes/explorer-data`), `outcomes` (row count) and `card` (hash of each
-#' frozen card's rendered markdown, so figure text and tables both count).
-#' A missing surface is skipped.
+#' contract outcome), `outcomes` (row count), and the file surfaces read by
+#' [read_parity_surfaces()]: `explorer` and `card`. A missing surface is
+#' skipped.
 #'
-#' @param root Project root holding `vignettes/` and `_quarto/`.
 #' @param contracts Named list or logical vector of `ok_*` contract results.
 #' @param audit_log The `audit_log` target, or `NULL`.
 #' @param outcomes The `outcomes` table, or `NULL`.
+#' @param surfaces The file surfaces from [read_parity_surfaces()], or `NULL`.
 #'
 #' @return A tibble with character columns `section`, `id` and `value`.
 #' @family audit
@@ -330,10 +329,10 @@ slim_audit_log <- function(audit_log) {
 #' )
 #' }
 parity_snapshot <- function(
-  root = ".",
   contracts = NULL,
   audit_log = NULL,
-  outcomes = NULL
+  outcomes = NULL,
+  surfaces = NULL
 ) {
   facts <- list()
   if (length(contracts)) {
@@ -344,6 +343,10 @@ parity_snapshot <- function(
     )
   }
   if (!is.null(audit_log)) {
+    check_columns(
+      audit_log,
+      c("step", "n_rows_out", "schema_hash", "n_na_cells", "contract_passed")
+    )
     facts$audit <- tibble::tibble(
       section = "audit",
       id = audit_log$step,
@@ -356,6 +359,37 @@ parity_snapshot <- function(
       )
     )
   }
+  if (!is.null(outcomes)) {
+    facts$outcomes <- tibble::tibble(
+      section = "outcomes",
+      id = "rows",
+      value = as.character(n_rows(outcomes))
+    )
+  }
+  facts$surfaces <- surfaces
+  dplyr::bind_rows(facts) |>
+    dplyr::mutate(section = as.character(section))
+}
+
+#' Read the file surfaces of a parity snapshot
+#'
+#' The `explorer` section (a hash of each file under
+#' `vignettes/explorer-data`) and the `card` section (a hash of each frozen
+#' card's rendered markdown, so figure text and tables both count), as rows
+#' for [parity_snapshot()]. A missing surface is skipped.
+#'
+#' @param root Project root holding `vignettes/` and `_quarto/`.
+#'
+#' @return A tibble with character columns `section`, `id` and `value`.
+#' @family audit
+#' @export
+#' @examples
+#' \dontrun{
+#' surfaces <- read_parity_surfaces(card_root())
+#' dplyr::count(surfaces, section)
+#' }
+read_parity_surfaces <- function(root = ".") {
+  facts <- list()
   explorer_dir <- file.path(root, "vignettes", "explorer-data")
   if (dir.exists(explorer_dir)) {
     files <- sort(list.files(explorer_dir, recursive = TRUE, full.names = TRUE))
@@ -363,13 +397,6 @@ parity_snapshot <- function(
       section = "explorer",
       id = sub(paste0("^", root, "/?"), "", files),
       value = vapply(files, rlang::hash_file, character(1), USE.NAMES = FALSE)
-    )
-  }
-  if (!is.null(outcomes)) {
-    facts$outcomes <- tibble::tibble(
-      section = "outcomes",
-      id = "rows",
-      value = as.character(n_rows(outcomes))
     )
   }
   freeze <- file.path(root, "_quarto", "_freeze", "vignettes")
@@ -395,8 +422,12 @@ parity_snapshot <- function(
       )
     )
   }
-  dplyr::bind_rows(facts) |>
-    dplyr::mutate(section = as.character(section))
+  empty <- tibble::tibble(
+    section = character(),
+    id = character(),
+    value = character()
+  )
+  dplyr::bind_rows(c(list(empty), facts))
 }
 
 #' Compare two parity snapshots

@@ -739,7 +739,7 @@ ingest_play_stats_chunk <- function(game_ids) {
 #' `filter_seasons` (the loader takes no seasons, so filter its result). A spec
 #' with an `ingest_hook` is pulled by that function instead.
 #'
-#' @param spec A `cfb2nfl_source` from [source_specs()].
+#' @param spec A `cfb2nfl_source` from [read_source_specs()].
 #' @param seasons Integer seasons to pull; ignored by a source with no season
 #'   parameter.
 #'
@@ -750,7 +750,7 @@ ingest_play_stats_chunk <- function(game_ids) {
 #' \dontrun{
 #' # Live CFBD request (one call against the monthly quota); runs only with CFBD_API_KEY set.
 #' if (nzchar(Sys.getenv("CFBD_API_KEY"))) {
-#'   ingest_source(source_specs()$picks)
+#'   ingest_source(read_source_specs()$picks)
 #' }
 #' }
 ingest_source <- function(spec, seasons = 2010:2026) {

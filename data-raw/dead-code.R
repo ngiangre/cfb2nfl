@@ -3,8 +3,8 @@
 # Run from the repo root:  Rscript data-raw/dead-code.R
 #
 # Roots: every word in the top-level non-function code of R/, and every word
-# in _targets.R, app.R, vignettes/, data-raw/, inst/ (not fixtures), altdoc/,
-# .github/ and parity/. Edges: a function references every word in its body
+# in _targets.R, app.R, targets/, vignettes/, data-raw/, inst/ (not
+# fixtures), site/, .github/, .claude/ (the edit hook) and parity/. Edges: a function references every word in its body
 # (symbols and string constants). Candidate = unreachable from the roots.
 # Tests are not roots. Loose word matching errs toward keeping.
 
@@ -41,7 +41,16 @@ ext <- c(
   "_targets.R",
   "app.R",
   list.files(
-    c("vignettes", "data-raw", "inst", "altdoc", ".github", "parity"),
+    c(
+      "targets",
+      "vignettes",
+      "data-raw",
+      "inst",
+      "site",
+      ".github",
+      ".claude",
+      "parity"
+    ),
     recursive = TRUE,
     full.names = TRUE,
     all.files = TRUE
@@ -51,7 +60,7 @@ ext <- c(
 ext <- ext[
   file.exists(ext) &
     !dir.exists(ext) &
-    grepl("\\.(R|r|qmd|Rmd|yml|yaml|md|ejs|scss|ojs)$", ext) &
+    grepl("\\.(R|r|qmd|Rmd|yml|yaml|md|ejs|scss|ojs|sh)$", ext) &
     !grepl("fixtures|_files/|_freeze|thumb[.]json|explorer-data|\\.html$", ext)
 ]
 # Data-ish text (csv, json) only if small enough to be a registry

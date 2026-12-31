@@ -11,7 +11,7 @@ build_dimension_concept(play_types, play_stat_types, stat_taxonomy_tbl)
 
 \item{play_stat_types}{Cleaned play-stat types (\code{\link[=clean_source]{clean_source()}}).}
 
-\item{stat_taxonomy_tbl}{The stat taxonomy (\code{\link[=stat_taxonomy]{stat_taxonomy()}}).}
+\item{stat_taxonomy_tbl}{The stat taxonomy (\code{\link[=read_stat_taxonomy]{read_stat_taxonomy()}}).}
 }
 \value{
 A tibble, one row per \verb{(scheme, code)}, with \code{notation}, \code{label},
@@ -20,7 +20,7 @@ A tibble, one row per \verb{(scheme, code)}, with \code{notation}, \code{label},
 \description{
 One row per coded value, keyed \verb{(scheme, code)}. The CFBD play types and
 play-stat types come from their cleaned dimensions, the season statistics
-from \code{\link[=stat_taxonomy]{stat_taxonomy()}}, and the conference-tier, position, membership-role
+from \code{\link[=read_stat_taxonomy]{read_stat_taxonomy()}}, and the conference-tier, position, membership-role
 and NFL roster-status codes from the static vocabularies in
 \code{conference_tier_levels()}, \code{position_code_map()},
 \code{harmonized_position_levels()} and \code{roster_status_concepts()}.
@@ -36,7 +36,7 @@ vocabulary entry.
 concepts <- build_dimension_concept(
   load_fixture("play_types"),
   load_fixture("play_stat_types"),
-  stat_taxonomy()
+  read_stat_taxonomy()
 )
 dplyr::count(concepts, scheme)
 }
@@ -76,9 +76,10 @@ Other link stage:
 \code{\link[=position_group_concepts]{position_group_concepts()}},
 \code{\link[=read_declarations]{read_declarations()}},
 \code{\link[=read_dict]{read_dict()}},
+\code{\link[=read_dict_names]{read_dict_names()}},
+\code{\link[=read_source_specs]{read_source_specs()}},
 \code{\link[=recruit_link_method]{recruit_link_method()}},
 \code{\link[=roster_status_concepts]{roster_status_concepts()}},
-\code{\link[=source_specs]{source_specs()}},
 \code{\link[=strong_bridge_flag]{strong_bridge_flag()}},
 \code{\link[=surname_variant]{surname_variant()}},
 \code{\link[=tar_source_table]{tar_source_table()}},

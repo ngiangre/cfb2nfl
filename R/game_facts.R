@@ -650,7 +650,7 @@ register_game_readers <- function(
     )
   }
   if ("stat_taxonomy" %in% which && !"stat_taxonomy" %in% held) {
-    duckdb::duckdb_register(con, "stat_taxonomy", stat_taxonomy())
+    duckdb::duckdb_register(con, "stat_taxonomy", read_stat_taxonomy())
   }
   invisible(which)
 }

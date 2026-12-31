@@ -57,7 +57,7 @@ enforce_contract <- function(agent, label, stop_on_fail) {
 #' @examples
 #' \dontrun{
 #' picks <- load_fixture("picks")
-#' spec <- source_specs()$picks
+#' spec <- read_source_specs()$picks
 #' pointblank::all_passed(contract_schema(picks, spec, stop_on_fail = FALSE))
 #' }
 contract_schema <- function(data, spec, stop_on_fail = TRUE) {
@@ -1356,7 +1356,7 @@ contract_player_trajectory <- function(spine, stop_on_fail = TRUE) {
 #' @param statistic_player_season Long `statistic_player_season` (decision
 #'   0067); coverage is over its college rows' (category, statistic) pairs;
 #'   the coverage universe the taxonomy must fully cover.
-#' @param taxonomy The taxonomy lookup; defaults to [stat_taxonomy()].
+#' @param taxonomy The taxonomy lookup; defaults to [read_stat_taxonomy()].
 #' @param stop_on_fail If `TRUE` (default), raise an error when any check fails.
 #'
 #' @return Invisibly, a list of the two interrogated `pointblank` agents
@@ -1383,7 +1383,7 @@ contract_player_trajectory <- function(spine, stop_on_fail = TRUE) {
 #' }
 contract_stat_taxonomy <- function(
   statistic_player_season,
-  taxonomy = stat_taxonomy(),
+  taxonomy = read_stat_taxonomy(),
   stop_on_fail = TRUE
 ) {
   rlang::check_installed(
@@ -3205,6 +3205,8 @@ required_seasons <- function(sources, min_season = 2010L, date = Sys.Date()) {
 #' @param team_season Output of [build_explorer_team_season()].
 #' @param meta Output of [build_explorer_meta()].
 #' @param games Cleaned games.
+#' @param dicts The data dictionary names ([read_dict_names()]), which every
+#'   source the page cites must be.
 #' @param max_gzip_bytes First-view budget in gzipped bytes.
 #' @param stop_on_fail Abort on failure (default `TRUE`)?
 #' @return The interrogated pointblank agent, invisibly.
@@ -3243,6 +3245,7 @@ contract_explorer_shell <- function(
   team_season,
   meta,
   games,
+  dicts = read_dict_names(),
   max_gzip_bytes = 250000L,
   stop_on_fail = TRUE
 ) {
@@ -3261,7 +3264,6 @@ contract_explorer_shell <- function(
   has_logo <- teams$team_id[!is.na(teams$logo)]
   fbs_ids <- unique(team_season$team_id[team_season$classification == "fbs"])
   located <- teams$team_id[!is.na(teams$latitude) & !is.na(teams$longitude)]
-  dicts <- sub("\\.yml$", "", list.files(app_sys("dict"), "\\.yml$"))
   gzip_bytes <- sum(vapply(
     list(meta, teams, team_season),
     explorer_json_gzip_bytes,
@@ -3580,13 +3582,14 @@ contract_explorer_text_players <- function(
 
 #' Data contract for the explorer plays shard files
 #'
-#' Guards the directory [write_explorer_plays()] writes: exactly one
-#' `plays/<season>/<shard>.parquet` per (season, shard) in `explorer_plays`,
-#' no other files, and no shard above `max_bytes` (each is fetched whole by
-#' the page). A missing shard would blank the timeline; a stray file would be
-#' served as if it were a shard.
+#' Guards the directory [write_explorer_plays()] writes, as listed by
+#' [read_file_sizes()]: exactly one `<season>/<shard>.parquet` per (season,
+#' shard) in `explorer_plays`, no other files, and no shard above `max_bytes`
+#' (each is fetched whole by the page). A missing shard would blank the
+#' timeline; a stray file would be served as if it were a shard.
 #'
-#' @param plays_dir The `plays/` directory.
+#' @param files The `plays/` directory's files: `path` (relative to it) and
+#'   `size` in bytes, from [read_file_sizes()].
 #' @param explorer_plays Output of [build_explorer_plays()].
 #' @param max_bytes Largest allowed shard file, in bytes.
 #' @param stop_on_fail Abort on failure (default `TRUE`)?
@@ -3596,27 +3599,28 @@ contract_explorer_text_players <- function(
 #' @examples
 #' \dontrun{
 #' ep <- load_fixture("explorer_plays")
-#' dir <- write_explorer_plays(ep, dir = tempfile())
+#' files <- read_file_sizes(write_explorer_plays(ep, dir = tempfile()))
 #' pointblank::all_passed(contract_explorer_plays_files(
-#'   dir,
+#'   files,
 #'   ep,
 #'   stop_on_fail = FALSE
 #' ))
 #' # A 10-byte cap stands in for a shard too large for the page.
 #' pointblank::all_passed(contract_explorer_plays_files(
-#'   dir,
+#'   files,
 #'   ep,
 #'   max_bytes = 10,
 #'   stop_on_fail = FALSE
 #' ))
 #' }
 contract_explorer_plays_files <- function(
-  plays_dir,
+  files,
   explorer_plays,
   max_bytes = 400000,
   stop_on_fail = TRUE
 ) {
   rlang::check_installed("pointblank")
+  check_columns(files, c("path", "size"))
   explorer_plays <- collect_cols(explorer_plays, c("season", "game_id"))
   shards <- dplyr::distinct(
     tibble::tibble(
@@ -3624,33 +3628,48 @@ contract_explorer_plays_files <- function(
       shard = explorer_plays_shard(explorer_plays$game_id)
     )
   )
-  expected <- file.path(
-    "plays",
-    shards$season,
-    paste0(shards$shard, ".parquet")
-  )
-  found_rel <- if (dir.exists(plays_dir)) {
-    list.files(plays_dir, recursive = TRUE)
-  } else {
-    character()
-  }
-  found <- file.path("plays", found_rel)
-  sizes <- file.size(file.path(plays_dir, found_rel))
+  expected <- file.path(shards$season, paste0(shards$shard, ".parquet"))
   counts <- tibble::tibble(
-    count_diff = length(found) - nrow(shards),
-    missing = sum(!expected %in% found),
-    extra = sum(!found %in% expected),
-    max_size = if (length(sizes)) max(sizes) else 0,
-    dir_exists = dir.exists(plays_dir)
+    count_diff = nrow(files) - nrow(shards),
+    missing = sum(!expected %in% files$path),
+    extra = sum(!files$path %in% expected),
+    max_size = if (nrow(files)) max(files$size) else 0
   )
   agent <- pointblank::create_agent(counts, label = "explorer_plays_files") |>
-    pointblank::col_vals_equal("dir_exists", TRUE) |>
     pointblank::col_vals_equal("count_diff", 0L) |>
     pointblank::col_vals_equal("missing", 0L) |>
     pointblank::col_vals_equal("extra", 0L) |>
     pointblank::col_vals_lte("max_size", max_bytes) |>
     pointblank::interrogate()
   enforce_contract(agent, "explorer_plays_files", stop_on_fail)
+}
+
+#' List the files under a directory with their sizes
+#'
+#' The listing a file contract checks, so the contract itself reads no
+#' files. A missing directory lists no files.
+#'
+#' @param dir A directory.
+#' @return A tibble with `path` (relative to `dir`, sorted) and `size` in
+#'   bytes, one row per file at any depth.
+#' @family contracts
+#' @export
+#' @examples
+#' \dontrun{
+#' dir <- write_explorer_plays(load_fixture("explorer_plays"), dir = tempfile())
+#' head(read_file_sizes(dir))
+#' }
+read_file_sizes <- function(dir) {
+  stopifnot(
+    "`dir` must be a single path." = is.character(dir),
+    length(dir) == 1L
+  )
+  path <- if (dir.exists(dir)) {
+    sort(list.files(dir, recursive = TRUE))
+  } else {
+    character()
+  }
+  tibble::tibble(path = path, size = file.size(file.path(dir, path)))
 }
 
 #' Data contract for the explorer player-season table
@@ -5656,7 +5675,7 @@ contract_fact_assessment <- function(
 #' concepts <- build_dimension_concept(
 #'   load_fixture("play_types"),
 #'   load_fixture("play_stat_types"),
-#'   stat_taxonomy()
+#'   read_stat_taxonomy()
 #' )
 #' pointblank::all_passed(contract_dimension_concept(concepts, stop_on_fail = FALSE))
 #' }

@@ -179,6 +179,8 @@ erd_key_namespace <- function(label, dashes) {
 #' node id to a (namespaced) Shiny input.
 #' @param dict The dictionaries ([app_dict()]).
 #' @param tables Table names to draw (the bundle's).
+#' @param data_model The lines of `inst/data-model.md`, whose mermaid
+#'   diagram holds the joins.
 #' @param click_input Shiny input id that receives the clicked table's name.
 #' @param n_rows Optional named row counts, shown in the node tooltips.
 #' @return A `visNetwork` htmlwidget: one node per table in `tables`
@@ -194,6 +196,7 @@ erd_key_namespace <- function(label, dashes) {
 #' net <- erd_network(
 #'   d$dict,
 #'   d$tables,
+#'   readLines(app_sys("data-model.md")),
 #'   click_input = "erd-click",
 #'   n_rows = d$n_rows
 #' )
@@ -202,15 +205,16 @@ erd_key_namespace <- function(label, dashes) {
 erd_network <- function(
   dict,
   tables,
+  data_model,
   click_input = "erd_click",
   n_rows = NULL
 ) {
-  md_path <- app_sys("data-model.md")
-  if (!file.exists(md_path)) {
-    stop("packaged asset not found: data-model.md", call. = FALSE)
-  }
-  md <- readLines(md_path)
-  g <- parse_erd_mermaid(md)
+  stopifnot(
+    "`data_model` must be the lines of data-model.md." = is.character(
+      data_model
+    )
+  )
+  g <- parse_erd_mermaid(data_model)
 
   keep <- g$nodes$id %in% tables
   g$nodes <- g$nodes[keep, , drop = FALSE]

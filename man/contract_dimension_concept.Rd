@@ -26,7 +26,7 @@ status \code{E01}, the season statistics' \code{broader} resolving to a
 concepts <- build_dimension_concept(
   load_fixture("play_types"),
   load_fixture("play_stat_types"),
-  stat_taxonomy()
+  read_stat_taxonomy()
 )
 pointblank::all_passed(contract_dimension_concept(concepts, stop_on_fail = FALSE))
 }
@@ -102,6 +102,7 @@ Other contracts:
 \code{\link[=enforce_contract]{enforce_contract()}},
 \code{\link[=fact_play_cover_played_weeks]{fact_play_cover_played_weeks()}},
 \code{\link[=nfl_bridge_coverage]{nfl_bridge_coverage()}},
+\code{\link[=read_file_sizes]{read_file_sizes()}},
 \code{\link[=required_seasons]{required_seasons()}}
 }
 \concept{contracts}

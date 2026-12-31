@@ -80,7 +80,7 @@ aliases <- c(
 # function or `argument` for all. Seasons sit inside the fixture window.
 fact_season <- 'load_fixture("fact_membership_season")'
 values <- c(
-  stat_taxonomy_tbl = "@stat_taxonomy()",
+  stat_taxonomy_tbl = "@read_stat_taxonomy()",
   college_stat_lines = '@load_fixture("player_stats")[c("playerId", "season", "team")]',
   coaches = paste0(
     "@membership_coaches(",

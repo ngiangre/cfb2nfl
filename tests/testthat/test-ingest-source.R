@@ -1,4 +1,4 @@
-specs <- source_specs()
+specs <- read_source_specs()
 
 test_that("a plain cfbd source makes one call and unnests", {
   seen <- new.env()

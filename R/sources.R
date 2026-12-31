@@ -88,7 +88,7 @@ new_source_spec <- function(
 #' @family link stage
 #' @examples
 #' \dontrun{
-#' validate_source_spec(unclass(source_specs()$picks))
+#' validate_source_spec(unclass(read_source_specs()$picks))
 #' }
 #' @export
 validate_source_spec <- function(spec) {
@@ -192,10 +192,10 @@ check_spec_paths <- function(spec, fail) {
 #' @family link stage
 #' @examples
 #' \dontrun{
-#' names(source_specs())
+#' names(read_source_specs())
 #' }
 #' @export
-source_specs <- function(
+read_source_specs <- function(
   path = app_sys("sources.yml"),
   dict_dir = app_sys("dict")
 ) {
@@ -268,6 +268,20 @@ read_dict <- function(name, dict_dir = app_sys("dict")) {
   yaml::read_yaml(path)
 }
 
+#' The names of the data dictionaries
+#'
+#' @param dict_dir The dictionary directory.
+#' @return A sorted character vector, one name per `<name>.yml`.
+#' @family link stage
+#' @export
+#' @examples
+#' \dontrun{
+#' head(read_dict_names())
+#' }
+read_dict_names <- function(dict_dir = app_sys("dict")) {
+  sub("\\.yml$", "", sort(list.files(dict_dir, "\\.yml$")))
+}
+
 #' Build the ingest, file and table targets for one source
 #'
 #' The target factory of decision 0080. For a source spec it returns the three
@@ -289,13 +303,13 @@ read_dict <- function(name, dict_dir = app_sys("dict")) {
 #' (recruiting's duplicate rule, the nflverse play tables, combine, the
 #' membership sources, the `/games` family) keep hand-written targets.
 #'
-#' @param spec A `cfb2nfl_source` from [source_specs()], with a `path`.
+#' @param spec A `cfb2nfl_source` from [read_source_specs()], with a `path`.
 #'
 #' @return A list of four targets.
 #' @family link stage
 #' @examples
 #' \dontrun{
-#' tar_source_table(source_specs()$picks)
+#' tar_source_table(read_source_specs()$picks)
 #' }
 #' @export
 tar_source_table <- function(spec) {

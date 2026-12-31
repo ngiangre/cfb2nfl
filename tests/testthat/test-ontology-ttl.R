@@ -17,7 +17,7 @@ robot_command <- function() {
 }
 
 test_that("the committed cfb.ttl matches model.yml", {
-  committed <- ontology_file("cfb.ttl")
+  committed <- app_sys("ontology", "cfb.ttl")
   skip_if(!nzchar(committed) || !file.exists(committed), "no cfb.ttl")
   expect_identical(
     readLines(committed),
@@ -60,7 +60,7 @@ test_that("the reasoner finds no unsatisfiable class", {
     is.null(cmd),
     "ROBOT is not installed (set ROBOT_JAR or put robot on PATH)"
   )
-  ttl <- ontology_file("cfb.ttl")
+  ttl <- app_sys("ontology", "cfb.ttl")
   skip_if(!nzchar(ttl) || !file.exists(ttl), "no cfb.ttl")
   out <- suppressWarnings(system2(
     cmd[[1]],

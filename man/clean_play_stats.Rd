@@ -41,7 +41,7 @@ play_stats_raw <- tibble::tibble(
 )
 raw <- unnest_clock(play_stats_raw)
 play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
-types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
+types <- clean_source(play_stat_types_raw, read_source_specs()[["play_stat_types"]])
 clean_play_stats(raw, types)[c(
   "playId",
   "athleteId",
@@ -75,7 +75,7 @@ Other clean stage:
 \code{\link{combine_ranges}},
 \code{\link[=conference_tier_levels]{conference_tier_levels()}},
 \code{\link[=conform_to_dict]{conform_to_dict()}},
-\code{\link[=stat_taxonomy]{stat_taxonomy()}},
+\code{\link[=read_stat_taxonomy]{read_stat_taxonomy()}},
 \code{\link[=with_cols]{with_cols()}}
 }
 \concept{clean stage}

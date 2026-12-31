@@ -1324,7 +1324,7 @@ play_stats_games_to_pull <- function(
 #' @examples
 #' \dontrun{
 #' play_stat_types_raw <- tibble::tibble(id = c(7L, 6L), name = c("Rush", "Tackle"))
-#' types <- clean_source(play_stat_types_raw, source_specs()[["play_stat_types"]])
+#' types <- clean_source(play_stat_types_raw, read_source_specs()[["play_stat_types"]])
 #' build <- \(x) clean_play_stats(x, types)
 #' path <- tempfile(fileext = ".parquet")
 #' # Nothing published or pulled yet: the empty typed table.
@@ -1417,7 +1417,7 @@ build_statistic_player_game_fresh <- function(
 #' # Refresh mode only: the raw_* globals exist while the pipeline ingests.
 #' if (exists("raw_player_stats")) {
 #'   build_statistic_player_season_fresh(
-#'     clean_source(raw_player_stats, source_specs()$player_stats),
+#'     clean_source(raw_player_stats, read_source_specs()$player_stats),
 #'     clean_nfl_player_stats(raw_nfl_player_stats),
 #'     dimension_organization
 #'   )
@@ -1429,7 +1429,7 @@ build_statistic_player_season_fresh <- function(
   organization
 ) {
   build_statistic_player_season(
-    player_stats %||% clean_source(NULL, source_specs()$player_stats),
+    player_stats %||% clean_source(NULL, read_source_specs()$player_stats),
     nfl_player_stats %||% clean_nfl_player_stats(NULL),
     organization
   )

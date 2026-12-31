@@ -211,9 +211,32 @@ test_that("card_label_wrap breaks long figure titles to fit the thumbnail", {
 
 test_that("a card project copy holds one real card and passes all but the thumbnail rule", {
   local_checkout_root()
-  root <- card_project_copy("naive-baseline")
+  root <- write_card_project("naive-baseline")
   card <- card_path("naive-baseline", root = root)
   expect_true(file.exists(card))
   expect_equal(check_card_style(card, root = root)$rule, "thumbnail")
   expect_true(length(card_functions(card, root = root)) > 0L)
+})
+
+test_that("read_thumb_sidecar is NULL until both thumbnail files exist", {
+  dir <- withr::local_tempdir()
+  expect_null(read_thumb_sidecar(dir))
+  jsonlite::write_json(
+    list(release = "2026-12-01"),
+    file.path(dir, "thumb.json")
+  )
+  expect_null(read_thumb_sidecar(dir))
+  file.create(file.path(dir, "thumb.png"))
+  expect_equal(read_thumb_sidecar(dir)$release[[1]], "2026-12-01")
+})
+
+test_that("read_card_ledger lists published ids, or none without a ledger", {
+  root <- withr::local_tempdir()
+  expect_identical(read_card_ledger(root), character())
+  dir.create(file.path(root, "inst", "cards"), recursive = TRUE)
+  yaml::write_yaml(
+    list(list(card = "a"), list(card = "b"), list(card = "a")),
+    file.path(root, "inst", "cards", "migration.yml")
+  )
+  expect_identical(read_card_ledger(root), c("a", "b"))
 })

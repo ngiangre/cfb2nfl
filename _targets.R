@@ -48,7 +48,7 @@ list(
   # Plain published tables (raw_<name>, <name>_file, <name>) come from their
   # spec in inst/sources.yml (decision 0080); targets accepts the nested list.
   lapply(
-    source_specs()[c(
+    read_source_specs()[c(
       "picks",
       "teams",
       "player_stats",
@@ -685,10 +685,10 @@ list(
   ),
   tar_target(tiers, build_conference_tiers(college_conference_evidence)),
   # Stat-phase taxonomy: hand-authored package data (inst/extdata), read via
-  # stat_taxonomy(); makes the long player_stats interpretable (phase + labels).
-  # Target is suffixed _tbl to avoid colliding with the stat_taxonomy()
+  # read_stat_taxonomy(); makes the long player_stats interpretable (phase + labels).
+  # Target is suffixed _tbl to avoid colliding with the read_stat_taxonomy()
   # function from tar_source() (targets warns on the name clash).
-  tar_target(stat_taxonomy_tbl, stat_taxonomy()),
+  tar_target(stat_taxonomy_tbl, read_stat_taxonomy()),
 
   # ---- contracts (decision 0005): pass/fail feeds the audit log -------------
   # Source specs and the dictionaries the generic contract reads (decision
@@ -701,7 +701,7 @@ list(
   ),
   tar_target(source_spec_list, {
     dict_files
-    source_specs(sources_file)
+    read_source_specs(sources_file)
   }),
   # Season-scoped refreshes rewrite only some seasons (decision 0034); no
   # season may go missing from a season-keyed table.
@@ -1905,7 +1905,7 @@ list(
     {
       path <- "data/audit_history.csv"
       if (refresh$enabled) {
-        update_schema_history(audit_log, path)
+        write_schema_history(audit_log, path)
       } else if (file.exists(path)) {
         tibble::as_tibble(utils::read.csv(path))
       }

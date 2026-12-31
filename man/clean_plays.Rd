@@ -51,7 +51,7 @@ play_types_raw <- tibble::tibble(
   text = c("Pass Incompletion", "Rush"),
   abbreviation = c(NA, "RUSH")
 )
-plays <- clean_plays(raw, clean_source(play_types_raw, source_specs()[["play_types"]]))
+plays <- clean_plays(raw, clean_source(play_types_raw, read_source_specs()[["play_types"]]))
 plays[c("id", "gameId", "down", "playType", "playTypeId", "ppa")]
 }
 }
@@ -78,7 +78,7 @@ Other clean stage:
 \code{\link{combine_ranges}},
 \code{\link[=conference_tier_levels]{conference_tier_levels()}},
 \code{\link[=conform_to_dict]{conform_to_dict()}},
-\code{\link[=stat_taxonomy]{stat_taxonomy()}},
+\code{\link[=read_stat_taxonomy]{read_stat_taxonomy()}},
 \code{\link[=with_cols]{with_cols()}}
 }
 \concept{clean stage}

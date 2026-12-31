@@ -1,5 +1,19 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- Compute functions no longer read files themselves (issue
+  [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30,
+  [decision 0085](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0085-function-count-criterion.md)).
+  Variable data arrives as an argument: `contract_foreign_keys()` takes a
+  connection, `contract_explorer_plays_files()` a `read_file_sizes()`
+  listing and `parity_snapshot()` the `read_parity_surfaces()` rows. Package
+  assets are read by named readers. These renames have no aliases:
+  `stat_taxonomy()` becomes `read_stat_taxonomy()`, `source_specs()`
+  becomes `read_source_specs()`, and `update_schema_history()` becomes
+  `write_schema_history()`. `ontology_file()` is gone (use `app_sys()`).
+  `erd_network()` takes the data-model lines. The design check has no I/O
+  exemptions left. `tidyselect` moves to Suggests. The examples test
+  reports its time rather than failing on it.
+
 - Each figure card is a folder, and the site builds only what changed
   (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274), feature F30,
   [decision 0084](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0084-card-folders-and-site-build.md)).
@@ -10,7 +24,7 @@
   which runs only the pages whose freeze entry is stale, four at a time,
   renders the rest from the cache, and writes the man pages straight from
   the Rd files. `data-raw/check-urls.R` checks that every published URL in
-  `site/urls.txt` still resolves (548 URLs), and runs in `site.yaml`. The
+  `site/urls.txt` still resolves (551 URLs), and runs in `site.yaml`. The
   stale `_quarto/_freeze/` leaves git. Seven builders that cards wait on are
   vectorised with identical results (`career_endings()`,
   `never_eligible_entrants()`, `population_leaves()`, `roster_transfers()`,
@@ -18,7 +32,7 @@
   for example `population_leaves()` 29 s to 0.9 s). `recipes`, `parsnip`,
   `workflows`, `rsample` and `butcher` move to Suggests, so loading the
   package no longer loads them. `test-examples.R` runs the examples on four
-  worker processes and parses the man pages once (77 s to about 32 s).
+  worker processes and parses the man pages once (77 s to about 22 s locally, 30 s on CI).
 
 - One model interface: a forecast task says what is predicted, a candidate
   row says how (issue [#274](https://github.com/ngiangre/cfb2nfl/issues/274),

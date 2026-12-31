@@ -55,3 +55,37 @@ codebase.R`) to watch the trend, but no longer gates F30.
 Inline all 73 mechanically (about 570): duplicates helpers called several times
 in one caller (`min_or_na()` four times in `build_outcomes()`) and lengthens
 long functions. Reach about 350 (above): trades tests for a number.
+
+## Addendum (2026-12-31): no I/O exemptions
+
+The design check's remaining 24 legacy `no_file_io`/`no_env` exemptions (25
+when the close-out plan was written; one left earlier) were cleared
+in the close-out PR (#310) by one rule: a compute function never touches a
+file, a database or the environment itself.
+
+- **Variable data**, such as files under a project root, a DuckDB bundle or
+  the schema history, arrives as an argument. For example,
+  `contract_foreign_keys()` takes a connection, `contract_explorer_plays_files()`
+  takes a `read_file_sizes()` listing, and `parity_snapshot()` takes
+  `read_parity_surfaces()`.
+- **Static package assets**, such as dictionaries, `sources.yml`, the stat
+  taxonomy and the card registries, are read by a named `read_*()` boundary
+  function (`read_stat_taxonomy()`, `read_source_specs()`,
+  `read_card_vocabulary()`, `read_card_lines()`, ...), which compute
+  functions may call.
+
+The checker gained three fixes:
+
+- `mod_*.R` files count as app boundary (a regex bug left them out).
+- Code inside `quote()` or `rlang::expr()` is not counted, because the
+  factory builds it and the pipeline runs it.
+- `card_root()` joins `data_repo()`/`data_token()` as an environment
+  resolver.
+
+Six `zero_rows` exemptions remain, each with a type reason.
+
+The examples budget the Consequences above flagged: the executed pass came
+down to 22 s locally and 30.3 s on a 4-core runner (77 s before), on four
+worker processes. A wall-time assertion on a shared runner fails at random,
+so by the maintainer's call `test-examples.R` reports the time and does not
+gate on it; the F30 criterion stays unticked with the measured number.
