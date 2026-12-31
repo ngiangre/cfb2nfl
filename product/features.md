@@ -495,10 +495,10 @@ acceptance criteria.
 ### F31 · A model leaderboard: many candidates scored on the same folds
 
 - **Goals:** G2, C1 · **Personas:** P1, P2 · **Status:** accepted
-- **Links:** decisions 0041, 0058, 0076, 0079; builds on F17 and on F30
-  Step 5 (the forecast task/candidate interface and stored fits,
-  `plans/f30-close-out.md`, to be recorded as decision 0083);
-  feeds F27, F32 and stage 2 (#234)
+- **Links:** decisions 0041, 0058, 0076, 0079, 0083, 0087 (the
+  leaderboard rules); builds on F17 and on F30 Step 5 (the forecast
+  task/candidate interface and stored fits, decision 0083); plan
+  `plans/f31-leaderboard.md`; feeds F27, F32 and stage 2 (#234)
 - **Why:** F17 ships one exit forecast with an additive diagnostic. Whether
   it is the right model is still open: no other engine, feature set or
   pooling choice has been scored against it on the same rows. P2 wants to
@@ -548,7 +548,7 @@ acceptance criteria.
   second consumer (decision 0041), never a new published table; one card
   or an Analysis section; the penalized-multinomial and tree-ensemble
   engine packages (for example `glmnet`, `ranger` or `xgboost`) in
-  Suggests; one decision record, numbered after F30's (0083 to 0085), for
+  Suggests; one decision record (0087), for
   the primary metric, the multiplicity rule, the switch rule and the build
   budget.
 - **Order:** after F30 Step 5 ships. It must not delay F17's 2027
