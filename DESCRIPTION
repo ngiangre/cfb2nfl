@@ -29,11 +29,14 @@ Imports:
     tibble,
     tidyr,
     utils,
+    withr,
     yaml,
     ggbeeswarm
 Suggests: 
     butcher,
+    glmnet,
     parsnip,
+    ranger,
     recipes,
     rsample,
     workflows,
@@ -65,7 +68,6 @@ Suggests:
     testthat (>= 3.0.0),
     thematic,
     tidyselect,
-    visNetwork,
-    withr
+    visNetwork
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1

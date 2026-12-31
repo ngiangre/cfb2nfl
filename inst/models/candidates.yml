@@ -6,12 +6,25 @@
 #   variant     the label the published scores carry in their `variant` column
 #   formula     the design, response on the left
 #   interaction optional one-sided formula for the recipe's step_interact()
-#   engine      the parsnip engine (`nnet`, a multinomial logit, is the only one)
-#   penalty     nnet weight decay (the multinomial's `penalty`)
-#   maxit       optimiser iteration cap
+#   engine      `nnet` (multinomial logit), `glmnet` (penalized multinomial),
+#               `ranger` (probability forest) or `null` (training shares)
+#   penalty     nnet weight decay, or the glmnet lambda
+#   mixture     glmnet elastic-net mixing (1 is the lasso)
+#   maxit       nnet optimiser iteration cap
+#   trees       ranger tree count
+#   min_n       ranger smallest leaf
+#   seed        engine seed (ranger); also seeds the fit when set
 #   grouping    a column of the task rows (one fit per value) or `pooled`
 #   keep_fit    store the fitted workflows (needed to explain them, F32); a
 #               fit is about 34 MB per fold, so only the shipped model keeps it
+#   baseline    the task's published model the leaderboard compares against;
+#               exactly one per task (decision 0087)
+#   publish     the row feeds the published exit_model_scores
+#   expensive   fitted only when CFB2NFL_LEADERBOARD_FULL=true (decision 0087)
+#
+# Append only: a row's position is its `seed_offset`, which seeds its fit and
+# its published bootstrap intervals. Settings are fixed in advance (no tuning;
+# decision 0087 records the first set's reasons).
 candidates:
   - candidate: exit_full
     task: exit
@@ -23,6 +36,8 @@ candidates:
     maxit: 200
     grouping: position_group
     keep_fit: true
+    baseline: true
+    publish: true
     description: The F17 baseline (decision 0076) with the star-by-season-clock interaction.
   - candidate: exit_additive
     task: exit
@@ -34,4 +49,5 @@ candidates:
     maxit: 200
     grouping: position_group
     keep_fit: false
+    publish: true
     description: The season-terms ablation reported as a diagnostic.
