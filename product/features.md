@@ -494,7 +494,8 @@ acceptance criteria.
 
 ### F31 · A model leaderboard: many candidates scored on the same folds
 
-- **Goals:** G2, C1 · **Personas:** P1, P2 · **Status:** accepted
+- **Goals:** G2, C1 · **Personas:** P1, P2 · **Status:** done except the
+  build budget (10.4 of 10 minutes, decision 0087's outcome; maintainer's call)
 - **Links:** decisions 0041, 0058, 0076, 0079, 0083, 0087 (the
   leaderboard rules); builds on F17 and on F30 Step 5 (the forecast
   task/candidate interface and stored fits, decision 0083); plan
@@ -506,26 +507,26 @@ acceptance criteria.
   shown. P1 wants to trust that the forecast on the site beat the
   alternatives fairly, not by luck of one fold or of trying many models.
 - **Acceptance criteria:**
-  - [ ] The exit task is scored for a first set of candidates: the F17
+  - [x] The exit task is scored for a first set of candidates: the F17
     baseline (`exit_full`), `exit_additive`, a pooled fit with position
     group as a predictor, one penalized multinomial, one tree ensemble and
     the training-share null model. A new candidate is added without editing
     any function body, and an unchanged candidate is never refit.
-  - [ ] Every candidate is scored out of time on the same draft-class folds
+  - [x] Every candidate is scored out of time on the same draft-class folds
     (2022 to 2026), the same rows and the same bootstrap draws, so
     differences from the baseline are paired; a contract fails if two
     candidates of one task were scored on different rows.
-  - [ ] A leaderboard table per task: one row per candidate with each
+  - [x] A leaderboard table per task: one row per candidate with each
     metric's estimate and interval (joint log loss primary, calibration,
     top-N precision), the paired difference from the baseline with its
     interval, and fit time. Rankings never mix tasks.
-  - [ ] Leaderboard figures, following the card rules: the primary metric by
+  - [x] Leaderboard figures, following the card rules: the primary metric by
     candidate with intervals (baseline highlighted, the rest dark grey), and
     the metric by draft class, so a reader sees whether a lead holds every
     year.
-  - [ ] A fan can read, in plain words computed from the table, whether any
+  - [x] A fan can read, in plain words computed from the table, whether any
     alternative beat the published model, and by how much.
-  - [ ] The published forecast stays the F17 model unless a candidate beats
+  - [x] The published forecast stays the F17 model unless a candidate beats
     it under a stated multiplicity rule: candidates are ranked by joint log
     loss pooled over the 2022 to 2025 folds, and the single best one must
     also beat the baseline on the held-back 2026 class, with the paired
@@ -533,7 +534,7 @@ acceptance criteria.
     only; a later round of candidates before the freeze needs a new rule in
     the decision record. The page reports the rule and both results. A
     switch is its own decision record.
-  - [ ] Any switch lands before F17's frozen `forecast-2027-after-season`
+  - [x] Any switch lands before F17's frozen `forecast-2027-after-season`
     release; after the freeze the leaderboard only scores later candidates
     and never changes a frozen release.
   - [ ] Adding the first candidate set raises the measured cold

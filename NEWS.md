@@ -1,5 +1,24 @@
 # cfb2nfl 0.0.0.9000 (development version)
 
+- A model leaderboard scores six exit-model candidates on the same rows,
+  folds and resamples (feature F31, issues
+  [#299](https://github.com/ngiangre/cfb2nfl/issues/299) to
+  [#302](https://github.com/ngiangre/cfb2nfl/issues/302),
+  [decision 0087](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0087-model-leaderboard-rules.md)).
+  The registry adds a pooled multinomial, a lasso (`glmnet`), a random
+  forest (`ranger`) and a training-shares null model to the published
+  `exit_full` and `exit_additive`; new engines are `candidate_spec()`
+  switches, and new candidates are registry rows. `score_leaderboard_candidate()`,
+  `build_leaderboard()` and `select_forecast_candidate()` give paired
+  differences from the published model and apply the rule fixed before any
+  score: rank on joint log loss over 2022 to 2025, then test only the best
+  alternative once on the 2026 class. The first verdict keeps the published
+  model. The leaderboard is target-only; the new card "Which model forecasts
+  best, and did any beat the published one?" reads it. Fits are now seeded
+  from the registry row, so adding a candidate never moves another one; the
+  published scores and predictions are unchanged. `glmnet` and `ranger` join
+  Suggests and `withr` moves to Imports.
+
 - The Shiny data browser is gone
   ([decision 0086](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0086-retire-shiny-app.md)).
   Its Posit Connect Cloud deployment was deleted, so `app.R`, `run_app()`,

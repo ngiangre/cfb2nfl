@@ -128,11 +128,61 @@ whatever else is added to the registry.
   (decision 0041); no published table changes shape.
 - The registry is append-only for a task: `seed_offset` is the row's
   position, and it seeds the published per-position intervals.
-- Pinning the fit seed (point 9) may change the published `exit_full` and
-  `exit_additive` numbers in the last digits once; the size of that change is
-  recorded below when it is measured.
+- Pinning the fit seed (point 9) was expected to perhaps move the published
+  `exit_full` and `exit_additive` numbers in the last digits; measured, it
+  moved nothing (`identical()` to `parity/f30-exit-oracle.rds`).
 - `glmnet` and `ranger` join Suggests.
+- The registry is now a tracked file target (`candidates_file`). Before this
+  change, `forecast_candidates` read the YAML inside its command, so
+  targets did not see a row-only edit and a new candidate would not have
+  been fitted until some R code changed.
 
 ## Outcome / what we learned
 
-_Filled in after the first leaderboard build._
+First build, 2026-12-31 (`model/f31-leaderboard`), 0 CFBD calls. Joint log
+loss, paired difference from `exit_full` with its 95% interval:
+
+| Rank on 2022-2025 | Candidate | 2022-2025 | 2026 holdout |
+|---|---|---|---|
+| 1 | `exit_forest` | -0.0158 (-0.0188 to -0.0130) | +0.0101 (+0.0061 to +0.0141) |
+| 2 | `exit_pooled` | -0.0151 (-0.0172 to -0.0130) | -0.0113 (-0.0150 to -0.0076) |
+| 3 | `exit_additive` | -0.0139 (-0.0160 to -0.0117) | +0.0080 (+0.0049 to +0.0108) |
+| 4 | `exit_lasso` | -0.0126 (-0.0148 to -0.0103) | -0.0077 (-0.0117 to -0.0036) |
+| 5 | `exit_full` (baseline) | 0.8660 | 0.7448 |
+| 6 | `exit_null` | +0.0916 (+0.0861 to +0.0973) | +0.1694 (+0.1601 to +0.1790) |
+
+**Verdict: `keep_baseline`.** The runner-up, the forest, led on 2022 to 2025
+and lost on 2026, so under point 5 the published model stays and nothing
+else is tested this round.
+
+What we learned:
+
+- The first hypothesis held only in its verdict. Every model beat the
+  baseline on 2022 to 2025 by more than its interval, so `exit_full` is not
+  the best design; the rule kept it because the forest's lead did not carry
+  to 2026.
+- `exit_pooled` beat the baseline on both windows, but point 5 spends the
+  holdout on the runner-up only, and it ranked second by 0.0007. It is the
+  first candidate for the next round, which needs a new record and a new
+  holdout (the 2026 class has been looked at).
+- `exit_additive` beating `exit_full` on 2022 to 2025 was already visible in
+  the published unpaired scores before this record was written; nothing
+  else was.
+- Pairing worked for the real models: their paired intervals are 0.27 to
+  0.40 times as wide as their own (0.0043 against 0.0150 for `exit_additive`
+  on 2022 to 2025). For the null model, whose errors share little with the
+  baseline's, they are 0.81 to 0.91 times as wide.
+- **The ranger thread count was fixed after the first build.** ranger used
+  every core by default, which oversubscribed the four crew workers (the
+  leaderboard draws of three candidates took 17 to 46 minutes instead of about
+  2) and made a seeded forest's result depend on the thread count. It now
+  runs on one thread. The rebuild gave the forest exactly the same scores, so
+  the verdict did not depend on it.
+- **Build budget: 10.4 minutes against 10.** The four new candidates' fits
+  summed 31.3 minutes and the six leaderboard draw branches 10.2, about 10.4
+  minutes over four workers (fit seconds are inflated by contention; the
+  same forest fits summed 13.8 minutes in one build and 17.7 in the next). No
+  row is marked `expensive`: leaving out the costliest one, the forest,
+  would make `exit_pooled` the runner-up and flip the verdict, so a build
+  flag would decide the result and break point 5. The maintainer decides
+  whether to accept the overrun or to raise the budget.

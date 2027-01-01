@@ -1,6 +1,6 @@
 # F31 model leaderboard: every task in one PR (#299, #300, #301, #302)
 
-Status 2026-12-31: in progress (Step 1 done: decision 0087). Branch `model/f31-leaderboard`
+Status 2026-12-31: implemented on `model/f31-leaderboard` (results in decision 0087's outcome; the build budget overrun is a maintainer call). Branch `model/f31-leaderboard`
 from `main`. One PR closes #299 to #302 and ticks F31's boxes in
 `product/features.md`. The branch is a stack of self-contained commits, one per
 step, each leaving the gate green (tests, `contract_gate`, `tar_validate()`),
