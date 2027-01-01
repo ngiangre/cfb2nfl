@@ -501,6 +501,7 @@ vignettes/cards/game-players-named-on-valuable-plays/index.html
 vignettes/cards/game-stat-distributions/index.html
 vignettes/cards/game-to-game-yardage-spread/index.html
 vignettes/cards/invited-players-drafted-rate/index.html
+vignettes/cards/model-leaderboard/index.html
 vignettes/cards/naive-baseline/index.html
 vignettes/cards/nfl-entry-by-school-position/index.html
 vignettes/cards/nfl-entry-routes/index.html
