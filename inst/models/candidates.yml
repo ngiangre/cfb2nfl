@@ -52,7 +52,7 @@ candidates:
     grouping: position_group
     keep_fit: false
     publish: true
-    label: Published design, season as a straight line
+    label: Straight-line season, otherwise as published
     description: The season-terms ablation reported as a diagnostic.
   - candidate: exit_pooled
     task: exit
@@ -74,7 +74,7 @@ candidates:
     penalty: 0.0005
     mixture: 1
     grouping: pooled
-    label: One fit, lasso penalty
+    label: One fit for all positions, lasso penalty
     description: The pooled design as a lasso multinomial on glmnet (decision 0087).
   - candidate: exit_forest
     task: exit
@@ -95,5 +95,5 @@ candidates:
     interaction: ~
     engine: "null"
     grouping: pooled
-    label: Training shares (no model)
+    label: No model, past shares of each ending
     description: Every season gets the training share of each state; the floor any model must beat (decision 0087).

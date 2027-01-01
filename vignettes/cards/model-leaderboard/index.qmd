@@ -47,6 +47,12 @@ store <- file.path(root, "_targets")
 board <- targets::tar_read(forecast_leaderboard, store = store)
 by_class <- targets::tar_read(forecast_leaderboard_by_class, store = store)
 selection <- targets::tar_read(forecast_selection, store = store)
+# Registry rows a default build leaves out (`expensive`, decision 0087).
+registered <- targets::tar_read(forecast_candidates, store = store)
+left_out <- setdiff(
+  registered$label[registered$task == "exit"],
+  board$label[board$task == "exit"]
+)
 ```
 
 ```{r}
@@ -58,9 +64,9 @@ p <- plot_leaderboard(
   filter(selection, task == "exit"),
   caption = card_caption(release)
 )
-p <- card_label_wrap(p, title_width = 55, subtitle_width = 80)
-card_thumbnail(p, "model-leaderboard", release = release, width = 11, height = 7)
-card_interactive(p, width_svg = 11, height_svg = 7)
+p <- card_label_wrap(p, title_width = 60, subtitle_width = 95)
+card_thumbnail(p, "model-leaderboard", release = release, width = 12, height = 8)
+card_interactive(p, width_svg = 12, height_svg = 8)
 ```
 
 ```{r}
@@ -125,6 +131,15 @@ board |>
       "scored eligible seasons in",
       nrow(scored),
       "draft classes; fit time is summed over the window's draft classes.",
+      if (length(left_out)) {
+        paste0(
+          "Not fitted in this build (expensive, decision 0087): ",
+          paste(tolower(left_out), collapse = "; "),
+          "."
+        )
+      } else {
+        "Every registered candidate was fitted."
+      },
       leaderboard_verdict(filter(selection, task == "exit"))$rule
     ),
     col.names = c(

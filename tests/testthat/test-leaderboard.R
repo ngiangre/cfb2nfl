@@ -289,8 +289,8 @@ test_that("the verdict text follows the rule and computes its numbers", {
   )
   led <- leaderboard_verdict(base)
   expect_match(led$title, "No alternative beat the published model")
-  expect_match(led$title, "1.0% worse on 2026", fixed = TRUE)
-  expect_match(led$rule, "random forest, 1.0% better", fixed = TRUE)
+  expect_match(led$title, "1.0% higher log loss on 2026", fixed = TRUE)
+  expect_match(led$rule, "random forest, 1.0% lower log loss", fixed = TRUE)
   expect_match(led$rule, "keeps the published model")
   counted <- leaderboard_verdict(base, better = 4L)
   expect_match(
@@ -306,7 +306,10 @@ test_that("the verdict text follows the rule and computes its numbers", {
     base,
     selection_difference = 0.016
   ))
-  expect_match(behind$title, "random forest, was 2.0% worse on 2022 to 2025")
+  expect_match(
+    behind$title,
+    "the best, random forest, had 2.0% higher log loss on 2022 to 2025"
+  )
   switched <- leaderboard_verdict(dplyr::mutate(
     base,
     holdout_difference = -0.014,
@@ -350,7 +353,7 @@ test_that("the leaderboard figures build from the tables", {
   expect_false(additive %in% as.character(p_far$data$label))
   expect_match(
     p_far$labels$subtitle,
-    paste0("Left off the scale: ", tolower(additive), " ("),
+    paste0("Left off the scale: ", tolower(additive), ", "),
     fixed = TRUE
   )
   q <- plot_leaderboard_by_class(by_class, caption = "Data: test")

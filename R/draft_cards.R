@@ -1567,9 +1567,13 @@ leaderboard_verdict <- function(
       counted,
       "but the best, ",
       tolower(name),
-      ", was ",
+      ", had ",
       hold_gap,
-      if (isTRUE(selection$holdout_difference > 0)) " worse" else " better",
+      if (isTRUE(selection$holdout_difference > 0)) {
+        " higher log loss"
+      } else {
+        " lower log loss"
+      },
       " on ",
       holdout,
       ", so the published model stays"
@@ -1578,9 +1582,13 @@ leaderboard_verdict <- function(
     paste0(
       "No alternative beat the published model: the best on ",
       span,
-      " was ",
+      " had ",
       hold_gap,
-      if (isTRUE(selection$holdout_difference > 0)) " worse" else " better",
+      if (isTRUE(selection$holdout_difference > 0)) {
+        " higher log loss"
+      } else {
+        " lower log loss"
+      },
       " on ",
       holdout
     )
@@ -1588,9 +1596,9 @@ leaderboard_verdict <- function(
     paste0(
       "No alternative beat the published model: the best, ",
       tolower(name),
-      ", was ",
+      ", had ",
       sel_gap,
-      " worse on ",
+      " higher log loss on ",
       span
     )
   }
@@ -1600,7 +1608,7 @@ leaderboard_verdict <- function(
     ", then test only the best alternative (",
     tolower(name),
     if (led) ", " else ", not better, ",
-    if (led) paste0(sel_gap, " better") else NULL,
+    if (led) paste0(sel_gap, " lower log loss") else NULL,
     ") once on ",
     holdout,
     "; it must win there with the whole paired interval below zero. ",
@@ -1730,9 +1738,9 @@ plot_leaderboard <- function(
       " Left off the scale: ",
       paste0(
         tolower(as.character(off_axis$label)),
-        " (",
+        ", ",
         pct(off_axis$difference / base_value),
-        " worse)",
+        " higher log loss",
         collapse = "; "
       ),
       "."
@@ -1740,6 +1748,29 @@ plot_leaderboard <- function(
   } else {
     ""
   }
+  # The one holdout test the rule allows, on the same axis: the runner-up's
+  # paired difference on the holdout class.
+  hold_rows <- rows |>
+    dplyr::filter(
+      .data$window == "holdout",
+      .data$candidate == selection$runner_up[1L]
+    ) |>
+    dplyr::mutate(
+      label = factor(.data$label, levels = levels(d$label)),
+      marker = paste(.data$first_class, "holdout, tested once"),
+      tip = paste0(
+        .data$label,
+        ", ",
+        .data$first_class,
+        " holdout: minus the published model ",
+        fmt(.data$difference, 4),
+        " (",
+        fmt(.data$difference_lower, 4),
+        " to ",
+        fmt(.data$difference_upper, 4),
+        ")"
+      )
+    )
   ggplot2::ggplot(
     d,
     ggplot2::aes(.data$difference, .data$label, colour = .data$role)
@@ -1760,22 +1791,63 @@ plot_leaderboard <- function(
       ggplot2::aes(tooltip = .data$tip, data_id = .data$label),
       size = 3.5
     ) +
-    ggplot2::scale_colour_manual(values = leaderboard_palette(), name = NULL) +
+    ggplot2::geom_linerange(
+      data = hold_rows,
+      ggplot2::aes(
+        xmin = .data$difference_lower,
+        xmax = .data$difference_upper,
+        y = .data$label
+      ),
+      colour = leaderboard_palette()[["Other candidate"]],
+      linewidth = 0.8,
+      position = ggplot2::position_nudge(y = -0.3),
+      inherit.aes = FALSE
+    ) +
+    ggiraph::geom_point_interactive(
+      data = hold_rows,
+      ggplot2::aes(
+        .data$difference,
+        .data$label,
+        shape = .data$marker,
+        tooltip = .data$tip
+      ),
+      colour = leaderboard_palette()[["Other candidate"]],
+      fill = "white",
+      size = 3.5,
+      stroke = 1.2,
+      position = ggplot2::position_nudge(y = -0.3),
+      inherit.aes = FALSE
+    ) +
+    ggplot2::scale_shape_manual(
+      values = stats::setNames(21, unique(hold_rows$marker)),
+      name = NULL
+    ) +
+    # The published row and the blue line name themselves; a colour key
+    # would only repeat them.
+    ggplot2::scale_colour_manual(
+      values = leaderboard_palette(),
+      guide = "none"
+    ) +
     ggplot2::labs(
       title = verdict$title,
       subtitle = paste0(
-        "Each model's joint log loss minus the published model's over the ",
+        "Joint log loss minus the published model's over the ",
         span,
-        " draft classes, with 95% paired intervals; left of the blue line ",
-        "forecasts better.",
+        " draft classes (95% paired intervals); left of the published ",
+        "model's blue line is better. Hollow: the best one's single test on the held-back class.",
         left_off
       ),
-      x = "Minus the published model (lower is better)",
+      x = "Difference in joint log loss (lower is better)",
       y = NULL,
       caption = caption
     ) +
     theme_card() +
-    ggplot2::theme(legend.position = "top")
+    ggplot2::theme(
+      legend.position = "top",
+      legend.justification = "left",
+      legend.box = "horizontal",
+      legend.box.just = "left"
+    )
 }
 
 #' Figure: each candidate against the published model, draft class by class

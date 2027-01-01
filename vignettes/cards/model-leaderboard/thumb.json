@@ -1,16 +1,16 @@
 {
   "id": "model-leaderboard",
   "release": "2026-12-20",
-  "code_hash": "cbbaac68e667adc7792cb18ac563898c",
+  "code_hash": "f290cde02bc1cbfec3bb456fde158375",
   "functions": {
     "card_caption": "b17052cb09c6dc7642ce8bc3feb7b775",
     "card_label_wrap": "145bcdad3724b916742b822fb6e0e618",
     "check_columns": "3cc6e4f5dbf51d30257bb64bdd324b86",
     "fmt": "5f599746fb12f32a99b7856390d45afe",
     "leaderboard_palette": "bafb4f0f472ed45a1e836615a36b7b6f",
-    "leaderboard_verdict": "1596ed2768efd614306feffee8ca1996",
+    "leaderboard_verdict": "6fc38b4d626f878d0aad46d0b075d14a",
     "pct": "6d49af8266848f05e78ebf6bce58a987",
-    "plot_leaderboard": "c40cdb5f7dc964896e6fb60aae4c54f3",
+    "plot_leaderboard": "4665ec993bd69260615264626b55e0e6",
     "plot_leaderboard_by_class": "e701609011baed6fa1d781ed8e5dd962",
     "theme_card": "4d41eeb6e1d3aebab8f23e5d6817b442",
     "theme_cfb2nfl": "19c0f499f3a328fde1e3221056065e4b"
