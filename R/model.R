@@ -423,7 +423,46 @@ exit_task <- function(
     score_by = "position_group",
     cluster = "person_identifier",
     min_group = min_group,
-    min_fit_rows = min_fit_rows
+    min_fit_rows = min_fit_rows,
+    summary_metrics = exit_summary_metrics,
+    primary = "joint_log_loss"
+  )
+}
+
+#' The exit leaderboard's metrics from one fold's metric rows
+#'
+#' Decision 0087's three numbers, read off [exit_metrics()]: the joint log loss
+#' (primary), the calibration slope of the `drafted` state and the top-N
+#' precision of the NFL-entry ranking.
+#'
+#' @param metric_rows One fold's [exit_metrics()] rows.
+#'
+#' @return A named numeric vector: `joint_log_loss`,
+#'   `drafted_calibration_slope` and `entry_top_n_precision`.
+#' @family model stage
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' probs <- tibble::tibble(
+#'   continuing = c(0.6, 0.2), drafted = c(0.3, 0.1),
+#'   signed_undrafted_free_agent = c(0.1, 0.1),
+#'   final_roster_season_without_national_football_league_entry = c(0, 0.5),
+#'   left_data = c(0, 0.1)
+#' )
+#' exit_summary_metrics(exit_metrics(probs, c("drafted", "continuing")))
+#' }
+exit_summary_metrics <- function(metric_rows) {
+  pick <- function(column, event) {
+    value <- metric_rows[[column]][metric_rows$event == event]
+    if (length(value) == 1L) value else NA_real_
+  }
+  c(
+    joint_log_loss = pick("log_loss", "joint"),
+    drafted_calibration_slope = pick("calibration_slope", "drafted"),
+    entry_top_n_precision = pick(
+      "top_n_precision",
+      "national_football_league_entry"
+    )
   )
 }
 

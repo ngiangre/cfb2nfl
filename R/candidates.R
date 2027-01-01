@@ -14,7 +14,8 @@
 #'   `grouping`, `keep_fit`, `baseline` (the task's published model the
 #'   leaderboard compares against, decision 0087), `publish` (the row feeds
 #'   the published scores), `expensive` (fitted only on a full leaderboard
-#'   build) and `description`.
+#'   build), `label` (the reader-facing name a card prints, default the
+#'   `variant`) and `description`.
 #' @family model stage
 #' @export
 #' @examples
@@ -54,9 +55,11 @@ read_candidates <- function(path = app_sys("models/candidates.yml")) {
     baseline = field("baseline", logical(1), FALSE),
     publish = field("publish", logical(1), FALSE),
     expensive = field("expensive", logical(1), FALSE),
+    label = field("label", character(1), NA_character_),
     description = field("description", character(1), "")
   ) |>
     dplyr::mutate(
+      label = dplyr::coalesce(.data$label, .data$variant),
       interaction = dplyr::if_else(
         trimws(.data$interaction) %in% c("", "~"),
         NA_character_,
@@ -214,7 +217,8 @@ candidate_interaction <- function(candidate) {
 #' - `glmnet`: a penalized multinomial logit at `penalty` (lambda) and
 #'   `mixture` (1 is the lasso).
 #' - `ranger`: a probability random forest of `trees` trees with leaves of at
-#'   least `min_n` rows, seeded by `seed`.
+#'   least `min_n` rows, seeded by `seed`, on one thread (a seeded forest is
+#'   reproducible only at a fixed thread count).
 #' - `null`: the training shares of the response, whatever the predictors.
 #'
 #' @param candidate One row of [read_candidates()].
@@ -251,7 +255,13 @@ candidate_spec <- function(candidate) {
       trees = candidate$trees[[1]],
       min_n = candidate$min_n[[1]]
     ) |>
-      parsnip::set_engine("ranger", seed = candidate$seed[[1]]),
+      # One thread: a seeded forest is reproducible only at a fixed thread
+      # count, and the pipeline already runs a fit per crew worker.
+      parsnip::set_engine(
+        "ranger",
+        seed = candidate$seed[[1]],
+        num.threads = 1L
+      ),
     null = parsnip::null_model() |>
       parsnip::set_engine("parsnip")
   )
@@ -283,6 +293,11 @@ candidate_spec <- function(candidate) {
 #' @param min_group Groups below this many training rows merge into `Other`.
 #' @param min_fit_rows A group with fewer training rows is predicted at its
 #'   training share rather than fitted.
+#' @param summary_metrics A function of one fold's metric rows returning a
+#'   named numeric vector, the leaderboard's metrics (decision 0087), or
+#'   `NULL` for a task with no leaderboard.
+#' @param primary The name of the `summary_metrics` value candidates are
+#'   ranked on (lower is better).
 #'
 #' @return A `cfb_forecast_task` list carrying the arguments and `folds`, the
 #'   training and test row counts per draft class.
@@ -308,11 +323,16 @@ forecast_task <- function(
   score_by,
   cluster,
   min_group = 1000L,
-  min_fit_rows = 50L
+  min_fit_rows = 50L,
+  summary_metrics = NULL,
+  primary = NULL
 ) {
   check_columns(rows, c(response, "draft_class", "role", score_by, cluster))
   if (!is.function(metrics)) {
     cli::cli_abort("{.arg metrics} must be a function of (probs, observed).")
+  }
+  if (!is.null(summary_metrics) && !is.function(summary_metrics)) {
+    cli::cli_abort("{.arg summary_metrics} must be a function or NULL.")
   }
   if (!identical(base::levels(rows[[response]]), levels)) {
     cli::cli_abort("{.val {response}} must be a factor over {.arg levels}.")
@@ -337,6 +357,8 @@ forecast_task <- function(
       cluster = cluster,
       min_group = min_group,
       min_fit_rows = min_fit_rows,
+      summary_metrics = summary_metrics,
+      primary = primary,
       folds = tibble::tibble(
         draft_class = as.integer(classes),
         n_train = count("train"),
@@ -890,8 +912,10 @@ score_candidate <- function(probs, test, train, task, draws = 200L) {
 #' @param task A task ([forecast_task()]).
 #' @param candidates The registry ([read_candidates()]); rows for other tasks
 #'   are ignored.
+#' @param expensive Keep the rows marked `expensive`? The pipeline passes
+#'   `CFB2NFL_LEADERBOARD_FULL` (decision 0087).
 #'
-#' @return A tibble with `draft_class`, the registry columns but
+#' @return A tibble with `draft_class`, the registry columns but `label` and
 #'   `description`, and `seed_offset`.
 #' @family model stage
 #' @export
@@ -904,14 +928,20 @@ score_candidate <- function(probs, test, train, task, draws = 200L) {
 #' ))
 #' build_forecast_fold_grid(exit_task(rows), read_candidates())
 #' }
-build_forecast_fold_grid <- function(task, candidates) {
+build_forecast_fold_grid <- function(task, candidates, expensive = TRUE) {
   check_task(task)
   check_columns(candidates, c("candidate", "task"))
   chosen <- candidates[candidates$task == task$id, , drop = FALSE]
+  # The offset is the registry position, counted before any row is left out,
+  # so a flagged-off candidate never moves another one's seed.
   chosen$seed_offset <- seq_len(nrow(chosen)) - 1L
-  # A branch is named by a hash of its row: rewording a description must not
-  # refit the candidate.
+  if (!isTRUE(expensive) && "expensive" %in% names(chosen)) {
+    chosen <- chosen[!chosen$expensive %in% TRUE, , drop = FALSE]
+  }
+  # A branch is named by a hash of its row: rewording a label or description
+  # must not refit the candidate.
   chosen$description <- NULL
+  chosen$label <- NULL
   tidyr::expand_grid(draft_class = task$classes, chosen)
 }
 

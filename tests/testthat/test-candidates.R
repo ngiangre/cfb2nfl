@@ -24,8 +24,8 @@ grid_row <- function(task, class, variant, candidates = read_candidates()) {
 test_that("the registry reads and checks", {
   cands <- read_candidates()
   expect_no_error(check_candidates(cands))
-  expect_identical(cands$candidate, c("exit_full", "exit_additive"))
-  expect_identical(cands$engine, c("nnet", "nnet"))
+  expect_identical(cands$candidate[1:2], c("exit_full", "exit_additive"))
+  expect_identical(cands$engine[1:2], c("nnet", "nnet"))
   expect_identical(
     deparse(candidate_formula(cands[1, ])),
     "state ~ team + tier + recruiting_status + hs_stars + season_factor"
@@ -218,25 +218,36 @@ test_that("an unpublished candidate is fitted but not given published scores", {
 })
 
 test_that("a candidate added to a registry copy fits with no code change", {
+  skip_if_not_installed("glmnet")
   path <- withr::local_tempfile(fileext = ".yml")
   reg <- yaml::read_yaml(app_sys("models/candidates.yml"))
-  extra <- reg$candidates[[2]]
-  extra$candidate <- "exit_stars_only"
-  extra$variant <- "stars_only"
-  extra$formula <- "state ~ hs_stars + season_index"
-  reg$candidates[[3]] <- extra
+  n <- length(reg$candidates)
+  lasso <- Filter(\(x) identical(x$engine, "glmnet"), reg$candidates)[[1]]
+  extra <- utils::modifyList(
+    lasso,
+    list(
+      candidate = "exit_lasso_wider",
+      variant = "lasso_wider",
+      label = "Lasso, more penalty",
+      penalty = 0.005,
+      formula = "state ~ position_group + hs_stars + season_index",
+      interaction = "~"
+    )
+  )
+  reg$candidates[[n + 1L]] <- extra
   yaml::write_yaml(reg, path)
   cands <- check_candidates(read_candidates(path))
-  expect_identical(nrow(cands), 3L)
+  expect_identical(nrow(cands), n + 1L)
   task <- world_task()
   grid <- build_forecast_fold_grid(task, cands)
-  expect_identical(nrow(grid), 6L)
-  expect_identical(grid$seed_offset, rep(0:2, 2L))
+  expect_identical(nrow(grid), 2L * (n + 1L))
+  expect_identical(grid$seed_offset, rep(seq_len(n + 1L) - 1L, 2L))
   fits <- suppressMessages(fit_forecast_fold(
     task,
-    grid_row(task, 2025L, "stars_only", cands)
+    grid_row(task, 2025L, "lasso_wider", cands)
   ))
-  expect_identical(fits$candidate, "exit_stars_only")
+  expect_identical(fits$candidate, "exit_lasso_wider")
+  expect_identical(fits$failed_groups, 0L)
   expect_identical(
     nrow(fits$probs[[1]]),
     nrow(fold_rows(task, 2025L, "test"))
@@ -319,7 +330,10 @@ test_that("a class with no test rows has no fit and no score", {
 test_that("read_candidate_fit round-trips a stored fit and names what is missing", {
   skip_if_not_installed("targets")
   task <- world_task(2026L)
-  grid <- build_forecast_fold_grid(task, read_candidates())
+  grid <- build_forecast_fold_grid(
+    task,
+    dplyr::filter(read_candidates(), .data$publish)
+  )
   fits <- suppressMessages(purrr::map_dfr(
     seq_len(nrow(grid)),
     \(i) fit_forecast_fold(task, grid[i, ])
@@ -344,4 +358,30 @@ test_that("read_candidate_fit round-trips a stored fit and names what is missing
       "keep_fit"
     )
   })
+})
+
+test_that("an expensive row leaves the grid unless asked, and keeps the offsets", {
+  task <- world_task()
+  cands <- dplyr::mutate(
+    read_candidates(),
+    expensive = candidate == "exit_full"
+  )
+  full <- build_forecast_fold_grid(task, cands)
+  cheap <- build_forecast_fold_grid(task, cands, expensive = FALSE)
+  expect_setequal(unique(full$candidate), cands$candidate)
+  expect_false("exit_full" %in% cheap$candidate)
+  # A flagged-off row does not move the next one's seed.
+  expect_identical(
+    unique(cheap$seed_offset[cheap$candidate == "exit_additive"]),
+    1L
+  )
+})
+
+test_that("the registry's rows are append-only: the published two lead", {
+  cands <- read_candidates()
+  expect_identical(cands$candidate[1:2], c("exit_full", "exit_additive"))
+  expect_identical(cands$candidate[cands$baseline], "exit_full")
+  expect_identical(cands$variant[cands$publish], c("full", "additive"))
+  expect_true(all(c("glmnet", "ranger", "null") %in% cands$engine))
+  expect_false(anyNA(cands$label))
 })

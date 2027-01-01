@@ -4,17 +4,21 @@
 \alias{fit_forecast_fold}
 \title{Fit and predict one fold of a candidate}
 \usage{
-fit_forecast_fold(task, fold)
+fit_forecast_fold(task, fold, seed = 20261218L)
 }
 \arguments{
 \item{task}{A task (\code{\link[=forecast_task]{forecast_task()}}).}
 
 \item{fold}{One row of \code{\link[=build_forecast_fold_grid]{build_forecast_fold_grid()}}.}
+
+\item{seed}{Base seed for rows without their own \code{seed}.}
 }
 \value{
-A tibble with \code{draft_class}, \code{candidate}, \code{variant}, \code{seed_offset}
-and the list columns \code{fit} (the \code{\link[=fit_candidate]{fit_candidate()}} result, or \code{NULL} when
-not kept) and \code{probs} (a tibble per \code{\link[=predict_candidate]{predict_candidate()}}). Zero rows when
+A tibble with \code{draft_class}, \code{candidate}, \code{variant}, \code{seed_offset},
+\code{publish}, \code{fit_seconds} (elapsed seconds of the fit), \code{failed_groups}
+(groups whose engine errored and fell back to training shares) and the
+list columns \code{fit} (the \code{\link[=fit_candidate]{fit_candidate()}} result, or \code{NULL} when not
+kept) and \code{probs} (a tibble per \code{\link[=predict_candidate]{predict_candidate()}}). Zero rows when
 the class has no training or no test rows.
 }
 \description{
@@ -23,8 +27,11 @@ The expensive step the scores and the predictions share (decisions 0082 and
 rows, kept with the predicted probabilities of the class's test rows. The
 fit itself is kept only when the registry row says \code{keep_fit} (a stored fit
 is about 34 MB; F32 explains the kept ones), so a candidate that is only
-scored costs the store its probabilities. The fit is deterministic (the
-\code{nnet} start is fixed), so a fold's probabilities do not depend on who asks.
+scored costs the store its probabilities. The fit is seeded here (the \code{nnet}
+start draws from the global stream) with the row's \code{seed}, or
+\code{seed + 10 * draft_class + seed_offset} when it has none, and the caller's
+stream is restored (decision 0087): a fold's probabilities do not depend on
+the branch name, so adding a registry row never moves another candidate.
 }
 \examples{
 \dontrun{
@@ -45,12 +52,14 @@ Other model stage:
 \code{\link[=build_forecast_fold_grid]{build_forecast_fold_grid()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
+\code{\link[=build_leaderboard]{build_leaderboard()}},
 \code{\link[=candidate_formula]{candidate_formula()}},
 \code{\link[=candidate_spec]{candidate_spec()}},
 \code{\link[=check_candidates]{check_candidates()}},
 \code{\link[=check_task]{check_task()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_states]{exit_states()}},
+\code{\link[=exit_summary_metrics]{exit_summary_metrics()}},
 \code{\link[=exit_task]{exit_task()}},
 \code{\link[=fit_candidate]{fit_candidate()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
@@ -64,6 +73,8 @@ Other model stage:
 \code{\link[=read_candidates]{read_candidates()}},
 \code{\link[=score_candidate]{score_candidate()}},
 \code{\link[=score_forecast_fold]{score_forecast_fold()}},
+\code{\link[=score_leaderboard_candidate]{score_leaderboard_candidate()}},
+\code{\link[=select_forecast_candidate]{select_forecast_candidate()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}},

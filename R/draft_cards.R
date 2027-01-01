@@ -1472,3 +1472,443 @@ plot_exit_top_n <- function(
       strip.text.y.right = ggplot2::element_text(angle = 0, size = 12)
     )
 }
+
+#' Colours of the model leaderboard figures
+#'
+#' One meaning, one colour (decision 0054): the published model blue, a hue no
+#' outcome or position group uses, and every other candidate dark grey.
+#'
+#' @return A named character vector, `Published model` and `Other candidate`.
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' leaderboard_palette()
+#' }
+leaderboard_palette <- function() {
+  c("Published model" = "#2563EB", "Other candidate" = "#374151")
+}
+
+#' The leaderboard's verdict in plain words
+#'
+#' The title and the rule sentence of the leaderboard card (F31), computed
+#' from [select_forecast_candidate()] so no number is typed: whether the best
+#' alternative beat the published model on the selection classes and on the
+#' holdout class, by how much (as a share of the published model's joint log
+#' loss), and what that means for the published forecast.
+#'
+#' @param selection One task's row of [select_forecast_candidate()].
+#' @param selection_classes,holdout The classes ranked on and the holdout
+#'   class, for the words.
+#' @param better How many alternatives beat the published model on the
+#'   selection classes with their whole paired interval below zero, or `NULL`
+#'   to leave the count out of the title.
+#'
+#' @return A list of two strings: `title` and `rule`.
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' leaderboard_verdict(select_forecast_candidate(
+#'   load_fixture("forecast_leaderboard")
+#' ))
+#' }
+leaderboard_verdict <- function(
+  selection,
+  selection_classes = 2022:2025,
+  holdout = 2026L,
+  better = NULL
+) {
+  check_columns(
+    selection,
+    c(
+      "runner_up_label",
+      "selection_baseline",
+      "selection_difference",
+      "holdout_baseline",
+      "holdout_difference",
+      "holdout_difference_upper",
+      "verdict"
+    )
+  )
+  if (nrow(selection) != 1L) {
+    cli::cli_abort("{.arg selection} must be one task's row.")
+  }
+  span <- paste(min(selection_classes), "to", max(selection_classes))
+  gap <- function(diff, base) pct(abs(diff) / base)
+  sel_gap <- gap(selection$selection_difference, selection$selection_baseline)
+  hold_gap <- gap(selection$holdout_difference, selection$holdout_baseline)
+  name <- selection$runner_up_label
+  led <- isTRUE(selection$selection_difference < 0)
+  counted <- if (is.null(better) || better < 1L) {
+    NULL
+  } else {
+    paste0(
+      if (better == 1L) "One alternative" else paste(better, "alternatives"),
+      " beat the published model on ",
+      span,
+      ", "
+    )
+  }
+  title <- if (identical(selection$verdict, "switch_candidate")) {
+    paste0(
+      name,
+      " beat the published model: ",
+      sel_gap,
+      " lower log loss on ",
+      span,
+      ", ",
+      hold_gap,
+      " on ",
+      holdout
+    )
+  } else if (led && !is.null(counted)) {
+    paste0(
+      counted,
+      "but the best, ",
+      tolower(name),
+      ", was ",
+      hold_gap,
+      if (isTRUE(selection$holdout_difference > 0)) " worse" else " better",
+      " on ",
+      holdout,
+      ", so the published model stays"
+    )
+  } else if (led) {
+    paste0(
+      "No alternative beat the published model: the best on ",
+      span,
+      " was ",
+      hold_gap,
+      if (isTRUE(selection$holdout_difference > 0)) " worse" else " better",
+      " on ",
+      holdout
+    )
+  } else {
+    paste0(
+      "No alternative beat the published model: the best, ",
+      tolower(name),
+      ", was ",
+      sel_gap,
+      " worse on ",
+      span
+    )
+  }
+  rule <- paste0(
+    "Rule (decision 0087): rank on ",
+    span,
+    ", then test only the best alternative (",
+    tolower(name),
+    if (led) ", " else ", not better, ",
+    if (led) paste0(sel_gap, " better") else NULL,
+    ") once on ",
+    holdout,
+    "; it must win there with the whole paired interval below zero. ",
+    "The published forecast ",
+    if (identical(selection$verdict, "switch_candidate")) {
+      "switches only through its own decision record."
+    } else {
+      "keeps the published model."
+    }
+  )
+  list(title = title, rule = rule)
+}
+
+#' Figure: each candidate's joint log loss against the published model
+#'
+#' The leaderboard card's figure (F31): every candidate's paired difference in
+#' joint log loss from the published model on the selection classes, with its
+#' 95% interval, ranked; the published model sits at zero in its own colour
+#' and the rest are dark grey. Candidates more than `floor_gap` worse (the
+#' training-shares floor) are left off the axis so the close race stays
+#' readable, and the subtitle says how far behind they were. The tooltips
+#' carry each candidate's estimate, interval, holdout result and fit time.
+#'
+#' @param leaderboard One task's [build_leaderboard()] table (`summary`
+#'   grain).
+#' @param selection Its [select_forecast_candidate()] row.
+#' @param caption The figure caption ([card_caption()]).
+#' @param primary The metric shown.
+#' @param floor_gap Candidates whose difference exceeds this share of the
+#'   published model's value are left off the axis.
+#'
+#' @return A ggplot with `ggiraph` interactive points.
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' board <- load_fixture("forecast_leaderboard")
+#' plot_leaderboard(board, select_forecast_candidate(board), "Data: fixture")
+#' }
+plot_leaderboard <- function(
+  leaderboard,
+  selection,
+  caption = NULL,
+  primary = "joint_log_loss",
+  floor_gap = 0.05
+) {
+  rlang::check_installed(c("ggplot2", "ggiraph"))
+  check_columns(
+    leaderboard,
+    c(
+      "window",
+      "label",
+      "baseline",
+      "metric",
+      "estimate",
+      "lower",
+      "upper",
+      "difference",
+      "difference_lower",
+      "difference_upper",
+      "fit_seconds"
+    )
+  )
+  rows <- dplyr::filter(leaderboard, .data$metric == .env$primary)
+  holdout <- rows |>
+    dplyr::filter(.data$window == "holdout") |>
+    dplyr::select(
+      "label",
+      hold_estimate = "estimate",
+      hold_difference = "difference"
+    )
+  d <- rows |>
+    dplyr::filter(.data$window == "selection") |>
+    dplyr::left_join(holdout, by = "label") |>
+    dplyr::mutate(
+      role = dplyr::if_else(
+        .data$baseline,
+        "Published model",
+        "Other candidate"
+      ),
+      label = forcats::fct_reorder(.data$label, -.data$estimate),
+      tip = paste0(
+        .data$label,
+        "\nJoint log loss, ",
+        .data$first_class,
+        " to ",
+        .data$last_class,
+        ": ",
+        fmt(.data$estimate, 3),
+        " (",
+        fmt(.data$lower, 3),
+        " to ",
+        fmt(.data$upper, 3),
+        ")",
+        dplyr::if_else(
+          .data$baseline,
+          "",
+          paste0(
+            "\nMinus the published model: ",
+            fmt(.data$difference, 4),
+            " (",
+            fmt(.data$difference_lower, 4),
+            " to ",
+            fmt(.data$difference_upper, 4),
+            ")"
+          )
+        ),
+        "\nHoldout class: ",
+        fmt(.data$hold_estimate, 3),
+        "\nFit time, four folds: ",
+        fmt(.data$fit_seconds / 60, 1),
+        " minutes"
+      )
+    )
+  base_value <- d$estimate[d$baseline][1L]
+  far <- d$difference > floor_gap * base_value & !d$baseline
+  off_axis <- d[far, , drop = FALSE]
+  d <- d[!far, , drop = FALSE]
+  span <- paste(min(d$first_class), "to", max(d$last_class))
+  verdict <- leaderboard_verdict(
+    selection,
+    selection_classes = seq(min(d$first_class), max(d$last_class)),
+    better = sum(!d$baseline & d$difference_upper < 0, na.rm = TRUE)
+  )
+  left_off <- if (nrow(off_axis)) {
+    paste0(
+      " Left off the scale: ",
+      paste0(
+        tolower(as.character(off_axis$label)),
+        " (",
+        pct(off_axis$difference / base_value),
+        " worse)",
+        collapse = "; "
+      ),
+      "."
+    )
+  } else {
+    ""
+  }
+  ggplot2::ggplot(
+    d,
+    ggplot2::aes(.data$difference, .data$label, colour = .data$role)
+  ) +
+    ggplot2::geom_vline(
+      xintercept = 0,
+      colour = leaderboard_palette()[["Published model"]],
+      linewidth = 0.6
+    ) +
+    ggplot2::geom_linerange(
+      ggplot2::aes(
+        xmin = .data$difference_lower,
+        xmax = .data$difference_upper
+      ),
+      linewidth = 1.2
+    ) +
+    ggiraph::geom_point_interactive(
+      ggplot2::aes(tooltip = .data$tip, data_id = .data$label),
+      size = 3.5
+    ) +
+    ggplot2::scale_colour_manual(values = leaderboard_palette(), name = NULL) +
+    ggplot2::labs(
+      title = verdict$title,
+      subtitle = paste0(
+        "Each model's joint log loss minus the published model's over the ",
+        span,
+        " draft classes, with 95% paired intervals; left of the blue line ",
+        "forecasts better.",
+        left_off
+      ),
+      x = "Minus the published model (lower is better)",
+      y = NULL,
+      caption = caption
+    ) +
+    theme_card() +
+    ggplot2::theme(legend.position = "top")
+}
+
+#' Figure: each candidate against the published model, draft class by class
+#'
+#' The finer grain of the leaderboard card (F31): one panel per candidate,
+#' its paired difference in joint log loss from the published model in every
+#' draft class with a 95% interval, the published model as the zero line and
+#' the holdout class shaded, so a reader sees whether a lead holds every
+#' year.
+#'
+#' @param by_class One task's [build_leaderboard()] table at `class` grain.
+#' @param holdout The holdout class to shade.
+#' @param caption The figure caption ([card_caption()]).
+#' @param primary The metric shown.
+#'
+#' @return A ggplot with `ggiraph` interactive points.
+#' @family card helpers
+#' @export
+#' @examples
+#' \dontrun{
+#' if (dir.exists("_targets")) { # needs a built pipeline store
+#'   plot_leaderboard_by_class(targets::tar_read(forecast_leaderboard_by_class))
+#' }
+#' }
+plot_leaderboard_by_class <- function(
+  by_class,
+  holdout = 2026L,
+  caption = NULL,
+  primary = "joint_log_loss"
+) {
+  rlang::check_installed(c("ggplot2", "ggiraph"))
+  check_columns(
+    by_class,
+    c(
+      "first_class",
+      "label",
+      "baseline",
+      "metric",
+      "estimate",
+      "difference",
+      "difference_lower",
+      "difference_upper"
+    )
+  )
+  d <- by_class |>
+    dplyr::filter(.data$metric == .env$primary, !.data$baseline) |>
+    dplyr::mutate(
+      draft_class = .data$first_class,
+      label = forcats::fct_reorder(.data$label, .data$difference),
+      better = .data$difference_upper < 0,
+      tip = paste0(
+        .data$label,
+        ", ",
+        .data$draft_class,
+        dplyr::if_else(.data$draft_class == holdout, " (holdout)", ""),
+        "\nJoint log loss ",
+        fmt(.data$estimate, 3),
+        ", minus the published model: ",
+        fmt(.data$difference, 4),
+        " (",
+        fmt(.data$difference_lower, 4),
+        " to ",
+        fmt(.data$difference_upper, 4),
+        ")"
+      )
+    )
+  leads <- d |>
+    dplyr::summarise(
+      years = sum(.data$better),
+      classes = dplyr::n(),
+      .by = "label"
+    )
+  best <- leads[which.max(leads$years), ]
+  ggplot2::ggplot(
+    d,
+    ggplot2::aes(factor(.data$draft_class), .data$difference)
+  ) +
+    ggplot2::annotate(
+      "rect",
+      xmin = match(holdout, sort(unique(d$draft_class))) - 0.45,
+      xmax = match(holdout, sort(unique(d$draft_class))) + 0.45,
+      ymin = -Inf,
+      ymax = Inf,
+      fill = "#F3F4F6"
+    ) +
+    ggplot2::geom_hline(
+      yintercept = 0,
+      colour = leaderboard_palette()[["Published model"]],
+      linewidth = 0.6
+    ) +
+    ggplot2::geom_linerange(
+      ggplot2::aes(
+        ymin = .data$difference_lower,
+        ymax = .data$difference_upper
+      ),
+      colour = leaderboard_palette()[["Other candidate"]],
+      linewidth = 1
+    ) +
+    ggiraph::geom_point_interactive(
+      ggplot2::aes(tooltip = .data$tip, data_id = .data$label),
+      colour = leaderboard_palette()[["Other candidate"]],
+      size = 2.5
+    ) +
+    ggplot2::facet_wrap(ggplot2::vars(.data$label), scales = "free_y") +
+    ggplot2::labs(
+      title = if (best$years == best$classes) {
+        paste0(
+          as.character(best$label),
+          " beat the published model in all ",
+          best$classes,
+          " draft classes"
+        )
+      } else {
+        paste0(
+          "No candidate beat the published model in every class: the most ",
+          "consistent, ",
+          tolower(as.character(best$label)),
+          ", did in ",
+          best$years,
+          " of ",
+          best$classes
+        )
+      },
+      subtitle = paste0(
+        "Joint log loss minus the published model's (the blue line), per ",
+        "draft class, with 95% paired intervals; below the line forecasts ",
+        "better. The shaded ",
+        holdout,
+        " class is the holdout."
+      ),
+      x = "Draft class",
+      y = "Minus the published model",
+      caption = caption
+    ) +
+    theme_card()
+}

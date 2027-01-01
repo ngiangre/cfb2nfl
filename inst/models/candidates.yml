@@ -21,6 +21,7 @@
 #               exactly one per task (decision 0087)
 #   publish     the row feeds the published exit_model_scores
 #   expensive   fitted only when CFB2NFL_LEADERBOARD_FULL=true (decision 0087)
+#   label       the reader-facing name cards print (default the variant)
 #
 # Append only: a row's position is its `seed_offset`, which seeds its fit and
 # its published bootstrap intervals. Settings are fixed in advance (no tuning;
@@ -38,6 +39,7 @@ candidates:
     keep_fit: true
     baseline: true
     publish: true
+    label: Published model, one fit per position group
     description: The F17 baseline (decision 0076) with the star-by-season-clock interaction.
   - candidate: exit_additive
     task: exit
@@ -50,4 +52,48 @@ candidates:
     grouping: position_group
     keep_fit: false
     publish: true
+    label: Published design, season as a straight line
     description: The season-terms ablation reported as a diagnostic.
+  - candidate: exit_pooled
+    task: exit
+    variant: pooled
+    formula: state ~ position_group + team + tier + recruiting_status + hs_stars + season_factor
+    interaction: ~ hs_stars:tidyselect::starts_with("season_factor_")
+    engine: nnet
+    penalty: 1
+    maxit: 200
+    grouping: pooled
+    label: One fit for all positions
+    description: The baseline's design in one multinomial with position group as a predictor (decision 0087).
+  - candidate: exit_lasso
+    task: exit
+    variant: lasso
+    formula: state ~ position_group + team + tier + recruiting_status + hs_stars + season_factor
+    interaction: ~ hs_stars:tidyselect::starts_with("season_factor_")
+    engine: glmnet
+    penalty: 0.0005
+    mixture: 1
+    grouping: pooled
+    label: One fit, lasso penalty
+    description: The pooled design as a lasso multinomial on glmnet (decision 0087).
+  - candidate: exit_forest
+    task: exit
+    variant: forest
+    formula: state ~ position_group + team + tier + recruiting_status + hs_stars + season_factor
+    interaction: ~
+    engine: ranger
+    trees: 500
+    min_n: 50
+    seed: 20261231
+    grouping: pooled
+    label: Random forest
+    description: A probability random forest on the pooled predictors, no interaction (decision 0087).
+  - candidate: exit_null
+    task: exit
+    variant: "null"
+    formula: state ~ hs_stars
+    interaction: ~
+    engine: "null"
+    grouping: pooled
+    label: Training shares (no model)
+    description: Every season gets the training share of each state; the floor any model must beat (decision 0087).

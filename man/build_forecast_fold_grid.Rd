@@ -4,16 +4,20 @@
 \alias{build_forecast_fold_grid}
 \title{The fold grid of a task: one row per draft class and candidate}
 \usage{
-build_forecast_fold_grid(task, candidates)
+build_forecast_fold_grid(task, candidates, expensive = TRUE)
 }
 \arguments{
 \item{task}{A task (\code{\link[=forecast_task]{forecast_task()}}).}
 
 \item{candidates}{The registry (\code{\link[=read_candidates]{read_candidates()}}); rows for other tasks
 are ignored.}
+
+\item{expensive}{Keep the rows marked \code{expensive}? The pipeline passes
+\code{CFB2NFL_LEADERBOARD_FULL} (decision 0087).}
 }
 \value{
-A tibble with \code{draft_class}, the registry columns and \code{seed_offset}.
+A tibble with \code{draft_class}, the registry columns but \code{label} and
+\code{description}, and \code{seed_offset}.
 }
 \description{
 The branch grid of the pipeline's fit and score targets, in the order the
@@ -38,12 +42,14 @@ Other model stage:
 \code{\link[=build_exit_state_rows]{build_exit_state_rows()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
+\code{\link[=build_leaderboard]{build_leaderboard()}},
 \code{\link[=candidate_formula]{candidate_formula()}},
 \code{\link[=candidate_spec]{candidate_spec()}},
 \code{\link[=check_candidates]{check_candidates()}},
 \code{\link[=check_task]{check_task()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_states]{exit_states()}},
+\code{\link[=exit_summary_metrics]{exit_summary_metrics()}},
 \code{\link[=exit_task]{exit_task()}},
 \code{\link[=fit_candidate]{fit_candidate()}},
 \code{\link[=fit_forecast_fold]{fit_forecast_fold()}},
@@ -58,6 +64,8 @@ Other model stage:
 \code{\link[=read_candidates]{read_candidates()}},
 \code{\link[=score_candidate]{score_candidate()}},
 \code{\link[=score_forecast_fold]{score_forecast_fold()}},
+\code{\link[=score_leaderboard_candidate]{score_leaderboard_candidate()}},
+\code{\link[=select_forecast_candidate]{select_forecast_candidate()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}},

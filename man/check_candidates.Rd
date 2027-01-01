@@ -8,7 +8,7 @@ check_candidates(
   candidates,
   tasks = "exit",
   groupings = c("position_group", "pooled"),
-  engines = "nnet"
+  engines = c("nnet", "glmnet", "ranger", "null")
 )
 }
 \arguments{
@@ -26,8 +26,10 @@ to fit one model per value of, or \code{pooled} for one model.}
 }
 \description{
 The boundary check of the candidate functions: ids are unique, each task,
-engine and grouping is one this codebase can fit, every formula and
-interaction parses, and the engine packages are installed. Run once where
+engine and grouping is one this codebase can fit, each row has the settings
+its engine needs (and no interaction where the engine takes none), each
+task has exactly one baseline, every formula and interaction parses, and
+the engine packages are installed. Run once where
 the registry is read, so a bad row fails before any fit. Whether the
 formula's variables exist is checked against the task's rows by
 \code{\link[=fit_candidate]{fit_candidate()}}.
@@ -44,11 +46,13 @@ Other model stage:
 \code{\link[=build_forecast_fold_grid]{build_forecast_fold_grid()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
+\code{\link[=build_leaderboard]{build_leaderboard()}},
 \code{\link[=candidate_formula]{candidate_formula()}},
 \code{\link[=candidate_spec]{candidate_spec()}},
 \code{\link[=check_task]{check_task()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_states]{exit_states()}},
+\code{\link[=exit_summary_metrics]{exit_summary_metrics()}},
 \code{\link[=exit_task]{exit_task()}},
 \code{\link[=fit_candidate]{fit_candidate()}},
 \code{\link[=fit_forecast_fold]{fit_forecast_fold()}},
@@ -63,6 +67,8 @@ Other model stage:
 \code{\link[=read_candidates]{read_candidates()}},
 \code{\link[=score_candidate]{score_candidate()}},
 \code{\link[=score_forecast_fold]{score_forecast_fold()}},
+\code{\link[=score_leaderboard_candidate]{score_leaderboard_candidate()}},
+\code{\link[=select_forecast_candidate]{select_forecast_candidate()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}},

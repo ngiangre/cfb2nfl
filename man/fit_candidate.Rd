@@ -40,7 +40,8 @@ drops), and the interaction, when given, is added after the dummies exist.
 The fitted workflows are slimmed with butcher's \verb{axe_*()} steps (the prepped
 recipe keeps a copy of the training data otherwise), and the fit records its
 task, candidate and training rows, so a stored fit can be explained later
-without leaking the assessed class.
+without leaking the assessed class. A group whose engine errored is marked
+\code{failed}, so a broken candidate cannot pass for its training shares.
 }
 \examples{
 \dontrun{
@@ -60,12 +61,14 @@ Other model stage:
 \code{\link[=build_forecast_fold_grid]{build_forecast_fold_grid()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
+\code{\link[=build_leaderboard]{build_leaderboard()}},
 \code{\link[=candidate_formula]{candidate_formula()}},
 \code{\link[=candidate_spec]{candidate_spec()}},
 \code{\link[=check_candidates]{check_candidates()}},
 \code{\link[=check_task]{check_task()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_states]{exit_states()}},
+\code{\link[=exit_summary_metrics]{exit_summary_metrics()}},
 \code{\link[=exit_task]{exit_task()}},
 \code{\link[=fit_forecast_fold]{fit_forecast_fold()}},
 \code{\link[=fit_odds_ratio]{fit_odds_ratio()}},
@@ -79,6 +82,8 @@ Other model stage:
 \code{\link[=read_candidates]{read_candidates()}},
 \code{\link[=score_candidate]{score_candidate()}},
 \code{\link[=score_forecast_fold]{score_forecast_fold()}},
+\code{\link[=score_leaderboard_candidate]{score_leaderboard_candidate()}},
+\code{\link[=select_forecast_candidate]{select_forecast_candidate()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}},

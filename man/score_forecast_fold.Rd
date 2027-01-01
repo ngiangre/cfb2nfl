@@ -17,11 +17,14 @@ score_forecast_fold(task, fold, draws = 200L, seed = 20261218L)
 }
 \value{
 A tibble of score rows (\code{\link[=score_candidate]{score_candidate()}}) with \code{draft_class} and
-\code{variant} first; \code{NULL} where the class has no training or no test rows.
+\code{variant} first; \code{NULL} where the class has no training or no test rows,
+or the candidate is not published.
 }
 \description{
-The bootstrap half of the scores for a single draft class and candidate, so
-the pipeline can run each as its own target. The stream is seeded here,
+The bootstrap half of the published scores for a single draft class and
+candidate, so the pipeline can run each as its own target. A candidate the
+registry does not \code{publish} is skipped: the leaderboard scores it with its
+own paired draws (\code{\link[=score_leaderboard_candidate]{score_leaderboard_candidate()}}). The stream is seeded here,
 after any fit (the \code{nnet} start draws from the global stream), as
 \code{seed + 10 * draft_class + seed_offset}, so the intervals do not depend on
 where the fit ran or in which order folds are scored; the caller's own
@@ -46,12 +49,14 @@ Other model stage:
 \code{\link[=build_forecast_fold_grid]{build_forecast_fold_grid()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
+\code{\link[=build_leaderboard]{build_leaderboard()}},
 \code{\link[=candidate_formula]{candidate_formula()}},
 \code{\link[=candidate_spec]{candidate_spec()}},
 \code{\link[=check_candidates]{check_candidates()}},
 \code{\link[=check_task]{check_task()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_states]{exit_states()}},
+\code{\link[=exit_summary_metrics]{exit_summary_metrics()}},
 \code{\link[=exit_task]{exit_task()}},
 \code{\link[=fit_candidate]{fit_candidate()}},
 \code{\link[=fit_forecast_fold]{fit_forecast_fold()}},
@@ -65,6 +70,8 @@ Other model stage:
 \code{\link[=read_candidate_fit]{read_candidate_fit()}},
 \code{\link[=read_candidates]{read_candidates()}},
 \code{\link[=score_candidate]{score_candidate()}},
+\code{\link[=score_leaderboard_candidate]{score_leaderboard_candidate()}},
+\code{\link[=select_forecast_candidate]{select_forecast_candidate()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}},

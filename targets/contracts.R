@@ -683,6 +683,24 @@ contract_commands <- list(
       contract_exit_predictions(exit_model_predictions, stop_on_fail = FALSE)
     )
   ),
+  leaderboard_pairing = quote(
+    pointblank::all_passed(
+      contract_leaderboard_pairing(
+        forecast_leaderboard_draws,
+        exit_forecast_task$folds,
+        stop_on_fail = FALSE
+      )
+    )
+  ),
+  forecast_leaderboard = quote(
+    pointblank::all_passed(
+      contract_forecast_leaderboard(
+        forecast_leaderboard,
+        forecast_selection,
+        stop_on_fail = FALSE
+      )
+    )
+  ),
   explorer = quote(
     pointblank::all_passed(contract_explorer_shell(
       explorer_teams,
