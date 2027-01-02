@@ -9,8 +9,13 @@
 #'
 #' @return `read_candidates()`: a tibble with one row per candidate and the
 #'   columns `candidate`, `task`, `variant`, `formula`, `interaction`
-#'   (`NA` for none), `engine`, `penalty`, `maxit`, `grouping`, `keep_fit`
-#'   and `description`.
+#'   (`NA` for none), `engine`, `penalty`, `mixture`, `maxit`, `trees`,
+#'   `min_n`, `seed` (engine settings, `NA` where the engine has none),
+#'   `grouping`, `keep_fit`, `baseline` (the task's published model the
+#'   leaderboard compares against, decision 0087), `publish` (the row feeds
+#'   the published scores), `expensive` (fitted only on a full leaderboard
+#'   build), `label` (the reader-facing name a card prints, default the
+#'   `variant`) and `description`.
 #' @family model stage
 #' @export
 #' @examples
@@ -39,13 +44,22 @@ read_candidates <- function(path = app_sys("models/candidates.yml")) {
     formula = field("formula", character(1)),
     interaction = field("interaction", character(1), NA_character_),
     engine = field("engine", character(1), "nnet"),
-    penalty = field("penalty", numeric(1)),
-    maxit = as.integer(field("maxit", numeric(1))),
+    penalty = field("penalty", numeric(1), NA_real_),
+    mixture = field("mixture", numeric(1), NA_real_),
+    maxit = as.integer(field("maxit", numeric(1), NA_real_)),
+    trees = as.integer(field("trees", numeric(1), NA_real_)),
+    min_n = as.integer(field("min_n", numeric(1), NA_real_)),
+    seed = as.integer(field("seed", numeric(1), NA_real_)),
     grouping = field("grouping", character(1)),
     keep_fit = field("keep_fit", logical(1), FALSE),
+    baseline = field("baseline", logical(1), FALSE),
+    publish = field("publish", logical(1), FALSE),
+    expensive = field("expensive", logical(1), FALSE),
+    label = field("label", character(1), NA_character_),
     description = field("description", character(1), "")
   ) |>
     dplyr::mutate(
+      label = dplyr::coalesce(.data$label, .data$variant),
       interaction = dplyr::if_else(
         trimws(.data$interaction) %in% c("", "~"),
         NA_character_,
@@ -57,8 +71,10 @@ read_candidates <- function(path = app_sys("models/candidates.yml")) {
 #' Check the candidate registry
 #'
 #' The boundary check of the candidate functions: ids are unique, each task,
-#' engine and grouping is one this codebase can fit, every formula and
-#' interaction parses, and the engine packages are installed. Run once where
+#' engine and grouping is one this codebase can fit, each row has the settings
+#' its engine needs (and no interaction where the engine takes none), each
+#' task has exactly one baseline, every formula and interaction parses, and
+#' the engine packages are installed. Run once where
 #' the registry is read, so a bad row fails before any fit. Whether the
 #' formula's variables exist is checked against the task's rows by
 #' [fit_candidate()].
@@ -80,11 +96,25 @@ check_candidates <- function(
   candidates,
   tasks = "exit",
   groupings = c("position_group", "pooled"),
-  engines = "nnet"
+  engines = c("nnet", "glmnet", "ranger", "null")
 ) {
   check_columns(
     candidates,
-    c("candidate", "task", "formula", "engine", "penalty", "maxit", "grouping")
+    c(
+      "candidate",
+      "task",
+      "formula",
+      "interaction",
+      "engine",
+      "penalty",
+      "mixture",
+      "maxit",
+      "trees",
+      "min_n",
+      "seed",
+      "grouping",
+      "baseline"
+    )
   )
   dup <- unique(candidates$candidate[duplicated(candidates$candidate)])
   if (length(dup)) {
@@ -99,6 +129,33 @@ check_candidates <- function(
   unknown(candidates$task, tasks, "task")
   unknown(candidates$grouping, groupings, "grouping")
   unknown(candidates$engine, engines, "engine")
+  baselines <- table(factor(
+    candidates$task[candidates$baseline %in% TRUE],
+    levels = unique(candidates$task)
+  ))
+  if (any(baselines != 1L)) {
+    bad <- names(baselines)[baselines != 1L]
+    cli::cli_abort("Task{?s} {.val {bad}} must have exactly one baseline row.")
+  }
+  needs <- list(
+    nnet = c("penalty", "maxit"),
+    glmnet = c("penalty", "mixture"),
+    ranger = c("trees", "min_n", "seed"),
+    null = character()
+  )
+  for (i in seq_len(nrow(candidates))) {
+    id <- candidates$candidate[i]
+    engine <- candidates$engine[i]
+    unset <- needs[[engine]][is.na(unlist(candidates[i, needs[[engine]]]))]
+    if (length(unset)) {
+      cli::cli_abort("Candidate {.val {id}} ({engine}) needs {.field {unset}}.")
+    }
+    interacts <- !is.na(candidates$interaction[i]) &&
+      !trimws(candidates$interaction[i]) %in% c("", "~")
+    if (engine %in% c("ranger", "null") && interacts) {
+      cli::cli_abort("Candidate {.val {id}} ({engine}) takes no interaction.")
+    }
+  }
   for (i in seq_len(nrow(candidates))) {
     id <- candidates$candidate[i]
     ok <- tryCatch(
@@ -113,8 +170,10 @@ check_candidates <- function(
       cli::cli_abort("Candidate {.val {id}} has a formula that does not parse.")
     }
   }
+  # The null model is parsnip's own; every other engine is its package.
+  packages <- setdiff(unique(candidates$engine), "null")
   rlang::check_installed(
-    c("recipes", "parsnip", "workflows", "butcher", unique(candidates$engine)),
+    c("recipes", "parsnip", "workflows", "butcher", packages),
     reason = "for the model candidates."
   )
   invisible(candidates)
@@ -150,10 +209,17 @@ candidate_interaction <- function(candidate) {
 
 #' A candidate's parsnip specification
 #'
-#' The model the candidate row names. The one engine so far is a multinomial
-#' logit on `nnet`, whose `penalty` is the weight decay (the plateau measured
-#' in decision 0076) and `maxit` the optimiser's iteration cap; both are fixed
-#' across folds so the folds are comparable.
+#' The model the candidate row names, with its settings fixed across folds so
+#' the folds are comparable (no tuning, decision 0087):
+#'
+#' - `nnet`: a multinomial logit whose `penalty` is the weight decay (the
+#'   plateau measured in decision 0076) and `maxit` the iteration cap.
+#' - `glmnet`: a penalized multinomial logit at `penalty` (lambda) and
+#'   `mixture` (1 is the lasso).
+#' - `ranger`: a probability random forest of `trees` trees with leaves of at
+#'   least `min_n` rows, seeded by `seed`, on one thread (a seeded forest is
+#'   reproducible only at a fixed thread count).
+#' - `null`: the training shares of the response, whatever the predictors.
 #'
 #' @param candidate One row of [read_candidates()].
 #'
@@ -165,20 +231,41 @@ candidate_interaction <- function(candidate) {
 #' candidate_spec(read_candidates()[1, ])
 #' }
 candidate_spec <- function(candidate) {
-  check_columns(candidate, c("engine", "penalty", "maxit"))
+  check_columns(candidate, "engine")
   engine <- candidate$engine[[1]]
-  if (!identical(engine, "nnet")) {
+  if (!engine %in% c("nnet", "glmnet", "ranger", "null")) {
     cli::cli_abort("No specification for engine {.val {engine}}.")
   }
   rlang::check_installed("parsnip", reason = "for the model candidates.")
-  parsnip::multinom_reg(penalty = candidate$penalty[[1]]) |>
-    parsnip::set_engine(
-      "nnet",
-      MaxNWts = 1e6,
-      maxit = candidate$maxit[[1]],
-      trace = FALSE
+  spec <- switch(
+    engine,
+    nnet = parsnip::multinom_reg(penalty = candidate$penalty[[1]]) |>
+      parsnip::set_engine(
+        "nnet",
+        MaxNWts = 1e6,
+        maxit = candidate$maxit[[1]],
+        trace = FALSE
+      ),
+    glmnet = parsnip::multinom_reg(
+      penalty = candidate$penalty[[1]],
+      mixture = candidate$mixture[[1]]
     ) |>
-    parsnip::set_mode("classification")
+      parsnip::set_engine("glmnet"),
+    ranger = parsnip::rand_forest(
+      trees = candidate$trees[[1]],
+      min_n = candidate$min_n[[1]]
+    ) |>
+      # One thread: a seeded forest is reproducible only at a fixed thread
+      # count, and the pipeline already runs a fit per crew worker.
+      parsnip::set_engine(
+        "ranger",
+        seed = candidate$seed[[1]],
+        num.threads = 1L
+      ),
+    null = parsnip::null_model() |>
+      parsnip::set_engine("parsnip")
+  )
+  parsnip::set_mode(spec, "classification")
 }
 
 #' A forecast task
@@ -206,6 +293,11 @@ candidate_spec <- function(candidate) {
 #' @param min_group Groups below this many training rows merge into `Other`.
 #' @param min_fit_rows A group with fewer training rows is predicted at its
 #'   training share rather than fitted.
+#' @param summary_metrics A function of one fold's metric rows returning a
+#'   named numeric vector, the leaderboard's metrics (decision 0087), or
+#'   `NULL` for a task with no leaderboard.
+#' @param primary The name of the `summary_metrics` value candidates are
+#'   ranked on (lower is better).
 #'
 #' @return A `cfb_forecast_task` list carrying the arguments and `folds`, the
 #'   training and test row counts per draft class.
@@ -231,11 +323,16 @@ forecast_task <- function(
   score_by,
   cluster,
   min_group = 1000L,
-  min_fit_rows = 50L
+  min_fit_rows = 50L,
+  summary_metrics = NULL,
+  primary = NULL
 ) {
   check_columns(rows, c(response, "draft_class", "role", score_by, cluster))
   if (!is.function(metrics)) {
     cli::cli_abort("{.arg metrics} must be a function of (probs, observed).")
+  }
+  if (!is.null(summary_metrics) && !is.function(summary_metrics)) {
+    cli::cli_abort("{.arg summary_metrics} must be a function or NULL.")
   }
   if (!identical(base::levels(rows[[response]]), levels)) {
     cli::cli_abort("{.val {response}} must be a factor over {.arg levels}.")
@@ -260,6 +357,8 @@ forecast_task <- function(
       cluster = cluster,
       min_group = min_group,
       min_fit_rows = min_fit_rows,
+      summary_metrics = summary_metrics,
+      primary = primary,
       folds = tibble::tibble(
         draft_class = as.integer(classes),
         n_train = count("train"),
@@ -366,7 +465,8 @@ forecast_rset <- function(task) {
 #' The fitted workflows are slimmed with butcher's `axe_*()` steps (the prepped
 #' recipe keeps a copy of the training data otherwise), and the fit records its
 #' task, candidate and training rows, so a stored fit can be explained later
-#' without leaking the assessed class.
+#' without leaking the assessed class. A group whose engine errored is marked
+#' `failed`, so a broken candidate cannot pass for its training shares.
 #'
 #' @param train Training rows of `task` ([fold_rows()]), with `playerId` and
 #'   `season`.
@@ -462,8 +562,14 @@ fit_candidate <- function(train, candidate, task) {
   interact <- candidate_interaction(candidate)
   spec <- candidate_spec(candidate)
   reference <- task$levels[[1]]
-  constant <- function(share, n) {
-    list(kind = "constant", share = share, states = names(share), n = n)
+  constant <- function(share, n, failed = FALSE) {
+    list(
+      kind = "constant",
+      share = share,
+      states = names(share),
+      n = n,
+      failed = failed
+    )
   }
   # Not butcher::butcher(): its axe_fitted() step removes what nnet needs to
   # predict. These four keep predictions identical and cut a fit from about
@@ -502,7 +608,8 @@ fit_candidate <- function(train, candidate, task) {
       error = function(e) NULL
     )
     if (is.null(fit)) {
-      return(constant(share, nrow(rows)))
+      # Kept apart from a thin group: a failed engine must not pass for a fit.
+      return(constant(share, nrow(rows), failed = TRUE))
     }
     list(kind = "workflow", fit = slim(fit), states = seen, n = nrow(rows))
   }
@@ -805,8 +912,11 @@ score_candidate <- function(probs, test, train, task, draws = 200L) {
 #' @param task A task ([forecast_task()]).
 #' @param candidates The registry ([read_candidates()]); rows for other tasks
 #'   are ignored.
+#' @param expensive Keep the rows marked `expensive`? The pipeline passes
+#'   `CFB2NFL_LEADERBOARD_FULL` (decision 0087).
 #'
-#' @return A tibble with `draft_class`, the registry columns and `seed_offset`.
+#' @return A tibble with `draft_class`, the registry columns but `label` and
+#'   `description`, and `seed_offset`.
 #' @family model stage
 #' @export
 #' @examples
@@ -818,11 +928,20 @@ score_candidate <- function(probs, test, train, task, draws = 200L) {
 #' ))
 #' build_forecast_fold_grid(exit_task(rows), read_candidates())
 #' }
-build_forecast_fold_grid <- function(task, candidates) {
+build_forecast_fold_grid <- function(task, candidates, expensive = TRUE) {
   check_task(task)
   check_columns(candidates, c("candidate", "task"))
   chosen <- candidates[candidates$task == task$id, , drop = FALSE]
+  # The offset is the registry position, counted before any row is left out,
+  # so a flagged-off candidate never moves another one's seed.
   chosen$seed_offset <- seq_len(nrow(chosen)) - 1L
+  if (!isTRUE(expensive) && "expensive" %in% names(chosen)) {
+    chosen <- chosen[!chosen$expensive %in% TRUE, , drop = FALSE]
+  }
+  # A branch is named by a hash of its row: rewording a label or description
+  # must not refit the candidate.
+  chosen$description <- NULL
+  chosen$label <- NULL
   tidyr::expand_grid(draft_class = task$classes, chosen)
 }
 
@@ -833,15 +952,21 @@ build_forecast_fold_grid <- function(task, candidates) {
 #' rows, kept with the predicted probabilities of the class's test rows. The
 #' fit itself is kept only when the registry row says `keep_fit` (a stored fit
 #' is about 34 MB; F32 explains the kept ones), so a candidate that is only
-#' scored costs the store its probabilities. The fit is deterministic (the
-#' `nnet` start is fixed), so a fold's probabilities do not depend on who asks.
+#' scored costs the store its probabilities. The fit is seeded here (the `nnet`
+#' start draws from the global stream) with the row's `seed`, or
+#' `seed + 10 * draft_class + seed_offset` when it has none, and the caller's
+#' stream is restored (decision 0087): a fold's probabilities do not depend on
+#' the branch name, so adding a registry row never moves another candidate.
 #'
 #' @param task A task ([forecast_task()]).
 #' @param fold One row of [build_forecast_fold_grid()].
+#' @param seed Base seed for rows without their own `seed`.
 #'
-#' @return A tibble with `draft_class`, `candidate`, `variant`, `seed_offset`
-#'   and the list columns `fit` (the [fit_candidate()] result, or `NULL` when
-#'   not kept) and `probs` (a tibble per [predict_candidate()]). Zero rows when
+#' @return A tibble with `draft_class`, `candidate`, `variant`, `seed_offset`,
+#'   `publish`, `fit_seconds` (elapsed seconds of the fit), `failed_groups`
+#'   (groups whose engine errored and fell back to training shares) and the
+#'   list columns `fit` (the [fit_candidate()] result, or `NULL` when not
+#'   kept) and `probs` (a tibble per [predict_candidate()]). Zero rows when
 #'   the class has no training or no test rows.
 #' @family model stage
 #' @export
@@ -856,17 +981,28 @@ build_forecast_fold_grid <- function(task, candidates) {
 #' grid <- build_forecast_fold_grid(task, read_candidates())
 #' fit_forecast_fold(task, grid[grid$variant == "additive", ][1, ])
 #' }
-fit_forecast_fold <- function(task, fold) {
+fit_forecast_fold <- function(task, fold, seed = 20261218L) {
   check_task(task)
   check_columns(
     fold,
-    c("draft_class", "candidate", "variant", "seed_offset", "keep_fit")
+    c(
+      "draft_class",
+      "candidate",
+      "variant",
+      "seed_offset",
+      "keep_fit",
+      "publish",
+      "seed"
+    )
   )
   empty <- tibble::tibble(
     draft_class = integer(),
     candidate = character(),
     variant = character(),
     seed_offset = integer(),
+    publish = logical(),
+    fit_seconds = double(),
+    failed_groups = integer(),
     fit = list(),
     probs = list()
   )
@@ -881,15 +1017,27 @@ fit_forecast_fold <- function(task, fold) {
   if (!nrow(train) || !nrow(test)) {
     return(empty)
   }
+  fit_seed <- if (is.na(fold$seed)) {
+    seed + 10L * as.integer(fold$draft_class) + as.integer(fold$seed_offset)
+  } else {
+    fold$seed
+  }
+  withr::local_seed(fit_seed)
+  started <- proc.time()[["elapsed"]]
   fitted <- fit_candidate(train, fold, task)
+  elapsed <- proc.time()[["elapsed"]] - started
   # Predict before building the tibble: inside tibble() a `fit` column would
   # mask the fit.
   probs <- predict_candidate(fitted, test)
+  failed <- sum(vapply(fitted$fits, \(f) isTRUE(f$failed), logical(1)))
   tibble::tibble(
     draft_class = as.integer(fold$draft_class),
     candidate = fold$candidate,
     variant = fold$variant,
     seed_offset = as.integer(fold$seed_offset),
+    publish = isTRUE(fold$publish),
+    fit_seconds = elapsed,
+    failed_groups = as.integer(failed),
     fit = list(if (isTRUE(fold$keep_fit)) fitted),
     probs = list(probs)
   )
@@ -897,8 +1045,10 @@ fit_forecast_fold <- function(task, fold) {
 
 #' Score one fold of a candidate
 #'
-#' The bootstrap half of the scores for a single draft class and candidate, so
-#' the pipeline can run each as its own target. The stream is seeded here,
+#' The bootstrap half of the published scores for a single draft class and
+#' candidate, so the pipeline can run each as its own target. A candidate the
+#' registry does not `publish` is skipped: the leaderboard scores it with its
+#' own paired draws ([score_leaderboard_candidate()]). The stream is seeded here,
 #' after any fit (the `nnet` start draws from the global stream), as
 #' `seed + 10 * draft_class + seed_offset`, so the intervals do not depend on
 #' where the fit ran or in which order folds are scored; the caller's own
@@ -910,7 +1060,8 @@ fit_forecast_fold <- function(task, fold) {
 #' @param seed Base seed, so a rerun stores the same intervals.
 #'
 #' @return A tibble of score rows ([score_candidate()]) with `draft_class` and
-#'   `variant` first; `NULL` where the class has no training or no test rows.
+#'   `variant` first; `NULL` where the class has no training or no test rows,
+#'   or the candidate is not published.
 #' @family model stage
 #' @export
 #' @examples
@@ -926,8 +1077,11 @@ fit_forecast_fold <- function(task, fold) {
 #' }
 score_forecast_fold <- function(task, fold, draws = 200L, seed = 20261218L) {
   check_task(task)
-  check_columns(fold, c("draft_class", "variant", "seed_offset", "probs"))
-  if (!nrow(fold)) {
+  check_columns(
+    fold,
+    c("draft_class", "variant", "seed_offset", "publish", "probs")
+  )
+  if (!nrow(fold) || !isTRUE(fold$publish)) {
     return(NULL)
   }
   train <- fold_rows(task, fold$draft_class, "train")
@@ -935,20 +1089,9 @@ score_forecast_fold <- function(task, fold, draws = 200L, seed = 20261218L) {
   if (!nrow(train) || !nrow(test)) {
     return(NULL)
   }
-  old <- if (exists(".Random.seed", envir = globalenv())) {
-    get(".Random.seed", envir = globalenv())
-  }
-  on.exit(
-    if (is.null(old)) {
-      if (exists(".Random.seed", envir = globalenv())) {
-        rm(".Random.seed", envir = globalenv())
-      }
-    } else {
-      assign(".Random.seed", old, envir = globalenv())
-    },
-    add = TRUE
+  withr::local_seed(
+    seed + 10L * as.integer(fold$draft_class) + fold$seed_offset
   )
-  set.seed(seed + 10L * as.integer(fold$draft_class) + fold$seed_offset)
   score_candidate(fold$probs[[1L]], test, train, task, draws) |>
     dplyr::mutate(
       draft_class = fold$draft_class,

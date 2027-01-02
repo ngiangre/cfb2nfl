@@ -139,7 +139,7 @@ synth_forecast <- function(
   n = 900,
   classes = 2025:2026,
   draws = 9L,
-  candidates = read_candidates()
+  candidates = dplyr::filter(read_candidates(), .data$publish)
 ) {
   world <- synth_exit_world(n)
   rows <- build_exit_state_rows(forecast_folded_rows(

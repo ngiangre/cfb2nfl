@@ -15,7 +15,9 @@ forecast_task(
   score_by,
   cluster,
   min_group = 1000L,
-  min_fit_rows = 50L
+  min_fit_rows = 50L,
+  summary_metrics = NULL,
+  primary = NULL
 )
 }
 \arguments{
@@ -46,6 +48,13 @@ are not independent).}
 
 \item{min_fit_rows}{A group with fewer training rows is predicted at its
 training share rather than fitted.}
+
+\item{summary_metrics}{A function of one fold's metric rows returning a
+named numeric vector, the leaderboard's metrics (decision 0087), or
+\code{NULL} for a task with no leaderboard.}
+
+\item{primary}{The name of the \code{summary_metrics} value candidates are
+ranked on (lower is better).}
 }
 \value{
 A \code{cfb_forecast_task} list carrying the arguments and \code{folds}, the
@@ -75,12 +84,14 @@ Other model stage:
 \code{\link[=build_forecast_fold_grid]{build_forecast_fold_grid()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
+\code{\link[=build_leaderboard]{build_leaderboard()}},
 \code{\link[=candidate_formula]{candidate_formula()}},
 \code{\link[=candidate_spec]{candidate_spec()}},
 \code{\link[=check_candidates]{check_candidates()}},
 \code{\link[=check_task]{check_task()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_states]{exit_states()}},
+\code{\link[=exit_summary_metrics]{exit_summary_metrics()}},
 \code{\link[=exit_task]{exit_task()}},
 \code{\link[=fit_candidate]{fit_candidate()}},
 \code{\link[=fit_forecast_fold]{fit_forecast_fold()}},
@@ -91,9 +102,13 @@ Other model stage:
 \code{\link[=logit_calibration]{logit_calibration()}},
 \code{\link[=predict_candidate]{predict_candidate()}},
 \code{\link[=read_candidate_fit]{read_candidate_fit()}},
+\code{\link[=read_candidate_probs]{read_candidate_probs()}},
 \code{\link[=read_candidates]{read_candidates()}},
+\code{\link[=read_forecast_leaderboard]{read_forecast_leaderboard()}},
 \code{\link[=score_candidate]{score_candidate()}},
 \code{\link[=score_forecast_fold]{score_forecast_fold()}},
+\code{\link[=score_leaderboard_candidate]{score_leaderboard_candidate()}},
+\code{\link[=select_forecast_candidate]{select_forecast_candidate()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}},

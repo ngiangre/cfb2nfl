@@ -13,10 +13,20 @@ candidate_spec(candidate)
 A parsnip model specification object.
 }
 \description{
-The model the candidate row names. The one engine so far is a multinomial
-logit on \code{nnet}, whose \code{penalty} is the weight decay (the plateau measured
-in decision 0076) and \code{maxit} the optimiser's iteration cap; both are fixed
-across folds so the folds are comparable.
+The model the candidate row names, with its settings fixed across folds so
+the folds are comparable (no tuning, decision 0087):
+}
+\details{
+\itemize{
+\item \code{nnet}: a multinomial logit whose \code{penalty} is the weight decay (the
+plateau measured in decision 0076) and \code{maxit} the iteration cap.
+\item \code{glmnet}: a penalized multinomial logit at \code{penalty} (lambda) and
+\code{mixture} (1 is the lasso).
+\item \code{ranger}: a probability random forest of \code{trees} trees with leaves of at
+least \code{min_n} rows, seeded by \code{seed}, on one thread (a seeded forest is
+reproducible only at a fixed thread count).
+\item \code{null}: the training shares of the response, whatever the predictors.
+}
 }
 \examples{
 \dontrun{
@@ -30,11 +40,13 @@ Other model stage:
 \code{\link[=build_forecast_fold_grid]{build_forecast_fold_grid()}},
 \code{\link[=build_forecast_folds]{build_forecast_folds()}},
 \code{\link[=build_forecast_risk_set]{build_forecast_risk_set()}},
+\code{\link[=build_leaderboard]{build_leaderboard()}},
 \code{\link[=candidate_formula]{candidate_formula()}},
 \code{\link[=check_candidates]{check_candidates()}},
 \code{\link[=check_task]{check_task()}},
 \code{\link[=exit_metrics]{exit_metrics()}},
 \code{\link[=exit_states]{exit_states()}},
+\code{\link[=exit_summary_metrics]{exit_summary_metrics()}},
 \code{\link[=exit_task]{exit_task()}},
 \code{\link[=fit_candidate]{fit_candidate()}},
 \code{\link[=fit_forecast_fold]{fit_forecast_fold()}},
@@ -46,9 +58,13 @@ Other model stage:
 \code{\link[=logit_calibration]{logit_calibration()}},
 \code{\link[=predict_candidate]{predict_candidate()}},
 \code{\link[=read_candidate_fit]{read_candidate_fit()}},
+\code{\link[=read_candidate_probs]{read_candidate_probs()}},
 \code{\link[=read_candidates]{read_candidates()}},
+\code{\link[=read_forecast_leaderboard]{read_forecast_leaderboard()}},
 \code{\link[=score_candidate]{score_candidate()}},
 \code{\link[=score_forecast_fold]{score_forecast_fold()}},
+\code{\link[=score_leaderboard_candidate]{score_leaderboard_candidate()}},
+\code{\link[=select_forecast_candidate]{select_forecast_candidate()}},
 \code{\link[=share_difference]{share_difference()}},
 \code{\link[=shrink_odds_ratio]{shrink_odds_ratio()}},
 \code{\link[=shrink_rate]{shrink_rate()}},

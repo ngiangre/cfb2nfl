@@ -185,6 +185,35 @@ test_that("card_freshness flags a changed R function and a missing thumbnail", {
   expect_equal(res$changed, "pct")
 })
 
+test_that("a file listed under depends: stales the thumbnail when it changes", {
+  local_checkout_root()
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("ragg")
+  # A root of its own, with the checkout's R/ linked in, so the test can edit
+  # the depended-on file.
+  root <- withr::local_tempdir()
+  file.symlink(file.path(Sys.getenv("CFB2NFL_ROOT"), "R"), file.path(root, "R"))
+  writeLines("candidates: []", file.path(root, "registry.yml"))
+  dir <- file.path(root, "card")
+  dir.create(dir)
+  card <- write_card(dir, front = c("title: \"Q?\"", "depends: [registry.yml]"))
+  card_thumbnail(ggplot2::ggplot(), "test", card = card, root = root)
+  side <- jsonlite::read_json(file.path(dir, "thumb.json"))
+  expect_named(side$inputs, "registry.yml")
+  expect_equal(card_freshness(card, root = root)$status, "fresh")
+  writeLines("candidates: [a]", file.path(root, "registry.yml"))
+  res <- card_freshness(card, root = root)
+  expect_equal(res$status, "stale_inputs")
+  expect_equal(res$changed, "registry.yml")
+  expect_match(card_thumbnail_violation(res)$message, "registry.yml")
+  # A card without depends: records no inputs.
+  plain <- write_card(file.path(withr::local_tempdir()))
+  expect_null(card_hashes(plain, root = root)$inputs)
+  # A missing file fails loudly.
+  unlink(file.path(root, "registry.yml"))
+  expect_error(card_hashes(card, root = root), "registry.yml")
+})
+
 test_that("card_interactive wraps the same plot in a girafe widget", {
   skip_if_not_installed("ggiraph")
   w <- card_interactive(ggplot2::ggplot())

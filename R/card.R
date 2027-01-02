@@ -270,13 +270,17 @@ card_functions <- function(
 
 #' The hashes a card's thumbnail sidecar records
 #'
-#' A hash of the card's code ([card_code()]) and of every `R/` function it
-#' calls ([card_functions()]), so [card_freshness()] can tell whether either
-#' changed since the thumbnail was saved.
+#' A hash of the card's code ([card_code()]), of every `R/` function it
+#' calls ([card_functions()]) and of every checkout file its front matter
+#' lists under `depends:` (a registry the figure reads through the pipeline,
+#' such as `inst/models/candidates.yml`), so [card_freshness()] can tell
+#' whether any changed since the thumbnail was saved.
 #'
 #' @inheritParams card_functions
-#' @return A list: `code_hash` (one string) and `functions` (a named list of
-#'   function hashes).
+#' @param root The checkout root the `depends:` paths are relative to.
+#' @return A list: `code_hash` (one string), `functions` (a named list of
+#'   function hashes) and, when the card lists `depends:`, `inputs` (a named
+#'   list of file MD5s).
 #' @family card helpers
 #' @keywords internal
 #' @examples
@@ -290,10 +294,46 @@ card_hashes <- function(
   index = read_function_index(root)
 ) {
   fns <- card_functions(card, index = index)
-  list(
+  out <- list(
     code_hash = rlang::hash(card_code(card)),
     functions = stats::setNames(lapply(fns, \(f) index[[f]]$hash), fns)
   )
+  inputs <- read_card_inputs(card, root = root)
+  if (length(inputs)) {
+    out$inputs <- inputs
+  }
+  out
+}
+
+#' Read the MD5s of the files a card depends on
+#'
+#' The boundary reader behind [card_hashes()]: the checkout files a card's
+#' front matter lists under `depends:` (a registry its figure reads through
+#' the pipeline), hashed so a change stales the thumbnail.
+#'
+#' @param card Path to the card.
+#' @param root The checkout root the `depends:` paths are relative to.
+#' @return A named list of MD5 strings, one per `depends:` path; empty when
+#'   the card lists none.
+#' @family card helpers
+#' @keywords internal
+#' @examples
+#' \dontrun{
+#' read_card_inputs(card_path("model-leaderboard"))
+#' }
+read_card_inputs <- function(card, root = card_root()) {
+  depends <- unlist(qmd_front_matter(read_card_lines(card))$meta$depends)
+  if (!length(depends)) {
+    return(list())
+  }
+  files <- file.path(root, depends)
+  missing <- depends[!file.exists(files)]
+  if (length(missing)) {
+    cli::cli_abort(
+      "{.field depends:} lists missing file{?s} {.path {missing}}."
+    )
+  }
+  as.list(stats::setNames(unname(tools::md5sum(files)), depends))
 }
 
 #' Wrap a card figure's title and subtitle to the thumbnail's width
@@ -431,8 +471,8 @@ card_thumbnail <- function(
 #' @param index The parsed `R/` functions (reused across cards by the style
 #'   check).
 #' @return A list: `status` (`"fresh"`, `"missing"`, `"stale_code"`,
-#'   `"stale_r"` or `"stale_data"`) and `changed` (the functions that
-#'   changed, for `"stale_r"`).
+#'   `"stale_r"`, `"stale_inputs"` or `"stale_data"`) and `changed` (the
+#'   functions, or the `depends:` files, that changed).
 #' @family card helpers
 #' @export
 #' @examples
@@ -455,7 +495,7 @@ card_freshness <- function(
   if (is.null(side)) {
     return(list(status = "missing", changed = character()))
   }
-  now <- card_hashes(card, index = index)
+  now <- card_hashes(card, root = root, index = index)
   if (!identical(side$code_hash, now$code_hash)) {
     return(list(status = "stale_code", changed = character()))
   }
@@ -465,6 +505,15 @@ card_freshness <- function(
   changed <- fns[is.na(was[fns]) | is.na(is[fns]) | was[fns] != is[fns]]
   if (length(changed) > 0) {
     return(list(status = "stale_r", changed = sort(changed)))
+  }
+  was_in <- unlist(side$inputs)
+  is_in <- unlist(now$inputs)
+  files <- union(names(was_in), names(is_in))
+  changed_in <- files[
+    is.na(was_in[files]) | is.na(is_in[files]) | was_in[files] != is_in[files]
+  ]
+  if (length(changed_in) > 0) {
+    return(list(status = "stale_inputs", changed = sort(changed_in)))
   }
   if (
     !is.null(release) && !identical(side$release, format(release, "%Y-%m-%d"))

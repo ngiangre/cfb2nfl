@@ -18,6 +18,11 @@ workers <- as.integer(Sys.getenv(
   min(4L, max(1L, parallel::detectCores() - 1L))
 ))
 
+# Registry rows marked `expensive` are fitted only on a full leaderboard
+# build (decision 0087); read here so no compute function reads the
+# environment.
+leaderboard_full <- identical(Sys.getenv("CFB2NFL_LEADERBOARD_FULL"), "true")
+
 tar_option_set(
   packages = c("dplyr", "arrow", "tibble", "tidyr", "purrr", "pointblank"),
   format = "rds",
@@ -722,9 +727,16 @@ list(
   # time with bootstrap intervals and published row-level probabilities.
   # What is predicted is a task, how is a candidate row (decision 0083): the
   # registry, the exit task, then one branch per draft class and candidate.
+  # The registry is a tracked file, so a new or edited row reruns the grid on
+  # its own; the grid then decides which branches refit.
+  tar_target(
+    candidates_file,
+    app_sys("models/candidates.yml"),
+    format = "file"
+  ),
   tar_target(
     forecast_candidates,
-    check_candidates(read_candidates(app_sys("models/candidates.yml")))
+    check_candidates(read_candidates(candidates_file))
   ),
   tar_target(
     exit_forecast_task,
@@ -737,7 +749,11 @@ list(
   ),
   tar_target(
     forecast_fold_grid,
-    build_forecast_fold_grid(exit_forecast_task, forecast_candidates)
+    build_forecast_fold_grid(
+      exit_forecast_task,
+      forecast_candidates,
+      expensive = leaderboard_full
+    )
   ),
   # The fits are the longest chain (decision 0082), one fit per fold and
   # candidate shared by the scores and the predictions. A fit is stored
@@ -761,6 +777,47 @@ list(
   tar_target(
     exit_model_predictions,
     build_exit_model_predictions(exit_forecast_task, forecast_fold_fits)
+  ),
+  # The leaderboard (F31, decision 0087): every candidate scored on the same
+  # paired bootstrap draws, ranked on 2022-2025, the runner-up tested once on
+  # 2026. Target-only (decision 0041). The slim probabilities spare each
+  # leaderboard branch the stored fits; a branch reruns its bootstrap, never a
+  # fit, when another candidate changes.
+  tar_target(
+    forecast_fold_probs,
+    dplyr::select(forecast_fold_fits, -"fit"),
+    pattern = map(forecast_fold_fits)
+  ),
+  tar_target(forecast_leaderboard_ids, unique(forecast_fold_grid$candidate)),
+  tar_target(
+    forecast_leaderboard_draws,
+    score_leaderboard_candidate(
+      exit_forecast_task,
+      forecast_fold_probs,
+      forecast_leaderboard_ids
+    ),
+    pattern = map(forecast_leaderboard_ids)
+  ),
+  tar_target(
+    forecast_leaderboard,
+    build_leaderboard(
+      forecast_leaderboard_draws,
+      forecast_fold_probs,
+      forecast_candidates
+    )
+  ),
+  tar_target(
+    forecast_leaderboard_by_class,
+    build_leaderboard(
+      forecast_leaderboard_draws,
+      forecast_fold_probs,
+      forecast_candidates,
+      grain = "class"
+    )
+  ),
+  tar_target(
+    forecast_selection,
+    select_forecast_candidate(forecast_leaderboard)
   ),
 
   # ---- link -----------------------------------------------------------------

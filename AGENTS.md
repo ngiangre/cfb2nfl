@@ -200,6 +200,23 @@ all of it. Years 2010–2026.
   (epoch `pre_enrollment`/`in_career`, window, input tables) or
   `contract_timing()` fails the gate; labels declare only outcome-side
   inputs (`picks_nfl`, `nfl_*`), never the roster/stat backbone.
+- **Model candidates are registry rows; the leaderboard is target-only**
+  (decisions 0083, 0087, F31). `inst/models/candidates.yml` is
+  **append-only** (a row's position is its `seed_offset`); exactly one
+  `baseline: true` row per task; only `publish: true` rows feed the
+  published `exit_model_scores` (its contract expects `full`/`additive`).
+  Engines: `nnet`, `glmnet`, `ranger`, `null`. Fits are seeded from the row,
+  so a new row never moves another candidate. `forecast_leaderboard`,
+  `forecast_leaderboard_by_class` and `forecast_selection`
+  (`R/leaderboard.R`) score every candidate on the same person-clustered
+  draws; decision 0087's rule (rank on 2022-2025, one paired test on 2026)
+  gives the verdict, and a switch of the published model is its own
+  decision record. Follow-up cards pull candidates with
+  `read_forecast_leaderboard()` and `read_candidate_probs()` (branch-level
+  reads); the leaderboard leads the Analysis page. A page or card that reads
+  the registry through the store lists it under `depends:` in its front
+  matter, so `build-site.R` re-runs it and its thumbnail goes stale
+  (`stale_inputs`) when the registry changes.
 - **`person_season` is the model backbone at person grain**
   (`build_person_season(outcomes, dimension_identifier)`): the non-label
   columns of `outcomes` with `person_key` resolved through the identity
@@ -431,7 +448,7 @@ all of it. Years 2010–2026.
   `position_path.R`, `usage.R`, `player_game.R`, `play_involvement.R`,
   `absence.R`, `season_arc.R`, `game_production.R`, `combine_funnel.R`),
   outcomes stage (`outcomes.R`, `career_end.R`, `competing_outcomes.R`),
-  model stage (`model.R`, `candidates.R`, `rates.R`), contracts (`contracts.R`), audit
+  model stage (`model.R`, `candidates.R`, `leaderboard.R`, `rates.R`), contracts (`contracts.R`), audit
   (`audit.R`), data assets (`duckdb.R`, `lazy.R`, `semantic_views.R`), explorer assets
   (`explorer*.R`, `semantic_map.R`), card helpers (`card.R`, `card_style.R`, `cards_*.R`,
   `draft_cards.R`, `endings_cards.R`), shared helpers

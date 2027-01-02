@@ -18,6 +18,9 @@
 #      keys it on the MD5 of the page source, and a card is also stale when
 #      its thumb.json changed (a changed R/ builder stales the thumbnail, the
 #      author re-renders the card, and the new sidecar re-runs it here).
+#      A page is also stale when a checkout file its front matter lists
+#      under `depends:` changed (the leaderboard pages read the model
+#      registry through the targets store, which the source hash cannot see).
 #      Each page runs in a throwaway project that holds only its folder,
 #      and its freeze entry is copied back. Pages
 #      that read other files at knit time (reference.qmd reads man/,
@@ -115,12 +118,40 @@ sidecar_changed <- function(page) {
   rec <- sidecar_record(page)
   !file.exists(rec) || !identical(readLines(rec), unname(tools::md5sum(json)))
 }
+# The MD5s of the checkout files a page lists under `depends:` ("" for none),
+# recorded beside its freeze entry when it executes.
+depends_hash <- function(page) {
+  lines <- readLines(file.path(proj, page), warn = FALSE)
+  end <- which(lines == "---")
+  if (length(end) < 2 || end[1] != 1) {
+    return("")
+  }
+  deps <- unlist(
+    yaml::yaml.load(paste(lines[2:(end[2] - 1)], collapse = "\n"))$depends
+  )
+  if (!length(deps)) {
+    return("")
+  }
+  paste(deps, unname(tools::md5sum(deps)), sep = "=", collapse = ";")
+}
+depends_record <- function(page) {
+  file.path(proj, freeze_dir(page), "depends.md5")
+}
+depends_changed <- function(page) {
+  now <- depends_hash(page)
+  if (!nzchar(now)) {
+    return(FALSE)
+  }
+  rec <- depends_record(page)
+  !file.exists(rec) || !identical(readLines(rec), now)
+}
 source_hash <- unname(tools::md5sum(file.path(proj, pages)))
 stale <- pages[
   pages %in%
     always_run |
     vapply(pages, frozen_hash, "") != source_hash |
-    vapply(pages, sidecar_changed, TRUE)
+    vapply(pages, sidecar_changed, TRUE) |
+    vapply(pages, depends_changed, TRUE)
 ]
 step(
   length(pages),
@@ -197,6 +228,10 @@ for (r in results) {
   json <- file.path(proj, sidecar(r$page))
   if (file.exists(json)) {
     writeLines(unname(tools::md5sum(json)), sidecar_record(r$page))
+  }
+  deps <- depends_hash(r$page)
+  if (nzchar(deps)) {
+    writeLines(deps, depends_record(r$page))
   }
   # Widget libraries the page needs; the same files for every page.
   libs <- file.path(r$tmp, "_freeze", "site_libs")

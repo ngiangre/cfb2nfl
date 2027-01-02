@@ -1,5 +1,8 @@
 ---
 title: "Analysis"
+# The leaderboard below reads the model registry through the targets store,
+# so a new candidate must re-run this page (data-raw/build-site.R).
+depends: [inst/models/candidates.yml]
 vignette: >
   %\VignetteIndexEntry{Analysis}
   %\VignetteEngine{quarto::html}
@@ -47,6 +50,60 @@ outcomes <- DBI::dbReadTable(con, "outcomes") |>
   dplyr::semi_join(roster_pos, by = c("playerId", "season"))
 risk <- eligible_risk_set(outcomes)
 ```
+
+### Which model forecasts best? {#model-leaderboard}
+
+```{r}
+#| label: leaderboard-data
+#| include: false
+# The leaderboard is a pipeline target, not a published table (decision
+# 0041, F31): every registered candidate scored on the same seasons and the
+# same resamples of players, and decision 0087's rule applied.
+store <- file.path(root, "_targets")
+board <- read_forecast_leaderboard(store = store) |>
+  dplyr::filter(.data$task == "exit")
+selection <- targets::tar_read(forecast_selection, store = store) |>
+  dplyr::filter(.data$task == "exit")
+primary <- dplyr::filter(board, .data$metric == "joint_log_loss")
+rivals <- dplyr::filter(primary, .data$window == "selection", !.data$baseline)
+beat <- sum(rivals$difference_upper < 0)
+verdict <- leaderboard_verdict(selection, better = beat)
+reading <- if (identical(selection$verdict, "switch_candidate")) {
+  "A switch of the published model waits for its own decision record."
+} else if (beat > 0) {
+  paste(
+    "So the published design is not the best one on 2022 to 2025; it is",
+    "kept because the model switches only when a lead survives the holdout,",
+    "which keeps a win found by trying many models from passing as a real one."
+  )
+} else {
+  "No alternative beat it even on 2022 to 2025."
+}
+```
+
+The published forecast is one of `r nrow(rivals) + 1` candidate models, each
+scored out of time on the same draft classes, the same eligible seasons and
+the same resamples of players, so every comparison with the published model
+is paired. The rule was fixed before any score existed
+([decision 0087](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0087-model-leaderboard-rules.md)):
+rank on joint log loss over the 2022 to 2025 classes, then test only the best
+alternative, once, on the held-back 2026 class. **`r verdict$title`.**
+`r reading`
+
+```{r}
+#| label: model-leaderboard
+p_leaderboard <- plot_leaderboard(
+  board,
+  selection,
+  caption = card_caption(release)
+)
+card_interactive(p_leaderboard, width_svg = 12, height_svg = 8)
+```
+
+Each candidate class by class, every metric with its interval, and fit times
+are on the
+[leaderboard card](cards/model-leaderboard/index.html); the published model
+itself is described under [Baseline](#baseline).
 
 ```{r}
 #| label: population-flow

@@ -1,0 +1,166 @@
+---
+title: "Which model forecasts best, and did any beat the published one?"
+image: thumb.png
+image-alt: "A ranked dot plot of six candidate exit models, each a point with a 95% paired interval showing its joint log loss minus the published model's over the 2022 to 2025 draft classes; the published model sits on a blue zero line and the others are dark grey. The title says in computed words whether the best alternative also beat the published model on the held-back 2026 class. A second figure repeats the comparison draft class by class, one panel per candidate, with 2026 shaded."
+categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Scatter plot", "Question: Exit forecast"]
+status: graduated
+graduated_to: analysis.html#model-leaderboard
+# The figure reads the registry through the targets store; a new candidate
+# stales the thumbnail (card_hashes()).
+depends: [inst/models/candidates.yml]
+followups:
+  - text: "Which predictors move the published model's forecast for a named player?"
+    link: "F32"
+  - text: "Do the combine measurables beat the in-career model once the draft is near?"
+    link: "F27"
+terms: [joint-log-loss, candidate-model, paired-difference, holdout-class, out-of-time, draft-class, eligible-season, top-n-precision]
+---
+
+```{r}
+#| label: setup
+#| output: false
+#| message: false
+#| warning: false
+# Load the project's functions from the checkout (decision 0042). The
+# leaderboard is a pipeline target, not a published table (decision 0041), so
+# it is read from the targets store the site build runs.
+root <- Sys.getenv("CFB2NFL_ROOT")
+if (!nzchar(root)) {
+  root <- pkgload::pkg_path()
+}
+knitr::opts_knit$set(root.dir = root)
+pkgload::load_all(root, quiet = TRUE)
+library(dplyr)
+library(ggplot2)
+library(ggiraph)
+library(knitr)
+
+con <- DBI::dbConnect(
+  duckdb::duckdb(),
+  file.path(root, "data", "cfb2nfl.duckdb"),
+  read_only = TRUE
+)
+release <- data_release_date()
+# The published forecast's scored seasons per draft class: the rows every
+# candidate was scored on.
+scored <- tbl(con, "exit_model_predictions") |>
+  count(draft_class) |>
+  collect()
+store <- file.path(root, "_targets")
+board <- read_forecast_leaderboard(store = store)
+by_class <- read_forecast_leaderboard(grain = "class", store = store)
+selection <- targets::tar_read(forecast_selection, store = store)
+# Registry rows a default build leaves out (`expensive`, decision 0087).
+registered <- targets::tar_read(forecast_candidates, store = store)
+left_out <- setdiff(
+  registered$label[registered$task == "exit"],
+  board$label[board$task == "exit"]
+)
+```
+
+```{r}
+#| label: figure
+# Every candidate scored out of time on the same seasons and the same
+# resamples of players, ranked on 2022 to 2025 (decision 0087).
+p <- plot_leaderboard(
+  filter(board, task == "exit"),
+  filter(selection, task == "exit"),
+  caption = card_caption(release)
+)
+p <- card_label_wrap(p, title_width = 60, subtitle_width = 95)
+card_thumbnail(p, "model-leaderboard", release = release, width = 12, height = 8)
+card_interactive(p, width_svg = 12, height_svg = 8)
+```
+
+```{r}
+#| label: by-class
+# The same paired differences one draft class at a time: does a lead hold
+# every year, or only in the pooled mean?
+q <- plot_leaderboard_by_class(
+  filter(by_class, task == "exit"),
+  caption = card_caption(release)
+)
+q <- card_label_wrap(q, title_width = 60, subtitle_width = 80)
+card_interactive(q, width_svg = 11, height_svg = 7)
+```
+
+```{r}
+#| label: table
+# Every metric with its interval; the secondary metrics are reported, never
+# ranked on (decision 0087).
+metric_names <- c(
+  joint_log_loss = "Joint log loss",
+  drafted_calibration_slope = "Drafted calibration slope",
+  entry_top_n_precision = "NFL-entry top-N precision"
+)
+board |>
+  filter(task == "exit") |>
+  mutate(
+    window = if_else(
+      window == "selection",
+      paste(first_class, "to", last_class),
+      paste(first_class, "holdout")
+    ),
+    metric = metric_names[metric],
+    estimate = paste0(
+      fmt(estimate, 3),
+      " (",
+      fmt(lower, 3),
+      " to ",
+      fmt(upper, 3),
+      ")"
+    ),
+    difference = if_else(
+      baseline,
+      "",
+      paste0(
+        fmt(difference, 4),
+        " (",
+        fmt(difference_lower, 4),
+        " to ",
+        fmt(difference_upper, 4),
+        ")"
+      )
+    ),
+    minutes = fmt(fit_seconds / 60, 1)
+  ) |>
+  arrange(desc(window), metric, rank) |>
+  select(window, metric, rank, label, estimate, difference, minutes) |>
+  kable(
+    caption = paste(
+      "Every candidate, every metric, with 95% intervals from the same",
+      "resamples of players, on the same",
+      fmt(sum(scored$n)),
+      "scored eligible seasons in",
+      nrow(scored),
+      "draft classes; fit time is summed over the window's draft classes.",
+      if (length(left_out)) {
+        paste0(
+          "Not fitted in this build (expensive, decision 0087): ",
+          paste(tolower(left_out), collapse = "; "),
+          "."
+        )
+      } else {
+        "Every registered candidate was fitted."
+      },
+      leaderboard_verdict(filter(selection, task == "exit"))$rule
+    ),
+    col.names = c(
+      "Draft classes",
+      "Metric",
+      "Rank",
+      "Candidate",
+      "Estimate (95% interval)",
+      "Minus the published model (95% paired interval)",
+      "Fit minutes"
+    )
+  )
+```
+
+```{r}
+#| label: card-footer
+#| echo: false
+#| output: asis
+cat(card_footer())
+DBI::dbDisconnect(con, shutdown = TRUE)
+```

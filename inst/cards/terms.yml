@@ -436,3 +436,15 @@ declared-early:
 stat-percentile:
   label: Stat percentile
   definition: "The share of a position group's stat lines in one season with a lower value than the player's, among players of that group who recorded the stat; 1 is the top of the group. A player with no stat line is not ranked, so the reference is the players who recorded something. Defensive stat lines start in 2016, and linemen on offense have none."
+joint-log-loss:
+  label: Joint log loss
+  definition: "The log loss of all five season endings at once (stays in college, drafted, signed undrafted, eligibility ended, left the data): the negative log of the probability the forecast gave the ending that happened. Lower is better; the leaderboard ranks on it (decision 0087)."
+candidate-model:
+  label: Candidate model
+  definition: "One way to build the exit forecast, listed as a row of the model registry: the predictors, the model type and its settings, fixed before any score was seen. The published model is the candidate every other one is compared against."
+paired-difference:
+  label: Paired difference
+  definition: "A candidate's score minus the published model's on exactly the same seasons, recomputed on each of a thousand resamples of players; its 95% interval is the middle 95% of those differences. Pairing removes the shared luck of which players were scored, so the interval is much narrower than either score's own."
+holdout-class:
+  label: Holdout class
+  definition: "The 2026 draft class, kept out of the ranking: only the best alternative on 2022 to 2025 is tested on it, once, so a lead found by trying many models cannot pass as a real one."

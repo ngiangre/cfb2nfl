@@ -6,12 +6,26 @@
 #   variant     the label the published scores carry in their `variant` column
 #   formula     the design, response on the left
 #   interaction optional one-sided formula for the recipe's step_interact()
-#   engine      the parsnip engine (`nnet`, a multinomial logit, is the only one)
-#   penalty     nnet weight decay (the multinomial's `penalty`)
-#   maxit       optimiser iteration cap
+#   engine      `nnet` (multinomial logit), `glmnet` (penalized multinomial),
+#               `ranger` (probability forest) or `null` (training shares)
+#   penalty     nnet weight decay, or the glmnet lambda
+#   mixture     glmnet elastic-net mixing (1 is the lasso)
+#   maxit       nnet optimiser iteration cap
+#   trees       ranger tree count
+#   min_n       ranger smallest leaf
+#   seed        engine seed (ranger); also seeds the fit when set
 #   grouping    a column of the task rows (one fit per value) or `pooled`
 #   keep_fit    store the fitted workflows (needed to explain them, F32); a
 #               fit is about 34 MB per fold, so only the shipped model keeps it
+#   baseline    the task's published model the leaderboard compares against;
+#               exactly one per task (decision 0087)
+#   publish     the row feeds the published exit_model_scores
+#   expensive   fitted only when CFB2NFL_LEADERBOARD_FULL=true (decision 0087)
+#   label       the reader-facing name cards print (default the variant)
+#
+# Append only: a row's position is its `seed_offset`, which seeds its fit and
+# its published bootstrap intervals. Settings are fixed in advance (no tuning;
+# decision 0087 records the first set's reasons).
 candidates:
   - candidate: exit_full
     task: exit
@@ -23,6 +37,9 @@ candidates:
     maxit: 200
     grouping: position_group
     keep_fit: true
+    baseline: true
+    publish: true
+    label: Published model, one fit per position group
     description: The F17 baseline (decision 0076) with the star-by-season-clock interaction.
   - candidate: exit_additive
     task: exit
@@ -34,4 +51,49 @@ candidates:
     maxit: 200
     grouping: position_group
     keep_fit: false
+    publish: true
+    label: Straight-line season, otherwise as published
     description: The season-terms ablation reported as a diagnostic.
+  - candidate: exit_pooled
+    task: exit
+    variant: pooled
+    formula: state ~ position_group + team + tier + recruiting_status + hs_stars + season_factor
+    interaction: ~ hs_stars:tidyselect::starts_with("season_factor_")
+    engine: nnet
+    penalty: 1
+    maxit: 200
+    grouping: pooled
+    label: One fit for all positions
+    description: The baseline's design in one multinomial with position group as a predictor (decision 0087).
+  - candidate: exit_lasso
+    task: exit
+    variant: lasso
+    formula: state ~ position_group + team + tier + recruiting_status + hs_stars + season_factor
+    interaction: ~ hs_stars:tidyselect::starts_with("season_factor_")
+    engine: glmnet
+    penalty: 0.0005
+    mixture: 1
+    grouping: pooled
+    label: One fit for all positions, lasso penalty
+    description: The pooled design as a lasso multinomial on glmnet (decision 0087).
+  - candidate: exit_forest
+    task: exit
+    variant: forest
+    formula: state ~ position_group + team + tier + recruiting_status + hs_stars + season_factor
+    interaction: ~
+    engine: ranger
+    trees: 500
+    min_n: 50
+    seed: 20261231
+    grouping: pooled
+    label: Random forest
+    description: A probability random forest on the pooled predictors, no interaction (decision 0087).
+  - candidate: exit_null
+    task: exit
+    variant: "null"
+    formula: state ~ hs_stars
+    interaction: ~
+    engine: "null"
+    grouping: pooled
+    label: No model, past shares of each ending
+    description: Every season gets the training share of each state; the floor any model must beat (decision 0087).

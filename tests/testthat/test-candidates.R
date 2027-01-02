@@ -24,8 +24,8 @@ grid_row <- function(task, class, variant, candidates = read_candidates()) {
 test_that("the registry reads and checks", {
   cands <- read_candidates()
   expect_no_error(check_candidates(cands))
-  expect_identical(cands$candidate, c("exit_full", "exit_additive"))
-  expect_identical(cands$engine, c("nnet", "nnet"))
+  expect_identical(cands$candidate[1:2], c("exit_full", "exit_additive"))
+  expect_identical(cands$engine[1:2], c("nnet", "nnet"))
   expect_identical(
     deparse(candidate_formula(cands[1, ])),
     "state ~ team + tier + recruiting_status + hs_stars + season_factor"
@@ -48,8 +48,30 @@ test_that("a bad registry row fails before any fit", {
     "Unknown grouping"
   )
   expect_error(
-    check_candidates(dplyr::mutate(cands, engine = "glmnet")),
+    check_candidates(dplyr::mutate(cands, engine = "xgboost")),
     "Unknown engine"
+  )
+  expect_error(
+    check_candidates(dplyr::mutate(cands, baseline = TRUE)),
+    "exactly one baseline"
+  )
+  expect_error(
+    check_candidates(dplyr::mutate(cands, baseline = FALSE)),
+    "exactly one baseline"
+  )
+  expect_error(
+    check_candidates(dplyr::mutate(cands, engine = "glmnet")),
+    "needs"
+  )
+  expect_error(
+    check_candidates(dplyr::mutate(
+      cands,
+      engine = "ranger",
+      trees = 10L,
+      min_n = 5L,
+      seed = 1L
+    )),
+    "takes no interaction"
   )
   expect_error(
     check_candidates(dplyr::mutate(cands, formula = "state ~ ((")),
@@ -57,31 +79,175 @@ test_that("a bad registry row fails before any fit", {
   )
   expect_error(check_candidates(dplyr::select(cands, -"formula")), "formula")
   expect_error(
-    candidate_spec(dplyr::mutate(cands[1, ], engine = "glmnet")),
+    candidate_spec(dplyr::mutate(cands[1, ], engine = "xgboost")),
     "No specification"
   )
 })
 
+# One registry row per engine on the pooled design, settings as in decision
+# 0087 (fewer trees, for speed).
+engine_rows <- function() {
+  base <- dplyr::mutate(
+    read_candidates()[1, ],
+    grouping = "pooled",
+    baseline = FALSE,
+    publish = FALSE,
+    keep_fit = FALSE,
+    formula = paste(
+      "state ~ position_group + team + tier + recruiting_status + hs_stars +",
+      "season_factor"
+    )
+  )
+  dplyr::bind_rows(
+    dplyr::mutate(base, candidate = "nnet_pooled", variant = "nnet_pooled"),
+    dplyr::mutate(
+      base,
+      candidate = "lasso",
+      variant = "lasso",
+      engine = "glmnet",
+      penalty = 0.0005,
+      mixture = 1
+    ),
+    dplyr::mutate(
+      base,
+      candidate = "forest",
+      variant = "forest",
+      engine = "ranger",
+      interaction = NA_character_,
+      trees = 50L,
+      min_n = 20L,
+      seed = 7L
+    ),
+    dplyr::mutate(
+      base,
+      candidate = "null",
+      variant = "null",
+      engine = "null",
+      interaction = NA_character_,
+      formula = "state ~ hs_stars"
+    )
+  )
+}
+
+test_that("every engine builds its specification", {
+  rows <- engine_rows()
+  classes <- vapply(
+    seq_len(nrow(rows)),
+    \(i) class(candidate_spec(rows[i, ]))[1],
+    character(1)
+  )
+  expect_identical(
+    classes,
+    c("multinom_reg", "multinom_reg", "rand_forest", "null_model")
+  )
+  expect_identical(candidate_spec(rows[2, ])$engine, "glmnet")
+  expect_identical(candidate_spec(rows[3, ])$engine, "ranger")
+})
+
+test_that("every engine fits, predicts a distribution and does not fail", {
+  skip_if_not_installed("glmnet")
+  skip_if_not_installed("ranger")
+  task <- world_task()
+  train <- fold_rows(task, 2026L, "train")
+  test <- fold_rows(task, 2026L, "test")
+  rows <- engine_rows()
+  for (i in seq_len(nrow(rows))) {
+    fit <- suppressMessages(fit_candidate(train, rows[i, ], task))
+    # One group: `pooled`, or `Other` on a world below `min_group`.
+    expect_length(fit$fits, 1L)
+    expect_identical(fit$fits[[1]]$kind, "workflow")
+    probs <- predict_candidate(fit, test)
+    expect_identical(names(probs), exit_states())
+    expect_true(all(abs(rowSums(probs) - 1) < 1e-8))
+  }
+  # The null model is the training shares, whatever the row.
+  null_fit <- suppressMessages(fit_candidate(train, rows[4, ], task))
+  shares <- as.numeric(prop.table(table(train$state)))
+  null_probs <- as.matrix(predict_candidate(null_fit, test))
+  expect_equal(unname(null_probs[1, ]), shares)
+  expect_equal(unname(null_probs[nrow(null_probs), ]), shares)
+})
+
+test_that("an engine that errors is a failed group, not a silent share", {
+  skip_if_not_installed("glmnet")
+  task <- world_task()
+  bad <- dplyr::mutate(engine_rows()[2, ], penalty = -1)
+  fold <- dplyr::mutate(
+    build_forecast_fold_grid(task, bad)[2, ],
+    seed_offset = 0L
+  )
+  fits <- suppressMessages(fit_forecast_fold(task, fold))
+  expect_identical(fits$failed_groups, 1L)
+})
+
+test_that("a fold's fit is seeded by its row, not by the caller's stream", {
+  task <- world_task()
+  fold <- grid_row(task, 2026L, "additive")
+  a <- withr::with_seed(1, suppressMessages(fit_forecast_fold(task, fold)))
+  b <- withr::with_seed(99, suppressMessages(fit_forecast_fold(task, fold)))
+  expect_identical(a$probs, b$probs)
+  # The caller's stream is left where it was.
+  withr::with_seed(5, {
+    before <- .Random.seed
+    suppressMessages(fit_forecast_fold(task, fold))
+    expect_identical(.Random.seed, before)
+  })
+  expect_true(a$publish)
+  expect_identical(a$failed_groups, 0L)
+  expect_gte(a$fit_seconds, 0)
+})
+
+test_that("a description edit does not change a grid row", {
+  task <- world_task()
+  cands <- read_candidates()
+  edited <- dplyr::mutate(cands, description = "reworded")
+  expect_identical(
+    build_forecast_fold_grid(task, cands),
+    build_forecast_fold_grid(task, edited)
+  )
+  expect_false("description" %in% names(build_forecast_fold_grid(task, cands)))
+})
+
+test_that("an unpublished candidate is fitted but not given published scores", {
+  task <- world_task()
+  fold <- dplyr::mutate(grid_row(task, 2026L, "additive"), publish = FALSE)
+  fits <- suppressMessages(fit_forecast_fold(task, fold))
+  expect_false(fits$publish)
+  expect_identical(nrow(fits$probs[[1]]), nrow(fold_rows(task, 2026L, "test")))
+  expect_null(score_forecast_fold(task, fits, draws = 3L))
+})
+
 test_that("a candidate added to a registry copy fits with no code change", {
+  skip_if_not_installed("glmnet")
   path <- withr::local_tempfile(fileext = ".yml")
   reg <- yaml::read_yaml(app_sys("models/candidates.yml"))
-  extra <- reg$candidates[[2]]
-  extra$candidate <- "exit_stars_only"
-  extra$variant <- "stars_only"
-  extra$formula <- "state ~ hs_stars + season_index"
-  reg$candidates[[3]] <- extra
+  n <- length(reg$candidates)
+  lasso <- Filter(\(x) identical(x$engine, "glmnet"), reg$candidates)[[1]]
+  extra <- utils::modifyList(
+    lasso,
+    list(
+      candidate = "exit_lasso_wider",
+      variant = "lasso_wider",
+      label = "Lasso, more penalty",
+      penalty = 0.005,
+      formula = "state ~ position_group + hs_stars + season_index",
+      interaction = "~"
+    )
+  )
+  reg$candidates[[n + 1L]] <- extra
   yaml::write_yaml(reg, path)
   cands <- check_candidates(read_candidates(path))
-  expect_identical(nrow(cands), 3L)
+  expect_identical(nrow(cands), n + 1L)
   task <- world_task()
   grid <- build_forecast_fold_grid(task, cands)
-  expect_identical(nrow(grid), 6L)
-  expect_identical(grid$seed_offset, rep(0:2, 2L))
+  expect_identical(nrow(grid), 2L * (n + 1L))
+  expect_identical(grid$seed_offset, rep(seq_len(n + 1L) - 1L, 2L))
   fits <- suppressMessages(fit_forecast_fold(
     task,
-    grid_row(task, 2025L, "stars_only", cands)
+    grid_row(task, 2025L, "lasso_wider", cands)
   ))
-  expect_identical(fits$candidate, "exit_stars_only")
+  expect_identical(fits$candidate, "exit_lasso_wider")
+  expect_identical(fits$failed_groups, 0L)
   expect_identical(
     nrow(fits$probs[[1]]),
     nrow(fold_rows(task, 2025L, "test"))
@@ -164,7 +330,10 @@ test_that("a class with no test rows has no fit and no score", {
 test_that("read_candidate_fit round-trips a stored fit and names what is missing", {
   skip_if_not_installed("targets")
   task <- world_task(2026L)
-  grid <- build_forecast_fold_grid(task, read_candidates())
+  grid <- build_forecast_fold_grid(
+    task,
+    dplyr::filter(read_candidates(), .data$publish)
+  )
   fits <- suppressMessages(purrr::map_dfr(
     seq_len(nrow(grid)),
     \(i) fit_forecast_fold(task, grid[i, ])
@@ -189,4 +358,30 @@ test_that("read_candidate_fit round-trips a stored fit and names what is missing
       "keep_fit"
     )
   })
+})
+
+test_that("an expensive row leaves the grid unless asked, and keeps the offsets", {
+  task <- world_task()
+  cands <- dplyr::mutate(
+    read_candidates(),
+    expensive = candidate == "exit_full"
+  )
+  full <- build_forecast_fold_grid(task, cands)
+  cheap <- build_forecast_fold_grid(task, cands, expensive = FALSE)
+  expect_setequal(unique(full$candidate), cands$candidate)
+  expect_false("exit_full" %in% cheap$candidate)
+  # A flagged-off row does not move the next one's seed.
+  expect_identical(
+    unique(cheap$seed_offset[cheap$candidate == "exit_additive"]),
+    1L
+  )
+})
+
+test_that("the registry's rows are append-only: the published two lead", {
+  cands <- read_candidates()
+  expect_identical(cands$candidate[1:2], c("exit_full", "exit_additive"))
+  expect_identical(cands$candidate[cands$baseline], "exit_full")
+  expect_identical(cands$variant[cands$publish], c("full", "additive"))
+  expect_true(all(c("glmnet", "ranger", "null") %in% cands$engine))
+  expect_false(anyNA(cands$label))
 })

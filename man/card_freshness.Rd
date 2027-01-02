@@ -26,8 +26,8 @@ check).}
 }
 \value{
 A list: \code{status} (\code{"fresh"}, \code{"missing"}, \code{"stale_code"},
-\code{"stale_r"} or \code{"stale_data"}) and \code{changed} (the functions that
-changed, for \code{"stale_r"}).
+\code{"stale_r"}, \code{"stale_inputs"} or \code{"stale_data"}) and \code{changed} (the
+functions, or the \verb{depends:} files, that changed).
 }
 \description{
 Compares the sidecar written by \code{\link[=card_thumbnail]{card_thumbnail()}} with the card as it is
@@ -114,6 +114,8 @@ Other card helpers:
 \code{\link[=join_transfers]{join_transfers()}},
 \code{\link[=label_endings]{label_endings()}},
 \code{\link[=label_text_colour]{label_text_colour()}},
+\code{\link[=leaderboard_palette]{leaderboard_palette()}},
+\code{\link[=leaderboard_verdict]{leaderboard_verdict()}},
 \code{\link[=leaf_palette]{leaf_palette()}},
 \code{\link[=median_arcs]{median_arcs()}},
 \code{\link[=n_kable_without]{n_kable_without()}},
@@ -127,11 +129,14 @@ Other card helpers:
 \code{\link[=plot_exit_probabilities]{plot_exit_probabilities()}},
 \code{\link[=plot_exit_top_n]{plot_exit_top_n()}},
 \code{\link[=plot_final_seasons]{plot_final_seasons()}},
+\code{\link[=plot_leaderboard]{plot_leaderboard()}},
+\code{\link[=plot_leaderboard_by_class]{plot_leaderboard_by_class()}},
 \code{\link[=plot_outcome_ledger]{plot_outcome_ledger()}},
 \code{\link[=plot_population_flow]{plot_population_flow()}},
 \code{\link[=population_endings]{population_endings()}},
 \code{\link[=population_leaves]{population_leaves()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},
+\code{\link[=read_card_inputs]{read_card_inputs()}},
 \code{\link[=read_card_ledger]{read_card_ledger()}},
 \code{\link[=read_card_lines]{read_card_lines()}},
 \code{\link[=read_card_vocabulary]{read_card_vocabulary()}},
