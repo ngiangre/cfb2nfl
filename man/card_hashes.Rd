@@ -9,18 +9,21 @@ card_hashes(card, root = card_root(), index = read_function_index(root))
 \arguments{
 \item{card}{Path to a card's \code{index.qmd}.}
 
-\item{root}{The checkout root.}
+\item{root}{The checkout root the \verb{depends:} paths are relative to.}
 
 \item{index}{The parsed \verb{R/} functions (built from \code{root} if not given).}
 }
 \value{
-A list: \code{code_hash} (one string) and \code{functions} (a named list of
-function hashes).
+A list: \code{code_hash} (one string), \code{functions} (a named list of
+function hashes) and, when the card lists \verb{depends:}, \code{inputs} (a named
+list of file MD5s).
 }
 \description{
-A hash of the card's code (\code{\link[=card_code]{card_code()}}) and of every \verb{R/} function it
-calls (\code{\link[=card_functions]{card_functions()}}), so \code{\link[=card_freshness]{card_freshness()}} can tell whether either
-changed since the thumbnail was saved.
+A hash of the card's code (\code{\link[=card_code]{card_code()}}), of every \verb{R/} function it
+calls (\code{\link[=card_functions]{card_functions()}}) and of every checkout file its front matter
+lists under \verb{depends:} (a registry the figure reads through the pipeline,
+such as \code{inst/models/candidates.yml}), so \code{\link[=card_freshness]{card_freshness()}} can tell
+whether any changed since the thumbnail was saved.
 }
 \examples{
 \dontrun{
@@ -121,6 +124,7 @@ Other card helpers:
 \code{\link[=population_endings]{population_endings()}},
 \code{\link[=population_leaves]{population_leaves()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},
+\code{\link[=read_card_inputs]{read_card_inputs()}},
 \code{\link[=read_card_ledger]{read_card_ledger()}},
 \code{\link[=read_card_lines]{read_card_lines()}},
 \code{\link[=read_card_vocabulary]{read_card_vocabulary()}},

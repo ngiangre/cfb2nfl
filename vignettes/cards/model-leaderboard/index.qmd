@@ -3,8 +3,11 @@ title: "Which model forecasts best, and did any beat the published one?"
 image: thumb.png
 image-alt: "A ranked dot plot of six candidate exit models, each a point with a 95% paired interval showing its joint log loss minus the published model's over the 2022 to 2025 draft classes; the published model sits on a blue zero line and the others are dark grey. The title says in computed words whether the best alternative also beat the published model on the held-back 2026 class. A second figure repeats the comparison draft class by class, one panel per candidate, with 2026 shaded."
 categories: ["Topic: Draft outcomes", "Position: All positions", "Population: Draft-eligible seasons", "Figure: Scatter plot", "Question: Exit forecast"]
-status: investigation
-graduated_to: null
+status: graduated
+graduated_to: analysis.html#model-leaderboard
+# The figure reads the registry through the targets store; a new candidate
+# stales the thumbnail (card_hashes()).
+depends: [inst/models/candidates.yml]
 followups:
   - text: "Which predictors move the published model's forecast for a named player?"
     link: "F32"
@@ -44,8 +47,8 @@ scored <- tbl(con, "exit_model_predictions") |>
   count(draft_class) |>
   collect()
 store <- file.path(root, "_targets")
-board <- targets::tar_read(forecast_leaderboard, store = store)
-by_class <- targets::tar_read(forecast_leaderboard_by_class, store = store)
+board <- read_forecast_leaderboard(store = store)
+by_class <- read_forecast_leaderboard(grain = "class", store = store)
 selection <- targets::tar_read(forecast_selection, store = store)
 # Registry rows a default build leaves out (`expensive`, decision 0087).
 registered <- targets::tar_read(forecast_candidates, store = store)

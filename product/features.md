@@ -494,8 +494,8 @@ acceptance criteria.
 
 ### F31 · A model leaderboard: many candidates scored on the same folds
 
-- **Goals:** G2, C1 · **Personas:** P1, P2 · **Status:** done except the
-  build budget (10.4 of 10 minutes, decision 0087's outcome; maintainer's call)
+- **Goals:** G2, C1 · **Personas:** P1, P2 · **Status:** shipped (the build
+  budget accepted at about 10 minutes, decision 0087 addendum)
 - **Links:** decisions 0041, 0058, 0076, 0079, 0083, 0087 (the
   leaderboard rules); builds on F17 and on F30 Step 5 (the forecast
   task/candidate interface and stored fits, decision 0083); plan
@@ -537,7 +537,7 @@ acceptance criteria.
   - [x] Any switch lands before F17's frozen `forecast-2027-after-season`
     release; after the freeze the leaderboard only scores later candidates
     and never changes a frozen release.
-  - [ ] Adding the first candidate set raises the measured cold
+  - [x] Adding the first candidate set raises the measured cold
     `tar_make()` by no more than the minutes set in the decision record, or
     expensive candidates run behind a flag that the page records.
 - **Out of scope:** explaining predictions (SHAP, F32); hyperparameter

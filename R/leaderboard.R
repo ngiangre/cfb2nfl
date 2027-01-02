@@ -666,3 +666,101 @@ contract_forecast_leaderboard <- function(
     pointblank::interrogate()
   enforce_contract(agent, "forecast_leaderboard", stop_on_fail)
 }
+
+#' Read the leaderboard for chosen candidates
+#'
+#' The boundary reader a follow-up card uses (F31): the `forecast_leaderboard`
+#' (or `forecast_leaderboard_by_class`) target, cut to the candidates it
+#' compares. The task's baseline is always kept, so every paired difference
+#' keeps its reference row; ranks stay the full round's, since the rule of
+#' decision 0087 ranks every candidate at once.
+#'
+#' @param candidates Candidate ids, or `NULL` for all.
+#' @param grain `summary` (selection and holdout windows) or `class`.
+#' @param store The `targets` data store.
+#'
+#' @return A [build_leaderboard()] table.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' if (dir.exists("_targets")) { # needs a built pipeline store
+#'   read_forecast_leaderboard(c("exit_pooled", "exit_lasso"))
+#' }
+#' }
+read_forecast_leaderboard <- function(
+  candidates = NULL,
+  grain = c("summary", "class"),
+  store = targets::tar_config_get("store")
+) {
+  grain <- match.arg(grain)
+  name <- if (identical(grain, "summary")) {
+    "forecast_leaderboard"
+  } else {
+    "forecast_leaderboard_by_class"
+  }
+  board <- targets::tar_read_raw(name, store = store)
+  if (is.null(candidates)) {
+    return(board)
+  }
+  unknown <- setdiff(candidates, board$candidate)
+  if (length(unknown)) {
+    cli::cli_abort(c(
+      "No leaderboard rows for {.val {unknown}}.",
+      "i" = "Candidates: {.val {unique(board$candidate)}}."
+    ))
+  }
+  board[board$candidate %in% candidates | board$baseline, , drop = FALSE]
+}
+
+#' Read chosen candidates' fold probabilities
+#'
+#' The other boundary reader for follow-up cards (F31): the out-of-time
+#' probabilities of the named candidates, read branch by branch from the
+#' `forecast_fold_probs` target, so a card comparing two models never loads
+#' the other candidates' folds. Pass the result with the task to
+#' [build_exit_model_predictions()] for the row-level predictions in the
+#' published shape, which the exit-model figures take.
+#'
+#' @param candidates Candidate ids.
+#' @param draft_classes Draft classes to read, or `NULL` for every fold.
+#' @param store The `targets` data store.
+#'
+#' @return The [fit_forecast_fold()] rows of those candidates, without `fit`.
+#' @family model stage
+#' @export
+#' @examples
+#' \dontrun{
+#' if (dir.exists("_targets")) { # needs a built pipeline store
+#'   probs <- read_candidate_probs("exit_pooled")
+#'   task <- targets::tar_read(exit_forecast_task)
+#'   head(build_exit_model_predictions(task, probs, candidate = "exit_pooled"))
+#' }
+#' }
+read_candidate_probs <- function(
+  candidates,
+  draft_classes = NULL,
+  store = targets::tar_config_get("store")
+) {
+  # forecast_fold_probs maps over forecast_fold_fits, which maps over the
+  # grid, so a grid row's position is its branch index.
+  grid <- targets::tar_read_raw("forecast_fold_grid", store = store)
+  unknown <- setdiff(candidates, grid$candidate)
+  if (length(unknown)) {
+    cli::cli_abort(c(
+      "No fold of {.val {unknown}} in the pipeline's grid.",
+      "i" = "Candidates: {.val {unique(grid$candidate)}}."
+    ))
+  }
+  keep <- grid$candidate %in%
+    candidates &
+    (is.null(draft_classes) | grid$draft_class %in% draft_classes)
+  if (!any(keep)) {
+    cli::cli_abort("No fold of those candidates in {.val {draft_classes}}.")
+  }
+  targets::tar_read_raw(
+    "forecast_fold_probs",
+    branches = which(keep),
+    store = store
+  )
+}

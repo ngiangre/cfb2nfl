@@ -186,3 +186,27 @@ What we learned:
   would make `exit_pooled` the runner-up and flip the verdict, so a build
   flag would decide the result and break point 5. The maintainer decides
   whether to accept the overrun or to raise the budget.
+
+## Addendum (2027-01-02): budget accepted, follow-up readers, Analysis
+
+- **Build budget.** The maintainer accepted the first candidate set at about
+  10 minutes (10.4 measured); no row is marked `expensive`.
+- **Follow-up cards** compare other candidates through two boundary
+  readers: `read_forecast_leaderboard(candidates, grain)` (the rows of the
+  chosen candidates plus the baseline, round ranks kept) and
+  `read_candidate_probs(candidates, draft_classes)`, which loads only those
+  candidates' `forecast_fold_probs` branches. With `exit_forecast_task`,
+  `build_exit_model_predictions(task, probs, candidate)` then gives
+  row-level predictions in the published shape for the exit-model figures.
+  A new candidate is still a registry row; each follow-up card that adds one
+  must also respect point 5 (only a new round's rule may test it).
+- **The leaderboard is on the Analysis page** (`#model-leaderboard`, the
+  first section). The card graduated there. Still target-only: the page and
+  the card read the store, no published table (decision 0041).
+- **Pages that read the registry re-run when it changes.** A page or card
+  lists the file under `depends:` in its front matter. `data-raw/build-site.R`
+  re-executes such a page when the file's MD5 changes, and `card_hashes()`
+  records it in the thumbnail sidecar, so a registry edit stales the thumbnail
+  (`stale_inputs`). Without this, a page's freeze entry only saw its own
+  source, and a new candidate would have left both pages showing the old
+  leaderboard until the next data release.

@@ -17,7 +17,11 @@
   best, and did any beat the published one?" reads it. Fits are now seeded
   from the registry row, so adding a candidate never moves another one; the
   published scores and predictions are unchanged. `glmnet` and `ranger` join
-  Suggests and `withr` moves to Imports.
+  Suggests and `withr` moves to Imports. The leaderboard leads the Analysis
+  page; `read_forecast_leaderboard()` and `read_candidate_probs()` let a
+  follow-up card pull just the candidates it compares. A page or card can
+  list checkout files under `depends:` in its front matter: the site build
+  re-runs it, and its thumbnail goes stale, when one changes.
 
 - The Shiny data browser is gone
   ([decision 0086](https://github.com/ngiangre/cfb2nfl/blob/main/decisions/0086-retire-shiny-app.md)).

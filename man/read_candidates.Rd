@@ -57,6 +57,8 @@ Other model stage:
 \code{\link[=logit_calibration]{logit_calibration()}},
 \code{\link[=predict_candidate]{predict_candidate()}},
 \code{\link[=read_candidate_fit]{read_candidate_fit()}},
+\code{\link[=read_candidate_probs]{read_candidate_probs()}},
+\code{\link[=read_forecast_leaderboard]{read_forecast_leaderboard()}},
 \code{\link[=score_candidate]{score_candidate()}},
 \code{\link[=score_forecast_fold]{score_forecast_fold()}},
 \code{\link[=score_leaderboard_candidate]{score_leaderboard_candidate()}},

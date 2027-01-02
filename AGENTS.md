@@ -211,7 +211,12 @@ all of it. Years 2010–2026.
   (`R/leaderboard.R`) score every candidate on the same person-clustered
   draws; decision 0087's rule (rank on 2022-2025, one paired test on 2026)
   gives the verdict, and a switch of the published model is its own
-  decision record.
+  decision record. Follow-up cards pull candidates with
+  `read_forecast_leaderboard()` and `read_candidate_probs()` (branch-level
+  reads); the leaderboard leads the Analysis page. A page or card that reads
+  the registry through the store lists it under `depends:` in its front
+  matter, so `build-site.R` re-runs it and its thumbnail goes stale
+  (`stale_inputs`) when the registry changes.
 - **`person_season` is the model backbone at person grain**
   (`build_person_season(outcomes, dimension_identifier)`): the non-label
   columns of `outcomes` with `person_key` resolved through the identity

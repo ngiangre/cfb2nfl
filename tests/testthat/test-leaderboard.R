@@ -364,3 +364,64 @@ test_that("the leaderboard figures build from the tables", {
     c("Published model", "Other candidate")
   )
 })
+
+test_that("the readers pull chosen candidates from a store, branch by branch", {
+  skip_if_not_installed("targets")
+  cands <- dplyr::filter(read_candidates(), .data$publish)
+  grid <- build_forecast_fold_grid(world$task, cands)
+  draws <- board_draws(5L)
+  board <- build_leaderboard(draws, world$probs, cands)
+  dir <- withr::local_tempdir()
+  saveRDS(
+    list(grid = grid, probs = world$probs, board = board),
+    file.path(dir, "parts.rds")
+  )
+  withr::with_dir(dir, {
+    targets::tar_script(
+      {
+        parts <- readRDS("parts.rds")
+        list(
+          targets::tar_target(forecast_fold_grid, parts$grid),
+          targets::tar_target(
+            forecast_fold_probs,
+            parts$probs[
+              parts$probs$draft_class == forecast_fold_grid$draft_class &
+                parts$probs$candidate == forecast_fold_grid$candidate,
+            ],
+            pattern = map(forecast_fold_grid)
+          ),
+          targets::tar_target(forecast_leaderboard, parts$board)
+        )
+      },
+      ask = FALSE
+    )
+    targets::tar_make(callr_function = NULL, reporter = "silent")
+    got <- read_candidate_probs("exit_additive", store = "_targets")
+    expect_setequal(unique(got$candidate), "exit_additive")
+    expect_setequal(got$draft_class, world$task$classes)
+    one <- read_candidate_probs("exit_additive", 2025L, store = "_targets")
+    expect_identical(one$draft_class, 2025L)
+    expect_identical(
+      one$probs[[1]],
+      world$probs$probs[[which(
+        world$probs$candidate == "exit_additive" &
+          world$probs$draft_class == 2025L
+      )]]
+    )
+    # The published shape, for the exit-model figures.
+    preds <- build_exit_model_predictions(
+      world$task,
+      got,
+      candidate = "exit_additive"
+    )
+    expect_true("probability_drafted" %in% names(preds))
+    expect_error(read_candidate_probs("nope", store = "_targets"), "nope")
+    cut <- read_forecast_leaderboard("exit_additive", store = "_targets")
+    expect_setequal(unique(cut$candidate), c("exit_additive", "exit_full"))
+    expect_identical(
+      nrow(read_forecast_leaderboard(store = "_targets")),
+      nrow(board)
+    )
+    expect_error(read_forecast_leaderboard("nope", store = "_targets"), "nope")
+  })
+})

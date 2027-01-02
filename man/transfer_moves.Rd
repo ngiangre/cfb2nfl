@@ -126,6 +126,7 @@ Other card helpers:
 \code{\link[=population_endings]{population_endings()}},
 \code{\link[=population_leaves]{population_leaves()}},
 \code{\link[=qmd_front_matter]{qmd_front_matter()}},
+\code{\link[=read_card_inputs]{read_card_inputs()}},
 \code{\link[=read_card_ledger]{read_card_ledger()}},
 \code{\link[=read_card_lines]{read_card_lines()}},
 \code{\link[=read_card_vocabulary]{read_card_vocabulary()}},

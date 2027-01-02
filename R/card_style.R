@@ -724,6 +724,11 @@ card_thumbnail_violation <- function(fresh) {
       and_join(fresh$changed),
       "); re-render it."
     ),
+    stale_inputs = paste0(
+      "A file the card depends on changed (",
+      paste(fresh$changed, collapse = ", "),
+      "); re-render it."
+    ),
     stale_data = "A newer data release is out; re-render the card to update its thumbnail.",
     NULL
   )
